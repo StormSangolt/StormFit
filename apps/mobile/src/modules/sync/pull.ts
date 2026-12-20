@@ -1,4 +1,4 @@
-/** Pulls server changes since the last cursor into SQLite and resolves conflicts with local unsent changes. */
+/** Pulls server changes since the last cursor into SQLite; rows with unsent local changes are kept, otherwise the newest `updated_at` wins. */
 import { randomUUID } from 'expo-crypto';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 

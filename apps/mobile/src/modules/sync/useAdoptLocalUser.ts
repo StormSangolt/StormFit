@@ -1,4 +1,4 @@
-/** Hook that runs the offline-to-account adoption once after sign-in. */
+/** Hook that moves offline-mode data to the signed-in account before sync runs; sync waits for `ready`. */
 import { useCallback, useMemo, useState } from 'react';
 
 import type { AppDb } from '@/db';

@@ -105,12 +105,12 @@ Exports: STATS_ERRORS, filterExerciseRows, sortExerciseRows, compareWorkoutWithH
 Types: ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, ExerciseAllTimeBest, PreviousExerciseSession, BucketMetric, BucketTotal, ExerciseComparison, ExerciseProgressDirection, WorkoutComparison, BestSetRecord, ExerciseHistorySummary, ExerciseSessionStats, ExerciseSortKey, LoggedExerciseOverview, RepRangeDistribution, HeatmapLevel, MuscleBalance, ExerciseHistoryRow, ExerciseHistorySet, BalanceRegion, MuscleBalanceSummary, MuscleCounts, MuscleExerciseContribution, MuscleSetEntry, RangeMuscleStats, RankedMuscle, ResolvedDateRange, StatsPeriod, TimeBucket, PeriodRange, MostRepsAtWeight, PeriodRecords, RecordPeriod, ExercisePrBaseline, PersonalRecordKind, SetPrCheck, WorkoutPersonalRecord, ExerciseProgressPoint, ExerciseRecord, ChartPeriod, ChartPoint, MuscleBalanceRatios, MuscleBalanceValues, TrendChartPoint, MuscleHeatmapLevels, TrendMetric, TrendPoint, TrendSeries
 
 - `ExerciseHistoryList.tsx` List of past sessions for one exercise; tapping a row opens that workout.
-- `ExerciseStatsScreen.tsx` Stats for one exercise: best sets, estimated 1RM, progress chart by period and history.
+- `ExerciseStatsScreen.tsx` Stats for one exercise: heaviest set, best estimated 1RM, number of workouts and a progress chart by period.
 - `MuscleBalanceCard.tsx` Radar card for muscle balance by region, this period against the previous, plus push/pull ratios.
 - `MuscleHeatmapCard.tsx` Card with the muscle map colored by how many sets each muscle got.
 - `PeriodPicker.tsx` Picker for the stats period: preset periods or a custom date range.
 - `ProgressChart.tsx` Line chart of one exercise's progress over a chart period, with the pure axis and period helpers it uses.
-- `StatsScreen.tsx` Stats overview screen: the exercise list and the way into each exercise's stats.
+- `StatsScreen.tsx` Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; tapping opens that exercise.
 - `TrendChart.tsx` Line chart for a trend series (volume, sets, duration or workouts per time bucket).
 - `bucketTotals.ts` Pure totals per week, month or quarter for a metric over a date range.
 - `comparison.ts` Compares a finished workout with earlier sessions of the same exercises (previous session, all-time best, volume).
@@ -139,12 +139,12 @@ Types: NewOutboxRow, OutboxRow, QueuedChange, AdoptResult, AdoptState, EntityDef
 - `errors.ts` Error codes for the sync module (SP-SYNC-NNN).
 - `outbox.ts` The outbox queue: enqueue changes, read due rows, and classify server errors as retry or rejected.
 - `pendingPublishes.ts` Finished workouts waiting to publish `workout.completed.v1` once their rows have synced, kept in app_meta.
-- `pull.ts` Pulls server changes since the last cursor into SQLite and resolves conflicts with local unsent changes.
+- `pull.ts` Pulls server changes since the last cursor into SQLite; rows with unsent local changes are kept, otherwise the newest `…
 - `push.ts` Sends outbox rows to the server in order, in batches, with backoff on failure.
 - `remote.ts` The Supabase implementation of the push and pull remote (chunked upserts, paged reads).
 - `serverHealth.ts` How sync waits while the server is failing (#235).
 - `status.ts` Sync status for the UI: stale, rejected and failing rows, per workout card and app-wide.
-- `useAdoptLocalUser.ts` Hook that runs the offline-to-account adoption once after sign-in.
+- `useAdoptLocalUser.ts` Hook that moves offline-mode data to the signed-in account before sync runs; sync waits for `ready`.
 - `useOutboxSync.ts` Hook that runs push and pull after writes, on retry and when the app comes to the foreground.
 - `writes.ts` Write helpers: change a synced row in SQLite and queue it in the outbox in the same transaction.
 
