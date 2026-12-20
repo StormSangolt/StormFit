@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { db } from '@/db';
 import { useDbQuery } from '@/db/useDbQuery';
@@ -9,10 +9,31 @@ import { firstFinishedWorkoutAt, listExerciseRecords, loadWorkoutsInRange, Stats
 
 const STATS_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
 
+const NO_RECORDS: never[] = [];
+
+/** False for the first render, true once that frame is on screen: heavy reads wait for it so the screen opens at once. */
+function useAfterFirstFrame(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return ready;
+}
+
 export default function StatsRoute() {
   const userId = useAuth().session?.user.id;
-  const records = useDbQuery(() => (userId ? listExerciseRecords(db, userId) : []), [userId], STATS_TABLES);
-  const earliestWorkout = useDbQuery(() => (userId ? firstFinishedWorkoutAt(db, userId) : null), [userId], STATS_TABLES);
+  const ready = useAfterFirstFrame();
+  const records = useDbQuery(
+    () => (ready && userId ? listExerciseRecords(db, userId) : NO_RECORDS),
+    [userId, ready],
+    STATS_TABLES,
+  );
+  const earliestWorkout = useDbQuery(
+    () => (ready && userId ? firstFinishedWorkoutAt(db, userId) : null),
+    [userId, ready],
+    STATS_TABLES,
+  );
   const loadWorkouts = useCallback(
     (range: { from: Date; to: Date }) => (userId ? loadWorkoutsInRange(db, userId, range) : []),
     [userId],
@@ -20,6 +41,7 @@ export default function StatsRoute() {
   return (
     <StatsScreen
       records={records}
+      loading={!ready}
       loadWorkouts={loadWorkouts}
       earliestWorkout={earliestWorkout}
       onBack={() => safeBack()}

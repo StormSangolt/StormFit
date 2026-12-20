@@ -23,6 +23,8 @@ interface Props {
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
   /** When the first finished workout started; null or missing means no workouts, so no graph. */
   earliestWorkout?: Date | null;
+  /** True while the first reads are still pending, so the empty state is not shown by mistake. */
+  loading?: boolean;
   /** Clock override so tests get a fixed period. */
   today?: Date;
   onBack: () => void;
@@ -31,7 +33,7 @@ interface Props {
 }
 
 /** Statistikk: every exercise lifted with weight, with heaviest lift and best estimated 1RM. Tap for the graph. */
-export function StatsScreen({ records, loadWorkouts, earliestWorkout, today, onBack, onOpenExercise, onStartWorkout }: Props) {
+export function StatsScreen({ records, loadWorkouts, earliestWorkout, loading = false, today, onBack, onOpenExercise, onStartWorkout }: Props) {
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -59,7 +61,8 @@ export function StatsScreen({ records, loadWorkouts, earliestWorkout, today, onB
           ) : undefined
         }
         ListEmptyComponent={
-          <View style={styles.emptyWrap}>
+          loading ? undefined : (
+            <View style={styles.emptyWrap}>
             <EmptyState
               testID="stats-empty-state"
               icon={{ ios: 'chart.bar', android: 'bar_chart', web: 'bar_chart' }}
@@ -69,7 +72,8 @@ export function StatsScreen({ records, loadWorkouts, earliestWorkout, today, onB
               onAction={onStartWorkout}
               actionTestID="stats-empty-action"
             />
-          </View>
+            </View>
+          )
         }
         renderItem={({ item }) => {
           const set = t('heaviestSet', {
@@ -106,7 +110,7 @@ export function StatsScreen({ records, loadWorkouts, earliestWorkout, today, onB
 }
 
 const TREND_TABLES = ['workouts', 'workout_exercises', 'sets'] as const;
-const FADE_MS = 140;
+const FADE_MS = 280;
 
 /** The main graph: all four metrics are computed once per period, so switching only swaps what is shown. */
 function MainTrendSection({
