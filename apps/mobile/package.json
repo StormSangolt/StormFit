@@ -68,7 +68,8 @@
     "typecheck": "node ../../scripts/typed-routes.mjs && tsc --noEmit",
     "test": "jest",
     "db:generate": "drizzle-kit generate",
-    "update:go": "npx --yes eas-cli@latest update --channel go --environment preview --platform android --message"
+    "update:go": "npx --yes eas-cli@latest update --channel go --environment preview --platform android --message",
+    "eas-build-pre-install": "node ../../scripts/eas-hevy-exercises.mjs"
   },
   "private": true,
   "jest": {

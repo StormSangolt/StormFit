@@ -124,7 +124,15 @@ Appen faller automatisk tilbake til den nøytrale startlisten i `apps/mobile/ass
 HEVY_API_KEY=din-nøkkel npm run hevy:exercises
 ```
 
-Kjør `npx expo start --clear` etter at fila er lagt til eller fjernet, så Metro oppdaterer resolver-cachen. For EAS-bygg som skal ha full Hevy-liste, må fila være tilgjengelig lokalt eller via build-hemmelighet.
+Kjør `npx expo start --clear` etter at fila er lagt til eller fjernet, så Metro oppdaterer resolver-cachen. EAS-bygg (`apk`, `preview`, `production`) får lista fra EAS-fil-variabelen `HEVY_EXERCISES_JSON`: `eas-build-pre-install` (`scripts/eas-hevy-exercises.mjs`) kopierer den til `assets/data/hevy-exercises.json` før bygget. Profilene setter `REQUIRE_HEVY_EXERCISES=1`, så bygget feiler hvis lista mangler. EAS-filer kan være maks 32 KiB, så lista lastes opp gzippet (ca. 20 KB); hooken pakker den ut. Last opp eller oppdater lista (fra `apps/mobile`):
+
+```bash
+gzip -9 -c assets/data/hevy-exercises.json > /tmp/hevy-exercises.json.gz
+npx eas-cli@latest env:create --name HEVY_EXERCISES_JSON --type file --visibility secret \
+  --value /tmp/hevy-exercises.json.gz --environment preview --environment production --force
+```
+
+EAS Update (`npm run update:go`) bygger på Macen og bruker den lokale fila.
 
 Serveren må ha de samme øvelsene, ellers avvises synkede økter (fremmednøkkel til `workouts.exercises`). Migreringene legger bare inn startlisten. Etter at Hevy-lista er hentet eller oppdatert:
 
