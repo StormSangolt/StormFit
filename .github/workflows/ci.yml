@@ -74,6 +74,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # New migrations must be newer than main's newest; merged ones are not edited
+      # (label migration-edit for the reviewed exception, then re-run the job).
+      - name: Migration order
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          ALLOW_MIGRATION_EDITS: ${{ contains(github.event.pull_request.labels.*.name, 'migration-edit') && '1' || '' }}
+        run: npm run check:migrations
       - uses: supabase/setup-cli@v1
         with:
           version: 2.122.1 # keep in sync with the supabase devDependency (npx supabase --version)
