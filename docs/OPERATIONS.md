@@ -146,6 +146,8 @@ Skyprosjektet har allerede Hevy-øvelsene fra før #433 og trenger dette bare n�
 
 ## Hjelpescripts for agenter
 - `npm run pr:status -- <PR>`: kort status (CI, merge, review-kommentarer, AI-footer, label og milepæl på issuen).
+- `npm run issue:brief -- <N>`: issuen i én kort utskrift: tittel, labels, milepæl, tekst og alle kommentarer (byggebrief, «Ikke gjør») uten HTML-kommentarer og bilder, og filene den nevner.
+- `npm run pr:brief -- <PR>`: PR-en uten full diff: issue, CI, +/− per fil, berørte moduler og hvilken review den trenger (uavhengig for sync, outbox, schema, migreringer, auth eller endrede outbox-kall; ellers én Claude-sjekk; ingen for docs/test-only).
 - `npm run pr:guard -- <PR>`: avgjør om PR-en kan auto-merges etter reglene i `AGENTS.md` (docs-only eller trygg test-only med grønn CI).
 - `npm run check:migrations`: nye migreringer må ha nyere tidsstempel enn den nyeste på `main`, og merget migreringer kan ikke endres eller slettes. Kjører i CI-jobben for migreringer på PR-er. Unntak (fjerne data som ikke skal publiseres, med review): label `migration-edit` og kjør jobben på nytt.
 - `npm run check:public`: stopper Hevy-lista, `*.local.sql`, env- og nøkkelfiler og filer som ser ut som en øvelseskatalog (over 60 rader). CI-jobben «Public repo guard» kjører den alltid, pluss gitleaks med `.gitleaks.toml`.

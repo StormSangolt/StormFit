@@ -24,6 +24,8 @@
     "check:public": "node scripts/check-public.mjs",
     "pr:status": "node scripts/pr-status.mjs",
     "pr:guard": "node scripts/pr-guard.mjs",
+    "pr:brief": "node scripts/brief.mjs pr",
+    "issue:brief": "node scripts/brief.mjs issue",
     "docs:arch": "node scripts/arch-docs.mjs",
     "docs:check": "node scripts/arch-docs.mjs --check",
     "docs:codemap": "node scripts/codemap.mjs",
