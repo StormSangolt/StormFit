@@ -1,0 +1,8 @@
+# Secret scan for the public repo (CI job «Public repo guard»). Default rules plus
+# known public values.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Supabase publishable (anon) key: public by design, protected by RLS"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
