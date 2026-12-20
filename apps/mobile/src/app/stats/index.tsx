@@ -1,19 +1,47 @@
 import { router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 
 import { db } from '@/db';
 import { useDbQuery } from '@/db/useDbQuery';
 import { safeBack, safePush } from '@/lib/navigation';
 import { useAuth } from '@/modules/auth';
-import { listExerciseRecords, StatsScreen } from '@/modules/stats';
+import { firstFinishedWorkoutAt, listExerciseRecords, loadWorkoutsInRange, StatsScreen } from '@/modules/stats';
 
 const STATS_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
 
+/** False for the first render, true once that frame is on screen: heavy reads wait for it so the screen opens at once. */
+function useAfterFirstFrame(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return ready;
+}
+
 export default function StatsRoute() {
   const userId = useAuth().session?.user.id;
-  const records = useDbQuery(() => (userId ? listExerciseRecords(db, userId) : []), [userId], STATS_TABLES);
+  const ready = useAfterFirstFrame();
+  // undefined = not read yet, so the screen does not show the empty state for a frame.
+  const records = useDbQuery(
+    () => (ready ? (userId ? listExerciseRecords(db, userId) : []) : undefined),
+    [userId, ready],
+    STATS_TABLES,
+  );
+  const earliestWorkout = useDbQuery(
+    () => (ready && userId ? firstFinishedWorkoutAt(db, userId) : null),
+    [userId, ready],
+    STATS_TABLES,
+  );
+  const loadWorkouts = useCallback(
+    (range: { from: Date; to: Date }) => (userId ? loadWorkoutsInRange(db, userId, range) : []),
+    [userId],
+  );
   return (
     <StatsScreen
       records={records}
+      loadWorkouts={loadWorkouts}
+      earliestWorkout={earliestWorkout}
       onBack={() => safeBack()}
       onOpenExercise={(exerciseId) => safePush({ pathname: '/stats/[exerciseId]', params: { exerciseId } })}
       onStartWorkout={() => router.navigate('/(tabs)/workout')}
