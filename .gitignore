@@ -1,7 +1,9 @@
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
 # dependencies
-node_modules/
+# No trailing slash: also ignores symlinked node_modules in worktrees (npm run wt).
+node_modules
+.worktrees/
 
 # Expo
 .expo/
