@@ -1,0 +1,168 @@
+// Generates docs/CODEMAP.md: every source file in the mobile app with the first sentence of its
+// top comment, and the names each module's index.ts exports. Agents read it before searching.
+//   npm run docs:codemap   write docs/CODEMAP.md
+//   npm run docs:check     fails when it is stale (via arch-docs.mjs)
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const SRC = 'apps/mobile/src';
+const MAX_SUMMARY = 120;
+
+const DECLARATION = /^(export|function|const|let|var|class|type|interface|enum|async|declare)\b/;
+const TOOL_COMMENT = /^(eslint|@ts-|prettier|istanbul)/;
+
+/**
+ * First sentence of the file's top comment, or null. The top comment is the first comment before
+ * the first declaration that opens the file or stands alone; a doc comment directly above a
+ * declaration further down describes that declaration, not the file.
+ */
+export function fileSummary(source) {
+  const lines = source.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (DECLARATION.test(line)) return null;
+    const start = i;
+    let text = null;
+    if (line.startsWith('/*')) {
+      const block = [];
+      for (let j = i; j < lines.length; j++) {
+        block.push(lines[j]);
+        if (lines[j].includes('*/')) {
+          i = j;
+          break;
+        }
+      }
+      text = block
+        .join(' ')
+        .replace(/\/\*+|\*+\//g, ' ')
+        .replace(/(^|\s)\*(?=\s)/g, ' ');
+    } else if (line.startsWith('//')) {
+      const run = [];
+      while (i < lines.length && lines[i].startsWith('//')) run.push(lines[i++].replace(/^\/\/\s?/, ''));
+      i--;
+      text = run.join(' ');
+    }
+    if (text === null) continue;
+    if (start > 0 && DECLARATION.test(lines[i + 1] ?? '')) return null;
+    text = text.replace(/\s+/g, ' ').trim();
+    if (text === '' || TOOL_COMMENT.test(text)) continue;
+    return firstSentence(text);
+  }
+  return null;
+}
+
+function firstSentence(text) {
+  const match = text.match(/^.*?[.!?](?=\s|$)/);
+  const sentence = (match ? match[0] : text).trim();
+  return sentence.length > MAX_SUMMARY ? `${sentence.slice(0, MAX_SUMMARY - 1).trimEnd()}…` : sentence;
+}
+
+/** Names exported from an index.ts, split into values and types, in source order. */
+export function parseExports(source) {
+  const values = [];
+  const types = [];
+  const add = (name, isType) => (isType ? types : values).push(name);
+  for (const match of source.matchAll(/export\s+(type\s+)?\{([^}]*)\}/g)) {
+    for (const raw of match[2].split(',')) {
+      const part = raw.trim();
+      if (!part) continue;
+      const isType = Boolean(match[1]) || part.startsWith('type ');
+      const name = part.replace(/^type\s+/, '').split(/\s+as\s+/).pop().trim();
+      add(name, isType);
+    }
+  }
+  for (const match of source.matchAll(/export\s+\*\s+(?:as\s+(\w+)\s+)?from\s+['"]([^'"]+)['"]/g)) {
+    add(match[1] ?? `* from '${match[2]}'`, false);
+  }
+  const declared = /^export\s+(?:declare\s+)?(?:default\s+)?(?:async\s+)?(function\*?|const|let|class|type|interface|enum)\s+(\w+)/gm;
+  for (const match of source.matchAll(declared)) add(match[2], match[1] === 'type' || match[1] === 'interface');
+  return { values, types };
+}
+
+function sourceFiles(dir, base = dir) {
+  return readdirSync(dir)
+    .sort()
+    .flatMap((name) => {
+      if (name === '__tests__' || name === 'node_modules') return [];
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) return sourceFiles(full, base);
+      return /\.(ts|tsx)$/.test(name) && !/\.(test|d)\.tsx?$/.test(name) ? [relative(base, full)] : [];
+    });
+}
+
+/** One section per area: modules/<name>, then the shared folders. */
+export function collectCodemap(srcDir) {
+  const areas = [];
+  const modulesDir = join(srcDir, 'modules');
+  for (const name of readdirSync(modulesDir).sort()) {
+    if (statSync(join(modulesDir, name)).isDirectory()) areas.push(`modules/${name}`);
+  }
+  for (const name of ['wiring', 'db', 'lib', 'app']) {
+    if (existsSync(join(srcDir, name))) areas.push(name);
+  }
+  return areas.map((area) => {
+    const dir = join(srcDir, area);
+    const indexPath = join(dir, 'index.ts');
+    const index = existsSync(indexPath) ? readFileSync(indexPath, 'utf8') : null;
+    return {
+      area,
+      summary: index === null ? null : fileSummary(index),
+      exports: index === null ? null : parseExports(index),
+      files: sourceFiles(dir)
+        .filter((file) => file !== 'index.ts')
+        .map((file) => ({ file, summary: fileSummary(readFileSync(join(dir, file), 'utf8')) })),
+    };
+  });
+}
+
+export function renderCodemap(areas) {
+  const missing = areas.reduce((n, a) => n + a.files.filter((f) => f.summary === null).length, 0);
+  const lines = [
+    '# Code map',
+    '',
+    '<!-- Generated by `npm run docs:codemap`; do not edit. `npm run docs:check` fails when it is stale. -->',
+    '',
+    `Every source file in \`${SRC}\` with the first sentence of its top comment, and what each module's \`index.ts\` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (\`@/modules/<name>\`).`,
+    '',
+    `Files without a top comment show \`—\` (${missing} now): add one sentence when you touch the file.`,
+  ];
+  for (const { area, summary, exports, files } of areas) {
+    lines.push('', `## ${area}`);
+    if (summary) lines.push('', summary);
+    if (exports) {
+      lines.push('');
+      if (exports.values.length > 0) lines.push(`Exports: ${exports.values.join(', ')}`);
+      if (exports.types.length > 0) {
+        if (exports.values.length > 0) lines[lines.length - 1] += '  ';
+        lines.push(`Types: ${exports.types.join(', ')}`);
+      }
+    }
+    if (files.length > 0) {
+      lines.push('');
+      for (const { file, summary: fileText } of files) lines.push(`- \`${file}\` ${fileText ?? '—'}`);
+    }
+  }
+  return { text: `${lines.join('\n')}\n`, missing };
+}
+
+export function checkCodemap(root = ROOT) {
+  const docPath = join(root, 'docs', 'CODEMAP.md');
+  const { text, missing } = renderCodemap(collectCodemap(join(root, SRC)));
+  const current = existsSync(docPath) ? readFileSync(docPath, 'utf8') : null;
+  return { docPath, text, missing, stale: current !== text };
+}
+
+function main() {
+  const result = checkCodemap();
+  if (result.stale) writeFileSync(result.docPath, result.text);
+  const kb = (Buffer.byteLength(result.text) / 1024).toFixed(1);
+  console.log(
+    `docs/CODEMAP.md: ${result.stale ? 'updated' : 'up to date'} (${kb} KB, ${result.missing} files without a top comment)`,
+  );
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  main();
+}

@@ -225,6 +225,7 @@ Synced entities, in push order (generated from the code; `npm run docs:arch`):
 
 | Topic | File |
 | --- | --- |
+| Every app file in one line, module exports | `docs/CODEMAP.md` (generated) |
 | Behaviour and product rules | `SPEC.md` |
 | Local schema and outbox table | `apps/mobile/src/db/schema.ts` |
 | Sync (push, pull, remote, status) | `apps/mobile/src/modules/sync/` |

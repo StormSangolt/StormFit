@@ -152,5 +152,6 @@ Skyprosjektet har allerede Hevy-øvelsene fra før #433 og trenger dette bare n�
 - `npm run wt -- <gren>` / `--list` / `--remove <navn>`: worktrees i `.worktrees/` med symlenket `node_modules` (ignorert, kan ikke committes) og kopi av lokal Hevy-liste og `.env.local`. `--remove` nekter ved ulagrede endringer og sletter bare grenen når den er pushet og borte på origin, eller allerede i `main`.
 - `npm run check:full`: kjører `npm run check` og skriver bare resultat, og de siste 40 linjene ved feil.
 - `npm run audit`: lister oversettelsesnøkler som ser ubrukte ut. **Heuristikk:** dynamiske nøkler (`t(\`a.${x}\`)`) gir falske funn, og et felles sluttsegment kan skjule en ubrukt nøkkel. Sjekk hver nøkkel for hånd før den slettes.
-- `npm run docs:arch` / `npm run docs:check`: oppdaterer og sjekker de genererte blokkene i `docs/ARCHITECTURE.md` og lokale lenker i markdown-filene. `docs:check` kjører i CI-jobben `Docs check` når en `*.md`-fil endres.
+- `npm run docs:arch` / `npm run docs:check`: oppdaterer og sjekker de genererte blokkene i `docs/ARCHITECTURE.md`, `docs/CODEMAP.md` og lokale lenker i markdown-filene. `docs:check` kjører i CI-jobben `Docs check` når en fil endres.
+- `npm run docs:codemap`: skriver `docs/CODEMAP.md` på nytt (hver fil i `apps/mobile/src` med første setning fra toppkommentaren, og eksportene fra hver moduls `index.ts`). Kjør den når `docs:check` sier at kartet er utdatert.
 - Testene for scriptene ligger i `scripts/*.test.mjs` og kjøres av `npm test`.

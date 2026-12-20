@@ -26,6 +26,7 @@
     "pr:guard": "node scripts/pr-guard.mjs",
     "docs:arch": "node scripts/arch-docs.mjs",
     "docs:check": "node scripts/arch-docs.mjs --check",
+    "docs:codemap": "node scripts/codemap.mjs",
     "check": "npm run typecheck && npm run lint && npm run i18n:check && npm run docs:check && npm run check:public && npm test",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
