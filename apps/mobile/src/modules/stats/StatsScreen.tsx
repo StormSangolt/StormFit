@@ -1,5 +1,5 @@
 /** Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; tapping opens that exercise. */
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -128,7 +128,7 @@ function MainTrendSection({
   const [metric, setMetric] = useState<BucketMetric>('volume');
   const now = useMemo(() => today ?? new Date(), [today]);
   const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
-  const fade = useRef(new Animated.Value(1)).current;
+  const [fade] = useState(() => new Animated.Value(1));
 
   const range = useMemo(
     () => resolveDateRange(period, now, { customFrom: customRange?.from, customTo: customRange?.to, earliestWorkout }),
