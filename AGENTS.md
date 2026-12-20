@@ -9,7 +9,7 @@ Offline-first workout tracker (Hevy-like), npm workspaces:
 - `services/contracts`: event/API types shared by app and services (the only shared code).
 
 ## Commands (repo root)
-- `npm run check`: typecheck, lint, i18n keys, docs check, Jest and script tests. Run once before the PR.
+- `npm run check`: typecheck, lint, i18n keys, docs check, public-repo guard, Jest and script tests. Run once before the PR.
 - `npm run db:start` / `npm run db:reset` / `npx supabase test db`: local DB, re-apply migrations, pgTAP.
 - `npm run db:generate -w @stormfit/mobile`: local SQLite migration after editing `apps/mobile/src/db/schema.ts`.
 - Helper scripts (PR status, merge, guards): `docs/OPERATIONS.md`, «Hjelpescripts».
