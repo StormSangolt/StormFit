@@ -16,6 +16,7 @@ export {
   type ExerciseAllTimeBest,
   type PreviousExerciseSession,
 } from './comparison';
+export { firstFinishedWorkoutAt, loadWorkoutsInRange } from './workoutsInRange';
 export { BUCKET_METRICS, bucketTotals, type BucketMetric, type BucketTotal } from './bucketTotals';
 export type { ExerciseComparison, ExerciseProgressDirection, WorkoutComparison } from '@/modules/workout';
 export {

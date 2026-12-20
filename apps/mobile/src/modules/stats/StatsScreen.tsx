@@ -1,9 +1,10 @@
 /** Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; tapping opens that exercise. */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { EmptyState, SegmentedControl } from '@/lib/ui';
@@ -18,8 +19,10 @@ import { TrendChart } from './TrendChart';
 
 interface Props {
   records: ExerciseRecord[];
-  /** Finished workouts the main graph is built from. */
-  workouts?: readonly WorkoutView[];
+  /** Finished workouts started in a range, read locally; the main graph asks only for the chosen period. */
+  loadWorkouts?: (range: PeriodRange) => WorkoutView[];
+  /** When the first finished workout started; null or missing means no workouts, so no graph. */
+  earliestWorkout?: Date | null;
   /** Clock override so tests get a fixed period. */
   today?: Date;
   onBack: () => void;
@@ -28,69 +31,13 @@ interface Props {
 }
 
 /** Statistikk: every exercise lifted with weight, with heaviest lift and best estimated 1RM. Tap for the graph. */
-export function StatsScreen({ records, workouts = [], today, onBack, onOpenExercise, onStartWorkout }: Props) {
+export function StatsScreen({ records, loadWorkouts, earliestWorkout, today, onBack, onOpenExercise, onStartWorkout }: Props) {
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
-  const { preferences } = usePreferences();
-  const unit = preferences.weightUnit;
-  const [period, setPeriod] = useState<StatsPeriod>('3m');
-  const [customRange, setCustomRange] = useState<PeriodRange | undefined>();
-  const [metric, setMetric] = useState<BucketMetric>('volume');
-  const now = useMemo(() => today ?? new Date(), [today]);
   const styles = useMemo(() => createStyles(colors), [colors]);
   const number = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 1,
   });
-
-  const points = useMemo(() => {
-    const earliest = workouts.reduce<Date | null>(
-      (min, w) => (min === null || w.startedAt < min ? w.startedAt : min),
-      null,
-    );
-    const range = resolveDateRange(period, now, {
-      customFrom: customRange?.from,
-      customTo: customRange?.to,
-      earliestWorkout: earliest,
-    });
-    return bucketTotals(workouts, range, metric, i18n.language).map(({ label, value }) => ({
-      label,
-      value:
-        metric === 'volume'
-          ? kgToDisplayVolume(value, unit)
-          : metric === 'duration'
-            ? Math.round(value / 60)
-            : value,
-    }));
-  }, [workouts, period, customRange, metric, now, unit, i18n.language]);
-
-  const formatValue = (value: number) =>
-    metric === 'volume'
-      ? `${number.format(value)} ${unit}`
-      : metric === 'duration'
-        ? t('trend.minutes', { value: number.format(value) })
-        : number.format(value);
-
-  const metricOptions = BUCKET_METRICS.map((value) => ({ value, label: t(`trend.metric.${value}`) }));
-
-  const chart =
-    workouts.length > 0 ? (
-      <View style={styles.chartCard} testID="stats-main-chart">
-        <View style={styles.chartHeader}>
-          <Text style={styles.chartTitle}>{t('trend.title')}</Text>
-          <PeriodPicker
-            value={period}
-            customRange={customRange}
-            today={now}
-            onChange={(next, range) => {
-              setPeriod(next);
-              if (range) setCustomRange(range);
-            }}
-          />
-        </View>
-        <SegmentedControl testID="stats-metric" options={metricOptions} value={metric} onChange={setMetric} />
-        <TrendChart points={points} formatValue={formatValue} />
-      </View>
-    ) : null;
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -106,7 +53,11 @@ export function StatsScreen({ records, workouts = [], today, onBack, onOpenExerc
         data={records}
         keyExtractor={(r) => r.exerciseId}
         contentContainerStyle={styles.container}
-        ListHeaderComponent={chart ?? undefined}
+        ListHeaderComponent={
+          loadWorkouts && earliestWorkout ? (
+            <MainTrendSection loadWorkouts={loadWorkouts} earliestWorkout={earliestWorkout} today={today} />
+          ) : undefined
+        }
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
             <EmptyState
@@ -151,6 +102,86 @@ export function StatsScreen({ records, workouts = [], today, onBack, onOpenExerc
         }}
       />
     </SafeAreaView>
+  );
+}
+
+const TREND_TABLES = ['workouts', 'workout_exercises', 'sets'] as const;
+const FADE_MS = 140;
+
+/** The main graph: all four metrics are computed once per period, so switching only swaps what is shown. */
+function MainTrendSection({
+  loadWorkouts,
+  earliestWorkout,
+  today,
+}: {
+  loadWorkouts: (range: PeriodRange) => WorkoutView[];
+  earliestWorkout: Date;
+  today?: Date;
+}) {
+  const { t, i18n } = useTranslation('stats');
+  const { colors } = useTheme();
+  const { preferences } = usePreferences();
+  const unit = preferences.weightUnit;
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const [period, setPeriod] = useState<StatsPeriod>('3m');
+  const [customRange, setCustomRange] = useState<PeriodRange | undefined>();
+  const [metric, setMetric] = useState<BucketMetric>('volume');
+  const now = useMemo(() => today ?? new Date(), [today]);
+  const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
+  const fade = useRef(new Animated.Value(1)).current;
+
+  const range = useMemo(
+    () => resolveDateRange(period, now, { customFrom: customRange?.from, customTo: customRange?.to, earliestWorkout }),
+    [period, now, customRange, earliestWorkout],
+  );
+  const workouts = useDbQuery(() => loadWorkouts(range), [loadWorkouts, range], TREND_TABLES);
+
+  const series = useMemo(() => {
+    const result = {} as Record<BucketMetric, { label: string; value: number }[]>;
+    for (const m of BUCKET_METRICS) {
+      result[m] = bucketTotals(workouts, range, m, i18n.language).map(({ label, value }) => ({
+        label,
+        value: m === 'volume' ? kgToDisplayVolume(value, unit) : m === 'duration' ? Math.round(value / 60) : value,
+      }));
+    }
+    return result;
+  }, [workouts, range, unit, i18n.language]);
+
+  const chooseMetric = (next: BucketMetric) => {
+    if (next === metric) return;
+    setMetric(next);
+    fade.setValue(0.35);
+    Animated.timing(fade, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
+  };
+
+  const formatValue = (value: number) =>
+    metric === 'volume'
+      ? `${number.format(value)} ${unit}`
+      : metric === 'duration'
+        ? t('trend.minutes', { value: number.format(value) })
+        : number.format(value);
+
+  const metricOptions = BUCKET_METRICS.map((value) => ({ value, label: t(`trend.metric.${value}`) }));
+
+  return (
+    <View style={styles.chartCard} testID="stats-main-chart">
+      <View style={styles.chartHeader}>
+        <Text style={styles.chartTitle}>{t('trend.title')}</Text>
+        <PeriodPicker
+          value={period}
+          customRange={customRange}
+          today={now}
+          onChange={(next, picked) => {
+            setPeriod(next);
+            if (picked) setCustomRange(picked);
+          }}
+        />
+      </View>
+      <SegmentedControl testID="stats-metric" options={metricOptions} value={metric} onChange={chooseMetric} />
+      <Animated.View style={{ opacity: fade }}>
+        <TrendChart points={series[metric]} formatValue={formatValue} />
+      </Animated.View>
+    </View>
   );
 }
 

@@ -79,8 +79,18 @@ function wrap(ui: React.ReactElement, store = createPreferencesStore(memoryStore
   );
 }
 
+const inRange = (list: readonly WorkoutView[]) => (range: { from: Date; to: Date }) =>
+  list.filter((w) => w.startedAt >= range.from && w.startedAt <= range.to);
+
 const screenWith = (list: readonly WorkoutView[]) => (
-  <StatsScreen records={[]} workouts={list} today={TODAY} onBack={jest.fn()} onOpenExercise={jest.fn()} />
+  <StatsScreen
+    records={[]}
+    loadWorkouts={inRange(list)}
+    earliestWorkout={list[0]?.startedAt ?? null}
+    today={TODAY}
+    onBack={jest.fn()}
+    onOpenExercise={jest.fn()}
+  />
 );
 
 describe('Statistikk hovedgraf (#45)', () => {

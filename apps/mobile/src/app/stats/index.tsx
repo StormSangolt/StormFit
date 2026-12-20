@@ -1,26 +1,27 @@
 import { router } from 'expo-router';
+import { useCallback } from 'react';
 
 import { db } from '@/db';
 import { useDbQuery } from '@/db/useDbQuery';
 import { safeBack, safePush } from '@/lib/navigation';
 import { useAuth } from '@/modules/auth';
-import { listExerciseRecords, StatsScreen } from '@/modules/stats';
-import { getWorkoutViews, listFinishedWorkoutIds } from '@/modules/workout';
+import { firstFinishedWorkoutAt, listExerciseRecords, loadWorkoutsInRange, StatsScreen } from '@/modules/stats';
 
 const STATS_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
 
 export default function StatsRoute() {
   const userId = useAuth().session?.user.id;
   const records = useDbQuery(() => (userId ? listExerciseRecords(db, userId) : []), [userId], STATS_TABLES);
-  const workouts = useDbQuery(
-    () => (userId ? getWorkoutViews(db, listFinishedWorkoutIds(db, userId, null)) : []),
+  const earliestWorkout = useDbQuery(() => (userId ? firstFinishedWorkoutAt(db, userId) : null), [userId], STATS_TABLES);
+  const loadWorkouts = useCallback(
+    (range: { from: Date; to: Date }) => (userId ? loadWorkoutsInRange(db, userId, range) : []),
     [userId],
-    STATS_TABLES,
   );
   return (
     <StatsScreen
       records={records}
-      workouts={workouts}
+      loadWorkouts={loadWorkouts}
+      earliestWorkout={earliestWorkout}
       onBack={() => safeBack()}
       onOpenExercise={(exerciseId) => safePush({ pathname: '/stats/[exerciseId]', params: { exerciseId } })}
       onStartWorkout={() => router.navigate('/(tabs)/workout')}
