@@ -29,7 +29,8 @@
     "check": "npm run typecheck && npm run lint && npm run i18n:check && npm run docs:check && npm run check:public && npm test",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:stop": "supabase stop"
+    "db:stop": "supabase stop",
+    "wt": "node scripts/wt.mjs"
   },
   "devDependencies": {
     "supabase": "^2.0.0"
