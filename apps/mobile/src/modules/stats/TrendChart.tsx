@@ -1,3 +1,4 @@
+/** Line chart for a trend series (volume, sets, duration or workouts per time bucket). */
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';

@@ -1,3 +1,4 @@
+/** Pure personal-record detection while logging sets and for a finished workout, against a running baseline. */
 import { and, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';

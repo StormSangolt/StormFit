@@ -1,3 +1,4 @@
+/** Pure set counts per muscle (primary and secondary muscles weighted), normalized and ranked. */
 import { and, eq, gte, isNotNull, lte } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';

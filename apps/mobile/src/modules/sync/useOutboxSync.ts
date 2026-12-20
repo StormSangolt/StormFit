@@ -1,3 +1,4 @@
+/** Hook that runs push and pull after writes, on retry and when the app comes to the foreground. */
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 

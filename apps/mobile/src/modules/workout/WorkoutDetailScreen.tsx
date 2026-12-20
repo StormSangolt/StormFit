@@ -1,3 +1,4 @@
+/** Read-only view of a finished workout with edit, repeat, save as routine and delete. */
 import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';

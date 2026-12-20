@@ -1,3 +1,4 @@
+/** Pure sorting and filtering of exercise rows for the Øvelser list. */
 import { normalizeSearchToken } from '@/modules/exercises';
 
 export interface ExerciseRow {

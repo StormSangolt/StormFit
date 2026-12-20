@@ -1,3 +1,4 @@
+/** Moves data logged offline as the local user over to the signed-in account; exact copies already there are dropped, edited ones kept as both. */
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';

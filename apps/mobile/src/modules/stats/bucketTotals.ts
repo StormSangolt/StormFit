@@ -1,3 +1,4 @@
+/** Pure totals per week, month or quarter for a metric over a date range. */
 import type { WorkoutView } from '@/modules/workout';
 
 import { volumeContributionKg } from './comparison';

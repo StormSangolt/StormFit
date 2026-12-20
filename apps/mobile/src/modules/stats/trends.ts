@@ -1,3 +1,4 @@
+/** Pure trend series per week, month or quarter for a metric over a date range, with empty buckets filled. */
 import { summarizeWorkout, type WorkoutView } from '@/modules/workout';
 
 import type { ResolvedDateRange, TimeBucket } from './periods';

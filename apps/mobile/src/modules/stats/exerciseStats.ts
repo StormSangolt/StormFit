@@ -1,3 +1,4 @@
+/** Pure per-exercise stats: estimated 1RM, best sets, session stats and rep-range distribution. */
 import type { WorkoutView } from '@/modules/workout';
 
 /** Epley 1RM loses accuracy on very high-rep sets; cap at 12 reps to match Hevy/Strong conventions. */

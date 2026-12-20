@@ -1,3 +1,4 @@
+/** Pure muscle balance: set totals per body region and push/pull percentages. */
 import type { MuscleCounts } from './muscleCounts';
 
 export type BalanceRegion = 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core';

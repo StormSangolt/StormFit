@@ -1,3 +1,4 @@
+/** Pure: maps muscle set counts to heatmap levels. */
 import type { MuscleCounts } from './muscleCounts';
 
 export type HeatmapLevel = 0 | 1 | 2 | 3 | 4;

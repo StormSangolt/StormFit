@@ -1,3 +1,4 @@
+/** List of past sessions for one exercise; tapping a row opens that workout. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

@@ -1,3 +1,4 @@
+/** Stats periods and time buckets: resolves a period to a date range and picks week, month or quarter buckets. */
 export type StatsPeriod = '1m' | '3m' | '6m' | '1y' | 'all' | 'custom';
 export type TimeBucket = 'week' | 'month' | 'quarter';
 

@@ -1,3 +1,4 @@
+/** Editor for a finished workout: change, add and remove exercises and sets, then save. */
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

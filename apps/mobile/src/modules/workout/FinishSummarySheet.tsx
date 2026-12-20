@@ -1,3 +1,4 @@
+/** Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';

@@ -1,3 +1,4 @@
+/** Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; tapping opens that exercise. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';

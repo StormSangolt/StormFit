@@ -1,3 +1,4 @@
+/** Pure: exercises and sets left out when finishing, and the workout as it will be saved without them. */
 import type { WorkoutView } from './storage';
 
 /**

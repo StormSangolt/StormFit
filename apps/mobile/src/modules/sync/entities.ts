@@ -1,3 +1,4 @@
+/** The synced entities in push order and how each maps between the local table and the server row. */
 import type { AnySQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import {

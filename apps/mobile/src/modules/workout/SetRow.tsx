@@ -1,3 +1,4 @@
+/** One set row in a workout: the fields for the exercise type, previous values, kind and done tick. */
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, memo, type ReactNode, useEffect, useRef, useState } from 'react';

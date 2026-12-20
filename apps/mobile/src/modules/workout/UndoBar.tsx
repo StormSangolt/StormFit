@@ -1,3 +1,4 @@
+/** Snackbar with «Angre» shown for a short time after deleting a set. */
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

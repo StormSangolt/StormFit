@@ -1,3 +1,4 @@
+/** Card with the muscle map colored by how many sets each muscle got. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';

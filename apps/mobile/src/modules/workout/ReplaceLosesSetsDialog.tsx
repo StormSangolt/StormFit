@@ -1,3 +1,4 @@
+/** Dialog that warns that replacing an exercise deletes its logged sets. */
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '@/lib/ui';

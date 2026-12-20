@@ -1,3 +1,4 @@
+/** Picker for the stats period: preset periods or a custom date range. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';

@@ -1,3 +1,4 @@
+/** Write helpers: change a synced row in SQLite and queue it in the outbox in the same transaction. */
 import type { AppDb } from '@/db';
 
 import { ENTITIES, toRemoteRow, type SyncedEntity, type SyncedRow } from './entities';

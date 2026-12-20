@@ -1,3 +1,4 @@
+/** Stats for one exercise: heaviest set, best estimated 1RM, number of workouts and a progress chart by period. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';

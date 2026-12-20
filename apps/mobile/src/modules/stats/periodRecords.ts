@@ -1,3 +1,4 @@
+/** Pure personal records within a period (week, month, year or all time). */
 import type { WorkoutView } from '@/modules/workout';
 
 import { estimateOneRepMax } from './exerciseStats';

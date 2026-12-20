@@ -1,3 +1,4 @@
+/** Card for one finished workout in the history list, with its sync status. */
 import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

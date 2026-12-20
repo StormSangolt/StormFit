@@ -1,3 +1,4 @@
+/** Error codes for the sync module (SP-SYNC-NNN). */
 import type { AppError } from '@/lib/result';
 
 export const SYNC_ERRORS = {

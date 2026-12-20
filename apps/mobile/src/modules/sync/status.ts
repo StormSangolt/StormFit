@@ -1,3 +1,4 @@
+/** Sync status for the UI: stale, rejected and failing rows, per workout card and app-wide. */
 import { and, countDistinct, gt, isNotNull, lte, or } from 'drizzle-orm';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 

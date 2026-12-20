@@ -1,3 +1,4 @@
+/** Sheet from «Fullfør» listing unfinished sets so each can be filled, ticked or removed. */
 import { BlurView } from 'expo-blur';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useRef } from 'react';

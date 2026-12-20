@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (152 now): add one sentence when you touch the file.
+Files without a top comment show `—` (92 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -104,28 +104,28 @@ Stats module: offline workout statistics computed locally from SQLite (muscle se
 Exports: STATS_ERRORS, filterExerciseRows, sortExerciseRows, compareWorkoutWithHistory, loadWorkoutComparison, BUCKET_METRICS, bucketTotals, estimateOneRepMax, listLoggedExercises, MAX_1RM_REPS, summarizeExerciseHistory, heatmapLevels, muscleBalance, exerciseHistory, ExerciseHistoryList, BALANCE_REGIONS, countMuscleSets, loadMuscleCountsForRange, normalizeMuscleCounts, PRIMARY_SET_WEIGHT, rankMuscleCounts, SECONDARY_SET_WEIGHT, summarizeMuscleBalance, chooseBucket, previousDateRange, resolveDateRange, STATS_PERIODS, PeriodPicker, recordsForPeriod, advancePrBaseline, detectSetPersonalRecords, detectWorkoutPersonalRecords, emptyPrBaseline, loadExercisePrBaselines, getExerciseProgress, getExerciseRecord, listExerciseRecords, ExerciseStatsScreen, computeYAxisTicks, filterByChartPeriod, findNearestPointIndex, layoutPoints, ProgressChart, MuscleBalanceCard, StatsScreen, TrendChart, MuscleHeatmapCard, buildTrendSeries, TREND_METRICS  
 Types: ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, ExerciseAllTimeBest, PreviousExerciseSession, BucketMetric, BucketTotal, ExerciseComparison, ExerciseProgressDirection, WorkoutComparison, BestSetRecord, ExerciseHistorySummary, ExerciseSessionStats, ExerciseSortKey, LoggedExerciseOverview, RepRangeDistribution, HeatmapLevel, MuscleBalance, ExerciseHistoryRow, ExerciseHistorySet, BalanceRegion, MuscleBalanceSummary, MuscleCounts, MuscleExerciseContribution, MuscleSetEntry, RangeMuscleStats, RankedMuscle, ResolvedDateRange, StatsPeriod, TimeBucket, PeriodRange, MostRepsAtWeight, PeriodRecords, RecordPeriod, ExercisePrBaseline, PersonalRecordKind, SetPrCheck, WorkoutPersonalRecord, ExerciseProgressPoint, ExerciseRecord, ChartPeriod, ChartPoint, MuscleBalanceRatios, MuscleBalanceValues, TrendChartPoint, MuscleHeatmapLevels, TrendMetric, TrendPoint, TrendSeries
 
-- `ExerciseHistoryList.tsx` —
-- `ExerciseStatsScreen.tsx` —
-- `MuscleBalanceCard.tsx` —
-- `MuscleHeatmapCard.tsx` —
-- `PeriodPicker.tsx` —
-- `ProgressChart.tsx` —
-- `StatsScreen.tsx` —
-- `TrendChart.tsx` —
-- `bucketTotals.ts` —
-- `comparison.ts` —
-- `errors.ts` —
-- `exerciseHistory.ts` —
+- `ExerciseHistoryList.tsx` List of past sessions for one exercise; tapping a row opens that workout.
+- `ExerciseStatsScreen.tsx` Stats for one exercise: heaviest set, best estimated 1RM, number of workouts and a progress chart by period.
+- `MuscleBalanceCard.tsx` Radar card for muscle balance by region, this period against the previous, plus push/pull ratios.
+- `MuscleHeatmapCard.tsx` Card with the muscle map colored by how many sets each muscle got.
+- `PeriodPicker.tsx` Picker for the stats period: preset periods or a custom date range.
+- `ProgressChart.tsx` Line chart of one exercise's progress over a chart period, with the pure axis and period helpers it uses.
+- `StatsScreen.tsx` Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; tapping opens that exercise.
+- `TrendChart.tsx` Line chart for a trend series (volume, sets, duration or workouts per time bucket).
+- `bucketTotals.ts` Pure totals per week, month or quarter for a metric over a date range.
+- `comparison.ts` Compares a finished workout with earlier sessions of the same exercises (previous session, all-time best, volume).
+- `errors.ts` Error codes for the stats module (SP-STATS-NNN).
+- `exerciseHistory.ts` Pure: one exercise's past sessions as list rows with their sets.
 - `exerciseRecords.ts` Records and progress per exercise, counted in SQL from local SQLite (works offline, never reads every set into JS).
-- `exerciseRows.ts` —
-- `exerciseStats.ts` —
-- `heatmap.ts` —
-- `muscleBalance.ts` —
-- `muscleCounts.ts` —
-- `periodRecords.ts` —
-- `periods.ts` —
-- `records.ts` —
-- `trends.ts` —
+- `exerciseRows.ts` Pure sorting and filtering of exercise rows for the Øvelser list.
+- `exerciseStats.ts` Pure per-exercise stats: estimated 1RM, best sets, session stats and rep-range distribution.
+- `heatmap.ts` Pure: maps muscle set counts to heatmap levels.
+- `muscleBalance.ts` Pure muscle balance: set totals per body region and push/pull percentages.
+- `muscleCounts.ts` Pure set counts per muscle (primary and secondary muscles weighted), normalized and ranked.
+- `periodRecords.ts` Pure personal records within a period (week, month, year or all time).
+- `periods.ts` Stats periods and time buckets: resolves a period to a date range and picks week, month or quarter buckets.
+- `records.ts` Pure personal-record detection while logging sets and for a finished workout, against a running baseline.
+- `trends.ts` Pure trend series per week, month or quarter for a metric over a date range, with empty buckets filled.
 
 ## modules/sync
 
@@ -134,19 +134,19 @@ Sync module: the outbox queue, and pushing it to Supabase with idempotent upsert
 Exports: SYNC_ERRORS, enqueue, readDueOutbox, readOutbox, resetFailedOutbox, rejectionError, resetTransportFailedOutbox, adoptLocalUser, useAdoptLocalUser, ENTITIES, fromRemoteRow, isSyncedEntity, remoteColumn, SYNCED_ENTITIES, toRemoteRow, BASE_RETRY_MS, MAX_RETRY_MS, planBatches, pushOutbox, retryDelayMs, PULL_OVERLAP_MS, pullOwnData, supabaseRemote, HEALTHY, nextServerHealth, parseRetryAfter, SERVER_FAILING_NOTICE_MS, SERVER_MAX_BACKOFF_MS, serverBackoffMs, notifySyncStatus, requestSyncNow, STALE_AFTER_MS, summarizeSyncProblems, useSyncStatus, workoutSyncProblem, useOutboxSync, queueWorkoutCompletedPublish, readPendingPublishes, removePendingPublishes, queueDelete, queueUpsert, writeAndQueue  
 Types: NewOutboxRow, OutboxRow, QueuedChange, AdoptResult, AdoptState, EntityDefinition, EntityField, SyncedEntity, SyncedRow, PushResult, RemoteFailure, RemoteResult, RemoteStore, PullFailure, PullOutcome, PullResult, PullSource, RemoteSnapshot, RoundOutcome, ServerHealth, SyncProblem, SyncRemote, QueueDeps
 
-- `adopt.ts` —
-- `entities.ts` —
-- `errors.ts` —
-- `outbox.ts` —
-- `pendingPublishes.ts` —
-- `pull.ts` —
-- `push.ts` —
-- `remote.ts` —
+- `adopt.ts` Moves data logged offline as the local user over to the signed-in account; exact copies already there are dropped, edit…
+- `entities.ts` The synced entities in push order and how each maps between the local table and the server row.
+- `errors.ts` Error codes for the sync module (SP-SYNC-NNN).
+- `outbox.ts` The outbox queue: enqueue changes, read due rows, and classify server errors as retry or rejected.
+- `pendingPublishes.ts` Finished workouts waiting to publish `workout.completed.v1` once their rows have synced, kept in app_meta.
+- `pull.ts` Pulls server changes since the last cursor into SQLite; rows with unsent local changes are kept, otherwise the newest `…
+- `push.ts` Sends outbox rows to the server in order, in batches, with backoff on failure.
+- `remote.ts` The Supabase implementation of the push and pull remote (chunked upserts, paged reads).
 - `serverHealth.ts` How sync waits while the server is failing (#235).
-- `status.ts` —
-- `useAdoptLocalUser.ts` —
-- `useOutboxSync.ts` —
-- `writes.ts` —
+- `status.ts` Sync status for the UI: stale, rejected and failing rows, per workout card and app-wide.
+- `useAdoptLocalUser.ts` Hook that moves offline-mode data to the signed-in account before sync runs; sync waits for `ready`.
+- `useOutboxSync.ts` Hook that runs push and pull after writes, on retry and when the app comes to the foreground.
+- `writes.ts` Write helpers: change a synced row in SQLite and queue it in the outbox in the same transaction.
 
 ## modules/workout
 
@@ -155,42 +155,42 @@ Workout module: active workout, set logging, rest timer, notes, finish.
 Exports: formatElapsed, addExercisesToWorkout, deleteWorkout, discardWorkout, finishWorkout, finishWorkoutInTx, countFinishedWorkouts, findWorkoutIds, listFinishedWorkoutIds, moveExercise, replaceExercise, countSetsLostByReplace, updateExerciseNotes, addSet, deleteSet, restoreSet, updateSet, updateSetKind, getActiveWorkoutId, getActiveWorkoutStart, getPreviousSets, getWorkout, getWorkoutView, getWorkoutViews, saveWorkout, saveWorkoutEdits, getExerciseInfos, startEmptyWorkout, startWorkoutAgain, startWorkoutFromPlan, detachRoutineFromWorkouts, WORKOUT_ERRORS, ActiveWorkoutScreen, ReplaceLosesSetsDialog, askStartOverActive, ResumeBubble, SetRow, UndoBar, UNDO_MS, createNotificationAlarm, notificationAlarm, formatRest, RestPicker, RestTimerBar, createRestTimer, endWorkoutAndStopRest, restSecondsFor, restStore, SET_FIELD_MAX, copyFromPrevious, formatField, fillFromPrevious, formatPreviousSet, isUnusuallyHeavyWeight, parseDecimal, parseDuration, parseField, planSetCommit, requiredFieldsFor, sanitizeFieldInput, setFieldsFor, SOFT_MAX_WEIGHT_KG, summarizeWorkout, WorkoutHistoryCard, WorkoutDetailScreen, WorkoutEditScreen, draftExerciseIds, pickForEdit, setDraftExercises, takePickedForEdit, addDraftExercises, addDraftSet, changeDraftNotes, changeDraftSet, draftFromView, removeDraftExercise, removeDraftSet, dropIndex, moveItem, planDrop, rowOffset, shiftFor, anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFullListStyle, applyKey, NumberKeypad, applyRestChoice, describeRestSelection, getRestSettings, restChoices, setExerciseRest, stepRest  
 Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails, SetValues, Tx, WorkoutPlan, RepositoryDeps, Workout, WorkoutComparison, WorkoutExercise, ExerciseArtworkData, WorkoutExerciseView, WorkoutSet, WorkoutView, NotificationApi, RestAlarm, RestState, RestStore, RestTimer, SavedRest, SetCommit, SetField, WorkoutSummary, DraftExercise, EditDraft, ExerciseInfo, DragItem, KeypadDigit, KeypadKey, KeypadOptions, NumberKeypadProps
 
-- `ActiveWorkoutScreen.tsx` —
-- `ElapsedClock.tsx` —
-- `ExerciseDrag.tsx` —
-- `FinishSummarySheet.tsx` —
-- `IncompleteSetsSheet.tsx` —
-- `NumberKeypad.tsx` —
-- `ReplaceLosesSetsDialog.tsx` —
-- `RestPicker.tsx` —
-- `RestTimerBar.tsx` —
-- `ResumeBubble.tsx` —
-- `SetKindPicker.tsx` —
-- `SetRow.tsx` —
-- `UndoBar.tsx` —
-- `WorkoutDetailScreen.tsx` —
-- `WorkoutEditScreen.tsx` —
-- `WorkoutHistoryCard.tsx` —
-- `askStartOverActive.ts` —
-- `confirmDiscard.ts` —
-- `confirmFinish.ts` —
+- `ActiveWorkoutScreen.tsx` The active workout screen: exercises, set rows, rest timer, notes, reorder and finish.
+- `ElapsedClock.tsx` Text that shows time elapsed since a start and ticks every second.
+- `ExerciseDrag.tsx` Drag-to-reorder for exercises in the active workout (gesture, overlay and position math).
+- `FinishSummarySheet.tsx` Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button.
+- `IncompleteSetsSheet.tsx` Sheet from «Fullfør» listing unfinished sets so each can be filled, ticked or removed.
+- `NumberKeypad.tsx` Custom number keypad for weight, reps and duration in set rows.
+- `ReplaceLosesSetsDialog.tsx` Dialog that warns that replacing an exercise deletes its logged sets.
+- `RestPicker.tsx` Picker for one exercise's rest time: preset choices, step buttons or off.
+- `RestTimerBar.tsx` Bar with the running rest countdown and buttons to adjust or skip it.
+- `ResumeBubble.tsx` Floating bubble to resume (or discard) the active workout from other screens.
+- `SetKindPicker.tsx` Picker for a set's kind (normal, warmup, drop set, failure).
+- `SetRow.tsx` One set row in a workout: the fields for the exercise type, previous values, kind and done tick.
+- `UndoBar.tsx` Snackbar with «Angre» shown for a short time after deleting a set.
+- `WorkoutDetailScreen.tsx` Read-only view of a finished workout with edit, repeat, save as routine and delete.
+- `WorkoutEditScreen.tsx` Editor for a finished workout: change, add and remove exercises and sets, then save.
+- `WorkoutHistoryCard.tsx` Card for one finished workout in the history list, with its sync status.
+- `askStartOverActive.ts` Asks whether to resume the active workout or discard it and start a new one.
+- `confirmDiscard.ts` Asks before discarding the active workout.
+- `confirmFinish.ts` Finish flow: shows unfinished sets or the summary sheet, then saves and confirms «Økt lagret».
 - `editDraft.ts` Editing a saved workout (#23) happens on a copy in memory: nothing is written until «Lagre», and «Avbryt» leaves the wo…
 - `editPicks.ts` Hands exercises picked in the exercise picker back to the workout editor (#23).
-- `errors.ts` —
+- `errors.ts` Error codes for the workout module (SP-WORKOUT-NNN).
 - `format.ts` Elapsed time as m:ss under an hour, h:mm:ss from an hour.
-- `keypad.ts` —
-- `leftOut.ts` —
+- `keypad.ts` Pure keypad logic: applies a key press to a number string with the right decimal separator.
+- `leftOut.ts` Pure: exercises and sets left out when finishing, and the workout as it will be saved without them.
 - `reads.ts` Reading workouts: the active one, a whole workout, history and last time's sets.
 - `reorder.ts` Returns a copy of `items` with the item at `from` moved to `to`.
-- `restAlarm.ts` —
-- `restSettings.ts` —
-- `restStore.ts` —
+- `restAlarm.ts` Local notification that fires when the rest time is over, also when the app is in the background.
+- `restSettings.ts` Rest time per user and exercise: choices, stepping, reading and saving.
+- `restStore.ts` Keeps the running rest in app_meta, so it survives the app being closed.
 - `restTimer.ts` Rest timer: starts when a set is ticked and counts down to 0, where an alarm (a local notification) goes off, also with…
 - `routineLink.ts` Clearing the link from workouts to a routine that is being deleted.
-- `setFields.ts` —
+- `setFields.ts` Pure set-field rules per exercise type: which fields show, which are required, parsing and formatting.
 - `sets.ts` Sets in the active workout: change, add, delete and undo a delete.
 - `storage.ts` The workout module's storage, split by area (#94).
-- `summary.ts` —
+- `summary.ts` Pure workout summary for the finish flow: duration, ticked, working and unfinished sets, and volume.
 - `types.ts` Shapes the workout module reads and writes.
 - `workoutExercises.ts` Exercises in the active workout: add and move.
 - `workouts.ts` A workout's life: start (empty or from a plan), finish, discard, delete.
