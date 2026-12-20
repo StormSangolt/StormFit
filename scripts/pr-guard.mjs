@@ -99,7 +99,7 @@ export function evaluatePrGuard({ paths, files = [], checkRuns = [], draft = fal
   return { kind, ok: problems.length === 0, problems };
 }
 
-function loadPr(number) {
+export function loadPr(number) {
   const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
   const pr = JSON.parse(gh(['api', `repos/${REPO}/pulls/${number}`]));
   const pages = JSON.parse(gh(['api', `repos/${REPO}/pulls/${number}/files?per_page=100`, '--paginate', '--slurp']));

@@ -4,7 +4,7 @@ description: Independent review of a StormFit PR (sync, outbox, schema, migratio
 ---
 
 Run the review in a subagent with empty context (general-purpose). It must not get this conversation. Give it only:
-- the PR number and the commands `gh pr diff <PR>` and `gh issue view <issue>`;
+- the PR number and the commands `npm run pr:brief -- <PR>` (files, areas, review reason), `gh pr diff <PR>` and `npm run issue:brief -- <issue>`;
 - the rules: `AGENTS.md` and `CLAUDE.md`;
 - permission to read the files the diff touches (plus what they import when needed), nothing else;
 - read-only: no edits, pushes or PR comments; answer in under 300 words with file:line.
