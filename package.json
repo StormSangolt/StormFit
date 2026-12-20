@@ -11,6 +11,7 @@
     "test": "npm run test --workspaces --if-present && node --test scripts/*.test.mjs",
     "i18n:check": "node scripts/check-i18n.mjs",
     "hevy:exercises": "node scripts/fetch-hevy-exercises.mjs",
+    "hevy:update": "node scripts/hevy-update.mjs",
     "db:exercise-library": "node scripts/exercise-library-migration.mjs",
     "seed:demo": "node scripts/seed-demo.mjs",
     "exercises:images:sync": "node scripts/sync-exercise-images.mjs",
