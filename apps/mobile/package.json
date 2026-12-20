@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.1.2",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@sentry/react-native": "~8.28.1",
     "@stormfit/contracts": "*",
     "@supabase/supabase-js": "^2.120.0",

@@ -45,9 +45,7 @@
     },
     "from": "Fra",
     "to": "Til",
-    "datePlaceholder": "ÅÅÅÅ-MM-DD",
     "apply": "Bruk periode",
-    "invalidDate": "Skriv datoer som ÅÅÅÅ-MM-DD.",
     "invalidRange": "Fra-datoen må være før eller lik til-datoen."
   },
   "trendChart": {

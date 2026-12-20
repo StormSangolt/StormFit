@@ -45,9 +45,7 @@
     },
     "from": "From",
     "to": "To",
-    "datePlaceholder": "YYYY-MM-DD",
     "apply": "Apply period",
-    "invalidDate": "Enter dates as YYYY-MM-DD.",
     "invalidRange": "The start date must be on or before the end date."
   },
   "trendChart": {
