@@ -62,13 +62,15 @@ Idébank (ikke planlagt): #13, #23, #31, #32, #37. Storm flytter en sak til en m
 
 ## Spare tokens
 
-Bakgrunn: ca. 97 % av tokenene går til å lese samtalen på nytt for hver tur, hjelpeagenter starter med ca. 55k tokens, og cachen utløper etter ca. en times pause. Lange tråder og pauser er derfor dyre.
+Bakgrunn: ca. 97 % av tokenene går til å lese samtalen på nytt for hver tur, hjelpeagenter starter med ca. 55k tokens, og cachen utløper etter ca. en times pause. Lange tråder og pauser er derfor dyre. Måling av 22 økter (desember 2026): tre tråder med 500+ turer leste 97–173M tokens hver, mens alle verktøyresultater til sammen var ca. 0,8M. Et resultat på 10k ved tur 50 av 500 koster 4,5M.
 
 - Én tråd per milepæl eller sak. Lukk den når den er ferdig; ikke gjenbruk lange tråder over flere dager.
+- Grense: ved ca. 150 turer eller ca. 200k kontekst skriver agenten en overlevering og ber om ny tråd, også midt i en sak.
+- Status og logger hører hjemme i overleveringen i issuen eller PR-en, ikke i agentminnet. Minnet er korte fakta som gjelder over tid.
 - Før en pause eller ved milepælslutt: skriv en kort overlevering (status, beslutninger, neste steg) i issuen eller PR-en, så en ny tråd starter derfra.
 - Subagenter bare der det er verdt det. Behold uavhengig review for synk, database, migreringer og innlogging. Briefen er smal: issue, diff og regler, ikke hele samtalen.
 - Ikke lim store logger, skjermbilder eller hele filer inn i chatten; les bare relevante deler (grep, utdrag).
 - Hold AGENTS.md og CLAUDE.md korte og pek til detaljer.
 - All GitHub-tekst skrives fra Mac-en, og ingen unødvendig PR-overvåking.
 
-Traff du 5-timersgrensen: logg det utenfor Claude-tråden med `gh issue comment 219 --body "Traff grensen $(date '+%Y-%m-%d %H:%M')"`, så ser vi hvor ofte det skjer.
+Traff du 5-timersgrensen: logg det utenfor Claude-tråden med `gh issue comment 40 --body "Traff grensen $(date '+%Y-%m-%d %H:%M')"`, så ser vi hvor ofte det skjer.
