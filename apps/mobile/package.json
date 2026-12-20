@@ -65,7 +65,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint --max-warnings 0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node ../../scripts/typed-routes.mjs && tsc --noEmit",
     "test": "jest",
     "db:generate": "drizzle-kit generate",
     "update:go": "npx --yes eas-cli@latest update --channel go --environment preview --platform android --message"
