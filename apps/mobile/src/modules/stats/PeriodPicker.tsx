@@ -1,0 +1,317 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+
+import { resolveDateRange, STATS_PERIODS, type StatsPeriod } from './periods';
+
+export interface PeriodRange {
+  from: Date;
+  to: Date;
+}
+
+interface Props {
+  /** Selected period, controlled by the parent. */
+  value: StatsPeriod;
+  /** Called when a period is chosen; custom choices also pass the resolved date range. */
+  onChange: (period: StatsPeriod, range?: PeriodRange) => void;
+  /** Optional custom range used to prefill the date fields. */
+  customRange?: PeriodRange;
+  /** Optional clock override for deterministic default custom dates. */
+  today?: Date;
+}
+
+type CustomError = 'invalidDate' | 'invalidRange';
+
+function formatIsoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/** Parses a strict YYYY-MM-DD string as a local calendar date, rejecting impossible days. */
+function parseIsoDate(text: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return date;
+}
+
+/**
+ * Shared compact period picker (#54–#56): a «3 mnd ▾» button that opens a sheet
+ * with preset periods and a custom from/to range. Controlled via `value`/`onChange`.
+ */
+export function PeriodPicker({ value, onChange, customRange, today: todayProp }: Props) {
+  const { t } = useTranslation('stats');
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const today = useMemo(() => todayProp ?? new Date(), [todayProp]);
+
+  const initialCustom = useMemo(() => {
+    const resolved = resolveDateRange('custom', today, {
+      customFrom: customRange?.from,
+      customTo: customRange?.to,
+    });
+    return { from: formatIsoDate(resolved.from), to: formatIsoDate(resolved.to) };
+  }, [customRange, today]);
+
+  const [open, setOpen] = useState(false);
+  const [showCustom, setShowCustom] = useState(false);
+  const [appliedCustom, setAppliedCustom] = useState(initialCustom);
+  const [fromText, setFromText] = useState(initialCustom.from);
+  const [toText, setToText] = useState(initialCustom.to);
+  const [error, setError] = useState<CustomError | null>(null);
+
+  const label = t(`periodPicker.options.${value}`);
+  const selected = showCustom ? 'custom' : value;
+
+  const openSheet = () => {
+    const seed = customRange
+      ? { from: formatIsoDate(customRange.from), to: formatIsoDate(customRange.to) }
+      : appliedCustom;
+    setFromText(seed.from);
+    setToText(seed.to);
+    setError(null);
+    setShowCustom(value === 'custom');
+    setOpen(true);
+  };
+
+  const closeSheet = () => {
+    setOpen(false);
+    setError(null);
+  };
+
+  const choose = (period: StatsPeriod) => {
+    if (period === 'custom') {
+      setShowCustom(true);
+      setError(null);
+      return;
+    }
+    onChange(period);
+    closeSheet();
+  };
+
+  const applyCustom = () => {
+    const from = parseIsoDate(fromText);
+    const to = parseIsoDate(toText);
+    if (!from || !to) {
+      setError('invalidDate');
+      return;
+    }
+    if (from.getTime() > to.getTime()) {
+      setError('invalidRange');
+      return;
+    }
+    const resolved = resolveDateRange('custom', today, { customFrom: from, customTo: to });
+    setAppliedCustom({ from: formatIsoDate(from), to: formatIsoDate(to) });
+    setError(null);
+    onChange('custom', { from: resolved.from, to: resolved.to });
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <Pressable
+        testID="period-picker-button"
+        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        onPress={openSheet}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+      >
+        <Text style={styles.buttonText}>{`${label} ▾`}</Text>
+      </Pressable>
+      {open ? (
+        <Modal transparent animationType="fade" visible onRequestClose={closeSheet}>
+          <KeyboardAvoidingView
+            style={styles.flex}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          >
+            <Pressable style={styles.backdrop} onPress={closeSheet}>
+              {/* Taps on the sheet itself must not close it, only dismiss the keyboard. */}
+              <Pressable style={styles.sheet} onPress={Keyboard.dismiss} testID="period-picker-sheet">
+              <Text style={styles.title}>{t('periodPicker.title')}</Text>
+              <View style={styles.grid}>
+                {STATS_PERIODS.map((period) => (
+                  <Choice
+                    key={period}
+                    testID={`period-picker-option-${period}`}
+                    label={t(`periodPicker.options.${period}`)}
+                    selected={selected === period}
+                    onPress={() => choose(period)}
+                    styles={styles}
+                  />
+                ))}
+              </View>
+              {showCustom ? (
+                <View style={styles.custom}>
+                  <View style={styles.dateRow}>
+                    <View style={styles.dateField}>
+                      <Text style={styles.dateLabel}>{t('periodPicker.from')}</Text>
+                      <TextInput
+                        testID="period-picker-from"
+                        accessibilityLabel={t('periodPicker.from')}
+                        style={styles.dateInput}
+                        value={fromText}
+                        onChangeText={(text) => {
+                          setFromText(text);
+                          setError(null);
+                        }}
+                        placeholder={t('periodPicker.datePlaceholder')}
+                        placeholderTextColor={colors.placeholder}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        keyboardType="numbers-and-punctuation"
+                      />
+                    </View>
+                    <View style={styles.dateField}>
+                      <Text style={styles.dateLabel}>{t('periodPicker.to')}</Text>
+                      <TextInput
+                        testID="period-picker-to"
+                        accessibilityLabel={t('periodPicker.to')}
+                        style={styles.dateInput}
+                        value={toText}
+                        onChangeText={(text) => {
+                          setToText(text);
+                          setError(null);
+                        }}
+                        placeholder={t('periodPicker.datePlaceholder')}
+                        placeholderTextColor={colors.placeholder}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        keyboardType="numbers-and-punctuation"
+                      />
+                    </View>
+                  </View>
+                  {error ? (
+                    <Text testID="period-picker-error" style={styles.error} accessibilityRole="alert">
+                      {t(error === 'invalidDate' ? 'periodPicker.invalidDate' : 'periodPicker.invalidRange')}
+                    </Text>
+                  ) : null}
+                  <Pressable
+                    testID="period-picker-apply"
+                    style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
+                    onPress={applyCustom}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.primaryText}>{t('periodPicker.apply')}</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              </Pressable>
+            </Pressable>
+          </KeyboardAvoidingView>
+        </Modal>
+      ) : null}
+    </>
+  );
+}
+
+type Styles = ReturnType<typeof createStyles>;
+
+function Choice({
+  testID,
+  label,
+  selected,
+  onPress,
+  styles,
+}: {
+  testID: string;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  styles: Styles;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      style={[styles.choice, selected && styles.choiceOn]}
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+    >
+      {/* The ✓ always takes its space, so the buttons never move when one is picked. */}
+      <Text style={[styles.choiceText, styles.check, !selected && styles.hidden]}>✓</Text>
+      <Text style={[styles.choiceText, selected && styles.choiceTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    button: {
+      alignSelf: 'flex-start',
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: radius.pill,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    buttonPressed: { backgroundColor: colors.surfaceMuted },
+    buttonText: { fontSize: 14, fontWeight: '600', color: colors.text },
+    flex: { flex: 1 },
+    backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end' },
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+      borderTopWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.screen,
+      paddingBottom: 26,
+      gap: 8,
+    },
+    title: { fontSize: 18, fontWeight: '700', color: colors.text, marginBottom: 4 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    choice: {
+      minWidth: 110,
+      flexGrow: 1,
+      paddingVertical: 10,
+      paddingHorizontal: 10,
+      borderRadius: radius.sm,
+      backgroundColor: colors.background,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    check: { color: colors.primary, marginRight: 4 },
+    hidden: { opacity: 0 },
+    choiceOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+    choiceText: { fontSize: 15, fontWeight: '600', color: colors.text },
+    choiceTextOn: { color: colors.primary },
+    custom: { marginTop: 6, gap: 8 },
+    dateRow: { flexDirection: 'row', gap: 8 },
+    dateField: { flex: 1, gap: 4 },
+    dateLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
+    dateInput: {
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      borderRadius: radius.sm,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      color: colors.text,
+      fontSize: 15,
+      fontVariant: ['tabular-nums'],
+    },
+    error: { fontSize: 13, fontWeight: '500', color: colors.danger },
+    primary: {
+      marginTop: 4,
+      minHeight: 48,
+      paddingVertical: 12,
+      borderRadius: radius.md,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    primaryPressed: { backgroundColor: colors.primaryPressed },
+    primaryText: { color: colors.onPrimary, fontWeight: '700', fontSize: 16 },
+  });

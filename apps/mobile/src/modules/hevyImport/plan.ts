@@ -1,0 +1,86 @@
+/**
+ * Turns a parsed Hevy file into what will be imported for one user: matches
+ * exercises to the library by name and leaves out workouts the user already
+ * has, so importing the same file again adds nothing. A workout is imported
+ * whole or not at all: one with an exercise missing from the library waits.
+ */
+import { eq, isNull, or } from 'drizzle-orm';
+
+import type { AppDb } from '@/db';
+import { exercises } from '@/db/schema';
+import { OFFLINE_USER_ID } from '@/lib/offlineMode';
+import { findWorkoutIds } from '@/modules/workout';
+
+import { importedWorkoutId } from '@/lib/importedIds';
+import type { HevyFile, ImportPlan, PlannedWorkout, SkipNote } from './types';
+
+const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** Library exercises and the user's own, by normalized name. */
+function exerciseIdsByName(db: AppDb, userId: string): Map<string, string> {
+  const rows = db
+    .select({ id: exercises.id, name: exercises.name, isCustom: exercises.isCustom })
+    .from(exercises)
+    .where(or(isNull(exercises.ownerId), eq(exercises.ownerId, userId)))
+    .all();
+  const byName = new Map<string, string>();
+  // Library first, so a custom exercise with a library name does not take its place.
+  for (const r of [...rows.filter((r) => !r.isCustom), ...rows.filter((r) => r.isCustom)]) {
+    const key = normalize(r.name);
+    if (!byName.has(key)) byName.set(key, r.id);
+  }
+  return byName;
+}
+
+/**
+ * The import of `file` for `userId`. Each workout's id follows from the user
+ * and the start time as written in the file, so a workout counts as already
+ * imported in any time zone. A workout also counts as imported when the user
+ * has it under the id the offline user would give it: moving offline data to
+ * the account keeps the ids (#174).
+ */
+export function planHevyImport(db: AppDb, userId: string, file: HevyFile): ImportPlan {
+  const byName = exerciseIdsByName(db, userId);
+  const offlineId = (w: { sourceStart: string }) => importedWorkoutId(OFFLINE_USER_ID, w.sourceStart);
+  const existing = new Set(
+    findWorkoutIds(
+      db,
+      userId,
+      file.workouts.flatMap((w) => [importedWorkoutId(userId, w.sourceStart), offlineId(w)]),
+    ),
+  );
+  const seen = new Set<string>();
+  const workouts: PlannedWorkout[] = [];
+  const skipped: SkipNote[] = [];
+  let alreadyImported = 0;
+  let setCount = 0;
+
+  const ordered = [...file.workouts].sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
+  for (const w of ordered) {
+    const id = importedWorkoutId(userId, w.sourceStart);
+    if (seen.has(id)) {
+      skipped.push({ kind: 'duplicateInFile', title: w.title, startedAt: w.startedAt });
+      continue;
+    }
+    seen.add(id);
+    if (existing.has(id) || existing.has(offlineId(w))) {
+      alreadyImported++;
+      continue;
+    }
+    if (w.exercises.length === 0) {
+      skipped.push({ kind: 'emptyWorkout', title: w.title, startedAt: w.startedAt });
+      continue;
+    }
+
+    const missing = [...new Set(w.exercises.map((e) => e.title).filter((title) => !byName.has(normalize(title))))];
+    if (missing.length > 0) {
+      skipped.push({ kind: 'deferred', title: w.title, startedAt: w.startedAt, missing });
+      continue;
+    }
+    const items = w.exercises.map((e) => ({ exerciseId: byName.get(normalize(e.title))!, notes: e.notes, sets: e.sets }));
+    setCount += items.reduce((n, e) => n + e.sets.length, 0);
+    workouts.push({ id, title: w.title, startedAt: w.startedAt, endedAt: w.endedAt, notes: w.description, exercises: items });
+  }
+
+  return { workouts, alreadyImported, setCount, skipped: [...file.skipped, ...skipped] };
+}

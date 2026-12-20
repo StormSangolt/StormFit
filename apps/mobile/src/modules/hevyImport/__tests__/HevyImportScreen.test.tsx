@@ -1,0 +1,87 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { createInstance } from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { sql } from 'drizzle-orm';
+
+import type { AppDb } from '@/db';
+import { defaultNS, resources } from '@/i18n/resources';
+import { ok } from '@/lib/result';
+import { seedExerciseLibrary } from '@/modules/exercises';
+import { HevyImportScreen } from '@/modules/hevyImport';
+import { listFinishedWorkoutIds, type RepositoryDeps } from '@/modules/workout';
+import { createTestDb } from '@/test/createTestDb';
+import { TEST_EXERCISES } from '@/test/exerciseFixture';
+
+const USER = '00000000-0000-4000-8000-000000000001';
+const { readFileSync } = jest.requireActual('fs') as { readFileSync: (path: string, encoding: 'utf8') => string };
+const SAMPLE = readFileSync('src/modules/hevyImport/__tests__/fixtures/hevy-sample.csv', 'utf8');
+const library = TEST_EXERCISES;
+
+const i18n = createInstance();
+void i18n.use(initReactI18next).init({
+  resources,
+  defaultNS,
+  ns: Object.keys(resources.nb),
+  lng: 'nb',
+  interpolation: { escapeValue: false },
+  initAsync: false,
+});
+
+describe('#85 Hevy import screen', () => {
+  let db: AppDb;
+  let deps: RepositoryDeps;
+
+  beforeEach(async () => {
+    db = await createTestDb();
+    let n = 0;
+    deps = { db, now: () => new Date('2026-12-10T17:00:00.000Z'), newId: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` };
+    seedExerciseLibrary(db, library);
+  });
+
+  const show = () =>
+    render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+        <I18nextProvider i18n={i18n}>
+          <HevyImportScreen deps={deps} userId={USER} pickFile={async () => ok({ name: 'workouts.csv', text: SAMPLE })} onClose={jest.fn()} />
+        </I18nextProvider>
+      </SafeAreaProvider>,
+    );
+
+  it('Given a Hevy CSV, when I choose it, then I see the count and what is skipped; when I import, then the workouts are saved, and choosing it again imports nothing', async () => {
+    await show();
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+
+    expect(await screen.findByText('2 økter blir importert, 10 sett')).toBeTruthy();
+    expect(screen.getByText('Dette blir ikke importert nå')).toBeTruthy();
+    expect(screen.getByText(/«Legs» .* venter fordi Mystery Machine Press ikke finnes i øvelsesbiblioteket/)).toBeTruthy();
+    expect(screen.getByText('• 1 tomt sett (uten vekt, reps eller tid)')).toBeTruthy();
+    expect(listFinishedWorkoutIds(db, USER)).toHaveLength(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Importer 2 økter' }));
+    expect(await screen.findByText('Importerte 2 økter, 10 sett')).toBeTruthy();
+    expect(listFinishedWorkoutIds(db, USER)).toHaveLength(2);
+  });
+
+  it('Given an imported file, when I choose it again, then nothing new is offered', async () => {
+    await show();
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Importer 2 økter' }));
+    await screen.findByText('Importerte 2 økter, 10 sett');
+
+    await show();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Velg fil' }).at(-1)!);
+    expect(await screen.findByText('2 økter fra filen er allerede importert og hoppes over.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Importer 0 økter' })).toBeDisabled();
+  });
+
+  it('Given the local database fails while the preview is made, when I choose a file, then I see the error code and can choose again', async () => {
+    db.run(sql`ALTER TABLE exercises RENAME TO exercises_broken`);
+    await show();
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+
+    expect(await screen.findByText(/Noe gikk galt \(SP-IMPORT-004\)/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Velg fil' })).toBeEnabled();
+  });
+});

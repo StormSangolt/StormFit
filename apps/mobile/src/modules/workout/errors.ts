@@ -1,0 +1,13 @@
+import type { AppError } from '@/lib/result';
+
+export const WORKOUT_ERRORS = {
+  setNotFound: { code: 'SP-WORKOUT-001', meaning: 'The set no longer exists' },
+  notActive: { code: 'SP-WORKOUT-002', meaning: "The workout is not the user's active workout" },
+  noCompletedSets: { code: 'SP-WORKOUT-003', meaning: 'A workout with no ticked sets cannot be finished' },
+  exerciseNotFound: { code: 'SP-WORKOUT-004', meaning: "The exercise is not in the user's workout" },
+  cannotMove: { code: 'SP-WORKOUT-005', meaning: 'The exercise is already first or last' },
+  saveFailed: { code: 'SP-WORKOUT-006', meaning: 'Saving to the local database failed unexpectedly' },
+  notSaved: { code: 'SP-WORKOUT-007', meaning: "The workout is not one of the user's saved workouts" },
+  activeExists: { code: 'SP-WORKOUT-008', meaning: 'Another workout is already active' },
+  lastSet: { code: 'SP-WORKOUT-009', meaning: "An exercise's only set cannot be deleted" },
+} as const satisfies Record<string, AppError>;

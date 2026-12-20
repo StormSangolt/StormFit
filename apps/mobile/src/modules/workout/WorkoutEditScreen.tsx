@@ -1,0 +1,320 @@
+import { SymbolView } from 'expo-symbols';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ok, type Result } from '@/lib/result';
+import { usePreferences } from '@/lib/preferences';
+import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { confirm, DismissKeyboard } from '@/lib/ui';
+import { ExerciseArtwork } from '@/modules/exercises';
+
+import {
+  addDraftExercises,
+  addDraftSet,
+  changeDraftNotes,
+  changeDraftSet,
+  draftFromView,
+  type DraftExercise,
+  type EditDraft,
+  type ExerciseInfo,
+  removeDraftExercise,
+  removeDraftSet,
+} from './editDraft';
+import { subscribePicks } from './editPicks';
+import type { SetValues, WorkoutView } from './storage';
+import { hasRequiredValues, requiredFieldsFor, setFieldsFor } from './setFields';
+import { SetRow } from './SetRow';
+
+interface Props {
+  workout: WorkoutView | null;
+  newId: () => string;
+  now: () => Date;
+  /** Exercises picked since the last call (see `pickForEdit`); called after each pick. */
+  takePicked: () => ExerciseInfo[];
+  /** Opens the picker; gets the exercises the draft has now. */
+  onAddExercises: (exerciseIds: string[]) => void;
+  /** Saves the edits. On failure the editor stays open with the edits. */
+  onSave: (draft: EditDraft) => Result;
+  onClose: () => void;
+  /** False while another screen (the exercise picker) is on top; Android back then belongs to that screen. */
+  focused?: boolean;
+}
+
+/** Edits a saved workout on a copy (#23): sets, adding and removing exercises and sets. «Lagre» writes it all at once. */
+export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExercises, onSave, onClose, focused = true }: Props) {
+  const { t } = useTranslation('workout');
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const [draft, setDraft] = useState<EditDraft | null>(() => (workout ? draftFromView(workout) : null));
+  // The newest draft, also between a change and the next render (a flush right before «Lagre»).
+  const draftRef = useRef(draft);
+  const initialDraft = useRef(draft);
+  const [dirty, setDirty] = useState(false);
+  const flushers = useRef(new Map<string, () => boolean>());
+  // A second tap on «Lagre» before the screen closes must not save again.
+  const saving = useRef(false);
+
+  const update = useCallback((fn: (d: EditDraft) => EditDraft) => {
+    if (!draftRef.current) return;
+    draftRef.current = fn(draftRef.current);
+    setDraft(draftRef.current);
+    setDirty(true);
+  }, []);
+
+  const takePickedRef = useRef(takePicked);
+  useEffect(() => {
+    takePickedRef.current = takePicked;
+  });
+  useEffect(
+    () =>
+      subscribePicks(() => {
+        const picked = takePickedRef.current();
+        if (picked.length > 0) update((d) => addDraftExercises(d, picked, newId));
+      }),
+    [update, newId],
+  );
+
+  const cancel = useCallback(() => {
+    // Text still being typed in a field is not in the draft yet: commit it first, so leaving
+    // never throws it away unasked. A value that cannot be committed counts as a change too.
+    let committed = true;
+    for (const flush of flushers.current.values()) committed = flush() && committed;
+    if (!dirty && committed && draftRef.current === initialDraft.current) return onClose();
+    void confirm({
+      title: t('edit.discardTitle'),
+      message: t('edit.discardMessage'),
+      confirmLabel: t('edit.discard'),
+      cancelLabel: t('edit.keepEditing'),
+      destructive: true,
+    }).then((confirmed) => {
+      if (confirmed) onClose();
+    });
+  }, [dirty, onClose, t]);
+
+  // Android back (button or gesture) asks before throwing edits away, like «Avbryt».
+  useEffect(() => {
+    if (!focused) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      cancel();
+      return true;
+    });
+    return () => sub.remove();
+  }, [cancel, focused]);
+
+  if (!draft) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+        <View style={styles.header}>
+          <Pressable onPress={onClose} hitSlop={12}>
+            <Text style={styles.link}>{t('detail.back')}</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.empty}>{t('detail.notFound')}</Text>
+      </SafeAreaView>
+    );
+  }
+
+  // Nothing would be kept (every set removed or unticked): «Lagre» is greyed out instead of failing.
+  const canSave = draft.exercises.some((e) => e.sets.some((x) => x.completedAt !== null && hasRequiredValues(e.type, x)));
+
+  const save = () => {
+    if (saving.current || !canSave) return;
+    // Commit what is still being typed in a set field; a value that cannot be
+    // committed keeps the editor open rather than saving without it.
+    let committed = true;
+    for (const flush of flushers.current.values()) committed = flush() && committed;
+    if (!committed) {
+      void confirm({
+        title: t('edit.fixValuesTitle'),
+        message: t('edit.fixValuesMessage'),
+        confirmLabel: t('ok', { ns: 'common' }),
+      });
+      return;
+    }
+    if (!draftRef.current) return;
+    saving.current = true;
+    if (onSave(draftRef.current).ok) onClose();
+    else saving.current = false;
+  };
+
+  return (
+    <DismissKeyboard>
+      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+        <View style={styles.header}>
+          <Pressable onPress={cancel} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
+            <Text style={styles.link}>{t('set.cancel')}</Text>
+          </Pressable>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {t('edit.title')}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canSave }}
+            disabled={!canSave}
+            onPress={save}
+            hitSlop={12}
+            style={({ pressed }) => pressed && styles.pressedSoft}
+          >
+            <Text style={[styles.link, styles.save, !canSave && styles.saveDisabled]}>{t('edit.save')}</Text>
+          </Pressable>
+        </View>
+        <ScrollView style={styles.flex} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          {draft.exercises.map((e) => (
+            <EditExerciseCard
+              key={e.id}
+              item={e}
+              styles={styles}
+              onChangeSet={(setId, values, completed) => {
+                update((d) => changeDraftSet(d, setId, values, completed, now()));
+                return ok();
+              }}
+              onAddSet={() => update((d) => addDraftSet(d, e.id, newId(), now()))}
+              onDeleteSet={(setId) => update((d) => removeDraftSet(d, setId))}
+              onRemove={() => update((d) => removeDraftExercise(d, e.id))}
+              onChangeNotes={(notes) => update((d) => changeDraftNotes(d, e.id, notes))}
+              registerFlush={(setId, flush) => {
+                if (flush) flushers.current.set(setId, flush);
+                else flushers.current.delete(setId);
+              }}
+            />
+          ))}
+          <Pressable style={({ pressed }) => [styles.addButton, pressed && styles.pressedSoft]} onPress={() => onAddExercises(draft.exercises.map((e) => e.exerciseId))}>
+            <Text style={styles.addText}>{t('active.addExercises')}</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    </DismissKeyboard>
+  );
+}
+
+interface CardProps {
+  item: DraftExercise;
+  styles: ReturnType<typeof createStyles>;
+  onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
+  onAddSet: () => void;
+  onDeleteSet: (setId: string) => void;
+  onRemove: () => void;
+  onChangeNotes: (notes: string) => void;
+  registerFlush: (setId: string, flush: (() => boolean) | null) => void;
+}
+
+function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, onRemove, onChangeNotes, registerFlush }: CardProps) {
+  const { t } = useTranslation('workout');
+  const { colors } = useTheme();
+  const { weightUnit } = usePreferences().preferences;
+  const fields = setFieldsFor(item.type);
+  const required = requiredFieldsFor(item.type);
+  let working = 0;
+  const numbers = item.sets.map((s) => (s.setKind === 'warmup' ? 0 : ++working));
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <ExerciseArtwork {...item.artwork} size={40} />
+        <Text style={[styles.exerciseName, styles.flex]}>{item.name}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('edit.removeExercise', { name: item.name })}
+          onPress={onRemove}
+          hitSlop={8}
+          style={({ pressed }) => [styles.remove, pressed && styles.pressedSoft]}
+        >
+          <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.danger} size={18} />
+        </Pressable>
+      </View>
+      <TextInput
+        style={styles.noteInput}
+        placeholder={t('notes.exercisePlaceholder')}
+        placeholderTextColor={colors.placeholder}
+        value={item.notes ?? ''}
+        onChangeText={onChangeNotes}
+      />
+      <View style={styles.headRow}>
+        <View style={styles.headRemove} />
+        <Text style={[styles.head, styles.headIndex]}>{t('set.header')}</Text>
+        <View style={styles.headPrevious} />
+        {fields.map((f) => (
+          <Text key={f} style={[styles.head, styles.flex]} numberOfLines={1}>
+            {f === 'weight' ? weightUnit : t(`field.${f}`)}
+          </Text>
+        ))}
+        <Text style={[styles.head, styles.headCheck]}>✓</Text>
+      </View>
+      {item.sets.map((set, i) => (
+        <SetRow
+          key={set.id}
+          index={i}
+          displayNumber={numbers[i]}
+          set={set}
+          fields={fields}
+          required={required}
+          previous={null}
+          canDelete={item.sets.length > 1}
+          onChange={(values, completed) => onChangeSet(set.id, values, completed)}
+          onDelete={() => onDeleteSet(set.id)}
+          registerFlush={(flush) => registerFlush(set.id, flush)}
+        />
+      ))}
+      <Pressable style={({ pressed }) => [styles.addSet, pressed && styles.pressedSoft]} onPress={onAddSet}>
+        <Text style={styles.addSetText}>{t('set.add')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    flex: { flex: 1 },
+    empty: { textAlign: 'center', color: colors.textMuted, marginVertical: 24 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      paddingHorizontal: spacing.screen,
+      paddingVertical: 12,
+      backgroundColor: colors.surface,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    link: { color: colors.primary, fontSize: 15, fontWeight: '600' },
+    save: { fontWeight: '800' },
+    saveDisabled: { color: colors.textMuted, opacity: 0.6 },
+    headerTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', color: colors.text },
+    list: { padding: spacing.screen, gap: 12 },
+    card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    exerciseName: { fontSize: 17, fontWeight: '700', color: colors.text },
+    remove: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    noteInput: { marginTop: 2, paddingVertical: 3, paddingHorizontal: 0, color: colors.textMuted, fontSize: 13 },
+    headRow: { flexDirection: 'row', gap: 5, paddingHorizontal: 2, marginTop: 10, marginBottom: 4 },
+    head: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textAlign: 'center', textTransform: 'uppercase' },
+    headIndex: { width: 38 },
+    headPrevious: { width: 56 },
+    headCheck: { width: 36 },
+    headRemove: { width: 20 },
+    addSet: {
+      marginTop: 8,
+      minHeight: 42,
+      paddingVertical: 10,
+      borderRadius: radius.md,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    addSetText: { color: colors.primary, fontWeight: '700' },
+    addButton: {
+      minHeight: 48,
+      padding: 14,
+      borderRadius: radius.md,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    addText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
+    pressedSoft: { opacity: 0.72 },
+  });
+}

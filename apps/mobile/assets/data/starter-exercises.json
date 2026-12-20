@@ -1,0 +1,164 @@
+[
+  {
+    "uuid": "10000000-0000-4000-8000-000000000001",
+    "id": "starter-001",
+    "title": "Bench Press (Barbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "chest",
+    "secondary_muscle_groups": ["triceps", "shoulders"],
+    "equipment": "barbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000002",
+    "id": "starter-002",
+    "title": "Bench Press (Dumbbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "chest",
+    "secondary_muscle_groups": ["triceps", "shoulders"],
+    "equipment": "dumbbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000003",
+    "id": "starter-003",
+    "title": "Incline Bench Press (Dumbbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "chest",
+    "secondary_muscle_groups": ["shoulders", "triceps"],
+    "equipment": "dumbbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000004",
+    "id": "starter-004",
+    "title": "Push Up",
+    "type": "reps_only",
+    "primary_muscle_group": "chest",
+    "secondary_muscle_groups": ["triceps", "shoulders"],
+    "equipment": "none"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000005",
+    "id": "starter-005",
+    "title": "Overhead Press (Barbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "shoulders",
+    "secondary_muscle_groups": ["triceps"],
+    "equipment": "barbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000006",
+    "id": "starter-006",
+    "title": "Lateral Raise (Dumbbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "shoulders",
+    "secondary_muscle_groups": [],
+    "equipment": "dumbbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000007",
+    "id": "starter-007",
+    "title": "Squat (Barbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "quadriceps",
+    "secondary_muscle_groups": ["glutes", "hamstrings"],
+    "equipment": "barbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000008",
+    "id": "starter-008",
+    "title": "Romanian Deadlift (Barbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "hamstrings",
+    "secondary_muscle_groups": ["glutes", "lower_back"],
+    "equipment": "barbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000009",
+    "id": "starter-009",
+    "title": "Lunge (Dumbbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "quadriceps",
+    "secondary_muscle_groups": ["glutes", "hamstrings"],
+    "equipment": "dumbbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000010",
+    "id": "starter-010",
+    "title": "Deadlift (Barbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "hamstrings",
+    "secondary_muscle_groups": ["glutes", "lower_back", "upper_back"],
+    "equipment": "barbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000011",
+    "id": "starter-011",
+    "title": "Bent Over Row (Barbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "upper_back",
+    "secondary_muscle_groups": ["lats", "biceps"],
+    "equipment": "barbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000012",
+    "id": "starter-012",
+    "title": "Lat Pulldown (Cable)",
+    "type": "weight_reps",
+    "primary_muscle_group": "lats",
+    "secondary_muscle_groups": ["biceps", "upper_back"],
+    "equipment": "machine"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000013",
+    "id": "starter-013",
+    "title": "Pull Up",
+    "type": "bodyweight_weighted",
+    "primary_muscle_group": "lats",
+    "secondary_muscle_groups": ["biceps", "upper_back"],
+    "equipment": "none"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000014",
+    "id": "starter-014",
+    "title": "Bicep Curl (Dumbbell)",
+    "type": "weight_reps",
+    "primary_muscle_group": "biceps",
+    "secondary_muscle_groups": ["forearms"],
+    "equipment": "dumbbell"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000015",
+    "id": "starter-015",
+    "title": "Triceps Pushdown (Cable)",
+    "type": "weight_reps",
+    "primary_muscle_group": "triceps",
+    "secondary_muscle_groups": [],
+    "equipment": "machine"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000016",
+    "id": "starter-016",
+    "title": "Plank",
+    "type": "duration",
+    "primary_muscle_group": "abdominals",
+    "secondary_muscle_groups": [],
+    "equipment": "none"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000017",
+    "id": "starter-017",
+    "title": "Crunch",
+    "type": "reps_only",
+    "primary_muscle_group": "abdominals",
+    "secondary_muscle_groups": [],
+    "equipment": "none"
+  },
+  {
+    "uuid": "10000000-0000-4000-8000-000000000018",
+    "id": "starter-018",
+    "title": "Running",
+    "type": "distance_duration",
+    "primary_muscle_group": "cardio",
+    "secondary_muscle_groups": [],
+    "equipment": "none"
+  }
+]

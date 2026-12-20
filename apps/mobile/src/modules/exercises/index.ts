@@ -1,0 +1,60 @@
+/**
+ * Exercises module: the local exercise library (Hevy's exercise templates),
+ * search and filter.
+ */
+export { EXERCISES_ERRORS } from './errors';
+export { seedExerciseLibrary, toLibraryExercise, type HevyExerciseTemplate } from './library';
+export {
+  CUSTOM_EXERCISE_NAME_MAX,
+  CUSTOM_EXERCISE_NAME_MIN,
+  EQUIPMENT_OPTIONS,
+  MUSCLE_OPTIONS,
+  validateCustomExercise,
+  type CustomExerciseEquipment,
+  type CustomExerciseErrorCode,
+  type CustomExerciseInput,
+  type CustomExerciseValidation,
+  type CustomExerciseValue,
+} from './customExercise';
+export { BUNDLED_EXERCISES } from './bundledExercises';
+export { useExerciseLibrarySeed } from './useExerciseLibrary';
+export {
+  customEquipmentTypes,
+  equipmentTypes,
+  muscleGroups,
+  searchExercises,
+  type Equipment,
+  type ExerciseFilter,
+  type ExerciseListItem,
+  type MuscleGroup,
+} from './search';
+export {
+  buildExercisePickerSections,
+  DEFAULT_RECENT_EXERCISES_LIMIT,
+  getRecentExerciseUsage,
+  hasActiveExerciseFilter,
+  rankRecentExercises,
+  type ExercisePickerFilter,
+  type ExercisePickerSection,
+  type ExerciseUsage,
+} from './recent';
+export { expandSearchTerm, matchMuscleQuery, normalizeSearchToken, searchMatchRank } from './synonyms';
+export { ExercisePickerScreen } from './ExercisePickerScreen';
+export { ExerciseDetailScreen } from './ExerciseDetailScreen';
+export { getExerciseListItem, sortBySimilarity } from './similar';
+export { MuscleMap, type MuscleMapProps } from './MuscleMap';
+export { ExerciseArtwork, type ExerciseArtworkProps } from './ExerciseArtwork';
+export {
+  EMPTY_EXERCISE_ARTWORK,
+  exerciseArtworkColumns,
+  toExerciseArtwork,
+  withExerciseArtwork,
+  type ExerciseArtworkData,
+} from './artworkData';
+export { EquipmentIcon, type EquipmentIconProps } from './EquipmentIcon';
+export {
+  buildExerciseHighlights,
+  buildMuscleHeatmap,
+  preferredBodySide,
+  type BodySide,
+} from './muscleMapping';

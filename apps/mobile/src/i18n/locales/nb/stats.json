@@ -1,0 +1,88 @@
+{
+  "title": "Statistikk",
+  "back": "Tilbake",
+  "emptyTitle": "Ingen løft med vekt ennå",
+  "empty": "Når du fullfører økter med vekt og reps, dukker rekordene opp her.",
+  "emptyAction": "Start din første økt",
+  "heaviestSet": "{{kg}} kg × {{reps}}",
+  "kg": "{{value}} kg",
+  "row": {
+    "heaviest": "Tyngste {{set}}",
+    "e1rm": "1RM ≈ {{value}} kg",
+    "a11y": "{{name}}: tyngste {{set}}, estimert 1RM {{value}} kilo"
+  },
+  "records": {
+    "heaviest": "Tyngste løft",
+    "e1rm": "Beste est. 1RM",
+    "workouts": "Økter",
+    "a11y": "{{label}}: {{value}}"
+  },
+  "metric": {
+    "e1rm": "Estimert 1RM",
+    "heaviest": "Tyngste vekt"
+  },
+  "period": {
+    "3m": "3 mnd",
+    "1y": "1 år",
+    "all": "Alt"
+  },
+  "chart": {
+    "onePoint": "Grafen kommer når du har trent øvelsen i to økter.",
+    "emptyPeriod": "Færre enn to økter i valgt periode.",
+    "tapHint": "Trykk på grafen for å se verdi",
+    "a11y": "{{metric}} fra {{from}} til {{to}}: fra {{first}} til {{last}} kilo"
+  },
+  "notFound": "Ingen løft med vekt for denne øvelsen.",
+  "periodPicker": {
+    "title": "Velg periode",
+    "options": {
+      "1m": "1 mnd",
+      "3m": "3 mnd",
+      "6m": "6 mnd",
+      "1y": "1 år",
+      "all": "Livstid",
+      "custom": "Egendefinert"
+    },
+    "from": "Fra",
+    "to": "Til",
+    "datePlaceholder": "ÅÅÅÅ-MM-DD",
+    "apply": "Bruk periode",
+    "invalidDate": "Skriv datoer som ÅÅÅÅ-MM-DD.",
+    "invalidRange": "Fra-datoen må være før eller lik til-datoen."
+  },
+  "trendChart": {
+    "empty": "Grafen trenger minst to punkter.",
+    "a11y": "Trendgraf fra {{from}} til {{to}} med {{count}} punkter"
+  },
+  "heatmap": {
+    "noSets": "Ingen sett i perioden",
+    "footnote": "Primær = 1 · Sekundær = 0,5 sett (uten oppvarming)"
+  },
+  "balance": {
+    "title": "Muskelbalanse",
+    "regions": {
+      "chest": "Bryst",
+      "back": "Rygg",
+      "legs": "Bein",
+      "shoulders": "Skuldre",
+      "arms": "Armer",
+      "core": "Kjerne"
+    },
+    "upper": "Overkropp",
+    "lower": "Underkropp",
+    "push": "Press",
+    "pull": "Trekk",
+    "percent": "{{value}} %",
+    "empty": "Ingen sett i perioden",
+    "legend": {
+      "current": "Valgt periode",
+      "previous": "Forrige periode"
+    },
+    "a11y": "Muskelbalanse-radar"
+  },
+  "history": {
+    "empty": "Ingen fullførte økter med denne øvelsen ennå.",
+    "set": "{{weight}} × {{reps}}",
+    "repsOnly": "{{reps}} reps"
+  }
+}

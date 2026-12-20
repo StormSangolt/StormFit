@@ -1,0 +1,125 @@
+import '@/i18n';
+
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { db, useLocalDbMigrations } from '@/db';
+import { initCrashReporting, wrapApp } from '@/lib/crashReporting';
+import { ErrorView } from '@/lib/ErrorView';
+import { ConfirmDialogHost } from '@/lib/ui';
+import { log } from '@/lib/log';
+import { PreferencesProvider } from '@/lib/preferences';
+import { APP_ERRORS } from '@/lib/result';
+import { appRestTimer } from '@/wiring/appRestTimer';
+import { useTheme } from '@/lib/theme';
+import { AuthProvider, useAuth } from '@/modules/auth';
+import { useExerciseLibrarySeed } from '@/modules/exercises';
+
+initCrashReporting();
+
+// Show a friendly error page instead of the red crash screen.
+export { ScreenErrorBoundary as ErrorBoundary } from '@/lib/ErrorView';
+
+function RootNavigator() {
+  const { session, isLoading, errorCode, retry } = useAuth();
+  const { colors } = useTheme();
+  const userId = session?.user.id ?? null;
+  // The rest timer is the signed-in user's: theirs carries on after a restart, and it stops on sign out or a user switch.
+  useEffect(() => {
+    if (!isLoading) appRestTimer.setUser(userId);
+  }, [isLoading, userId]);
+  if (isLoading) return <Centered><ActivityIndicator color={colors.primary} /></Centered>;
+  if (errorCode) return <ErrorView code={errorCode} onRetry={retry} />;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack.Protected guard={session !== null}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="calendar" />
+        <Stack.Screen name="stats/index" />
+        <Stack.Screen name="stats/[exerciseId]" />
+        <Stack.Screen name="workout/active" />
+        <Stack.Screen name="workout/[id]" />
+        <Stack.Screen name="workout/edit" />
+        <Stack.Screen name="exercise-picker" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="exercise/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="routine/[id]" />
+        <Stack.Screen name="routine/edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="import-hevy" options={{ presentation: 'modal' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={session === null}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+function RootShell() {
+  const { t } = useTranslation();
+  const { colors, scheme } = useTheme();
+  const migrations = useLocalDbMigrations();
+  const library = useExerciseLibrarySeed(db, migrations.success);
+  const error = migrations.error ?? library.error;
+  useEffect(() => {
+    if (!error) return;
+    log.error(APP_ERRORS.localDb.meaning, {
+      code: APP_ERRORS.localDb.code,
+      flow: 'startup',
+      operation: migrations.error ? 'migrations' : 'exerciseLibrary',
+      error,
+    });
+  }, [error, migrations.error]);
+  let content;
+  if (error) {
+    content = (
+      <Centered>
+        <Text style={[styles.errorText, { color: colors.text }]}>{t('error.localDb', { message: error.message })}</Text>
+      </Centered>
+    );
+  } else if (!library.ready) {
+    content = <Centered><ActivityIndicator color={colors.primary} /></Centered>;
+  } else {
+    content = (
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
+    );
+  }
+
+  return (
+    <GestureHandlerRootView style={[styles.flex, { backgroundColor: colors.background }]}>
+      <SafeAreaProvider>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        {content}
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+function RootLayout() {
+  return (
+    <PreferencesProvider>
+      <RootShell />
+      <ConfirmDialogHost />
+    </PreferencesProvider>
+  );
+}
+
+export default wrapApp(RootLayout);
+
+function Centered({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return <View style={[styles.centered, { backgroundColor: colors.background }]}>{children}</View>;
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  errorText: { textAlign: 'center', lineHeight: 21 },
+});

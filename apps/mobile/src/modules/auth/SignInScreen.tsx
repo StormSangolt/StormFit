@@ -1,0 +1,276 @@
+import { SymbolView } from 'expo-symbols';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { DismissKeyboard } from '@/lib/ui';
+import { type AuthResult, resendSignUpCode, signIn, signUp, verifySignUpCode } from './actions';
+import { AUTH_ERRORS } from './errors';
+import {
+  type AuthErrorKey,
+  CODE_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  canResendCode,
+  cleanCode,
+  normalizeEmail,
+  validateCode,
+  validateSignIn,
+  validateSignUp,
+} from './form';
+
+type Mode = 'signIn' | 'signUp' | 'code';
+
+/** Shared by every field: no capital letters, no autocorrect, no spell check. */
+const PLAIN: TextInputProps = { autoCapitalize: 'none', autoCorrect: false, spellCheck: false };
+
+export function SignInScreen() {
+  const { t } = useTranslation('auth');
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const [mode, setMode] = useState<Mode>('signIn');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<AuthErrorKey | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError(null);
+    setInfo(null);
+    setConfirmPassword('');
+    setCode('');
+  }
+
+  async function run(action: () => Promise<AuthResult>, onCode?: () => void) {
+    setBusy(true);
+    setError(null);
+    setInfo(null);
+    let result: AuthResult;
+    try {
+      result = await action();
+    } finally {
+      setBusy(false);
+    }
+    if (!result.ok) setError(result.error);
+    else if (result.needsCode) onCode?.();
+  }
+
+  function submit() {
+    const invalid =
+      mode === 'signIn'
+        ? validateSignIn(email, password)
+        : mode === 'signUp'
+          ? validateSignUp({ email, password, confirmPassword })
+          : validateCode(code);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+    if (mode === 'signIn') void run(() => signIn(email, password));
+    else if (mode === 'signUp') void run(() => signUp(email, password), () => switchMode('code'));
+    else void run(() => verifySignUpCode(email, code));
+  }
+
+  function resend() {
+    void run(
+      () => resendSignUpCode(email),
+      () => {
+        switchMode('code');
+        setInfo(t('codeResent'));
+      },
+    );
+  }
+
+  const title = mode === 'signIn' ? t('title') : mode === 'signUp' ? t('signUp') : t('codeTitle');
+
+  return (
+    <DismissKeyboard>
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.title}>{title}</Text>
+        <View style={styles.card}>
+          {mode === 'code' ? (
+            <>
+              <Text style={styles.hint}>{t('codeSent', { email: normalizeEmail(email) })}</Text>
+              <TextInput
+                {...PLAIN}
+                style={[styles.input, styles.codeInput]}
+                placeholder={'0'.repeat(CODE_LENGTH)}
+                placeholderTextColor={colors.placeholder}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+                value={code}
+                onChangeText={(v) => setCode(cleanCode(v))}
+                onSubmitEditing={submit}
+                accessibilityLabel={t('code')}
+              />
+            </>
+          ) : (
+            <>
+              <TextInput
+                {...PLAIN}
+                style={styles.input}
+                placeholder={t('email')}
+                placeholderTextColor={colors.placeholder}
+                autoComplete="email"
+                textContentType="emailAddress"
+                keyboardType="email-address"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                value={email}
+                onChangeText={(v) => {
+                  setEmail(v);
+                  setError(null);
+                }}
+                accessibilityLabel={t('email')}
+              />
+              <View style={styles.passwordRow}>
+                <TextInput
+                  {...PLAIN}
+                  ref={passwordRef}
+                  style={[styles.input, styles.passwordInput]}
+                  placeholder={mode === 'signUp' ? t('newPassword', { min: MIN_PASSWORD_LENGTH }) : t('password')}
+                  placeholderTextColor={colors.placeholder}
+                  secureTextEntry={!showPassword}
+                  autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+                  textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
+                  value={password}
+                  onChangeText={(v) => {
+                    setPassword(v);
+                    setError(null);
+                  }}
+                  returnKeyType={mode === 'signUp' ? 'next' : 'go'}
+                  onSubmitEditing={mode === 'signUp' ? () => confirmRef.current?.focus() : submit}
+                  accessibilityLabel={t('password')}
+                />
+                <Pressable
+                  style={styles.eye}
+                  onPress={() => setShowPassword(!showPassword)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? t('hidePassword') : t('showPassword')}
+                >
+                  <SymbolView
+                    name={
+                      showPassword
+                        ? { ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' }
+                        : { ios: 'eye', android: 'visibility', web: 'visibility' }
+                    }
+                    tintColor={colors.textMuted}
+                    size={20}
+                  />
+                </Pressable>
+              </View>
+              {mode === 'signUp' ? (
+                <TextInput
+                  {...PLAIN}
+                  ref={confirmRef}
+                  style={styles.input}
+                  placeholder={t('confirmPassword')}
+                  placeholderTextColor={colors.placeholder}
+                  secureTextEntry={!showPassword}
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  returnKeyType="go"
+                  onSubmitEditing={submit}
+                  accessibilityLabel={t('confirmPassword')}
+                />
+              ) : null}
+            </>
+          )}
+
+          {error ? (
+            <Text style={styles.error} accessibilityLiveRegion="polite">
+              {t(`errors.${error}`, { min: MIN_PASSWORD_LENGTH, code: AUTH_ERRORS.unmappedAuthError.code })}
+            </Text>
+          ) : null}
+          {info ? <Text style={styles.hint}>{info}</Text> : null}
+          {canResendCode(mode, error) ? (
+            <Pressable onPress={resend} disabled={busy}>
+              <Text style={styles.link}>{t('sendNewCode')}</Text>
+            </Pressable>
+          ) : null}
+
+          <Pressable
+            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+            onPress={submit}
+            disabled={busy}
+            accessibilityRole="button"
+          >
+            {busy ? (
+              <ActivityIndicator color={colors.onPrimary} />
+            ) : (
+              <Text style={styles.buttonText}>{mode === 'code' ? t('confirm') : t(mode)}</Text>
+            )}
+          </Pressable>
+
+          {mode === 'code' ? (
+            <View style={styles.links}>
+              <Pressable onPress={resend} disabled={busy}>
+                <Text style={styles.link}>{t('sendNewCode')}</Text>
+              </Pressable>
+              <Pressable onPress={() => switchMode('signIn')}>
+                <Text style={styles.link}>{t('back')}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
+              <Text style={styles.link}>{mode === 'signIn' ? t('switchToSignUp') : t('switchToSignIn')}</Text>
+            </Pressable>
+          )}
+        </View>
+      </SafeAreaView>
+    </DismissKeyboard>
+  );
+}
+
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+  container: { flex: 1, padding: spacing.screen, gap: 16, justifyContent: 'center', backgroundColor: colors.background },
+  title: { fontSize: 30, fontWeight: '700', letterSpacing: -0.5, color: colors.text },
+  card: {
+    padding: spacing.card,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 12,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+    color: colors.text,
+    padding: 13,
+    fontSize: 16,
+  },
+  passwordRow: { justifyContent: 'center' },
+  passwordInput: { paddingRight: 48 },
+  eye: { position: 'absolute', right: 12, padding: 4 },
+  codeInput: { fontSize: 24, letterSpacing: 8, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  hint: { color: colors.textMuted, fontSize: 14 },
+  error: { color: colors.danger, fontSize: 14 },
+  button: {
+    minHeight: 50,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    padding: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonPressed: { backgroundColor: colors.primaryPressed },
+  buttonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 16 },
+  links: { flexDirection: 'row', justifyContent: 'space-between' },
+  link: { color: colors.primary, fontWeight: '600', textAlign: 'center', marginTop: 4 },
+});

@@ -1,0 +1,114 @@
+{
+  "title": "Profile",
+  "signedInAs": "Signed in as {{email}}",
+  "offlineMode": "Offline mode: workouts are stored on this phone only.",
+  "history": {
+    "title": "Training history",
+    "emptyTitle": "No finished workouts yet",
+    "empty": "When you finish a workout, it shows up here.",
+    "emptyAction": "Start your first workout"
+  },
+  "importHevy": "Import workouts from Hevy",
+  "sync": {
+    "stale_one": "1 change has not synced for over a day",
+    "stale_other": "{{count}} changes have not synced for over a day",
+    "failed_one": "Sync failed (1 change)",
+    "failed_other": "Sync failed ({{count}} changes)",
+    "syncNow": "Sync now",
+    "retry": "Try again"
+  },
+  "settings": {
+    "title": "Settings",
+    "openLabel": "Open settings",
+    "back": "Back",
+    "sections": {
+      "appearance": "Appearance",
+      "training": "Training & language",
+      "data": "Data & integrations",
+      "account": "Account"
+    },
+    "theme": {
+      "title": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "accent": {
+      "title": "Accent color",
+      "subtitle": "Applies to buttons, charts, calendar and muscle maps",
+      "blue": "Blue",
+      "emerald": "Emerald",
+      "flame": "Flame"
+    },
+    "unit": {
+      "title": "Weight unit",
+      "subtitle": "Always stored canonically in kg",
+      "kg": "kg",
+      "lbs": "lbs"
+    },
+    "restSound": {
+      "title": "Rest timer alert",
+      "subtitle": "Notify when rest time is up"
+    },
+    "version": "StormFit · v{{version}}",
+    "export": {
+      "button": "Export to CSV",
+      "empty": "No workouts to export",
+      "failed": "Could not export the workouts ({{code}}). Try again.",
+      "unavailable": "Sharing is not available on this device."
+    }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "openLabel": "Open calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "zoom": {
+      "month": "Month",
+      "year": "Year",
+      "multi": "Multi"
+    },
+    "monthSubtitle_one": "1 workout · {{duration}}",
+    "monthSubtitle_other": "{{count}} workouts · {{duration}}",
+    "workoutCount_one": "1 workout",
+    "workoutCount_other": "{{count}} workouts",
+    "yearHint": "Tap a month to zoom in",
+    "trained": "Trained",
+    "restDay": "Rest",
+    "showStats": "Show stats",
+    "minutes": "{{count}} min",
+    "hours": "{{count}}h",
+    "hoursMinutes": "{{hours}}h {{minutes}}m",
+    "stats": {
+      "monthWorkouts": "Workouts this mo",
+      "yearWorkouts": "Workouts in {{year}}",
+      "totalWorkouts": "Total workouts",
+      "totalTime": "Total time",
+      "volume": "Volume",
+      "avgWorkout": "Avg per workout",
+      "avgPerWeek": "Avg per week",
+      "perWeekValue": "{{count}} / wk",
+      "currentStreak": "Current streak",
+      "bestStreak": "Best streak",
+      "bestYear": "Most active year",
+      "weeksValue_one": "1 week",
+      "weeksValue_other": "{{count}} weeks"
+    }
+  },
+  "overview": {
+    "localAthlete": "My profile",
+    "workouts": "Workouts",
+    "thisWeek": "This week",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "streak": "Streak",
+    "setsCount_one": "1 set",
+    "setsCount_other": "{{count}} sets",
+    "trainedDays": "Trained: {{days}}",
+    "noTrainedDays": "No trained days",
+    "weekCardLabel": "{{week}}, {{days}}, {{workouts}}, {{duration}}, {{volume}}, {{sets}}",
+    "stats": "Statistics"
+  }
+}

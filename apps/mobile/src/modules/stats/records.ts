@@ -1,0 +1,364 @@
+import { and, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
+
+import type { AppDb } from '@/db';
+import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import type { WorkoutSet, WorkoutView } from '@/modules/workout';
+
+import { estimateOneRepMax } from './exerciseStats';
+
+export type PersonalRecordKind = 'top_weight' | 'most_reps_at_weight' | 'best_e1rm' | 'best_session_volume';
+
+export interface ExercisePrBaseline {
+  exerciseId: string;
+  /** False when the user has no prior completed working sets for this exercise. */
+  hasHistory: boolean;
+  bestWeightKg: number | null;
+  bestE1rmKg: number | null;
+  bestSessionVolumeKg: number;
+  /** Highest completed working-set reps per canonical weight (rounded to 3 decimals). */
+  bestRepsByWeight: ReadonlyMap<number, number>;
+}
+
+export interface SetPrCheck {
+  kinds: PersonalRecordKind[];
+  weightKg: number | null;
+  reps: number | null;
+  e1rmKg: number | null;
+  /** Updated running baseline incorporating this set, so later sets in the same workout do not re-flag the same PR. */
+  nextBaseline: ExercisePrBaseline | undefined;
+}
+
+export interface WorkoutPersonalRecord {
+  exerciseId: string;
+  exerciseName: string;
+  /** Set id for set-level PRs, or null for `best_session_volume`. */
+  setId: string | null;
+  kind: PersonalRecordKind;
+  value: number;
+  previousValue: number;
+  weightKg: number | null;
+  reps: number | null;
+}
+
+function normalizeWeightKey(weightKg: number): number {
+  return Math.round(weightKg * 1000) / 1000;
+}
+
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+export function emptyPrBaseline(exerciseId: string): ExercisePrBaseline {
+  return {
+    exerciseId,
+    hasHistory: false,
+    bestWeightKg: null,
+    bestE1rmKg: null,
+    bestSessionVolumeKg: 0,
+    bestRepsByWeight: new Map(),
+  };
+}
+
+/**
+ * Pure: returns an updated baseline incorporating one completed working set (without mutating `baseline`).
+ * Always records e1RM (when <= 12 reps) and reps at the set's weight so subsequent sets in the same
+ * session compare against earlier sets in that session too.
+ */
+export function advancePrBaseline(
+  baseline: ExercisePrBaseline,
+  set: Pick<WorkoutSet, 'setKind' | 'weightKg' | 'reps' | 'completedAt'>,
+): ExercisePrBaseline {
+  if (set.completedAt === null || set.setKind === 'warmup') return baseline;
+  if (set.weightKg === null || !Number.isFinite(set.weightKg) || set.weightKg <= 0) return baseline;
+
+  const weightKg = set.weightKg;
+  const reps = set.reps !== null && Number.isInteger(set.reps) && set.reps > 0 ? set.reps : null;
+  const e1rmKg = reps !== null ? estimateOneRepMax(weightKg, reps) : null;
+
+  let nextBestWeight = baseline.bestWeightKg;
+  if (nextBestWeight === null || weightKg > nextBestWeight) nextBestWeight = weightKg;
+
+  let nextBestE1rm = baseline.bestE1rmKg;
+  if (e1rmKg !== null && (nextBestE1rm === null || e1rmKg > nextBestE1rm)) nextBestE1rm = e1rmKg;
+
+  let nextRepsMap = baseline.bestRepsByWeight;
+  if (reps !== null) {
+    const weightKey = normalizeWeightKey(weightKg);
+    const prevReps = baseline.bestRepsByWeight.get(weightKey) ?? 0;
+    if (reps > prevReps) {
+      const cloned = new Map(baseline.bestRepsByWeight);
+      cloned.set(weightKey, reps);
+      nextRepsMap = cloned;
+    }
+  }
+
+  return {
+    exerciseId: baseline.exerciseId,
+    hasHistory: baseline.hasHistory,
+    bestWeightKg: nextBestWeight,
+    bestE1rmKg: nextBestE1rm,
+    bestSessionVolumeKg: baseline.bestSessionVolumeKg,
+    bestRepsByWeight: nextRepsMap,
+  };
+}
+
+/**
+ * Pure: checks whether a single completed working set beats the user's prior PR baseline
+ * (for live PR badges/alerts while logging sets, #120). Warmup and unticked sets never count.
+ * Pass the returned `nextBaseline` into subsequent checks in the same workout to avoid duplicate PR alerts.
+ */
+export function detectSetPersonalRecords(
+  set: Pick<WorkoutSet, 'setKind' | 'weightKg' | 'reps' | 'completedAt'>,
+  baseline: ExercisePrBaseline | undefined,
+): SetPrCheck {
+  const empty: SetPrCheck = { kinds: [], weightKg: set.weightKg, reps: set.reps, e1rmKg: null, nextBaseline: baseline };
+  if (!baseline || !baseline.hasHistory) return empty;
+  if (set.completedAt === null || set.setKind === 'warmup') return empty;
+  if (set.weightKg === null || !Number.isFinite(set.weightKg) || set.weightKg <= 0) return empty;
+
+  const weightKg = set.weightKg;
+  const reps = set.reps !== null && Number.isInteger(set.reps) && set.reps > 0 ? set.reps : null;
+  const e1rmKg = reps !== null ? estimateOneRepMax(weightKg, reps) : null;
+  const kinds: PersonalRecordKind[] = [];
+
+  if (baseline.bestWeightKg !== null && weightKg > baseline.bestWeightKg) {
+    kinds.push('top_weight');
+  }
+
+  if (reps !== null) {
+    const priorReps = baseline.bestRepsByWeight.get(normalizeWeightKey(weightKg));
+    if (priorReps !== undefined && reps > priorReps) {
+      kinds.push('most_reps_at_weight');
+    }
+  }
+
+  if (e1rmKg !== null && baseline.bestE1rmKg !== null && e1rmKg > baseline.bestE1rmKg) {
+    kinds.push('best_e1rm');
+  }
+
+  return { kinds, weightKg, reps, e1rmKg, nextBaseline: advancePrBaseline(baseline, set) };
+}
+
+/**
+ * Pure: detects all new personal records achieved in a workout against prior baselines
+ * (`top_weight`, `most_reps_at_weight`, `best_e1rm`, and `best_session_volume`).
+ * Advances a per-exercise running baseline within the workout so repeated sets only trigger
+ * a new PR when they beat earlier sets in the same session too.
+ */
+export function detectWorkoutPersonalRecords(
+  workout: WorkoutView,
+  baselines: ReadonlyMap<string, ExercisePrBaseline>,
+): WorkoutPersonalRecord[] {
+  const records: WorkoutPersonalRecord[] = [];
+  const volumeByExercise = new Map<string, { name: string; volumeKg: number }>();
+  const running = new Map<string, ExercisePrBaseline>();
+
+  for (const exercise of workout.exercises) {
+    // Assisted exercises record the helping weight: more is weaker, so it does not add volume (#293).
+    const countsVolume = exercise.type !== 'bodyweight_assisted';
+    let state = running.get(exercise.exerciseId);
+    if (!state) {
+      state = baselines.get(exercise.exerciseId) ?? emptyPrBaseline(exercise.exerciseId);
+      running.set(exercise.exerciseId, state);
+    }
+
+    for (const set of exercise.sets) {
+      if (set.completedAt === null || set.setKind === 'warmup') continue;
+      if (set.weightKg === null || !Number.isFinite(set.weightKg) || set.weightKg <= 0) continue;
+
+      const reps = set.reps !== null && Number.isInteger(set.reps) && set.reps > 0 ? set.reps : null;
+      if (reps !== null && countsVolume) {
+        const currentVol = volumeByExercise.get(exercise.exerciseId) ?? { name: exercise.name, volumeKg: 0 };
+        currentVol.volumeKg = round1(currentVol.volumeKg + set.weightKg * reps);
+        volumeByExercise.set(exercise.exerciseId, currentVol);
+      }
+
+      if (!state.hasHistory) continue;
+
+      const check = detectSetPersonalRecords(set, state);
+      const weightKey = normalizeWeightKey(set.weightKg);
+
+      for (const kind of check.kinds) {
+        if (kind === 'top_weight' && state.bestWeightKg !== null) {
+          records.push({
+            exerciseId: exercise.exerciseId,
+            exerciseName: exercise.name,
+            setId: set.id,
+            kind,
+            value: set.weightKg,
+            previousValue: state.bestWeightKg,
+            weightKg: set.weightKg,
+            reps,
+          });
+        } else if (kind === 'most_reps_at_weight' && reps !== null) {
+          const prevReps = state.bestRepsByWeight.get(weightKey) ?? 0;
+          records.push({
+            exerciseId: exercise.exerciseId,
+            exerciseName: exercise.name,
+            setId: set.id,
+            kind,
+            value: reps,
+            previousValue: prevReps,
+            weightKg: set.weightKg,
+            reps,
+          });
+        } else if (kind === 'best_e1rm' && check.e1rmKg !== null && state.bestE1rmKg !== null) {
+          records.push({
+            exerciseId: exercise.exerciseId,
+            exerciseName: exercise.name,
+            setId: set.id,
+            kind,
+            value: check.e1rmKg,
+            previousValue: state.bestE1rmKg,
+            weightKg: set.weightKg,
+            reps,
+          });
+        }
+      }
+
+      if (check.nextBaseline) {
+        state = check.nextBaseline;
+        running.set(exercise.exerciseId, state);
+      }
+    }
+  }
+
+  for (const [exerciseId, { name, volumeKg }] of volumeByExercise) {
+    const state = running.get(exerciseId);
+    if (!state || !state.hasHistory || state.bestSessionVolumeKg <= 0) continue;
+    if (volumeKg > state.bestSessionVolumeKg) {
+      records.push({
+        exerciseId,
+        exerciseName: name,
+        setId: null,
+        kind: 'best_session_volume',
+        value: volumeKg,
+        previousValue: state.bestSessionVolumeKg,
+        weightKg: null,
+        reps: null,
+      });
+    }
+  }
+
+  return records;
+}
+
+/**
+ * Loads prior PR baselines for the requested exercises directly from local SQLite (100% offline).
+ * Strictly scoped to `userId` and finished workouts; excludes warmups and unticked sets.
+ */
+export function loadExercisePrBaselines(
+  db: AppDb,
+  userId: string,
+  exerciseIds: readonly string[],
+  options?: { excludeWorkoutId?: string; before?: Date },
+): Map<string, ExercisePrBaseline> {
+  const result = new Map<string, ExercisePrBaseline>();
+  if (!userId || exerciseIds.length === 0) return result;
+
+  const uniqueIds = [...new Set(exerciseIds)];
+  const conditions = [
+    eq(workouts.userId, userId),
+    isNotNull(workouts.endedAt),
+    inArray(workoutExercises.exerciseId, uniqueIds),
+    isNotNull(sets.completedAt),
+    ne(sets.setKind, 'warmup'),
+  ];
+  if (options?.excludeWorkoutId) {
+    conditions.push(ne(workouts.id, options.excludeWorkoutId));
+  }
+  if (options?.before) {
+    conditions.push(lt(workouts.startedAt, options.before));
+  }
+
+  const rows = db
+    .select({
+      workoutId: workouts.id,
+      exerciseId: workoutExercises.exerciseId,
+      exerciseType: exercises.type,
+      weightKg: sets.weightKg,
+      reps: sets.reps,
+    })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .where(and(...conditions))
+    .all();
+
+  const sessionVolumes = new Map<string, Map<string, number>>();
+  const mutable = new Map<
+    string,
+    {
+      bestWeightKg: number | null;
+      bestE1rmKg: number | null;
+      bestSessionVolumeKg: number;
+      bestRepsByWeight: Map<number, number>;
+    }
+  >();
+
+  for (const row of rows) {
+    if (row.weightKg === null || !Number.isFinite(row.weightKg) || row.weightKg <= 0) continue;
+
+    let entry = mutable.get(row.exerciseId);
+    if (!entry) {
+      entry = {
+        bestWeightKg: null,
+        bestE1rmKg: null,
+        bestSessionVolumeKg: 0,
+        bestRepsByWeight: new Map(),
+      };
+      mutable.set(row.exerciseId, entry);
+    }
+
+    if (entry.bestWeightKg === null || row.weightKg > entry.bestWeightKg) {
+      entry.bestWeightKg = row.weightKg;
+    }
+
+    if (row.reps !== null && Number.isInteger(row.reps) && row.reps > 0) {
+      const countsVolume = row.exerciseType !== 'bodyweight_assisted';
+      const weightKey = normalizeWeightKey(row.weightKg);
+      const prevReps = entry.bestRepsByWeight.get(weightKey) ?? 0;
+      if (row.reps > prevReps) entry.bestRepsByWeight.set(weightKey, row.reps);
+
+      const e1rm = estimateOneRepMax(row.weightKg, row.reps);
+      if (e1rm !== null && (entry.bestE1rmKg === null || e1rm > entry.bestE1rmKg)) {
+        entry.bestE1rmKg = e1rm;
+      }
+
+      if (countsVolume) {
+        let byWorkout = sessionVolumes.get(row.exerciseId);
+        if (!byWorkout) {
+          byWorkout = new Map();
+          sessionVolumes.set(row.exerciseId, byWorkout);
+        }
+        byWorkout.set(row.workoutId, round1((byWorkout.get(row.workoutId) ?? 0) + row.weightKg * row.reps));
+      }
+    }
+  }
+
+  for (const exerciseId of uniqueIds) {
+    const entry = mutable.get(exerciseId);
+    if (!entry) {
+      result.set(exerciseId, emptyPrBaseline(exerciseId));
+      continue;
+    }
+    const volumes = sessionVolumes.get(exerciseId);
+    let bestSessionVolumeKg = 0;
+    if (volumes) {
+      for (const vol of volumes.values()) {
+        if (vol > bestSessionVolumeKg) bestSessionVolumeKg = vol;
+      }
+    }
+    result.set(exerciseId, {
+      exerciseId,
+      hasHistory: true,
+      bestWeightKg: entry.bestWeightKg,
+      bestE1rmKg: entry.bestE1rmKg,
+      bestSessionVolumeKg,
+      bestRepsByWeight: entry.bestRepsByWeight,
+    });
+  }
+
+  return result;
+}

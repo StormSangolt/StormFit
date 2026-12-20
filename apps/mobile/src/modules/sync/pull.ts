@@ -1,0 +1,355 @@
+import { randomUUID } from 'expo-crypto';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+
+import type { AppDb } from '@/db';
+import {
+  appMeta,
+  bodyMeasurements,
+  exercises,
+  outbox,
+  routineExercises,
+  routines,
+  sets,
+  workoutExercises,
+  workouts,
+} from '@/db/schema';
+import { ENTITIES, fromRemoteRow, SYNCED_ENTITIES, type SyncedEntity } from './entities';
+import { SYNC_ERRORS } from './errors';
+import { queueWorkoutCompletedPublish } from './pendingPublishes';
+import { queueUpsert, upsertLocalRow } from './writes';
+
+/** Raw rows returned by Postgres (snake_case, ISO timestamps, numeric possibly string). */
+export interface RemoteSnapshot {
+  routines: Record<string, unknown>[];
+  routineExercises: Record<string, unknown>[];
+  workouts: Record<string, unknown>[];
+  workoutExercises: Record<string, unknown>[];
+  sets: Record<string, unknown>[];
+  bodyMeasurements: Record<string, unknown>[];
+  /** Server-side deletion markers (`workouts.tombstones`): `{ entity_id, kind: 'workout' | 'routine' | 'body_measurement' }`. */
+  tombstones: Record<string, unknown>[];
+}
+
+/** A failed fetch. `status` is the HTTP status, or null/absent when the server never answered. */
+export interface PullFailure {
+  ok: false;
+  message: string;
+  status?: number | null;
+  retryAfter?: string | null;
+}
+
+export interface PullSource {
+  /**
+   * Own routines, workouts and their rows. With `since` (a server time, ISO), only rows the
+   * server changed after it (`server_updated_at`, tombstones' `deleted_at`); without, everything.
+   */
+  fetchOwnData(userId: string, since?: string | null): Promise<{ ok: true; data: RemoteSnapshot } | PullFailure>;
+  /** Renews the session after a 401, like push does (see `RemoteStore.refreshSession`). */
+  refreshSession?(): Promise<{ ok: true } | PullFailure>;
+}
+
+/** Why a pull failed, so the caller can pause when the server is failing (#235). */
+export type PullOutcome =
+  | { ok: true; value: PullResult }
+  | { ok: false; code: string; status: number | null; retryAfter: string | null };
+
+export interface PullResult {
+  routines: number;
+  workouts: number;
+  sets: number;
+  bodyMeasurements: number;
+  /** Workouts deleted on another phone but edited here, queued again so they come back (#242). Push them now. */
+  requeued: number;
+}
+
+/** How far back an incremental pull reaches before the newest change already seen. */
+export const PULL_OVERLAP_MS = 2 * 60_000;
+/** A transaction in flight at a pull has committed after this long (PostgREST statements time out sooner). */
+const SETTLE_AFTER_MS = 30_000;
+
+const cursorKey = (userId: string) => `pull_cursor:${userId}`;
+
+/**
+ * Where the next pull starts. `at` is the newest server change time pulled (ms).
+ * A transaction that started before `at` may commit after the pull, with an
+ * older time, so the first pull after a new `at` asks from `at - PULL_OVERLAP_MS`.
+ * Once a pull at least `SETTLE_AFTER_MS` later found nothing newer, the window is
+ * `settled`, and later pulls ask only for changes after `at`.
+ */
+interface PullCursor {
+  at: number;
+  settled: boolean;
+  /** This phone's time when `at` was set; only elapsed time is used, so a wrong clock is fine. */
+  seenAt: number;
+}
+
+function readPullCursor(db: Pick<AppDb, 'select'>, userId: string): PullCursor | null {
+  const value = db.select({ value: appMeta.value }).from(appMeta).where(eq(appMeta.key, cursorKey(userId))).get()?.value;
+  if (value === undefined) return null;
+  try {
+    const parsed = JSON.parse(value) as { at?: unknown; settled?: unknown; seenAt?: unknown };
+    const at = typeof parsed.at === 'string' ? Date.parse(parsed.at) : NaN;
+    if (Number.isNaN(at)) return null;
+    return { at, settled: parsed.settled === true, seenAt: typeof parsed.seenAt === 'number' ? parsed.seenAt : 0 };
+  } catch {
+    return null;
+  }
+}
+
+function writePullCursor(tx: Pick<AppDb, 'insert'>, userId: string, cursor: PullCursor): void {
+  const value = JSON.stringify({ at: new Date(cursor.at).toISOString(), settled: cursor.settled, seenAt: cursor.seenAt });
+  tx.insert(appMeta).values({ key: cursorKey(userId), value }).onConflictDoUpdate({ target: appMeta.key, set: { value } }).run();
+}
+
+/**
+ * The newest server time in a snapshot, or null when no row carries one (empty, or
+ * before the migration). Tombstones count only once rows carry `server_updated_at`
+ * (or the pull was already incremental), so a server without the migration never
+ * gets a cursor from tombstones alone.
+ */
+function newestServerTime(data: RemoteSnapshot, incremental: boolean): number | null {
+  let newest: number | null = null;
+  const consider = (value: unknown) => {
+    const ms = typeof value === 'string' ? Date.parse(value) : NaN;
+    if (!Number.isNaN(ms) && (newest === null || ms > newest)) newest = ms;
+  };
+  for (const entity of SYNCED_ENTITIES) {
+    for (const row of data[ENTITIES[entity].snapshotKey]) consider(row.server_updated_at);
+  }
+  if (newest === null && !incremental) return null;
+  for (const row of data.tombstones) consider(row.deleted_at);
+  return newest;
+}
+
+function isNewerOrSame(remoteUpdatedAt: Date, localUpdatedAt: Date | undefined): boolean {
+  return localUpdatedAt === undefined || remoteUpdatedAt.getTime() >= localUpdatedAt.getTime();
+}
+
+/**
+ * Fetches the signed-in user's routines, workouts, workout exercises, sets and
+ * body measurements from the server and merges them into local SQLite without queueing outbox
+ * rows. Rows with pending local changes in `outbox` are never overwritten;
+ * otherwise last write (`updated_at`) wins per row.
+ *
+ * Local rows are deleted only when the server has a tombstone for them. A row
+ * that is merely missing from the response (empty project, RLS filter, paging
+ * gap) is kept.
+ *
+ * Incremental (#178): after a pull, the newest server change time is kept in
+ * `app_meta`, and the next pull asks only for rows the server changed after it
+ * (see `PullCursor` for the overlap). The server sets that time itself, so a
+ * phone with a wrong clock cannot hide a change. `full` pulls everything
+ * (manual «Synk nå»).
+ */
+export async function pullOwnData(
+  db: AppDb,
+  source: PullSource,
+  userId: string,
+  {
+    full = false,
+    now = Date.now,
+    newId = randomUUID,
+  }: { full?: boolean; now?: () => number; newId?: () => string } = {},
+): Promise<PullOutcome> {
+  const cursor = full ? null : readPullCursor(db, userId);
+  const since = cursor === null ? null : new Date(cursor.settled ? cursor.at : cursor.at - PULL_OVERLAP_MS).toISOString();
+  let fetched = await source.fetchOwnData(userId, since);
+  if (!fetched.ok && fetched.status === 401 && source.refreshSession) {
+    // Same as push: renew once and fetch again. A refused renewal signs out in the remote.
+    const renewed = await source.refreshSession();
+    if (renewed.ok) {
+      fetched = await source.fetchOwnData(userId, since);
+      if (!fetched.ok && fetched.status === 401) {
+        // Still 401 with a renewed session: the server is failing, not the user.
+        return { ok: false, code: SYNC_ERRORS.sessionExpired.code, status: 401, retryAfter: fetched.retryAfter ?? null };
+      }
+    } else {
+      fetched = renewed;
+    }
+  }
+  if (!fetched.ok) {
+    return { ok: false, code: SYNC_ERRORS.pullFailed.code, status: fetched.status ?? null, retryAfter: fetched.retryAfter ?? null };
+  }
+
+  const data = fetched.data;
+  const counts: PullResult = { routines: 0, workouts: 0, sets: 0, bodyMeasurements: 0, requeued: 0 };
+
+  db.transaction((tx) => {
+    let incomplete = false;
+    const pendingIds = new Set(tx.select({ entityId: outbox.entityId }).from(outbox).all().map((r) => r.entityId));
+    const knownExercises = new Set(tx.select({ id: exercises.id }).from(exercises).all().map((r) => r.id));
+
+    const localRoutines = new Map(
+      tx.select({ id: routines.id, updatedAt: routines.updatedAt }).from(routines).where(eq(routines.ownerId, userId)).all().map((r) => [r.id, r.updatedAt]),
+    );
+    const localRoutineExercises = new Map(
+      tx.select({ id: routineExercises.id, updatedAt: routineExercises.updatedAt }).from(routineExercises).all().map((r) => [r.id, r.updatedAt]),
+    );
+    const localWorkouts = new Map(
+      tx.select({ id: workouts.id, updatedAt: workouts.updatedAt, endedAt: workouts.endedAt }).from(workouts).where(eq(workouts.userId, userId)).all().map((r) => [r.id, r]),
+    );
+    const localWorkoutExercises = new Map(
+      tx.select({ id: workoutExercises.id, workoutId: workoutExercises.workoutId, updatedAt: workoutExercises.updatedAt }).from(workoutExercises).all().map((r) => [r.id, r]),
+    );
+    const localSets = new Map(
+      tx.select({ id: sets.id, workoutExerciseId: sets.workoutExerciseId, updatedAt: sets.updatedAt }).from(sets).all().map((r) => [r.id, r]),
+    );
+    const localBodyMeasurements = new Map(
+      tx
+        .select({ id: bodyMeasurements.id, updatedAt: bodyMeasurements.updatedAt })
+        .from(bodyMeasurements)
+        .where(eq(bodyMeasurements.userId, userId))
+        .all()
+        .map((r) => [r.id, r.updatedAt]),
+    );
+
+    const localUpdatedAt: Record<SyncedEntity, Map<string, Date>> = {
+      'workouts.routines': localRoutines,
+      'workouts.routine_exercises': localRoutineExercises,
+      'workouts.workouts': new Map([...localWorkouts].map(([id, w]) => [id, w.updatedAt])),
+      'workouts.workout_exercises': new Map([...localWorkoutExercises].map(([id, we]) => [id, we.updatedAt])),
+      'workouts.sets': new Map([...localSets].map(([id, s]) => [id, s.updatedAt])),
+      'workouts.body_measurements': localBodyMeasurements,
+    };
+    const presentIds: Record<SyncedEntity, Set<string>> = {
+      'workouts.routines': new Set(localRoutines.keys()),
+      'workouts.routine_exercises': new Set(localRoutineExercises.keys()),
+      'workouts.workouts': new Set(localWorkouts.keys()),
+      'workouts.workout_exercises': new Set(localWorkoutExercises.keys()),
+      'workouts.sets': new Set(localSets.keys()),
+      'workouts.body_measurements': new Set(localBodyMeasurements.keys()),
+    };
+    const remoteIds: Record<SyncedEntity, Set<string>> = {
+      'workouts.routines': new Set(),
+      'workouts.routine_exercises': new Set(),
+      'workouts.workouts': new Set(),
+      'workouts.workout_exercises': new Set(),
+      'workouts.sets': new Set(),
+      'workouts.body_measurements': new Set(),
+    };
+
+    for (const entity of SYNCED_ENTITIES) {
+      const def = ENTITIES[entity];
+      for (const raw of data[def.snapshotKey]) {
+        const row = fromRemoteRow(entity, raw);
+        if (!row) continue;
+        if (def.ownerField && row[def.ownerField] !== userId) continue;
+        if (def.parent && !presentIds[def.parent.entity].has(String(row[def.parent.field]))) continue;
+        if (def.exerciseField && !knownExercises.has(String(row[def.exerciseField]))) {
+          incomplete = true; // An own row this phone cannot store yet: pull it again next time.
+          continue;
+        }
+        remoteIds[entity].add(row.id);
+        if (pendingIds.has(row.id) || !isNewerOrSame(row.updatedAt, localUpdatedAt[entity].get(row.id))) continue;
+        upsertLocalRow(tx, entity, row);
+        presentIds[entity].add(row.id);
+        if (def.countKey) counts[def.countKey]++;
+      }
+    }
+
+    const tombstoned = { workout: new Set<string>(), routine: new Set<string>(), body_measurement: new Set<string>() };
+    for (const raw of data.tombstones) {
+      const id = raw.entity_id === null || raw.entity_id === undefined ? null : String(raw.entity_id);
+      const kind = raw.kind === null || raw.kind === undefined ? null : String(raw.kind);
+      if (id && (kind === 'workout' || kind === 'routine' || kind === 'body_measurement')) tombstoned[kind].add(id);
+    }
+
+    // Apply deletions made on another device: remove finished local workouts the
+    // server marked as deleted, unless they have pending local changes.
+    const workoutsWithPendingChildren = new Set<string>();
+    for (const we of localWorkoutExercises.values()) {
+      if (pendingIds.has(we.id)) workoutsWithPendingChildren.add(we.workoutId);
+    }
+    for (const s of localSets.values()) {
+      if (pendingIds.has(s.id)) {
+        const we = localWorkoutExercises.get(s.workoutExerciseId);
+        if (we) workoutsWithPendingChildren.add(we.workoutId);
+      }
+    }
+    for (const w of localWorkouts.values()) {
+      if (!tombstoned.workout.has(w.id) || remoteIds['workouts.workouts'].has(w.id)) continue;
+      if (w.endedAt === null || pendingIds.has(w.id) || workoutsWithPendingChildren.has(w.id)) {
+        // Deleted on another phone, but edited here or still active here (#242):
+        // this phone wins. The server no longer has the workout, so pushing only
+        // the edited rows would be refused forever. Queue the whole workout
+        // again; the insert clears the tombstone. An active workout is never deleted.
+        const routineGone = (id: string) => tombstoned.routine.has(id) && !remoteIds['workouts.routines'].has(id);
+        requeueWorkout(tx, w.id, new Date(now()), newId, routineGone);
+        counts.requeued++;
+        continue;
+      }
+      tx.delete(workouts).where(and(eq(workouts.id, w.id), isNotNull(workouts.endedAt))).run();
+    }
+
+    // Same for routines.
+    for (const routineId of localRoutines.keys()) {
+      if (!tombstoned.routine.has(routineId) || remoteIds['workouts.routines'].has(routineId) || pendingIds.has(routineId)) continue;
+      const hasPendingChild = tx
+        .select({ id: routineExercises.id })
+        .from(routineExercises)
+        .where(eq(routineExercises.routineId, routineId))
+        .all()
+        .some((re) => pendingIds.has(re.id));
+      if (!hasPendingChild) tx.delete(routines).where(eq(routines.id, routineId)).run();
+    }
+
+    // Same for body measurements: delete locally unless pending in outbox or re-present in snapshot.
+    for (const measurementId of localBodyMeasurements.keys()) {
+      if (
+        !tombstoned.body_measurement.has(measurementId) ||
+        remoteIds['workouts.body_measurements'].has(measurementId) ||
+        pendingIds.has(measurementId)
+      ) {
+        continue;
+      }
+      tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, measurementId)).run();
+    }
+
+    // Next time, ask only for what changed after the newest change in this answer.
+    if (incomplete) return;
+    const newest = newestServerTime(data, since !== null);
+    if (newest !== null && (cursor === null || newest > cursor.at)) {
+      writePullCursor(tx, userId, { at: newest, settled: false, seenAt: now() });
+    } else if (cursor && !cursor.settled && now() - cursor.seenAt >= SETTLE_AFTER_MS) {
+      writePullCursor(tx, userId, { ...cursor, settled: true });
+    }
+  });
+
+  return { ok: true, value: counts };
+}
+
+type Tx = Parameters<Parameters<AppDb['transaction']>[0]>[0];
+
+/**
+ * Queues a local workout with all its exercises and sets as upserts, using the
+ * shared entity mapping in `entities.ts`. Rows already waiting keep their place
+ * and get this payload (see `enqueue`); push sends parents first.
+ */
+function requeueWorkout(
+  tx: Tx,
+  workoutId: string,
+  createdAt: Date,
+  newId: () => string,
+  routineGone: (routineId: string) => boolean,
+): void {
+  const deps = { newId, now: () => createdAt };
+
+  const found = tx.select().from(workouts).where(eq(workouts.id, workoutId)).get();
+  if (!found) return;
+  // A routine deleted on the server too would make the insert fail its foreign key
+  // forever. Detach it, as the server's `on delete set null` did.
+  let w = found;
+  if (w.routineId !== null && routineGone(w.routineId)) {
+    w = { ...w, routineId: null };
+    tx.update(workouts).set({ routineId: null }).where(eq(workouts.id, w.id)).run();
+  }
+  queueUpsert(tx, deps, 'workouts.workouts', w);
+  if (w.endedAt !== null) queueWorkoutCompletedPublish(tx, w.id);
+
+  const wes = tx.select().from(workoutExercises).where(eq(workoutExercises.workoutId, workoutId)).all();
+  for (const we of wes) queueUpsert(tx, deps, 'workouts.workout_exercises', we);
+  if (wes.length === 0) return;
+
+  const rows = tx.select().from(sets).where(inArray(sets.workoutExerciseId, wes.map((we) => we.id))).all();
+  for (const s of rows) queueUpsert(tx, deps, 'workouts.sets', s);
+}

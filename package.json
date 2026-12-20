@@ -1,0 +1,37 @@
+{
+  "name": "stormfit",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "services/contracts"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && node --test scripts/*.test.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "hevy:exercises": "node scripts/fetch-hevy-exercises.mjs",
+    "db:exercise-library": "node scripts/exercise-library-migration.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "exercises:images:sync": "node scripts/sync-exercise-images.mjs",
+    "test:server": "bash scripts/test-server.sh",
+    "scrub:attribution": "node scripts/scrub-attribution.mjs",
+    "merge:pr": "bash scripts/merge-pr.sh",
+    "audit": "node scripts/audit.mjs",
+    "check:full": "bash scripts/check-full.sh",
+    "pr:status": "node scripts/pr-status.mjs",
+    "pr:guard": "node scripts/pr-guard.mjs",
+    "docs:arch": "node scripts/arch-docs.mjs",
+    "docs:check": "node scripts/arch-docs.mjs --check",
+    "check": "npm run typecheck && npm run lint && npm run i18n:check && npm run docs:check && npm test",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:stop": "supabase stop"
+  },
+  "devDependencies": {
+    "supabase": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

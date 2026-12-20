@@ -1,0 +1,270 @@
+import { BlurView } from 'expo-blur';
+import * as Haptics from 'expo-haptics';
+import { type ComponentRef, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+
+import { type ThemeColors, useTheme } from '@/lib/theme';
+
+import { dropIndex, moveItem, planDrop, rowOffset } from './reorder';
+
+const ROW_HEIGHT = 48;
+const GAP = 8;
+const STEP = ROW_HEIGHT + GAP;
+const ZOOM_MS = 180;
+
+/**
+ * Top of the dragged overlay row (in overlay coordinates) so that its center
+ * keeps the same vertical offset from the finger as when it was grabbed.
+ * `fingerToCenter` is positive when the row's center is below the finger.
+ */
+export function anchorTop(fingerY: number, overlayTop: number, fingerToCenter: number): number {
+  return fingerY - overlayTop + fingerToCenter - ROW_HEIGHT / 2;
+}
+
+/**
+ * Vertical distance from the touch point inside the handle to the handle's center.
+ * Falls back to 0 if layout has not reported a positive handle height yet.
+ */
+export function grabOffset(handleHeight: number, touchY: number): number {
+  return handleHeight > 0 ? handleHeight / 2 - touchY : 0;
+}
+
+export interface DragItem {
+  id: string;
+  name: string;
+}
+
+/**
+ * Hold an exercise's handle to drag it in place: the cards shrink to their
+ * names (zoom out) while you drag, and grow back when you let go.
+ */
+export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex: number) => void) {
+  const [order, setOrder] = useState<DragItem[] | null>(null);
+  const active = useSharedValue(-1);
+  const target = useSharedValue(-1);
+  const dragY = useSharedValue(0);
+  const zoom = useSharedValue(0);
+  // Where the held exercise sits in the overlay: right under the finger.
+  const anchorY = useSharedValue(0);
+  // The index the anchor belongs to. Kept after a drop, so rows stay put while the layer fades out.
+  const anchorIndex = useSharedValue(0);
+  const overlayTop = useSharedValue(0);
+  const overlayRef = useRef<ComponentRef<typeof View>>(null);
+
+  const itemsRef = useRef(items);
+  const onMoveRef = useRef(onMove);
+  useLayoutEffect(() => {
+    itemsRef.current = items;
+    onMoveRef.current = onMove;
+  });
+
+  // After a drop the overlay re-renders in the new order: clear the drag before paint.
+  // Only then; starting a drag also sets the order and must keep the held row.
+  const dropped = useRef(false);
+  useLayoutEffect(() => {
+    if (!dropped.current) return;
+    dropped.current = false;
+    active.set(-1);
+    target.set(-1);
+    dragY.set(0);
+  }, [order, active, target, dragY]);
+
+  const start = useCallback(
+    (index: number, fingerY: number, fingerToCenter: number, handleView?: ComponentRef<typeof View> | null) => {
+      Keyboard.dismiss();
+      anchorY.set(anchorTop(fingerY, overlayTop.get(), fingerToCenter));
+      anchorIndex.set(index);
+      setOrder(itemsRef.current);
+      active.set(index);
+      target.set(index);
+      dragY.set(0);
+      // Re-measure overlay and handle in the same window coordinate space at drag start
+      // so modal transitions and Android edge-to-edge / RNGH coordinate origins never drift.
+      overlayRef.current?.measureInWindow?.((_ox, oy) => {
+        overlayTop.set(oy);
+        if (active.get() !== index) return;
+        if (handleView?.measureInWindow) {
+          handleView.measureInWindow((_hx, hy, _hw, hh) => {
+            if (active.get() !== index) return;
+            anchorY.set(hh > 0 ? anchorTop(hy + hh / 2, oy, 0) : anchorTop(fingerY, oy, fingerToCenter));
+          });
+        } else {
+          anchorY.set(anchorTop(fingerY, oy, fingerToCenter));
+        }
+      });
+      zoom.set(withTiming(1, { duration: ZOOM_MS }));
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    },
+    [anchorY, overlayTop, anchorIndex, active, target, dragY, zoom],
+  );
+
+  const update = useCallback(
+    (index: number, dy: number) => {
+      dragY.set(dy);
+      const next = dropIndex(index, dy, STEP, itemsRef.current.length);
+      if (next !== target.get()) {
+        target.set(next);
+        void Haptics.selectionAsync();
+      }
+    },
+    [dragY, target],
+  );
+
+  const end = useCallback(
+    (index: number, dy: number, canceled: boolean) => {
+      const currentItems = itemsRef.current;
+      const to = planDrop(index, dy, STEP, currentItems.length, canceled);
+      const item = currentItems[index];
+      if (item && to !== null) {
+        dropped.current = true;
+        setOrder(moveItem(currentItems, index, to));
+        onMoveRef.current(item.id, to);
+      } else {
+        active.set(-1);
+        target.set(-1);
+        dragY.set(0);
+      }
+      zoom.set(withTiming(0, { duration: ZOOM_MS }));
+      setTimeout(() => setOrder(null), ZOOM_MS);
+    },
+    [active, target, dragY, zoom],
+  );
+
+  return useMemo(
+    () => ({
+      dragging: order !== null,
+      order,
+      active,
+      target,
+      dragY,
+      zoom,
+      anchorY,
+      anchorIndex,
+      overlayTop,
+      overlayRef,
+      start,
+      update,
+      end,
+    }),
+    [order, active, target, dragY, zoom, anchorY, anchorIndex, overlayTop, start, update, end],
+  );
+}
+
+export type ExerciseDrag = ReturnType<typeof useExerciseDrag>;
+
+/** The grab handle on an exercise card. Hold it, then drag. */
+export function DragHandle({ drag, index, children }: { drag: ExerciseDrag; index: number; children: ReactNode }) {
+  const handleRef = useRef<ComponentRef<typeof View>>(null);
+  const handleHeight = useRef(0);
+  // Pan translation includes movement before the long press activates; drag from the activation point.
+  const activatedAt = useRef(0);
+  const pan = usePanGesture({
+    runOnJS: true,
+    activateAfterLongPress: 200,
+    onActivate: (e) => {
+      activatedAt.current = e.translationY;
+      drag.start(index, e.absoluteY, grabOffset(handleHeight.current, e.y), handleRef.current);
+    },
+    onUpdate: (e) => drag.update(index, e.translationY - activatedAt.current),
+    onDeactivate: (e) => drag.end(index, e.translationY - activatedAt.current, e.canceled),
+  });
+  return (
+    <GestureDetector gesture={pan}>
+      <View ref={handleRef} onLayout={(e) => (handleHeight.current = e.nativeEvent.layout.height)}>
+        {children}
+      </View>
+    </GestureDetector>
+  );
+}
+
+/** The full cards zoom out and dim behind the glass while dragging. */
+export function useFullListStyle(drag: ExerciseDrag) {
+  return useAnimatedStyle(() => ({
+    opacity: 1 - 0.5 * drag.zoom.get(),
+    transform: [{ scale: 1 - 0.08 * drag.zoom.get() }],
+  }));
+}
+
+/**
+ * Glass layer over the list while dragging: the held exercise stays under the
+ * finger as a name bubble, and the others line up around it. Touches pass through.
+ */
+export function DragOverlay({ drag }: { drag: ExerciseDrag }) {
+  const { colors, scheme } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const fade = useAnimatedStyle(() => ({ opacity: drag.zoom.get() }));
+  const { overlayRef, overlayTop } = drag;
+  const measure = () => overlayRef.current?.measureInWindow((_x, y) => overlayTop.set(y));
+  return (
+    <View ref={overlayRef} pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={measure}>
+      {drag.order && (
+        <Animated.View style={[StyleSheet.absoluteFill, fade]}>
+          {/* Android's blur draws over its siblings without a blur target, hiding the rows: use a tint there. */}
+          {Platform.OS === 'ios' ? (
+            <BlurView intensity={30} tint={scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+          ) : (
+            <View style={[StyleSheet.absoluteFill, styles.backdrop]} />
+          )}
+          {drag.order.map((item, index) => (
+            <OverlayRow key={item.id} name={item.name} index={index} drag={drag} styles={styles} />
+          ))}
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+type Styles = ReturnType<typeof createStyles>;
+
+function OverlayRow({ name, index, drag, styles }: { name: string; index: number; drag: ExerciseDrag; styles: Styles }) {
+  const { active, target, dragY, zoom, anchorY, anchorIndex } = drag;
+  const style = useAnimatedStyle(() => {
+    const held = active.get();
+    const dragging = held === index;
+    const offset = rowOffset(index, anchorIndex.get(), held, target.get()) * STEP;
+    return {
+      top: anchorY.get(),
+      zIndex: dragging ? 10 : 1,
+      transform: [
+        { translateY: dragging ? dragY.get() : held < 0 ? offset : withTiming(offset, { duration: 150 }) },
+        { scale: dragging ? 1.06 : 0.96 + 0.04 * zoom.get() },
+      ],
+      shadowOpacity: dragging ? 0.25 : 0.08,
+      elevation: dragging ? 8 : 2,
+    };
+  });
+  return (
+    <Animated.View style={[styles.row, style]}>
+      <Text style={styles.handle}>≡</Text>
+      <Text style={styles.name} numberOfLines={1}>
+        {name}
+      </Text>
+    </Animated.View>
+  );
+}
+
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+  row: {
+    position: 'absolute',
+    left: 32,
+    right: 32,
+    height: ROW_HEIGHT,
+    borderRadius: ROW_HEIGHT / 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    gap: 12,
+    shadowColor: colors.text,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  backdrop: { backgroundColor: colors.overlayTint },
+  handle: { fontSize: 20, color: colors.textMuted },
+  name: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text },
+});

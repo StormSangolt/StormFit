@@ -1,0 +1,98 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { confirm, ConfirmDialog, ConfirmDialogHost } from '@/lib/ui';
+
+describe('ConfirmDialog (#322)', () => {
+  it('Given a destructive ConfirmDialog, when tapping confirm, cancel, backdrop, or Android back, then the matching callback fires', async () => {
+    const onConfirm = jest.fn();
+    const onCancel = jest.fn();
+
+    await render(
+      <ConfirmDialog
+        title="Slette økten?"
+        message="Økten fjernes permanent."
+        confirmLabel="Slett økt"
+        cancelLabel="Avbryt"
+        destructive
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />,
+    );
+
+    expect(screen.getByTestId('confirm-dialog-title').props.children).toBe('Slette økten?');
+    expect(screen.getByTestId('confirm-dialog-message').props.children).toBe('Økten fjernes permanent.');
+
+    await fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByTestId('confirm-dialog-cancel'));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByTestId('confirm-dialog-backdrop', { includeHiddenElements: true }));
+    expect(onCancel).toHaveBeenCalledTimes(2);
+
+    await fireEvent(screen.getByTestId('confirm-dialog-modal', { includeHiddenElements: true }), 'requestClose');
+    expect(onCancel).toHaveBeenCalledTimes(3);
+  });
+
+  it('Given a non-destructive ConfirmDialog without cancelLabel, when rendered, then only the confirm button is shown', async () => {
+    const onConfirm = jest.fn();
+
+    await render(
+      <ConfirmDialog
+        title="Rett opp verdiene"
+        message="Sjekk vekt og reps."
+        confirmLabel="OK"
+        onConfirm={onConfirm}
+        onCancel={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId('confirm-dialog-cancel')).toBeNull();
+    await fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('Given ConfirmDialogHost, when confirm() is called, then confirming resolves true and canceling resolves false', async () => {
+    await render(<ConfirmDialogHost />);
+
+    let firstResult: boolean | undefined;
+    await act(async () => {
+      void confirm({
+        title: 'Forkaste økten?',
+        message: 'Alt du logget fjernes.',
+        confirmLabel: 'Forkast',
+        cancelLabel: 'Avbryt',
+        destructive: true,
+      }).then((v) => {
+        firstResult = v;
+      });
+    });
+
+    expect(screen.getByText('Forkaste økten?')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
+    });
+    expect(firstResult).toBe(true);
+    expect(screen.queryByTestId('confirm-dialog')).toBeNull();
+
+    let secondResult: boolean | undefined;
+    await act(async () => {
+      void confirm({
+        title: 'Slette rutinen?',
+        message: 'Rutinen slettes.',
+        confirmLabel: 'Slett',
+        cancelLabel: 'Avbryt',
+        destructive: true,
+      }).then((v) => {
+        secondResult = v;
+      });
+    });
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('confirm-dialog-backdrop', { includeHiddenElements: true }));
+    });
+    expect(secondResult).toBe(false);
+    expect(screen.queryByTestId('confirm-dialog')).toBeNull();
+  });
+});

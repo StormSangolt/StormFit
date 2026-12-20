@@ -1,0 +1,246 @@
+# Architecture
+
+How the pieces fit together and how data moves. This is a map, not a copy of the code.
+Behaviour lives in [SPEC.md](../SPEC.md), workflow in [PLAN.md](PLAN.md), runbooks in
+[OPERATIONS.md](OPERATIONS.md) and rules in [CLAUDE.md](../CLAUDE.md).
+
+**Update this file in the same PR when a change touches:** boot or auth flow, outbox/push/pull
+order or conflict rules, which tables or entities sync, module boundaries, or server schemas and
+events.
+
+## System map
+
+```
+┌──────────────────────────── Expo app (apps/mobile) ────────────────────────────┐
+│  src/app/ (routes) + src/wiring/  →  src/modules/<name>/ (public index.ts)    │
+│                            │                       │                           │
+│                    src/db/ (SQLite + outbox)   src/lib/ (infrastructure)       │
+│                            │                                                   │
+│            outbox (SQLite) ── push / pull ── Supabase Auth + PostgREST         │
+└────────────────────────────┼───────────────────────────────────────────────────┘
+                             ▼
+               Supabase Postgres
+  schemas: workouts (app data) · social · hevy · events (pgmq)
+  triggers: server_updated_at, tombstones, event publishing
+```
+
+## Layers and directories
+
+| Where | Owns | Notes |
+| --- | --- | --- |
+| `apps/mobile/src/app/` | expo-router routes | Thin. Pick a module screen and pass deps and user id. Auth guard in `_layout.tsx`. |
+| `apps/mobile/src/modules/<name>/` | Feature screens, domain logic, local writes | Import another module only through its `index.ts` (enforced by ESLint). Inside a module, relative imports. |
+| `apps/mobile/src/wiring/` | App wiring shared between routes | Starts a routine/workout (dialogs, navigation) and owns the rest timer. May import modules; modules never import wiring. |
+| `apps/mobile/src/db/` | SQLite client, schema, change listener | All local tables and the outbox live in `schema.ts`. `dbChanges`/`useDbQuery` refresh screens. |
+| `apps/mobile/src/lib/` | Shared infrastructure | `Result`/`AppError`, log, theme, preferences, Supabase client, injected deps. Never imports modules. |
+| `apps/mobile/src/i18n/` | i18next setup, `locales/{nb,en}` | Every UI string has a key in both languages. |
+| `services/contracts/` | Versioned event types | Only shared code between the app and future services. |
+| `supabase/migrations/` | Postgres schemas, RLS, triggers | Named after the owning service (`*_workouts_*`, `*_social_*`, `*_hevy_*`, `*_events_*`). Tests in `supabase/tests/`. |
+| `scripts/` | Developer and agent tools | Docs check, PR tools, i18n check, seed, audit. |
+
+## Modules
+
+| Module | Role |
+| --- | --- |
+| `auth` | Session startup, sign-in/out, auth actions. |
+| `sync` | Outbox queue, push, pull, remote (PostgREST), server health, sync status. |
+| `workout` | Active and saved workouts, sets, rest timer, finish/edit/delete. Finish drops unfinished sets and the exercises removed in the incomplete-sets sheet (outbox deletes in the same transaction). |
+| `routines` | Routine list/editor, start routine. |
+| `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker. |
+| `profile` | Profile, history, calendar, settings, language. |
+| `stats` | Local statistics: muscle counts, trends, records, comparison. |
+| `hevyImport` | Import workouts from a Hevy CSV. |
+
+Dependency rules:
+
+- Modules talk only through their public `index.ts`; never import another module's internals.
+- Prefer wiring in `src/app/` or `src/wiring/` over adding a new cross-module import.
+
+Cross-module imports in non-test source (generated from the code; `npm run docs:arch`):
+
+<!-- BEGIN GENERATED:module-graph -->
+- `hevyImport` → `workout`
+- `profile` → `auth`, `hevyImport`, `sync`, `workout`
+- `routines` → `exercises`, `sync`, `workout`
+- `stats` → `exercises`, `workout`
+- `workout` → `exercises`, `sync`
+
+Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
+<!-- END GENERATED:module-graph -->
+
+## Runtime flows
+
+### Startup
+
+1. `app/_layout.tsx`: `PreferencesProvider` → `RootShell`.
+2. `useLocalDbMigrations` (Drizzle migrations in `apps/mobile/drizzle`) and
+   `useExerciseLibrarySeed` finish before the UI renders.
+3. `AuthProvider` loads the saved session offline-first (`modules/auth/startup.ts`): a saved
+   session is enough to start, renewal runs in the background, and failures become a coded
+   `ErrorView` instead of a hang.
+4. `Stack.Protected` shows tabs and modals when signed in, the sign-in screen when not.
+5. `TabsLayout` starts persistence wiring: `useAdoptLocalUser` (moves offline-mode data to the
+   account at first sign-in), `useOutboxSync`, and the active-workout resume bubble.
+
+### Reading (local only)
+
+- Screens read SQLite through `useDbQuery(query, deps, tables)`; one shared listener batches
+  changes and refreshes each screen once (`db/dbChanges.ts`, `db/useDbQuery.ts`). Outbox-only
+  changes do not refresh screens.
+- Statistics, history and comparisons are pure local computations over SQLite (`modules/stats`).
+  Nothing on the read path needs the network.
+
+### Writing (offline-first)
+
+1. A screen calls a module function with `RepositoryDeps` (`db`, `now`, `newId`) and often wraps
+   it in `attempt`, so expected failures return `Result` with a module error code.
+2. In one SQLite transaction: write each changed local row through `writeAndQueue`
+   (`sync/writes.ts`), which upserts the row and queues its outbox upsert via `enqueue`
+   (`sync/outbox.ts`). `enqueue` merges a new upsert into an already waiting upsert for the
+   same entity and id (keeping its queue position), and `seq` gives the queue a fixed order.
+3. The outbox payload is the remote (Postgres) row shape: snake_case, ISO dates, built from
+   the local row by `toRemoteRow` using the entity description in `sync/entities.ts`.
+4. Local writes never wait for the network. Logging works with no signal and no session.
+
+### Push
+
+- `sync/useOutboxSync.ts` runs on start, 3 s after local writes, on foreground, every 60 s, and
+  on an explicit «Sync now» / «Retry».
+- `sync/push.ts` `pushOutbox`: drops stale upserts (local row gone), collapses waiting upserts
+  (#172), reads due rows by `nextRetryAt`, and `planBatches` sends upserts grouped per table,
+  parents first in `SYNCED_ENTITIES` order (`sync/entities.ts`); deletes keep queue order. Sent rows
+  are removed only if their payload did not change meanwhile. After the outbox drains, `pushOutbox`
+  flushes the signed-in user's `pending_completed_publishes` in `app_meta` (queued by
+  `finishWorkout` and on workout resurrection in `pull.ts` #242) through the
+  `workouts.publish_workouts_completed` RPC once all queued writes for that workout, its exercises
+  and its sets have succeeded (#37).
+- HTTP handling: rejected rows (4xx, including RLS 403) are isolated and backed off; 401 renews
+  the session once and signs out locally only if the server refuses the renewal; offline,
+  408, 429 and 5xx leave rows untouched and pause automatic rounds (`sync/serverHealth.ts`).
+- UI sync problems (rejected or stale rows) come from `sync/status.ts`.
+
+### Pull and conflicts
+
+- `sync/pull.ts` `pullOwnData` fetches own routines, workouts, exercises, sets and
+  body measurements plus tombstones via `RemoteStore`/`PullSource` (`sync/remote.ts` → PostgREST). The fetch reads the
+  synced entity list and owner columns from `sync/entities.ts`; each remote row is parsed into
+  a local row by `fromRemoteRow` from the same mapping, then merged.
+- Incremental cursor in `app_meta`: `server_updated_at` of the newest pulled change, with an
+  overlap window before it is settled (`PullCursor` in `pull.ts`).
+- Merge rules in one transaction:
+  - only the signed-in user's rows;
+  - rows with pending local outbox changes are never overwritten;
+  - otherwise the newer `updated_at` wins per row;
+  - a row merely missing from the response is kept; deletions apply only from
+    `workouts.tombstones`;
+  - an active workout is never deleted remotely;
+  - deleted on another phone but edited here → the whole workout is queued again and push runs
+    in the same sync round (#242);
+  - an incomplete pull (unknown exercise) is retried next time.
+
+### Auth
+
+- Supabase Auth via `@supabase/supabase-js`; only the publishable/anon key is in the app. The
+  session is stored in SQLite-backed localStorage under `sb-<project-ref>-auth-token`.
+- Expired saved sessions still start the app offline; token refresh runs only in the
+  foreground. Sign-out works offline.
+- `EXPO_PUBLIC_OFFLINE_MODE=1` uses a fixed local user (`OFFLINE_USER_ID`), never talks to
+  Supabase, and never syncs. Data from offline mode is adopted by the account at first sign-in.
+
+### Logging and crash reporting
+
+- App code logs only through `@/lib/log` (`log.debug/info/warn/error`). Entries carry `timestamp`,
+  `flow`, `operation`, `code`, optional `status`/`offline` and safe scalar `fields`; never
+  secrets, personal data, tokens or payloads.
+- `lib/crashReporting.ts` initialises `@sentry/react-native` when `EXPO_PUBLIC_SENTRY_DSN` is set
+  and offline mode is off (dev-build/prod; tests, missing DSN and offline mode are a no-op).
+  Only an allowlist leaves the device: `code`, `flow`, `operation`, `http_status`, `offline`,
+  `error_type`, app version/build, platform and an anonymous per-launch session id. Raw log
+  messages are replaced by a fixed message from code/flow/operation; exceptions keep a
+  token-checked type and stack but the value is replaced by the code; user, extra, request,
+  contexts, arbitrary tags, transaction/spans and non-`app` breadcrumbs are dropped. Stack
+  traces/frame symbols and `debugMeta` stay for symbolication (no user data); Sentry scope
+  attributes are not used because core merges them into logs after `beforeSendLog`. `log.error`
+  becomes both a Sentry structured log and an issue; uncaught JS errors/rejections without a log
+  code get `SP-APP-004` and version/platform/session tags in `beforeSend`; `warn` goes to Sentry
+  structured logs once per code/flow/operation per app session plus a breadcrumb; `info`/`debug`
+  stay local. `sendDefaultPii: false`, Sentry console auto-capture is off, transactions are
+  dropped, and Tracing, Session Replay and Feedback are off (URLs and workout content are
+  personal). `Sentry.wrap` runs only when reporting is enabled.
+- Native crash reporting is opt-in and off by default: `app.config.js` and `metro.config.js`
+  only enable `@sentry/react-native/expo` and Sentry Metro bundling when `EXPO_PUBLIC_SENTRY_DSN`
+  is set and offline mode is off. When enabled, native crash reporting is initialised before JS
+  from a generated `sentry.options.json` (`plugins/withSentryNativeScrub.js`, paired with
+  `useNativeInit`); the native SDK runs the same allowlist scrub in native
+  `beforeSend`/`beforeBreadcrumb` and tags events with `SP-APP-003`, version and platform. Native
+  sessions, hangs, ANR, watchdog, screenshots, view hierarchy, logging and native breadcrumbs stay
+  off. Offline mode and missing DSN skip both native init and JS init.
+- Sentry opt-in setup, privacy scope and optional build variables are documented in `OPERATIONS.md`.
+
+### Server (Supabase/Postgres)
+
+- Schemas: `workouts` (exercises, routines, routine_exercises, workouts, workout_exercises, sets,
+  body_measurements, tombstones), `social` (profiles, follows, feed_items, processed_events), `hevy` (links,
+  sync_jobs, exercise_mappings, processed_events), `events` (subscriptions and pgmq publish).
+- Today the app reads/writes `workouts` through PostgREST and calls the
+  `workouts.publish_workouts_completed` RPC after pushing a finished workout's rows, which stamps
+  the server-guarded `workouts.workouts.completed_published_at` column atomically and fans out
+  `workout.completed.v1` through `events.publish` to `social_workout_events` and
+  `hevy_workout_events` (#37). `social`, `hevy` and `events` are ready for phases 3–5 and the
+  future Edge Functions. Event shapes live in `services/contracts/src/events.ts`.
+- RLS is enabled on every table with explicit policies. Never a service-role key in the app.
+- Migrations are applied to cloud by the *Deploy database* workflow; see `OPERATIONS.md`.
+
+## Local vs remote data
+
+- `apps/mobile/src/db/schema.ts` mirrors the `workouts` tables the app syncs. Source of truth
+  for entity order, local tables and column mapping: `sync/entities.ts` (`SYNCED_ENTITIES`,
+  `ENTITIES`).
+
+Synced entities, in push order (generated from the code; `npm run docs:arch`):
+
+<!-- BEGIN GENERATED:synced-entities -->
+| Synced entity | Local SQLite table |
+| --- | --- |
+| `workouts.routines` | `routines` |
+| `workouts.routine_exercises` | `routine_exercises` |
+| `workouts.workouts` | `workouts` |
+| `workouts.workout_exercises` | `workout_exercises` |
+| `workouts.sets` | `sets` |
+| `workouts.body_measurements` | `body_measurements` |
+<!-- END GENERATED:synced-entities -->
+
+- Local-only: `exercises` (seeded from `apps/mobile/assets/data/starter-exercises.json`, or from the gitignored local `apps/mobile/assets/data/hevy-exercises.json` when present via Metro resolver; see [LICENSE](../LICENSE) and [NOTICE](../NOTICE); `workouts.exercises` on the server must hold the same UUIDs: migrations seed only the starter list, a Hevy list is loaded with `npm run db:exercise-library`), `exercise_rest`, `app_meta` (pull
+  cursor, bookkeeping), `outbox`.
+- The column mapping between local and remote rows lives only in `sync/entities.ts`: one entry
+  per synced entity (local table, field kinds, owner, parent, remote-only columns). Outbox
+  payloads (`toRemoteRow`), pull parsing (`fromRemoteRow`), `requeueWorkout`, stale-upsert
+  pruning and push order all read it. A new synced column or table starts there, with its
+  migration and the schema contract test.
+- Local migrations: edit `schema.ts`, then `npm run db:generate -w @stormfit/mobile`.
+  Remote migrations: add a timestamped file in `supabase/migrations/` and pgTAP tests in
+  `supabase/tests/`.
+
+## Where to look
+
+| Topic | File |
+| --- | --- |
+| Behaviour and product rules | `SPEC.md` |
+| Local schema and outbox table | `apps/mobile/src/db/schema.ts` |
+| Sync (push, pull, remote, status) | `apps/mobile/src/modules/sync/` |
+| App wiring (routine start, rest timer) | `apps/mobile/src/wiring/` |
+| Sync entity mapping and write helper | `apps/mobile/src/modules/sync/entities.ts`, `writes.ts` |
+| Workout writes | `apps/mobile/src/modules/workout/writes.ts`, `workouts.ts` |
+| Auth startup and offline mode | `apps/mobile/src/modules/auth/`, `lib/offlineMode.ts` |
+| Postgres schema, RLS, triggers | `supabase/migrations/`, `supabase/tests/` |
+| Events and queues | `services/contracts/src/events.ts`, `supabase/migrations/20261209000100_events_pgmq.sql` |
+| Errors and results | `apps/mobile/src/lib/result.ts`, `apps/mobile/src/modules/*/errors.ts` |
+| Logging and crash reporting | `apps/mobile/src/lib/log.ts`, `apps/mobile/src/lib/crashReporting.ts`, `apps/mobile/plugins/withSentryNativeScrub.js` |
+| Checks and CI | `CLAUDE.md`, `.github/workflows/ci.yml` |
+
+## Updating this file
+
+- Change code and this file in the same PR; keep it short and link to files and symbols instead
+  of copying details that already live in schema or SPEC.
+- Regenerate structural details with `npm run docs:arch`; `npm run docs:check` verifies blocks
+  and local links (it runs in `npm run check` and the script tests).

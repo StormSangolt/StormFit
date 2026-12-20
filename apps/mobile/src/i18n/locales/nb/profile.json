@@ -1,0 +1,114 @@
+{
+  "title": "Profil",
+  "signedInAs": "Logget inn som {{email}}",
+  "offlineMode": "Frakoblet modus: øktene lagres bare på denne telefonen.",
+  "history": {
+    "title": "Treningshistorikk",
+    "emptyTitle": "Ingen fullførte økter ennå",
+    "empty": "Når du fullfører en økt, dukker den opp her.",
+    "emptyAction": "Start din første økt"
+  },
+  "importHevy": "Importer økter fra Hevy",
+  "sync": {
+    "stale_one": "1 endring er ikke synket på over et døgn",
+    "stale_other": "{{count}} endringer er ikke synket på over et døgn",
+    "failed_one": "Synk feilet (1 endring)",
+    "failed_other": "Synk feilet ({{count}} endringer)",
+    "syncNow": "Synk nå",
+    "retry": "Prøv igjen"
+  },
+  "settings": {
+    "title": "Innstillinger",
+    "openLabel": "Åpne innstillinger",
+    "back": "Tilbake",
+    "sections": {
+      "appearance": "Utseende",
+      "training": "Trening og språk",
+      "data": "Data og integrasjoner",
+      "account": "Konto"
+    },
+    "theme": {
+      "title": "Tema",
+      "system": "System",
+      "light": "Lys",
+      "dark": "Mørk"
+    },
+    "accent": {
+      "title": "Aksentfarge",
+      "subtitle": "Styrer knapper, grafer, kalender og muskelkart",
+      "blue": "Blå",
+      "emerald": "Smaragd",
+      "flame": "Varme"
+    },
+    "unit": {
+      "title": "Vektenhet",
+      "subtitle": "Lagres alltid kanonisk i kg",
+      "kg": "kg",
+      "lbs": "lbs"
+    },
+    "restSound": {
+      "title": "Hviletimer-varsel",
+      "subtitle": "Varsle når hviletiden er ferdig"
+    },
+    "version": "StormFit · v{{version}}",
+    "export": {
+      "button": "Eksporter til CSV",
+      "empty": "Ingen økter å eksportere",
+      "failed": "Kunne ikke eksportere øktene ({{code}}). Prøv igjen.",
+      "unavailable": "Deling er ikke tilgjengelig på denne enheten."
+    }
+  },
+  "calendar": {
+    "title": "Kalender",
+    "openLabel": "Åpne kalender",
+    "prevMonth": "Forrige måned",
+    "nextMonth": "Neste måned",
+    "prevYear": "Forrige år",
+    "nextYear": "Neste år",
+    "zoom": {
+      "month": "Måned",
+      "year": "År",
+      "multi": "Flere"
+    },
+    "monthSubtitle_one": "1 økt · {{duration}}",
+    "monthSubtitle_other": "{{count}} økter · {{duration}}",
+    "workoutCount_one": "1 økt",
+    "workoutCount_other": "{{count}} økter",
+    "yearHint": "Trykk på en måned for å zoome inn",
+    "trained": "Trent",
+    "restDay": "Hvile",
+    "showStats": "Vis nøkkeltall",
+    "minutes": "{{count}} min",
+    "hours": "{{count}}t",
+    "hoursMinutes": "{{hours}}t {{minutes}}m",
+    "stats": {
+      "monthWorkouts": "Økter denne mnd",
+      "yearWorkouts": "Økter i {{year}}",
+      "totalWorkouts": "Økter totalt",
+      "totalTime": "Total tid",
+      "volume": "Volum",
+      "avgWorkout": "Snitt per økt",
+      "avgPerWeek": "Snitt per uke",
+      "perWeekValue": "{{count}} / uke",
+      "currentStreak": "Nåværende streak",
+      "bestStreak": "Beste streak",
+      "bestYear": "Mest aktive år",
+      "weeksValue_one": "1 uke",
+      "weeksValue_other": "{{count}} uker"
+    }
+  },
+  "overview": {
+    "localAthlete": "Min profil",
+    "workouts": "Økter",
+    "thisWeek": "Denne uka",
+    "prevWeek": "Forrige uke",
+    "nextWeek": "Neste uke",
+    "streak": "Serie",
+    "setsCount_one": "1 sett",
+    "setsCount_other": "{{count}} sett",
+    "trainedDays": "Trent: {{days}}",
+    "noTrainedDays": "Ingen trente dager",
+    "weekCardLabel": "{{week}}, {{days}}, {{workouts}}, {{duration}}, {{volume}}, {{sets}}",
+    "stats": "Statistikk"
+  }
+}

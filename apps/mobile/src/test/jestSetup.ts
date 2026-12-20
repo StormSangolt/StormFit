@@ -1,0 +1,61 @@
+// Native animation, gesture and haptics modules do not load in Jest. The tests
+// exercise logic, not animation, so light stand-ins are enough.
+jest.mock('react-native-reanimated', () => {
+  const React = jest.requireActual('react');
+  const { FlatList, View } = jest.requireActual('react-native');
+  const makeLayoutAnim = (name: string) => {
+    const anim = {
+      name,
+      durationMs: undefined as number | undefined,
+      duration(ms: number) {
+        return { ...anim, durationMs: ms };
+      },
+    };
+    return anim;
+  };
+  const useSharedValue = <T,>(initial: T) => {
+    const ref = React.useRef(null) as { current: { get: () => T; set: (next: T) => void; value: T } | null };
+    if (!ref.current) {
+      let v = initial;
+      ref.current = {
+        get: () => v,
+        set: (next: T) => {
+          v = next;
+          if (ref.current) ref.current.value = next;
+        },
+        value: initial,
+      };
+    }
+    return ref.current;
+  };
+  return {
+    __esModule: true,
+    default: {
+      View,
+      FlatList,
+      createAnimatedComponent: <T,>(component: T) => component,
+    },
+    LinearTransition: makeLayoutAnim('LinearTransition'),
+    FadeIn: makeLayoutAnim('FadeIn'),
+    FadeOut: makeLayoutAnim('FadeOut'),
+    useSharedValue,
+    useAnimatedStyle: (fn: () => object) => fn(),
+    withSpring: <T,>(v: T, _config?: unknown) => v,
+    withTiming: jest.fn(<T,>(v: T, _config?: unknown) => v),
+    withSequence: jest.fn(<T,>(...values: T[]) => values[values.length - 1] as T),
+  };
+});
+jest.mock('react-native-gesture-handler', () => ({
+  GestureDetector: ({ children }: { children: unknown }) => children,
+  GestureHandlerRootView: jest.requireActual('react-native').View,
+  usePanGesture: jest.fn(() => ({})),
+}));
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: <T extends unknown[]>(fn: (...args: T) => void, ...args: T) => fn(...args),
+}));
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(),
+  selectionAsync: jest.fn(),
+  ImpactFeedbackStyle: { Medium: 'medium' },
+}));
+jest.mock('expo-blur', () => ({ BlurView: jest.requireActual('react-native').View }));

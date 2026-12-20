@@ -1,0 +1,57 @@
+{
+  "title": "Routines",
+  "new": "+ New routine",
+  "emptyTitle": "No routines yet",
+  "empty": "Create a routine to start your favorite workouts faster.",
+  "emptyAction": "Create your first routine",
+  "editor": {
+    "newTitle": "New routine",
+    "editTitle": "Edit routine",
+    "cancel": "Cancel",
+    "save": "Save",
+    "namePlaceholder": "Name, e.g. Push",
+    "addExercises": "+ Add exercises",
+    "sets_one": "{{count}} set",
+    "sets_other": "{{count}} sets",
+    "fewerSets": "Fewer sets",
+    "moreSets": "More sets",
+    "remove": "Remove {{name}}",
+    "delete": "Delete routine",
+    "deleteTitle": "Delete routine?",
+    "deleteMessage": "«{{name}}» is deleted. Workouts you did from it are kept.",
+    "deleteConfirm": "Delete",
+    "keepEditing": "Cancel"
+  },
+  "error": {
+    "nameMissing": "Give the routine a name.",
+    "noExercises": "Add at least one exercise."
+  },
+  "start": "Start routine",
+  "startShort": "▶ Start",
+  "startNamed": "Start {{name}}",
+  "saveFromWorkout": "Save as routine",
+  "suggestedName": "Workout {{date}}",
+  "preview": {
+    "close": "Close",
+    "edit": "Edit"
+  },
+  "templates": {
+    "title": "Ready-made",
+    "copy": "Copy to my routines",
+    "copyNamed": "Copy {{name}} to my routines",
+    "added": "Added to my routines ✓",
+    "addedNamed": "{{name}} is already in my routines",
+    "summary": "{{exercises}} exercises · {{sets}} sets",
+    "programs": {
+      "pushPullLegs": "Push/Pull/Legs",
+      "upperLower": "Upper/Lower"
+    },
+    "days": {
+      "push": "Push",
+      "pull": "Pull",
+      "legs": "Legs",
+      "upper": "Upper",
+      "lower": "Lower"
+    }
+  }
+}

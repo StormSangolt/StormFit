@@ -1,0 +1,178 @@
+import { act, renderHook } from '@testing-library/react-native';
+import type { ComponentRef } from 'react';
+import type { View } from 'react-native';
+
+import type { AppDb } from '@/db';
+import { exercises } from '@/db/schema';
+import {
+  addExercisesToWorkout,
+  anchorTop,
+  dropIndex,
+  finishWorkout,
+  grabOffset,
+  planDrop,
+  rowOffset,
+  moveItem,
+  shiftFor,
+  getWorkoutView,
+  moveExercise,
+  type RepositoryDeps,
+  startEmptyWorkout,
+  updateSet,
+  useExerciseDrag,
+  WORKOUT_ERRORS,
+} from '@/modules/workout';
+import { readOutbox } from '@/modules/sync';
+import { createTestDb } from '@/test/createTestDb';
+
+const USER = '00000000-0000-4000-8000-000000000001';
+const OTHER_USER = '00000000-0000-4000-8000-000000000002';
+const BENCH = 'f0000000-0000-4000-8000-000000000001';
+const SQUAT = 'f0000000-0000-4000-8000-000000000002';
+const T0 = new Date('2026-12-10T17:00:00.000Z');
+
+function sequentialIds(): () => string {
+  let n = 0;
+  return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+}
+
+describe('1.9 reorder exercises', () => {
+  let db: AppDb;
+  let deps: RepositoryDeps;
+  let workoutId: string;
+  const names = () => getWorkoutView(db, workoutId)!.exercises.map((e) => e.name);
+
+  beforeEach(async () => {
+    db = await createTestDb();
+    deps = { db, now: () => T0, newId: sequentialIds() };
+    db.insert(exercises)
+      .values([
+        { id: BENCH, name: 'Bench Press (Barbell)', type: 'weight_reps' },
+        { id: SQUAT, name: 'Squat (Barbell)', type: 'weight_reps' },
+      ])
+      .run();
+    workoutId = startEmptyWorkout(deps, USER);
+    addExercisesToWorkout(deps, USER, workoutId, [BENCH, SQUAT]);
+  });
+
+  it('Given bench then squat, when I move squat to the top and reopen the app, then squat is on top with its sets', () => {
+    const squat = getWorkoutView(db, workoutId)!.exercises[1]!;
+    updateSet(deps, squat.sets[0]!.id, { weightKg: 120, reps: 3 }, true);
+
+    expect(moveExercise(deps, USER, squat.id, 0)).toMatchObject({ ok: true });
+
+    // Reopen: read everything back from the database.
+    const view = getWorkoutView(db, workoutId)!;
+    expect(view.exercises.map((e) => [e.position, e.name])).toEqual([
+      [0, 'Squat (Barbell)'],
+      [1, 'Bench Press (Barbell)'],
+    ]);
+    expect(view.exercises[0]!.sets[0]).toMatchObject({ weightKg: 120, reps: 3 });
+  });
+
+  it('does nothing past the ends or onto its own place', () => {
+    const [bench, squat] = getWorkoutView(db, workoutId)!.exercises;
+    expect(moveExercise(deps, USER, bench!.id, -1)).toEqual({ ok: false, code: WORKOUT_ERRORS.cannotMove.code });
+    expect(moveExercise(deps, USER, squat!.id, 2)).toEqual({ ok: false, code: WORKOUT_ERRORS.cannotMove.code });
+    expect(moveExercise(deps, USER, squat!.id, 1)).toEqual({ ok: true });
+    expect(names()).toEqual(['Bench Press (Barbell)', 'Squat (Barbell)']);
+  });
+
+  it('Given a finished workout, when a stale screen moves an exercise, then the order and the outbox stay unchanged (review finding)', () => {
+    const squat = getWorkoutView(db, workoutId)!.exercises[1]!;
+    updateSet(deps, squat.sets[0]!.id, { weightKg: 120, reps: 3 }, true);
+    finishWorkout(deps, USER, workoutId);
+    const queued = readOutbox(db).length;
+
+    const bench = getWorkoutView(db, workoutId)!.exercises[0]!;
+    expect(moveExercise(deps, USER, bench.id, 0)).toEqual({ ok: false, code: WORKOUT_ERRORS.exerciseNotFound.code });
+    expect(readOutbox(db)).toHaveLength(queued);
+  });
+
+  it("does not reorder another user's workout", () => {
+    const squat = getWorkoutView(db, workoutId)!.exercises[1]!;
+    expect(moveExercise(deps, OTHER_USER, squat.id, 0)).toEqual({ ok: false, code: WORKOUT_ERRORS.exerciseNotFound.code });
+    expect(names()).toEqual(['Bench Press (Barbell)', 'Squat (Barbell)']);
+  });
+});
+
+describe('dragging a row', () => {
+  it('moves an item to its new place', () => {
+    expect(moveItem(['a', 'b', 'c', 'd'], 3, 0)).toEqual(['d', 'a', 'b', 'c']);
+    expect(moveItem(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+  });
+
+  it('lands on the row it is dragged over, clamped to the list', () => {
+    expect(dropIndex(2, -64 * 2, 64, 4)).toBe(0);
+    expect(dropIndex(2, -20, 64, 4)).toBe(2);
+    expect(dropIndex(2, 40, 64, 4)).toBe(3);
+    expect(dropIndex(0, -500, 64, 4)).toBe(0);
+    expect(dropIndex(0, 5000, 64, 4)).toBe(3);
+  });
+
+  it('Given a drag past another exercise, when the gesture is cancelled, then nothing is saved (review finding)', () => {
+    expect(planDrop(3, -64 * 2, 64, 4, true)).toBeNull();
+    expect(planDrop(3, -64 * 2, 64, 4, false)).toBe(1);
+    expect(planDrop(3, 10, 64, 4, false)).toBeNull();
+  });
+
+  it('Given a drop of row 3 on row 1, when the layer fades out, then no row moves (review finding)', () => {
+    const before = ['a', 'b', 'c', 'd'];
+    const after = moveItem(before, 3, 1);
+    const draggedAt = (id: string) => rowOffset(before.indexOf(id), 3, 3, 1);
+    const restingAt = (id: string) => rowOffset(after.indexOf(id), 3, -1, -1);
+    for (const id of ['a', 'b', 'c']) expect(restingAt(id)).toBe(draggedAt(id));
+    // The dropped row snaps to its new slot, two rows up.
+    expect(restingAt('d')).toBe(-2);
+  });
+
+  it('Given a drag of row 3 over row 1, when the gesture is cancelled, then every row fades out in its original slot', () => {
+    // Cancelled: the order is unchanged and the drag is cleared (held = -1).
+    expect([0, 1, 2, 3].map((i) => rowOffset(i, 3, -1, -1))).toEqual([-3, -2, -1, 0]);
+    // Rows never share a slot, so names can't stack into one clump.
+    const slots = [0, 1, 2, 3].map((i) => rowOffset(i, 3, -1, -1));
+    expect(new Set(slots).size).toBe(4);
+  });
+
+  it('Given a finger grab, when the overlay anchor is computed, then the row center keeps the same offset from the finger at every overlay top', () => {
+    // Grabbed at the row center: same as the old ROW_HEIGHT / 2 formula (top = finger - overlayTop - 24).
+    expect(anchorTop(300, 40, 0)).toBe(236);
+    // Grabbed 12 px above the row center: the center stays 12 px below the finger.
+    expect(anchorTop(300, 40, 12)).toBe(248);
+    // Grabbed 8 px below the row center: the center stays 8 px above the finger.
+    expect(anchorTop(300, 40, -8)).toBe(228);
+    // With a 24 px status bar above the overlay, the window coordinate offset is subtracted.
+    expect(anchorTop(300, 64, 0)).toBe(212);
+    // Unmeasured handle falls back to 0 instead of shifting by -touchY.
+    expect(grabOffset(0, 14)).toBe(0);
+    expect(grabOffset(36, 10)).toBe(8);
+  });
+
+  it('Given a stale overlayTop after modal presentation, when drag starts, then overlay and handle are re-measured in window coordinates', async () => {
+    const { result } = await renderHook(() => useExerciseDrag([{ id: 'a', name: 'Bench' }], jest.fn()));
+    // Stale value captured mid-modal animation.
+    result.current.overlayTop.set(420);
+    result.current.overlayRef.current = {
+      measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(0, 100, 390, 700),
+    } as unknown as ComponentRef<typeof View>;
+    const handleView = {
+      measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(320, 260, 36, 40),
+    } as unknown as ComponentRef<typeof View>;
+
+    act(() => {
+      // Even if RNGH absoluteY had a status-bar/content offset (e.g. 310), handle+overlay measureInWindow wins.
+      result.current.start(0, 310, 0, handleView);
+    });
+
+    expect(result.current.overlayTop.get()).toBe(100);
+    // Handle center is 260 + 40/2 = 280; relative to overlayTop 100 that is 180; minus ROW_HEIGHT/2 (24) = 156.
+    expect(result.current.anchorY.get()).toBe(156);
+  });
+
+  it('moves the rows in between one step to make room', () => {
+    // Dragging row 3 up to 1: rows 1 and 2 move down, row 0 stays.
+    expect([0, 1, 2, 3].map((i) => shiftFor(i, 3, 1))).toEqual([0, 1, 1, 0]);
+    // Dragging row 0 down to 2: rows 1 and 2 move up.
+    expect([0, 1, 2, 3].map((i) => shiftFor(i, 0, 2))).toEqual([0, -1, -1, 0]);
+  });
+});

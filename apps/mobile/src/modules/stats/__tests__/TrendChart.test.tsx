@@ -1,0 +1,147 @@
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { createInstance } from 'i18next';
+import type { ReactElement } from 'react';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
+
+import { defaultNS, resources } from '@/i18n/resources';
+import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
+import { TrendChart } from '@/modules/stats';
+
+const i18n = createInstance();
+void i18n.use(initReactI18next).init({
+  resources,
+  defaultNS,
+  ns: Object.keys(resources.nb),
+  lng: 'nb',
+  interpolation: { escapeValue: false },
+  initAsync: false,
+});
+
+function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
+  const map = new Map<string, string>(Object.entries(initial));
+  return {
+    getItemSync: (key) => map.get(key) ?? null,
+    setItemSync: (key, value) => void map.set(key, value),
+  };
+}
+
+const tree = (ui: ReactElement) => (
+  <I18nextProvider i18n={i18n}>
+    <PreferencesProvider store={createPreferencesStore(memoryStore())}>{ui}</PreferencesProvider>
+  </I18nextProvider>
+);
+
+const tenPoints = Array.from({ length: 10 }, (_, index) => ({
+  label: `P${index + 1}`,
+  value: (index + 1) * 10,
+}));
+
+const fourPoints = [
+  { label: 'Jan', value: 10 },
+  { label: 'Feb', value: 40 },
+  { label: 'Mar', value: 20 },
+  { label: 'Apr', value: 30 },
+];
+
+describe('TrendChart områdegraf (#56 del 3)', () => {
+  test('Given points, when TrendChart renders, then it draws an area graph with 3 Y ticks, max 6 X labels and a dashed average line', async () => {
+    await render(tree(<TrendChart points={tenPoints} />));
+    const plot = screen.getByTestId('trend-chart-plot');
+    await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 240, height: 180 } } });
+
+    const area = screen.getByTestId('trend-chart-area');
+    expect(area.props.d).toMatch(/^M/);
+    expect(area.props.d).not.toMatch(/NaN|Infinity/);
+    expect(screen.getByTestId('trend-chart-line')).toBeTruthy();
+
+    const yTicks = screen.getAllByTestId('trend-chart-y-tick');
+    expect(yTicks.map((tick) => tick.props.children)).toEqual(['100', '55', '10']);
+
+    const xLabels = screen.getAllByTestId('trend-chart-x-label');
+    expect(xLabels).toHaveLength(6);
+    expect(xLabels.map((label) => label.props.children)).toEqual(['P1', 'P3', 'P5', 'P6', 'P8', 'P10']);
+
+    const average = screen.getByTestId('trend-chart-average');
+    expect(average.props.strokeDasharray).toEqual(['4', '4']);
+    expect(average.props.y1).toBeCloseTo(90);
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/NaN|Infinity/);
+  });
+
+  test('Given a point is tapped near, when it has a nearest point, then that point value and label are shown', async () => {
+    await render(tree(<TrendChart points={fourPoints} />));
+    const plot = screen.getByTestId('trend-chart-plot');
+    await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 220, height: 180 } } });
+
+    expect(screen.getByText('Trykk på grafen for å se verdi')).toBeTruthy();
+
+    await fireEvent(plot, 'responderGrant', { nativeEvent: { locationX: 140 } });
+    const callout = within(screen.getByTestId('trend-chart-callout'));
+    expect(callout.getByText('20')).toBeTruthy();
+    expect(callout.getByText('Mar')).toBeTruthy();
+
+    await fireEvent(plot, 'responderMove', { nativeEvent: { locationX: 78 } });
+    const updated = within(screen.getByTestId('trend-chart-callout'));
+    expect(updated.getByText('40')).toBeTruthy();
+    expect(updated.getByText('Feb')).toBeTruthy();
+  });
+
+  test('Given zero or one point, when TrendChart renders, then it shows a text instead of a graph and no error', async () => {
+    const view = await render(tree(<TrendChart points={[]} />));
+    expect(screen.getByTestId('trend-chart-empty').props.children).toBe('Grafen trenger minst to punkter.');
+    expect(screen.queryByTestId('trend-chart-plot')).toBeNull();
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/NaN|Infinity/);
+
+    await view.rerender(tree(<TrendChart points={[{ label: 'Jan', value: 42 }]} />));
+    expect(screen.getByTestId('trend-chart-empty').props.children).toBe('Grafen trenger minst to punkter.');
+    expect(screen.queryByTestId('trend-chart-plot')).toBeNull();
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/NaN|Infinity/);
+  });
+
+  test('Given a selected point, when the metric values change or data temporarily drops below two points, then selection resets', async () => {
+    const metricA = [
+      { label: 'U1', value: 1200 },
+      { label: 'U2', value: 0 },
+    ];
+    const metricB = [
+      { label: 'U1', value: 12 },
+      { label: 'U2', value: 0 },
+    ];
+    const view = await render(tree(<TrendChart points={metricA} />));
+    const plot = screen.getByTestId('trend-chart-plot');
+    await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 200, height: 180 } } });
+    await fireEvent(plot, 'responderGrant', { nativeEvent: { locationX: 10 } });
+    expect(screen.getByTestId('trend-chart-callout')).toBeTruthy();
+
+    // Same labels and same last value (0), different middle/first value: must still clear selection.
+    await view.rerender(tree(<TrendChart points={metricB} />));
+    expect(screen.queryByTestId('trend-chart-callout')).toBeNull();
+
+    // Select again, dip to empty, then return to the same series: selection must stay cleared.
+    await fireEvent(screen.getByTestId('trend-chart-plot'), 'responderGrant', { nativeEvent: { locationX: 10 } });
+    expect(screen.getByTestId('trend-chart-callout')).toBeTruthy();
+    await view.rerender(tree(<TrendChart points={[]} />));
+    await view.rerender(tree(<TrendChart points={metricB} />));
+    expect(screen.queryByTestId('trend-chart-callout')).toBeNull();
+  });
+
+  test('Given formatValue, formatTick and custom average, when rendered, then ticks, callout and average line use them', async () => {
+    await render(
+      tree(
+        <TrendChart
+          points={fourPoints}
+          average={40}
+          formatValue={(value) => `${value} kg`}
+          formatTick={(value) => `${value}k`}
+        />,
+      ),
+    );
+    const plot = screen.getByTestId('trend-chart-plot');
+    await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 220, height: 180 } } });
+
+    expect(screen.getAllByTestId('trend-chart-y-tick').map((tick) => tick.props.children)).toEqual(['40k', '25k', '10k']);
+    expect(screen.getByTestId('trend-chart-average').props.y1).toBeCloseTo(10);
+
+    await fireEvent(plot, 'responderGrant', { nativeEvent: { locationX: 78 } });
+    expect(within(screen.getByTestId('trend-chart-callout')).getByText('40 kg')).toBeTruthy();
+  });
+});

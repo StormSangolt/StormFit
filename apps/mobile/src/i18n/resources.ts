@@ -1,0 +1,41 @@
+import enAuth from './locales/en/auth.json';
+import enCommon from './locales/en/common.json';
+import enExercises from './locales/en/exercises.json';
+import enHevyImport from './locales/en/hevyImport.json';
+import enProfile from './locales/en/profile.json';
+import enRoutines from './locales/en/routines.json';
+import enStats from './locales/en/stats.json';
+import enWorkout from './locales/en/workout.json';
+import nbAuth from './locales/nb/auth.json';
+import nbCommon from './locales/nb/common.json';
+import nbExercises from './locales/nb/exercises.json';
+import nbHevyImport from './locales/nb/hevyImport.json';
+import nbProfile from './locales/nb/profile.json';
+import nbRoutines from './locales/nb/routines.json';
+import nbStats from './locales/nb/stats.json';
+import nbWorkout from './locales/nb/workout.json';
+
+export const defaultNS = 'common';
+
+export const resources = {
+  en: {
+    common: enCommon,
+    auth: enAuth,
+    profile: enProfile,
+    exercises: enExercises,
+    workout: enWorkout,
+    routines: enRoutines,
+    hevyImport: enHevyImport,
+    stats: enStats,
+  },
+  nb: {
+    common: nbCommon,
+    auth: nbAuth,
+    profile: nbProfile,
+    exercises: nbExercises,
+    workout: nbWorkout,
+    routines: nbRoutines,
+    hevyImport: nbHevyImport,
+    stats: nbStats,
+  },
+} as const;

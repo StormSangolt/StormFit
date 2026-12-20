@@ -1,0 +1,57 @@
+{
+  "title": "Rutiner",
+  "new": "+ Ny rutine",
+  "emptyTitle": "Ingen rutiner ennå",
+  "empty": "Lag en rutine for å starte favorittøktene raskere.",
+  "emptyAction": "Lag din første rutine",
+  "editor": {
+    "newTitle": "Ny rutine",
+    "editTitle": "Rediger rutine",
+    "cancel": "Avbryt",
+    "save": "Lagre",
+    "namePlaceholder": "Navn, f.eks. Push",
+    "addExercises": "+ Legg til øvelser",
+    "sets_one": "{{count}} sett",
+    "sets_other": "{{count}} sett",
+    "fewerSets": "Færre sett",
+    "moreSets": "Flere sett",
+    "remove": "Fjern {{name}}",
+    "delete": "Slett rutine",
+    "deleteTitle": "Slette rutinen?",
+    "deleteMessage": "«{{name}}» slettes. Økter du har trent fra den beholdes.",
+    "deleteConfirm": "Slett",
+    "keepEditing": "Avbryt"
+  },
+  "error": {
+    "nameMissing": "Gi rutinen et navn.",
+    "noExercises": "Legg til minst én øvelse."
+  },
+  "start": "Start rutine",
+  "startShort": "▶ Start",
+  "startNamed": "Start {{name}}",
+  "saveFromWorkout": "Lagre som rutine",
+  "suggestedName": "Økt {{date}}",
+  "preview": {
+    "close": "Lukk",
+    "edit": "Rediger"
+  },
+  "templates": {
+    "title": "Ferdiglagde",
+    "copy": "Kopier til mine rutiner",
+    "copyNamed": "Kopier {{name}} til mine rutiner",
+    "added": "Lagt til i mine rutiner ✓",
+    "addedNamed": "{{name}} er allerede i mine rutiner",
+    "summary": "{{exercises}} øvelser · {{sets}} sett",
+    "programs": {
+      "pushPullLegs": "Push/Pull/Legs",
+      "upperLower": "Upper/Lower"
+    },
+    "days": {
+      "push": "Push",
+      "pull": "Pull",
+      "legs": "Legs",
+      "upper": "Upper",
+      "lower": "Lower"
+    }
+  }
+}

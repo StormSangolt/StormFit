@@ -1,0 +1,24 @@
+{
+  "error": {
+    "localDb": "Kunne ikke åpne den lokale databasen: {{message}}",
+    "title": "Noe gikk galt",
+    "code": "Feilkode: {{code}}",
+    "retry": "Prøv igjen",
+    "withCode": "Noe gikk galt ({{code}})."
+  },
+  "tabs": {
+    "home": "Hjem",
+    "workout": "Trening",
+    "profile": "Profil"
+  },
+  "home": {
+    "empty": "Økter fra folk du følger dukker opp her."
+  },
+  "language": {
+    "title": "Språk",
+    "system": "System",
+    "nb": "Norsk",
+    "en": "English"
+  },
+  "ok": "OK"
+}

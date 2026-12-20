@@ -1,0 +1,97 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { log } from '@/lib/log';
+import { supabase } from '@/lib/supabase';
+import { AUTH_ERRORS } from './errors';
+import { type AuthErrorKey, authErrorKey, cleanCode, normalizeEmail } from './form';
+
+export type AuthResult = { ok: true; needsCode: boolean } | { ok: false; error: AuthErrorKey };
+
+type SupabaseAuthError = { code?: string; name?: string; status?: number };
+
+/** Maps the error and logs the ones the app has no message for (code only, never the email). */
+function fail(error: SupabaseAuthError, operation: string): AuthResult {
+  const key = authErrorKey(error);
+  if (key === 'unknown') {
+    const { code, name, status } = error;
+    log.warn(`${AUTH_ERRORS.unmappedAuthError.meaning}: ${code ?? name ?? 'no code'} (${status ?? '-'})`, {
+      code: AUTH_ERRORS.unmappedAuthError.code,
+      flow: 'auth',
+      operation,
+      status: status ?? null,
+    });
+  }
+  return { ok: false, error: key };
+}
+
+export async function signIn(email: string, password: string): Promise<AuthResult> {
+  const { error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password });
+  return error ? fail(error, 'signIn') : { ok: true, needsCode: false };
+}
+
+/**
+ * Creates the account. The confirmation email carries a 6-digit code (see
+ * supabase/templates/confirmation.html), which the user types in `verifySignUpCode`.
+ */
+export async function signUp(email: string, password: string): Promise<AuthResult> {
+  const { data, error } = await supabase.auth.signUp({ email: normalizeEmail(email), password });
+  if (error) return fail(error, 'signUp');
+  // With email confirmation on, Supabase answers an already confirmed address
+  // with a user that has no identities instead of an error.
+  if (data.user && data.user.identities?.length === 0) return { ok: false, error: 'alreadyRegistered' };
+  return { ok: true, needsCode: data.session === null };
+}
+
+export async function verifySignUpCode(email: string, code: string): Promise<AuthResult> {
+  const { error } = await supabase.auth.verifyOtp({ email: normalizeEmail(email), token: cleanCode(code), type: 'signup' });
+  return error ? fail(error, 'verifySignUpCode') : { ok: true, needsCode: false };
+}
+
+export async function resendSignUpCode(email: string): Promise<AuthResult> {
+  const { error } = await supabase.auth.resend({ email: normalizeEmail(email), type: 'signup' });
+  return error ? fail(error, 'resendSignUpCode') : { ok: true, needsCode: true };
+}
+
+/** How long «Logg ut» waits for the server before signing out this phone alone (#246). */
+export const SIGN_OUT_WAIT_MS = 700;
+
+type AuthClient = { auth: SupabaseClient['auth'] };
+
+/**
+ * Signs out everywhere (`global`) when the server answers in time. Without
+ * network, or with an expired session that supabase-js first tries to renew
+ * for ~30 s, this phone is signed out after `waitMs`, so the user sees sign-in
+ * at once. Then only this phone is signed out: the session is not revoked on
+ * the server (it has no valid token to do it with), see #246.
+ */
+export async function signOut(client: AuthClient = supabase, waitMs: number = SIGN_OUT_WAIT_MS): Promise<void> {
+  const remote = client.auth
+    .signOut()
+    .then(({ error }) => error ?? null)
+    .catch((error: unknown) => error ?? new Error('signOut failed'));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), waitMs);
+  });
+  const answer = await Promise.race([remote, timedOut]).finally(() => clearTimeout(timer));
+  if (answer === null) return;
+
+  log.warn(answer === 'timeout' ? 'Sign-out: no answer in time, signing out this phone' : 'Sign-out failed, signing out this phone', {
+    flow: 'auth',
+    operation: 'signOut',
+  });
+  await removeSessionHere(client.auth);
+}
+
+/**
+ * supabase-js's own removal (the same step `signOut({ scope: 'local' })` runs):
+ * it bumps the removal epoch so a renewal still in flight cannot save the
+ * session again, removes the `-user` key and PKCE verifiers, and sends
+ * `SIGNED_OUT`. It is private, so actionsSupabase.test.ts runs it against the
+ * real client and fails if an upgrade removes it.
+ */
+async function removeSessionHere(auth: SupabaseClient['auth']): Promise<void> {
+  const remove = (auth as unknown as { _removeSession?: () => Promise<void> })._removeSession;
+  if (typeof remove !== 'function') throw new Error('supabase-js has no _removeSession (#246)');
+  await remove.call(auth);
+}

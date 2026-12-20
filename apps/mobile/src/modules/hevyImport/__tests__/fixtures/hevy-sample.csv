@@ -1,0 +1,19 @@
+"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+"Push A","1 Dec 2026, 17:30","1 Dec 2026, 18:35","Første økt, ""lett""","Bench Press (Barbell)",,"",0,"warmup",40,10,,,
+"Push A","1 Dec 2026, 17:30","1 Dec 2026, 18:35","Første økt, ""lett""","Bench Press (Barbell)",,"",1,"normal",80,5,,,8
+"Push A","1 Dec 2026, 17:30","1 Dec 2026, 18:35","Første økt, ""lett""","Bench Press (Barbell)",,"",2,"normal",82.5,5,,,8.5
+"Push A","1 Dec 2026, 17:30","1 Dec 2026, 18:35","Første økt, ""lett""","Bench Press (Barbell)",,"",3,"failure",85,3,,,10
+"Push A","1 Dec 2026, 17:30","1 Dec 2026, 18:35","Første økt, ""lett""","Overhead Press (Barbell)",,"Tung i dag, men ok",0,"normal",50,8,,,
+"Push A","1 Dec 2026, 17:30","1 Dec 2026, 18:35","Første økt, ""lett""","Overhead Press (Barbell)",,"Tung i dag, men ok",1,"normal",50,7,,,
+"Legs","3 Dec 2026, 18:00","3 Dec 2026, 19:10","","Squat (Barbell)",,"",0,"normal",100,5,,,
+"Legs","3 Dec 2026, 18:00","3 Dec 2026, 19:10","","Squat (Barbell)",,"",1,"normal",100,5,,,
+"Legs","3 Dec 2026, 18:00","3 Dec 2026, 19:10","","Squat (Barbell)",,"",2,"normal",,,,,
+"Legs","3 Dec 2026, 18:00","3 Dec 2026, 19:10","","Squat (Barbell)",,"",3,"normal",100,4,,,
+"Legs","3 Dec 2026, 18:00","3 Dec 2026, 19:10","","Mystery Machine Press",,"",0,"normal",60,12,,,
+"Legs","3 Dec 2026, 18:00","3 Dec 2026, 19:10","","Mystery Machine Press",,"",1,"normal",60,10,,,
+"Legs","3 Dec 2026, 18:00","3 Dec 2026, 19:10","","Plank",,"",0,"normal",,,,60,
+"Broken","sometime last week","","","Bench Press (Barbell)",,"",0,"normal",70,5,,,
+"Push B","8 Dec 2026, 07:05","8 Dec 2026, 08:00","","Bench Press (Barbell)",,"",0,"normal",85,5,,,
+"Push B","8 Dec 2026, 07:05","8 Dec 2026, 08:00","","Bench Press (Barbell)",,"",1,"normal",87.5,3,,,
+"Push B","8 Dec 2026, 07:05","8 Dec 2026, 08:00","","Bench Press (Barbell)",,"",2,"dropset",60,10,,,
+"Push B","8 Dec 2026, 07:05","8 Dec 2026, 08:00","","Running",,"",0,"normal",,,1.5,420,

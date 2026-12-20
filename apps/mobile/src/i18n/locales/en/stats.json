@@ -1,0 +1,88 @@
+{
+  "title": "Statistics",
+  "back": "Back",
+  "emptyTitle": "No weighted lifts yet",
+  "empty": "When you finish workouts with weight and reps, your records show up here.",
+  "emptyAction": "Start your first workout",
+  "heaviestSet": "{{kg}} kg × {{reps}}",
+  "kg": "{{value}} kg",
+  "row": {
+    "heaviest": "Heaviest {{set}}",
+    "e1rm": "1RM ≈ {{value}} kg",
+    "a11y": "{{name}}: heaviest {{set}}, estimated 1RM {{value}} kilograms"
+  },
+  "records": {
+    "heaviest": "Heaviest lift",
+    "e1rm": "Best est. 1RM",
+    "workouts": "Workouts",
+    "a11y": "{{label}}: {{value}}"
+  },
+  "metric": {
+    "e1rm": "Estimated 1RM",
+    "heaviest": "Heaviest weight"
+  },
+  "period": {
+    "3m": "3 mo",
+    "1y": "1 yr",
+    "all": "All"
+  },
+  "chart": {
+    "onePoint": "The graph appears once you have trained this exercise in two workouts.",
+    "emptyPeriod": "Fewer than two workouts in the selected period.",
+    "tapHint": "Tap the graph to inspect a value",
+    "a11y": "{{metric}} from {{from}} to {{to}}: from {{first}} to {{last}} kilograms"
+  },
+  "notFound": "No weighted lifts for this exercise.",
+  "periodPicker": {
+    "title": "Choose period",
+    "options": {
+      "1m": "1 mo",
+      "3m": "3 mo",
+      "6m": "6 mo",
+      "1y": "1 yr",
+      "all": "Lifetime",
+      "custom": "Custom"
+    },
+    "from": "From",
+    "to": "To",
+    "datePlaceholder": "YYYY-MM-DD",
+    "apply": "Apply period",
+    "invalidDate": "Enter dates as YYYY-MM-DD.",
+    "invalidRange": "The start date must be on or before the end date."
+  },
+  "trendChart": {
+    "empty": "The graph needs at least two points.",
+    "a11y": "Trend chart from {{from}} to {{to}} with {{count}} points"
+  },
+  "heatmap": {
+    "noSets": "No sets in this period",
+    "footnote": "Primary = 1 · Secondary = 0.5 sets (excluding warm-up)"
+  },
+  "balance": {
+    "title": "Muscle balance",
+    "regions": {
+      "chest": "Chest",
+      "back": "Back",
+      "legs": "Legs",
+      "shoulders": "Shoulders",
+      "arms": "Arms",
+      "core": "Core"
+    },
+    "upper": "Upper body",
+    "lower": "Lower body",
+    "push": "Push",
+    "pull": "Pull",
+    "percent": "{{value}}%",
+    "empty": "No sets in this period",
+    "legend": {
+      "current": "Selected period",
+      "previous": "Previous period"
+    },
+    "a11y": "Muscle balance radar"
+  },
+  "history": {
+    "empty": "No finished workouts with this exercise yet.",
+    "set": "{{weight}} × {{reps}}",
+    "repsOnly": "{{reps}} reps"
+  }
+}

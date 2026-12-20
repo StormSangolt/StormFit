@@ -1,0 +1,161 @@
+{
+  "trainingHomeKicker": "Training space",
+  "trainingHomeTitle": "Your workouts",
+  "trainingHomePrompt": "Ready to start?",
+  "startEmpty": "Start empty workout",
+  "resume": "Resume workout",
+  "minimize": "Close",
+  "active": {
+    "empty": "No exercises yet.",
+    "addExercises": "+ Add exercises",
+    "volumeLabel": "Volume",
+    "setsLabel": "Sets",
+    "collapseExercise": "Collapse sets for {{name}}",
+    "expandExercise": "Expand sets for {{name}}"
+  },
+  "notes": {
+    "exercisePlaceholder": "Add exercise note…"
+  },
+  "detail": {
+    "back": "Back",
+    "notFound": "Workout not found.",
+    "trainAgain": "Train this again"
+  },
+  "set": {
+    "header": "Set",
+    "add": "+ Add set",
+    "cancel": "Cancel",
+    "saveFailed": "Could not save the set ({{code}}). What you typed is kept.",
+    "previous": "Previous",
+    "copyPreviousLabel": "Copy previous set {{value}}",
+    "deleteLabel": "Delete set {{n}}",
+    "deleted": "Set {{n}} deleted",
+    "undo": "Undo",
+    "kindTitle": "Set type",
+    "kindLabel": "Change set type",
+    "kind": {
+      "normal": "Normal set",
+      "warmup": "Warmup",
+      "drop": "Drop set",
+      "failure": "Failure"
+    },
+    "kindShort": {
+      "warmup": "W",
+      "drop": "D",
+      "failure": "F"
+    },
+    "heavyWeightMessage": "Are you sure it is {{weight}}?",
+    "heavyWeightConfirm": "Yes, save",
+    "heavyWeightCancel": "Edit weight"
+  },
+  "field": {
+    "weight": "kg",
+    "reps": "Reps",
+    "duration": "Time",
+    "distanceKm": "km",
+    "distanceM": "m",
+    "floors": "Floors",
+    "steps": "Steps"
+  },
+  "finish": {
+    "button": "Finish",
+    "confirm": "Finish workout",
+    "emptyTitle": "No completed sets",
+    "emptyMessage": "Tick at least one set to save the workout, or discard it.",
+    "incompleteTitle_one": "{{count}} set is not done",
+    "incompleteTitle_other": "{{count}} sets are not done",
+    "incompleteMessage_one": "If you finish now, it will be discarded.",
+    "incompleteMessage_other": "If you finish now, they will be discarded.",
+    "continue": "Keep going",
+    "saved": "Workout saved",
+    "allDone": "All sets are done",
+    "removeExerciseLabel": "Remove {{name}}",
+    "summaryTitle": "Workout summary",
+    "compare": {
+      "title": "Compared with last time",
+      "volume": "Volume: {{delta}}",
+      "progress": "{{name}}: progress",
+      "record": "{{name}}: new record ({{records}})",
+      "recordWeight": "weight",
+      "recordE1rm": "estimated 1RM",
+      "recordVolume": "volume"
+    },
+    "titleLabel": "Title",
+    "titlePlaceholder": "e.g. Heavy leg day",
+    "notesLabel": "Note",
+    "notesPlaceholder": "How did the workout go?",
+    "back": "Back",
+    "finishAndUpdateRoutine": "Finish and update routine",
+    "saveRoutine": {
+      "nameLabel": "Routine name",
+      "saved": "Saved as routine: {{name}}"
+    }
+  },
+  "discard": {
+    "button": "Discard workout",
+    "title": "Discard workout?",
+    "message": "The workout and all its sets are deleted. This cannot be undone.",
+    "confirm": "Discard"
+  },
+  "history": {
+    "stats_one": "{{duration}} · {{volume}} {{unit}} · {{count}} set",
+    "stats_other": "{{duration}} · {{volume}} {{unit}} · {{count}} sets",
+    "delete": "Delete workout",
+    "deleteLabel": "Delete the workout from {{date}}",
+    "deleteTitle": "Delete this workout?",
+    "deleteMessage": "The workout from {{date}} is deleted for good, also from the server once synced.",
+    "sync": {
+      "stale": "Waiting",
+      "failed": "Failed"
+    }
+  },
+  "replace": {
+    "confirmTitle": "Replace the exercise?",
+    "confirmMessage_one": "{{count}} ticked set will be deleted because the new exercise logs other fields.",
+    "confirmMessage_other": "{{count}} ticked sets will be deleted because the new exercise logs other fields.",
+    "confirm": "Replace",
+    "short": "Replace",
+    "label": "Replace exercise"
+  },
+  "reorder": {
+    "handle": "Hold and drag to move"
+  },
+  "rest": {
+    "label": "Rest {{time}}",
+    "skip": "Skip",
+    "doneTitle": "Rest is over",
+    "doneBody": "Ready for the next set.",
+    "off": "Off",
+    "pickerTitle": "Rest timer",
+    "use": "Use {{time}}",
+    "turnOff": "Turn timer off"
+  },
+  "overActive": {
+    "title": "A workout is already active",
+    "messageRoutine": "Continue it, or start «{{name}}». «Start new workout» discards the current workout and all its sets.",
+    "messageEmpty": "Continue it, or start a new empty workout. «Start new workout» discards the current workout and all its sets.",
+    "cancel": "Cancel",
+    "resume": "Continue current workout",
+    "startNew": "Start new workout"
+  },
+  "startNewEmpty": "+ Start empty workout",
+  "edit": {
+    "title": "Edit workout",
+    "save": "Save",
+    "removeExercise": "Remove {{name}}",
+    "discardTitle": "Discard changes?",
+    "discardMessage": "Your changes to this workout will not be saved.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
+    "fixValuesTitle": "Fix the values",
+    "fixValuesMessage": "One or more values are invalid and marked in red. Fix them before saving.",
+    "open": "Edit workout"
+  },
+  "keypad": {
+    "next": "Next",
+    "backspace": "Delete",
+    "decimal": "Decimal point",
+    "stepUp": "Increase by {{step}}",
+    "stepDown": "Decrease by {{step}}"
+  }
+}

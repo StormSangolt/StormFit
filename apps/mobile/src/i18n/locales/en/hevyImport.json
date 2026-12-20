@@ -1,0 +1,33 @@
+{
+  "title": "Import from Hevy",
+  "intro": "Choose the CSV file you exported from Hevy (Profile → Settings → Export & import data → Export workouts). You see what will be imported before anything is saved.",
+  "choose": "Choose file",
+  "chooseOther": "Choose another file",
+  "cancel": "Cancel",
+  "close": "Done",
+  "notHevy": "The file does not look like a workout export from Hevy ({{code}}).",
+  "error": "Something went wrong ({{code}}). Nothing was saved twice, so you can try again.",
+  "import_one": "Import {{count}} workout",
+  "import_other": "Import {{count}} workouts",
+  "preview": {
+    "workouts_one": "{{count}} workout will be imported,",
+    "workouts_other": "{{count}} workouts will be imported,",
+    "sets_one": "{{count}} set",
+    "sets_other": "{{count}} sets",
+    "already_one": "{{count}} workout in the file is already imported and is skipped.",
+    "already_other": "{{count}} workouts in the file are already imported and are skipped."
+  },
+  "done": {
+    "workouts_one": "Imported {{count}} workout,",
+    "workouts_other": "Imported {{count}} workouts,"
+  },
+  "skip": {
+    "title": "Not imported now",
+    "badDate": "«{{title}}»: could not read the date «{{value}}»",
+    "emptySets_one": "{{count}} empty set (no weight, reps or time)",
+    "emptySets_other": "{{count}} empty sets (no weight, reps or time)",
+    "emptyWorkout": "«{{title}}» {{date}}: no sets to import",
+    "duplicateInFile": "«{{title}}» {{date}}: same start time as another workout in the file",
+    "deferred": "«{{title}}» {{date}} waits because {{missing}} is not in the exercise library. The whole workout is imported when you choose the file again once the exercise exists."
+  }
+}

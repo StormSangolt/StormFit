@@ -1,0 +1,59 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+example
+
+# generated native folders
+apps/mobile/ios
+apps/mobile/android
+apps/mobile/sentry.options.json
+.env
+
+# Supabase
+supabase/.branches
+supabase/.temp
+
+# Locally fetched Hevy exercise catalog (optional; fetched via npm run hevy:exercises)
+apps/mobile/assets/data/hevy-exercises.json
+supabase/hevy-exercises.local.sql
+
+# Local demo seed database
+.demo/
+
+# Local review page written by exercises:images:sync
+scripts/exercise-gallery.html

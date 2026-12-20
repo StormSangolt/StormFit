@@ -1,0 +1,159 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { PauseWhenHidden } from '@/db/PauseWhenHidden';
+import { useDbQuery } from '@/db/useDbQuery';
+import { notify } from '@/lib/ErrorView';
+import { navPressProps, safePush } from '@/lib/navigation';
+import { repositoryDeps } from '@/lib/repositoryDeps';
+import { attempt } from '@/lib/result';
+import { startEmptyAndOpen, startRoutineAndOpen } from '@/wiring/startRoutine';
+import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { useAuth } from '@/modules/auth';
+import {
+  listRoutines,
+  ROUTINE_ERRORS,
+  RoutineList,
+  saveRoutine,
+  type RoutineTemplateDay,
+  templateToRoutineDraft,
+} from '@/modules/routines';
+import { getActiveWorkoutId } from '@/modules/workout';
+
+export default function WorkoutTab() {
+  return (
+    <PauseWhenHidden>
+      <WorkoutTabContent />
+    </PauseWhenHidden>
+  );
+}
+
+function WorkoutTabContent() {
+  const { t } = useTranslation('workout');
+  const { t: tc } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const userId = useAuth().session?.user.id;
+  const { db } = repositoryDeps;
+
+  const activeId = useDbQuery(() => (userId ? getActiveWorkoutId(db, userId) : null), [userId]);
+  const routines = useDbQuery(() => (userId ? listRoutines(db, userId) : []), [userId]);
+  const startEmpty = () => userId && startEmptyAndOpen(userId);
+  const copyTemplate = (day: RoutineTemplateDay, name: string): boolean => {
+    if (!userId) return false;
+    const result = attempt(
+      () => saveRoutine(repositoryDeps, userId, templateToRoutineDraft(day, name)),
+      ROUTINE_ERRORS.saveFailed,
+      { flow: 'routine', operation: 'copyTemplate' },
+    );
+    if (!result.ok) {
+      notify(tc('error.withCode', { code: result.code }));
+      return false;
+    }
+    return true;
+  };
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.kicker}>{t('trainingHomeKicker')}</Text>
+          <Text style={styles.title}>{t('trainingHomeTitle')}</Text>
+        </View>
+        {activeId ? (
+          <View style={styles.activePanel}>
+            <View style={styles.row}>
+              <Pressable
+                style={({ pressed }) => [styles.button, styles.flex, pressed && styles.buttonPressed]}
+                {...navPressProps('/workout/active')}
+                accessibilityRole="button"
+              >
+                <Text style={styles.buttonText}>{t('resume')}</Text>
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [styles.secondary, pressed && styles.secondaryPressed]}
+                onPress={startEmpty}
+                accessibilityRole="button"
+              >
+                <Text style={styles.secondaryText}>{t('startNewEmpty')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.startPanel}>
+            <Text style={styles.startPrompt}>{t('trainingHomePrompt')}</Text>
+            <Pressable
+              style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+              onPress={startEmpty}
+              accessibilityRole="button"
+            >
+              <Text style={styles.buttonText}>{t('startEmpty')}</Text>
+              <Text style={styles.buttonArrow}>→</Text>
+            </Pressable>
+          </View>
+        )}
+        <RoutineList
+          routines={routines}
+          onOpen={(id) => safePush({ pathname: '/routine/[id]', params: { id } })}
+          onStart={(id) => userId && startRoutineAndOpen(userId, id)}
+          onNew={() => safePush('/routine/edit')}
+          onCopyTemplate={copyTemplate}
+        />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  container: { padding: spacing.screen, gap: spacing.section, backgroundColor: colors.background, flexGrow: 1 },
+  header: { gap: 4, marginBottom: 2 },
+  kicker: { color: colors.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
+  title: { color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+  startPanel: {
+    padding: spacing.card,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 12,
+  },
+  activePanel: {
+    padding: spacing.card,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  startPrompt: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  button: {
+    minHeight: 52,
+    paddingHorizontal: 18,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonPressed: { backgroundColor: colors.primaryPressed },
+  buttonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
+  buttonArrow: { position: 'absolute', right: 18, color: colors.onPrimary, fontSize: 20, fontWeight: '600' },
+  row: { flexDirection: 'row', gap: spacing.compact },
+  secondary: {
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryPressed: { backgroundColor: colors.surfaceMuted },
+  secondaryText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+});
+
+// Show a friendly error page instead of the red crash screen.
+export { ScreenErrorBoundary as ErrorBoundary } from '@/lib/ErrorView';

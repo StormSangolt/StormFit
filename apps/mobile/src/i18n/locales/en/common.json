@@ -1,0 +1,24 @@
+{
+  "error": {
+    "localDb": "Could not open the local database: {{message}}",
+    "title": "Something went wrong",
+    "code": "Error code: {{code}}",
+    "retry": "Try again",
+    "withCode": "Something went wrong ({{code}})."
+  },
+  "tabs": {
+    "home": "Home",
+    "workout": "Workout",
+    "profile": "Profile"
+  },
+  "home": {
+    "empty": "Workouts from people you follow will show up here."
+  },
+  "language": {
+    "title": "Language",
+    "system": "System",
+    "nb": "Norsk",
+    "en": "English"
+  },
+  "ok": "OK"
+}

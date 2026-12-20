@@ -1,0 +1,161 @@
+{
+  "trainingHomeKicker": "Treningsrom",
+  "trainingHomeTitle": "Øktene dine",
+  "trainingHomePrompt": "Vil du starte nå?",
+  "startEmpty": "Start tom økt",
+  "resume": "Fortsett økt",
+  "minimize": "Lukk",
+  "active": {
+    "empty": "Ingen øvelser ennå.",
+    "addExercises": "+ Legg til øvelser",
+    "volumeLabel": "Volum",
+    "setsLabel": "Sett",
+    "collapseExercise": "Skjul sett for {{name}}",
+    "expandExercise": "Vis sett for {{name}}"
+  },
+  "notes": {
+    "exercisePlaceholder": "Legg til notat for øvelsen…"
+  },
+  "detail": {
+    "back": "Tilbake",
+    "notFound": "Fant ikke økten.",
+    "trainAgain": "Tren denne igjen"
+  },
+  "set": {
+    "header": "Sett",
+    "add": "+ Legg til sett",
+    "cancel": "Avbryt",
+    "saveFailed": "Kunne ikke lagre settet ({{code}}). Det du skrev er beholdt.",
+    "previous": "Forrige",
+    "copyPreviousLabel": "Kopier forrige sett {{value}}",
+    "deleteLabel": "Slett sett {{n}}",
+    "deleted": "Sett {{n}} slettet",
+    "undo": "Angre",
+    "kindTitle": "Velg settype",
+    "kindLabel": "Endre settype",
+    "kind": {
+      "normal": "Normalt sett",
+      "warmup": "Oppvarming",
+      "drop": "Dropsett",
+      "failure": "Failure"
+    },
+    "kindShort": {
+      "warmup": "O",
+      "drop": "D",
+      "failure": "F"
+    },
+    "heavyWeightMessage": "Er du sikker på at det er {{weight}}?",
+    "heavyWeightConfirm": "Ja, lagre",
+    "heavyWeightCancel": "Rett vekt"
+  },
+  "field": {
+    "weight": "kg",
+    "reps": "Reps",
+    "duration": "Tid",
+    "distanceKm": "km",
+    "distanceM": "m",
+    "floors": "Etasjer",
+    "steps": "Skritt"
+  },
+  "finish": {
+    "button": "Fullfør",
+    "confirm": "Fullfør økt",
+    "emptyTitle": "Ingen fullførte sett",
+    "emptyMessage": "Hak av minst ett sett for å lagre økten, eller forkast den.",
+    "incompleteTitle_one": "{{count}} sett er ikke ferdig",
+    "incompleteTitle_other": "{{count}} sett er ikke ferdige",
+    "incompleteMessage_one": "Fullfører du nå, blir det forkastet.",
+    "incompleteMessage_other": "Fullfører du nå, blir de forkastet.",
+    "continue": "Fortsett økten",
+    "saved": "Økt lagret",
+    "allDone": "Alle sett er ferdige",
+    "removeExerciseLabel": "Fjern {{name}}",
+    "summaryTitle": "Oppsummering",
+    "compare": {
+      "title": "Mot forrige gang",
+      "volume": "Volum: {{delta}}",
+      "progress": "{{name}}: fremgang",
+      "record": "{{name}}: ny rekord ({{records}})",
+      "recordWeight": "vekt",
+      "recordE1rm": "beregnet 1RM",
+      "recordVolume": "volum"
+    },
+    "titleLabel": "Tittel",
+    "titlePlaceholder": "F.eks. Tung beindag",
+    "notesLabel": "Notat",
+    "notesPlaceholder": "Hvordan gikk økten?",
+    "back": "Tilbake",
+    "finishAndUpdateRoutine": "Fullfør og oppdater rutinen",
+    "saveRoutine": {
+      "nameLabel": "Navn på rutinen",
+      "saved": "Lagret som rutine: {{name}}"
+    }
+  },
+  "discard": {
+    "button": "Forkast økt",
+    "title": "Forkaste økten?",
+    "message": "Økten og alle settene slettes. Det kan ikke angres.",
+    "confirm": "Forkast"
+  },
+  "history": {
+    "stats_one": "{{duration}} · {{volume}} {{unit}} · {{count}} sett",
+    "stats_other": "{{duration}} · {{volume}} {{unit}} · {{count}} sett",
+    "delete": "Slett økt",
+    "deleteLabel": "Slett økten fra {{date}}",
+    "deleteTitle": "Slette økten?",
+    "deleteMessage": "Økten fra {{date}} slettes for godt, også fra serveren når den er synket.",
+    "sync": {
+      "stale": "Venter",
+      "failed": "Feilet"
+    }
+  },
+  "replace": {
+    "confirmTitle": "Erstatte øvelsen?",
+    "confirmMessage_one": "{{count}} avhuket sett slettes fordi den nye øvelsen logger andre felter.",
+    "confirmMessage_other": "{{count}} avhukede sett slettes fordi den nye øvelsen logger andre felter.",
+    "confirm": "Erstatt",
+    "short": "Erstatt",
+    "label": "Erstatt øvelsen"
+  },
+  "reorder": {
+    "handle": "Hold inne og dra for å flytte"
+  },
+  "rest": {
+    "label": "Hvile {{time}}",
+    "skip": "Hopp over",
+    "doneTitle": "Hvilen er over",
+    "doneBody": "Klar for neste sett.",
+    "off": "Av",
+    "pickerTitle": "Hviletimer",
+    "use": "Bruk {{time}}",
+    "turnOff": "Slå av timer"
+  },
+  "overActive": {
+    "title": "En økt pågår allerede",
+    "messageRoutine": "Fortsett den, eller start «{{name}}». «Start ny økt» forkaster den pågående økten og alle settene i den.",
+    "messageEmpty": "Fortsett den, eller start en ny tom økt. «Start ny økt» forkaster den pågående økten og alle settene i den.",
+    "cancel": "Avbryt",
+    "resume": "Fortsett pågående økt",
+    "startNew": "Start ny økt"
+  },
+  "startNewEmpty": "+ Start tom økt",
+  "edit": {
+    "title": "Rediger økt",
+    "save": "Lagre",
+    "removeExercise": "Fjern {{name}}",
+    "discardTitle": "Forkaste endringene?",
+    "discardMessage": "Endringene i økten blir ikke lagret.",
+    "discard": "Forkast",
+    "keepEditing": "Fortsett å redigere",
+    "fixValuesTitle": "Rett opp verdiene",
+    "fixValuesMessage": "En eller flere verdier er ugyldige og markert i rødt. Rett dem før du lagrer.",
+    "open": "Rediger økten"
+  },
+  "keypad": {
+    "next": "Neste",
+    "backspace": "Slett tegn",
+    "decimal": "Desimaltegn",
+    "stepUp": "Øk med {{step}}",
+    "stepDown": "Reduser med {{step}}"
+  }
+}

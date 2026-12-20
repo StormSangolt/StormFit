@@ -1,0 +1,8 @@
+Third-party data
+
+apps/mobile/assets/data/hevy-exercises.json is not committed to this repository.
+When fetched locally through Hevy's API (see scripts/fetch-hevy-exercises.mjs), it
+is derived from Hevy's exercise templates. It is third-party data, is not covered
+by the MIT License in this repository, and remains subject to Hevy's terms:
+
+https://www.hevyapp.com/legal/terms-and-conditions/

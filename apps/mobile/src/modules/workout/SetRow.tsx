@@ -1,0 +1,513 @@
+import * as Haptics from 'expo-haptics';
+import { SymbolView } from 'expo-symbols';
+import { type ComponentRef, memo, type ReactNode, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
+
+import type { Result } from '@/lib/result';
+import { notify } from '@/lib/ErrorView';
+import { usePreferences } from '@/lib/preferences';
+import { useTheme } from '@/lib/theme';
+import { useShake } from '@/lib/ui';
+import { kgToDisplayWeight } from '@/lib/weight';
+
+import type { SetValues, WorkoutSet } from './storage';
+import {
+  copyFromPrevious,
+  formatField,
+  fillFromPrevious,
+  formatPreviousSet,
+  formatDecimal,
+  isUnusuallyHeavyWeight,
+  planSetCommit,
+  sanitizeFieldInput,
+  type SetField,
+} from './setFields';
+
+interface Props {
+  index: number;
+  /** Display number for normal sets (skips preceding warmup sets); defaults to `index + 1`. */
+  displayNumber?: number;
+  set: WorkoutSet;
+  fields: SetField[];
+  required: SetField[];
+  /** The same set last time, or null if there was none. */
+  previous: SetValues | null;
+  /** Saves the set. On failure the row keeps what was typed and shows a short message. */
+  onChange: (values: Partial<SetValues>, completed?: boolean) => Result;
+  /** Opens the set-kind picker when the user taps the set-number column (#150). */
+  onPressSetKind?: () => void;
+  /** False for an exercise's only set: it has no ✕. */
+  canDelete: boolean;
+  /** `undoable` is false for a completely empty set, which just goes. */
+  onDelete: (undoable: boolean) => void;
+  /** Keyboard flow helpers (#151): register input ref, scroll into view on focus, jump on Next. */
+  registerInput?: (fieldIndex: number, input: ComponentRef<typeof TextInput> | null) => void;
+  onFocusInput?: () => void;
+  onSubmitField?: (fieldIndex: number) => void;
+  /** Called right after this set is ticked complete, so focus can advance to the next set. */
+  onCompleted?: () => void;
+  /** Registers a flush callback so the parent can commit pending edits before finish/minimize (#179). */
+  registerFlush?: (flush: (() => boolean) | null) => void;
+  hasNextSet?: boolean;
+}
+
+/** One set: an input per field, committed on blur or when ticked. */
+export const SetRow = memo(function SetRow({
+  index,
+  displayNumber,
+  set,
+  fields,
+  required,
+  previous,
+  onChange,
+  onPressSetKind,
+  canDelete,
+  onDelete,
+  registerInput,
+  onFocusInput,
+  onSubmitField,
+  onCompleted,
+  registerFlush,
+  hasNextSet = false,
+}: Props) {
+  const { t, i18n } = useTranslation('workout');
+  const { colors } = useTheme();
+  const { weightUnit } = usePreferences().preferences;
+  const separator = i18n.language === 'nb' ? ',' : '.';
+  const stored = fields.map((f) => formatField(f, set, separator, weightUnit)).join('|');
+  const storedDone = set.completedAt !== null;
+
+  const [drafts, setDrafts] = useState(() => stored.split('|'));
+  const confirmedWeightRef = useRef<number | null>(set.weightKg);
+  const [pendingHeavyWeight, setPendingHeavyWeight] = useState<{
+    weightKg: number;
+    formattedWeight: string;
+    completed?: boolean;
+  } | null>(null);
+  const [heavyWarningOpen, setHeavyWarningOpen] = useState(false);
+  // Track the last draft string committed so a trailing blur after flush does not save twice before `stored` catches up.
+  const lastCommittedRef = useRef(stored);
+  useEffect(() => {
+    lastCommittedRef.current = stored;
+  }, [stored]);
+  // Pick up changes saved elsewhere: reset the drafts when the stored values change.
+  const [seen, setSeen] = useState(stored);
+  if (seen !== stored) {
+    setSeen(stored);
+    setDrafts(stored.split('|'));
+  }
+
+  // Optimistic tick state so tapping ✓ updates on the same frame before SQLite notifies.
+  const [seenDone, setSeenDone] = useState(storedDone);
+  const [optimisticDone, setOptimisticDone] = useState<boolean | null>(null);
+  if (seenDone !== storedDone) {
+    setSeenDone(storedDone);
+    setOptimisticDone(null);
+  }
+  const done = optimisticDone ?? storedDone;
+
+  const [invalid, setInvalid] = useState<SetField[]>([]);
+  const [shakeKeys, setShakeKeys] = useState<Partial<Record<SetField, number>>>({});
+  const [copiedFlash, setCopiedFlash] = useState(false);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    };
+  }, []);
+  const hints = fields.map((f) => (previous ? formatField(f, previous, separator, weightUnit) : ''));
+  const previousLabel = previous ? formatPreviousSet(fields, previous, separator, false, weightUnit) : '';
+
+  /** Copies previous set values into the fields without ticking the set (#88). */
+  const copyPrevious = () => {
+    if (!previous) return;
+    const nextDrafts = copyFromPrevious(drafts, hints);
+    if (!nextDrafts) return;
+    const plan = planSetCommit(fields, nextDrafts, undefined, required, weightUnit);
+    if (plan.kind !== 'save') return;
+
+    const values: Partial<SetValues> = { ...plan.values };
+    const weightIndex = fields.indexOf('weight');
+    if (weightIndex >= 0 && previous.weightKg !== null) {
+      values.weightKg = previous.weightKg;
+    }
+
+    setInvalid([]);
+    setDrafts(nextDrafts);
+    setCopiedFlash(true);
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = setTimeout(() => setCopiedFlash(false), 350);
+    void Haptics.selectionAsync();
+
+    const saved = onChange(values, undefined);
+    if (!saved.ok) {
+      notify(t('set.saveFailed', { code: saved.code }));
+    } else {
+      lastCommittedRef.current = nextDrafts.join('|');
+    }
+  };
+
+  /** Saves the typed values. Returns false if they were invalid or could not be saved. */
+  const commit = (completed?: boolean): boolean => {
+    const draftKey = drafts.join('|');
+    // Skip no-op blurs (e.g. tapping between inputs, or a trailing onEndEditing right after a synchronous flush).
+    if (completed === undefined && (draftKey === stored || draftKey === lastCommittedRef.current) && invalid.length === 0) {
+      return true;
+    }
+
+    // Ticking with empty fields takes last time's values.
+    const texts = completed === true ? fillFromPrevious(drafts, hints) : drafts;
+    const plan = planSetCommit(fields, texts, completed, required, weightUnit);
+    if (plan.kind === 'invalid' || plan.kind === 'missing') {
+      // Keep the text so it can be fixed, mark and shake the fields, and do not tick.
+      const badFields = plan.kind === 'invalid' ? plan.invalidFields : plan.missingFields;
+      setInvalid(badFields);
+      setShakeKeys((current) => {
+        const next = { ...current };
+        for (const field of badFields) next[field] = (next[field] ?? 0) + 1;
+        return next;
+      });
+      return false;
+    }
+    // Preserve exact canonical kg when weight was not edited (avoids lbs rounding drift on re-save).
+    const values: Partial<SetValues> = { ...plan.values };
+    const weightIndex = fields.indexOf('weight');
+    if (weightIndex >= 0) {
+      const storedParts = stored.split('|');
+      if (texts[weightIndex] === storedParts[weightIndex]) {
+        values.weightKg = set.weightKg;
+      } else if (
+        completed === true &&
+        (drafts[weightIndex] ?? '').trim() === '' &&
+        texts[weightIndex] === hints[weightIndex] &&
+        previous !== null
+      ) {
+        values.weightKg = previous.weightKg;
+      }
+    }
+
+    // Discreet inline confirmation for unusually heavy weights (> 500 kg, #207).
+    if (
+      isUnusuallyHeavyWeight(values.weightKg) &&
+      values.weightKg !== set.weightKg &&
+      values.weightKg !== confirmedWeightRef.current
+    ) {
+      const displayVal = formatDecimal(kgToDisplayWeight(values.weightKg!, weightUnit), separator);
+      setPendingHeavyWeight({
+        weightKg: values.weightKg!,
+        formattedWeight: `${displayVal} ${weightUnit}`,
+        completed,
+      });
+      setHeavyWarningOpen(false);
+      return false;
+    }
+
+    setPendingHeavyWeight(null);
+    setHeavyWarningOpen(false);
+    setInvalid([]);
+    if (completed !== undefined) {
+      setOptimisticDone(plan.completed ?? completed);
+      if (completed === true && texts.join('|') !== draftKey) setDrafts(texts);
+      void Haptics.selectionAsync();
+    }
+    const saved = onChange(values, plan.completed);
+    // The drafts only reset when the stored values change, so a failed save keeps the text.
+    if (!saved.ok) {
+      setOptimisticDone(null);
+      notify(t('set.saveFailed', { code: saved.code }));
+    } else {
+      lastCommittedRef.current = texts.join('|');
+      if (completed === true) onCompleted?.();
+    }
+    return saved.ok;
+  };
+
+  const commitRef = useRef<() => boolean>(() => true);
+  useEffect(() => {
+    commitRef.current = () => commit();
+  });
+  useEffect(() => {
+    if (!registerFlush) return;
+    registerFlush(() => commitRef.current());
+    return () => registerFlush(null);
+  }, [registerFlush]);
+
+  // An empty set just goes. A filled or ticked one goes too, but can be undone («Angre»).
+  const remove = () => {
+    const empty = !done && drafts.every((d) => d.trim() === '');
+    // Save what was typed but not yet saved, so «Angre» brings it back.
+    // If that fails, keep the set: deleting now would lose what is on screen.
+    if (!empty && drafts.join('|') !== stored && !commit()) return;
+    onDelete(!empty);
+  };
+  const filled = fillFromPrevious(drafts, hints);
+  const canTick = done || fields.every((f, i) => !required.includes(f) || (filled[i] ?? '').trim() !== '');
+
+  const badgeLabel =
+    set.setKind === 'normal' ? String(displayNumber ?? index + 1) : t(`set.kindShort.${set.setKind}`);
+
+  const badgeBg =
+    set.setKind === 'warmup'
+      ? colors.warningSoft
+      : set.setKind === 'drop'
+        ? colors.primarySoft
+        : set.setKind === 'failure'
+          ? colors.dangerSoft
+          : 'transparent';
+  const badgeTextColor =
+    set.setKind === 'warmup'
+      ? colors.warningText
+      : set.setKind === 'drop'
+        ? colors.primary
+        : set.setKind === 'failure'
+          ? colors.danger
+          : colors.neutralText;
+
+  return (
+    <>
+      <View style={[styles.row, done && { backgroundColor: colors.successSoft }]}>
+      {canDelete ? (
+        <Pressable
+          style={({ pressed }) => [styles.remove, pressed && styles.removePressed]}
+          onPress={remove}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t('set.deleteLabel', { n: index + 1 })}
+        >
+          <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={colors.danger} size={18} />
+        </Pressable>
+      ) : (
+        // Keeps the columns lined up with the rows that have a ✕.
+        <View style={styles.remove} />
+      )}
+      {onPressSetKind ? (
+        <Pressable
+          style={({ pressed }) => [styles.index, { backgroundColor: badgeBg }, pressed && styles.removePressed]}
+          onPress={onPressSetKind}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('set.kindLabel')}: ${t(`set.kind.${set.setKind}`)}`}
+        >
+          <Text style={[styles.indexText, { color: badgeTextColor }]}>{badgeLabel}</Text>
+        </Pressable>
+      ) : (
+        <View style={[styles.index, { backgroundColor: badgeBg }]}>
+          <Text style={[styles.indexText, { color: badgeTextColor }]}>{badgeLabel}</Text>
+        </View>
+      )}
+      {previousLabel ? (
+        <Pressable
+          testID="set-previous-button"
+          style={({ pressed }) => [
+            styles.previousButton,
+            { backgroundColor: colors.neutral },
+            pressed && styles.previousPressed,
+          ]}
+          onPress={copyPrevious}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t('set.copyPreviousLabel', { value: previousLabel })}
+        >
+          <Text
+            style={[styles.previousText, { color: colors.neutralText }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            {previousLabel}
+          </Text>
+        </Pressable>
+      ) : (
+        <Text style={[styles.previous, { color: colors.textMuted }]} numberOfLines={1}>
+          –
+        </Text>
+      )}
+      {fields.map((field, i) => {
+        const hasNext = i < fields.length - 1 || hasNextSet;
+        const fieldPlaceholder = field === 'weight' ? weightUnit : t(`field.${field}`);
+        const showHeavyBadge = field === 'weight' && pendingHeavyWeight !== null;
+        return (
+          <ShakeWrap key={field} shakeKey={shakeKeys[field] ?? 0} style={styles.inputWrap}>
+            <TextInput
+              ref={registerInput ? (el) => registerInput(i, el) : undefined}
+              style={[
+                styles.input,
+                { backgroundColor: colors.background, borderColor: colors.border, color: colors.text },
+                copiedFlash && { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+                invalid.includes(field) && { borderWidth: 2, borderColor: colors.danger },
+                showHeavyBadge && {
+                  backgroundColor: colors.warningSoft,
+                  borderColor: colors.warningText,
+                  paddingRight: 24,
+                },
+              ]}
+              value={drafts[i]}
+              placeholder={hints[i] || fieldPlaceholder}
+              placeholderTextColor={colors.placeholder}
+              keyboardType={field === 'duration' ? 'numbers-and-punctuation' : field === 'reps' || field === 'floors' || field === 'steps' ? 'number-pad' : 'decimal-pad'}
+              returnKeyType={hasNext ? 'next' : 'done'}
+              submitBehavior={hasNext && onSubmitField ? 'submit' : 'blurAndSubmit'}
+              selectTextOnFocus
+              onFocus={onFocusInput}
+              onChangeText={(text) => {
+                onFocusInput?.();
+                if (field === 'weight') {
+                  setPendingHeavyWeight(null);
+                  setHeavyWarningOpen(false);
+                }
+                setDrafts((d) => d.map((v, j) => (j === i ? sanitizeFieldInput(field, text) : v)));
+              }}
+              onSubmitEditing={onSubmitField ? () => onSubmitField(i) : undefined}
+              onEndEditing={() => commit()}
+            />
+            {showHeavyBadge ? (
+              <Pressable
+                testID="set-heavy-weight-badge"
+                onPress={() => setHeavyWarningOpen((open) => !open)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t('set.heavyWeightMessage', { weight: pendingHeavyWeight.formattedWeight })}
+                style={({ pressed }) => [
+                  styles.heavyBadge,
+                  { backgroundColor: colors.warningText },
+                  pressed && styles.removePressed,
+                ]}
+              >
+                <Text style={[styles.heavyBadgeText, { color: colors.surface }]}>!</Text>
+              </Pressable>
+            ) : null}
+          </ShakeWrap>
+        );
+      })}
+      <Pressable
+        style={({ pressed }) => [
+          styles.check,
+          { backgroundColor: done ? colors.success : colors.neutral },
+          !canTick && styles.checkDisabled,
+          pressed && styles.checkPressed,
+        ]}
+        onPress={() => commit(!done)}
+        hitSlop={8}
+      >
+        <Text style={[styles.checkText, { color: done ? colors.onPrimary : colors.neutralText }]}>✓</Text>
+      </Pressable>
+    </View>
+      {pendingHeavyWeight && heavyWarningOpen ? (
+        <View testID="set-heavy-weight-warning" style={[styles.heavyWarning, { backgroundColor: colors.warningSoft }]}>
+          <Text style={[styles.heavyWarningText, { color: colors.warningText }]}>
+            {t('set.heavyWeightMessage', { weight: pendingHeavyWeight.formattedWeight })}
+          </Text>
+          <View style={styles.heavyWarningActions}>
+            <Pressable
+              testID="set-heavy-weight-cancel"
+              onPress={() => {
+                setPendingHeavyWeight(null);
+                setHeavyWarningOpen(false);
+              }}
+              hitSlop={6}
+              style={({ pressed }) => [styles.heavyWarningAction, pressed && styles.removePressed]}
+            >
+              <Text style={[styles.heavyWarningCancelText, { color: colors.textMuted }]}>
+                {t('set.heavyWeightCancel')}
+              </Text>
+            </Pressable>
+            <Pressable
+              testID="set-heavy-weight-confirm"
+              onPress={() => {
+                const pending = pendingHeavyWeight;
+                confirmedWeightRef.current = pending.weightKg;
+                setPendingHeavyWeight(null);
+                setHeavyWarningOpen(false);
+                commit(pending.completed);
+              }}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.heavyWarningConfirmBtn,
+                { backgroundColor: colors.surface },
+                pressed && styles.removePressed,
+              ]}
+            >
+              <Text style={[styles.heavyWarningConfirmText, { color: colors.warningText }]}>
+                {t('set.heavyWeightConfirm')}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+    </>
+  );
+});
+
+function ShakeWrap({
+  shakeKey,
+  style,
+  children,
+}: {
+  shakeKey: number;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const { style: shakeStyle, shake } = useShake();
+  const previousKey = useRef(shakeKey);
+  useEffect(() => {
+    if (previousKey.current === shakeKey) return;
+    previousKey.current = shakeKey;
+    shake();
+  }, [shakeKey, shake]);
+  return <Animated.View style={[style, shakeStyle]}>{children}</Animated.View>;
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 2, borderRadius: 8 },
+  index: { width: 38, minHeight: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  indexText: { fontWeight: '700' },
+  previous: { width: 56, fontSize: 11, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  previousButton: {
+    width: 56,
+    minHeight: 30,
+    paddingHorizontal: 3,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previousText: { width: '100%', fontSize: 11, fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] },
+  previousPressed: { opacity: 0.6 },
+  input: { flex: 1, minHeight: 40, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, fontSize: 15, textAlign: 'center' },
+  check: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  checkDisabled: { opacity: 0.35 },
+  checkPressed: { transform: [{ scale: 0.92 }], opacity: 0.8 },
+  checkText: { fontSize: 18, fontWeight: '700' },
+  remove: { width: 20, alignItems: 'center' },
+  removePressed: { opacity: 0.5, transform: [{ scale: 0.9 }] },
+  heavyWarning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+    marginHorizontal: 2,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  heavyWarningText: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  heavyWarningActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heavyWarningAction: { paddingVertical: 4, paddingHorizontal: 6 },
+  heavyWarningCancelText: { fontSize: 12, fontWeight: '600' },
+  heavyWarningConfirmBtn: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 6 },
+  heavyWarningConfirmText: { fontSize: 12, fontWeight: '700' },
+  inputWrap: { flex: 1, position: 'relative', justifyContent: 'center' },
+  heavyBadge: {
+    position: 'absolute',
+    right: 4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heavyBadgeText: { fontSize: 11, fontWeight: '800', lineHeight: 13 },
+});
