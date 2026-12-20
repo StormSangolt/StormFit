@@ -105,7 +105,15 @@ describe('Statistikk hovedgraf (#45)', () => {
     store.set({ weightUnit: 'lbs' });
     await wrap(screenWith(workouts), store);
 
-    expect(screen.getAllByTestId('trend-chart-y-tick').some((n) => /lbs/.test(String(n.props.children)))).toBe(true);
+    // 4 sets × 500 kg in November = 2000 kg = 4409,2 lbs, the top of the axis.
+    expect(screen.getAllByTestId('trend-chart-y-tick').some((n) => /4\s409,2 lbs/.test(String(n.props.children)))).toBe(true);
+  });
+
+  test('Given one-hour workouts, when I choose Tid, then the graph shows minutes', async () => {
+    await wrap(screenWith(workouts));
+
+    await act(async () => fireEvent.press(screen.getByText('Tid')));
+    expect(screen.getAllByTestId('trend-chart-y-tick').some((n) => /60 min/.test(String(n.props.children)))).toBe(true);
   });
 
   test('Given a custom period, when I apply it, then the graph covers that range', async () => {
