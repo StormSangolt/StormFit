@@ -1,3 +1,4 @@
+/** Hook that runs the offline-to-account adoption once after sign-in. */
 import { useCallback, useMemo, useState } from 'react';
 
 import type { AppDb } from '@/db';

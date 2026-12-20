@@ -1,3 +1,4 @@
+/** Finished workouts waiting to publish `workout.completed.v1` once their rows have synced, kept in app_meta. */
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';

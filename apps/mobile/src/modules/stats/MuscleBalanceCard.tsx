@@ -1,3 +1,4 @@
+/** Radar card for muscle balance by region, this period against the previous, plus push/pull ratios. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';

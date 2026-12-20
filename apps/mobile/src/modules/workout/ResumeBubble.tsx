@@ -1,3 +1,4 @@
+/** Floating bubble to resume (or discard) the active workout from other screens. */
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';

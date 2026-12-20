@@ -1,3 +1,4 @@
+/** Drag-to-reorder for exercises in the active workout (gesture, overlay and position math). */
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { type ComponentRef, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';

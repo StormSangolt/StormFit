@@ -1,3 +1,4 @@
+/** Rest time per user and exercise: choices, stepping, reading and saving. */
 import { and, eq } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';

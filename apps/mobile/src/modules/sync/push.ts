@@ -1,3 +1,4 @@
+/** Sends outbox rows to the server in order, in batches, with backoff on failure. */
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';

@@ -1,3 +1,4 @@
+/** Picker for one exercise's rest time: preset choices, step buttons or off. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';

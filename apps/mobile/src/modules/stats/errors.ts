@@ -1,3 +1,4 @@
+/** Error codes for the stats module (SP-STATS-NNN). */
 import type { AppError } from '@/lib/result';
 
 export const STATS_ERRORS = {

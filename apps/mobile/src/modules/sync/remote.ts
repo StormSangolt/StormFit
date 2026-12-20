@@ -1,3 +1,4 @@
+/** The Supabase implementation of the push and pull remote (chunked upserts, paged reads). */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ENTITIES, remoteColumn, SYNCED_ENTITIES } from './entities';

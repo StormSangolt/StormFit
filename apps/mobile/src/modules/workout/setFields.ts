@@ -1,3 +1,4 @@
+/** Pure set-field rules per exercise type: which fields show, which are required, parsing and formatting. */
 import type { ExerciseType } from '@/db/schema';
 import { displayWeightToKg, kgToDisplayWeight, type WeightUnit } from '@/lib/weight';
 

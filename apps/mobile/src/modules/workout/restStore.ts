@@ -1,3 +1,4 @@
+/** Keeps the running rest in app_meta, so it survives the app being closed. */
 import { eq } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';

@@ -1,3 +1,4 @@
+/** Compares a finished workout with earlier sessions of the same exercises (previous session, all-time best, volume). */
 import { and, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';

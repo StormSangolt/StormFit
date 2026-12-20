@@ -1,3 +1,4 @@
+/** Stats overview screen: the exercise list and the way into each exercise's stats. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';

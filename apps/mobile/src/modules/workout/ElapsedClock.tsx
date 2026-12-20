@@ -1,3 +1,4 @@
+/** Text that shows time elapsed since a start and ticks every second. */
 import { useEffect, useState } from 'react';
 import { type StyleProp, Text, type TextStyle } from 'react-native';
 

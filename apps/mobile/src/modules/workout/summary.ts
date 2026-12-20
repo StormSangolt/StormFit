@@ -1,3 +1,4 @@
+/** Pure workout summary for the finish flow: duration, ticked, working and unfinished sets, and volume. */
 import type { WorkoutView } from './storage';
 
 export interface WorkoutSummary {

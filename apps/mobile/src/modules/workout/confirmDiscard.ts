@@ -1,3 +1,4 @@
+/** Asks before discarding the active workout. */
 import type { TFunction } from 'i18next';
 
 import { confirm } from '@/lib/ui';

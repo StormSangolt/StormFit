@@ -1,3 +1,4 @@
+/** Local notification that fires when the rest time is over, also when the app is in the background. */
 import {
   AndroidImportance,
   cancelScheduledNotificationAsync,

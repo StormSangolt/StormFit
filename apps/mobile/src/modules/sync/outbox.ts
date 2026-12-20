@@ -1,3 +1,4 @@
+/** The outbox queue: enqueue changes, read due rows, and classify server errors as retry or rejected. */
 import { and, asc, desc, eq, gt, inArray, isNull, lte, max, or } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';

@@ -1,3 +1,4 @@
+/** Error codes for the workout module (SP-WORKOUT-NNN). */
 import type { AppError } from '@/lib/result';
 
 export const WORKOUT_ERRORS = {

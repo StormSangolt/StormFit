@@ -1,3 +1,4 @@
+/** Stats for one exercise: best sets, estimated 1RM, progress chart by period and history. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';

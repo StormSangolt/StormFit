@@ -1,3 +1,4 @@
+/** Bar with the running rest countdown and buttons to adjust or skip it. */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

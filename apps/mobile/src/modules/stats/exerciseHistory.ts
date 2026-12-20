@@ -1,3 +1,4 @@
+/** Pure: one exercise's past sessions as list rows with their sets. */
 import type { WorkoutView } from '@/modules/workout';
 
 export interface ExerciseHistorySet {

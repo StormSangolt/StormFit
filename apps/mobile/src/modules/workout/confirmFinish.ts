@@ -1,3 +1,4 @@
+/** Finish flow: shows unfinished sets or the summary sheet, then saves and confirms «Økt lagret». */
 import type { TFunction } from 'i18next';
 import { Alert } from 'react-native';
 

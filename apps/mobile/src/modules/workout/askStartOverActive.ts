@@ -1,3 +1,4 @@
+/** Asks whether to resume the active workout or discard it and start a new one. */
 import type { TFunction } from 'i18next';
 import { Alert, type AlertButton, type AlertOptions } from 'react-native';
 
