@@ -84,5 +84,15 @@
     "empty": "Ingen fullførte økter med denne øvelsen ennå.",
     "set": "{{weight}} × {{reps}}",
     "repsOnly": "{{reps}} reps"
+  },
+  "trend": {
+    "title": "Utvikling",
+    "metric": {
+      "volume": "Volum",
+      "sets": "Sett",
+      "duration": "Tid",
+      "workouts": "Økter"
+    },
+    "minutes": "{{value}} min"
   }
 }

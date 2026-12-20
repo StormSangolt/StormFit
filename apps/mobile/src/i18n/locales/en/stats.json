@@ -84,5 +84,15 @@
     "empty": "No finished workouts with this exercise yet.",
     "set": "{{weight}} × {{reps}}",
     "repsOnly": "{{reps}} reps"
+  },
+  "trend": {
+    "title": "Trend",
+    "metric": {
+      "volume": "Volume",
+      "sets": "Sets",
+      "duration": "Time",
+      "workouts": "Workouts"
+    },
+    "minutes": "{{value}} min"
   }
 }
