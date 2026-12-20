@@ -2,7 +2,7 @@
 
 How the pieces fit together and how data moves. This is a map, not a copy of the code.
 Behaviour lives in [SPEC.md](../SPEC.md), workflow in [PLAN.md](PLAN.md), runbooks in
-[OPERATIONS.md](OPERATIONS.md) and rules in [CLAUDE.md](../CLAUDE.md).
+[OPERATIONS.md](OPERATIONS.md) and rules in [AGENTS.md](../AGENTS.md).
 
 **Update this file in the same PR when a change touches:** boot or auth flow, outbox/push/pull
 order or conflict rules, which tables or entities sync, module boundaries, or server schemas and
@@ -236,7 +236,7 @@ Synced entities, in push order (generated from the code; `npm run docs:arch`):
 | Events and queues | `services/contracts/src/events.ts`, `supabase/migrations/20261209000100_events_pgmq.sql` |
 | Errors and results | `apps/mobile/src/lib/result.ts`, `apps/mobile/src/modules/*/errors.ts` |
 | Logging and crash reporting | `apps/mobile/src/lib/log.ts`, `apps/mobile/src/lib/crashReporting.ts`, `apps/mobile/plugins/withSentryNativeScrub.js` |
-| Checks and CI | `CLAUDE.md`, `.github/workflows/ci.yml` |
+| Checks and CI | `AGENTS.md`, `.github/workflows/ci.yml` |
 
 ## Updating this file
 

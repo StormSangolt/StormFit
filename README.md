@@ -22,7 +22,7 @@ Offline-først treningslogg for styrketrening (Hevy-lignende) bygget med Expo, R
 - **Sikkerhetsmodell og modulgrenser:** [docs/SECURITY.md](docs/SECURITY.md)
 - **Personvern og GDPR (utkast):** [docs/PRIVACY.md](docs/PRIVACY.md)
 - **Drift, sky og APK-bygg:** [docs/OPERATIONS.md](docs/OPERATIONS.md) · **Installasjon (Android):** [docs/INSTALL.md](docs/INSTALL.md)
-- **Spesifikasjon:** [SPEC.md](SPEC.md) · **Utviklingsregler:** [CLAUDE.md](CLAUDE.md)
+- **Spesifikasjon:** [SPEC.md](SPEC.md) · **Utviklingsregler:** [AGENTS.md](AGENTS.md)
 - **Lisens:** [LICENSE](LICENSE) (MIT for kode; tredjeparts øvelsesdata fra Hevy er unntatt, se [NOTICE](NOTICE))
 
 ## Kom i gang lokalt
