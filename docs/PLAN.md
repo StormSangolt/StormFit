@@ -34,21 +34,23 @@ Kort plan for hvem som bygger hva, og i hvilken rekkefølge. Detaljene står i h
 ## Rekkefølge
 
 Oppgavene fordeles fritt; rekkefølgen under er anbefalt.
+> Saksnumrene under ble nye da repoet ble offentlig (2026-12-20). Ferdige saker er tatt ut. Lukkede saker, PR-er og eldre nummer i koden finnes bare i det private arkivet `StormFit-private`.
+
 
 | # | Milepæl | Innhold |
 |---|---|---|
 | 1 | M2b – Trygg synk | #217 (PR 218), #204, #205, #178 |
 | 2 | M3a – Profil, kalender og rekorder | PR 194 (#119), 197 (#191), 203 (#57), 215 (#120), så #212, #211, #192, #124 |
 | 3 | M4a – Smidigere økt | PR 214 (#156), 216 (#154), #27, #28, #88, #209, #207, #180; #23, #33 |
-| 4 | M3b – Muskelkart, grafer og kroppsvekt | #54, #55, #56, #123, #167; #136 (tabell, så UI) |
-| 5 | M4b – Rutiner og egne øvelser | #95, #110, #84; #34 (Push/Pull/Legs og Upper/Lower); #83, #85 |
-| 6 | M6 – Hevy-sync | #37, #58–#62 |
-| 7 | M5a – Klar for en venn | #42, #43, #44, #86, #157, #71, #82 |
-| 8 | M5b – Venner del 1: profiler og følge | #39, #45–#47 |
-| 9 | M5c – Venner del 2: feed og synlighet | #48–#51, #127 |
-| 10 | M7 – UI-finpuss | #166, #171, #76, #90 |
+| 4 | M3b – Muskelkart, grafer og kroppsvekt | #14, #15, #16, #33; #35 (tabell, så UI) |
+| 5 | M4b – Rutiner og egne øvelser | #1 (Push/Pull/Legs og Upper/Lower); #26, #27 |
+| 6 | M6 – Hevy-sync | #18, #19, #20, #21, #22 |
+| 7 | M5a – Klar for en venn | #3, #4, #5, #28, #36, #25 |
+| 8 | M5b – Venner del 1: profiler og følge | #2, #6, #7, #8 |
+| 9 | M5c – Venner del 2: feed og synlighet | #9, #10, #11, #12, #34 |
+| 10 | M7 – UI-finpuss | #38, #39, #24, #29 |
 
-Idébank (ikke planlagt): #52, #75, #121, #122, #158. Storm flytter en sak til en milepæl når den skal bygges.
+Idébank (ikke planlagt): #13, #23, #31, #32, #37. Storm flytter en sak til en milepæl når den skal bygges.
 
 ## Bevis i PR og fast revisjon
 
