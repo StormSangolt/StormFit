@@ -134,18 +134,19 @@ function MainTrendSection({
     () => resolveDateRange(period, now, { customFrom: customRange?.from, customTo: customRange?.to, earliestWorkout }),
     [period, now, customRange, earliestWorkout],
   );
-  const workouts = useDbQuery(() => loadWorkouts(range), [loadWorkouts, range], TREND_TABLES);
+  // The range travels with its workouts, so a new period never pairs with the previous period's data.
+  const loaded = useDbQuery(() => ({ range, workouts: loadWorkouts(range) }), [loadWorkouts, range], TREND_TABLES);
 
   const series = useMemo(() => {
     const result = {} as Record<BucketMetric, { label: string; value: number }[]>;
     for (const m of BUCKET_METRICS) {
-      result[m] = bucketTotals(workouts, range, m, i18n.language).map(({ label, value }) => ({
+      result[m] = bucketTotals(loaded.workouts, loaded.range, m, i18n.language).map(({ label, value }) => ({
         label,
         value: m === 'volume' ? kgToDisplayVolume(value, unit) : m === 'duration' ? Math.round(value / 60) : value,
       }));
     }
     return result;
-  }, [workouts, range, unit, i18n.language]);
+  }, [loaded, unit, i18n.language]);
 
   const chooseMetric = (next: BucketMetric) => {
     if (next === metric) return;
