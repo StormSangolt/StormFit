@@ -108,6 +108,16 @@ Merk: `eas update` leser ikke `env` i `eas.json` — skal oppdateringen peke mot
 
 ## Oppdatere øvelseslisten fra Hevy
 
+Alt i én kommando (henter lista, skriver server-SQL, gzipper og laster opp til EAS; databasen røres bare med `--local` eller `--db`):
+
+```bash
+HEVY_API_KEY=din-nøkkel npm run hevy:update -- --db "$SUPABASE_DB_URL"   # sky
+npm run hevy:update -- --skip-fetch --local --no-eas                      # lokal DB fra eksisterende liste
+npm run hevy:update -- --dry-run --skip-fetch                             # vis stegene
+```
+
+Stegene enkeltvis:
+
 Appen faller automatisk tilbake til den nøytrale startlisten i `apps/mobile/assets/data/starter-exercises.json`. `apps/mobile/assets/data/hevy-exercises.json` ligger i `.gitignore` og committes ikke. For å hente/oppdatere full øvelsesliste fra Hevy lokalt (krever Hevy Pro API-nøkkel; lagres ikke):
 
 ```bash
