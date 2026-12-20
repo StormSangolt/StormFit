@@ -29,7 +29,7 @@ Offline-first workout tracker (Hevy-like), npm workspaces:
 - Modules in `src/modules/<name>` expose a public `index.ts`. Import `@/modules/<name>`, never another module's internals (ESLint enforces it).
 - Every table has RLS with explicit policies and a pgTAP test. No service-role key in the app. Secrets (Hevy keys) live server-side only (Supabase Vault) and are never logged.
 - Services own their Postgres schema: no cross-schema reads, writes or joins. They talk via versioned, idempotent events: `events.publish(name, payload)` fans out to one pgmq queue per consumer; keep queue names in sync with `QUEUES` in contracts.
-- Migrations live in `supabase/migrations`, named after the owning service (`*_workouts_*`, `*_social_*`, `*_hevy_*`, `*_events_*`). Never edit a merged migration; add a new one with a timestamp newer than the latest on `main`. Only exception: removing data that must not be published, with independent review.
+- Migrations live in `supabase/migrations`, named after the owning service (`*_workouts_*`, `*_social_*`, `*_hevy_*`, `*_events_*`). Never edit a merged migration; add a new one with a timestamp newer than the latest on `main`. Only exception: removing data that must not be published, with independent review and the PR label `migration-edit`. `npm run check:migrations` enforces this in CI.
 - No hardcoded UI strings: use i18next keys and add each key to both `nb` and `en`.
 - This repo is public. Never commit Hevy data (`hevy-exercises.json` or its rows), real workout exports, secrets or personal data (see `NOTICE`).
 

@@ -19,6 +19,7 @@
     "merge:pr": "bash scripts/merge-pr.sh",
     "audit": "node scripts/audit.mjs",
     "check:full": "bash scripts/check-full.sh",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "check:public": "node scripts/check-public.mjs",
     "pr:status": "node scripts/pr-status.mjs",
     "pr:guard": "node scripts/pr-guard.mjs",
