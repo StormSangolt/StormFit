@@ -16,7 +16,7 @@ Offline-first workout tracker (Hevy-like), npm workspaces:
 
 ## How to work
 - One issue = one branch = one PR; the PR body says `Closes #N`. Start from the issue and its build brief (comments) and respect «Ikke gjør». New ideas become issues with label `idé`.
-- Read the files the issue names plus what they import; grep when something is missing. Do not explore the rest of the repo.
+- Read `docs/CODEMAP.md` (every app file in one line, plus module exports) before searching the code. Then read the files the issue names plus what they import; grep only when something is still missing. Do not explore the rest of the repo.
 - Run focused tests while working; after a failure rerun only what failed. Cut long output.
 - When you replace or remove something, grep for old parameters, return fields, translations and tests and clean up in the same PR. No other cleanup outside the issue.
 - Small, reviewable steps. Do not stack PRs on each other.

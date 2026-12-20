@@ -58,7 +58,8 @@ jobs:
   docs:
     name: Docs check
     needs: changes
-    if: needs.changes.outputs.docs == 'true'
+    # Also on code changes: docs/CODEMAP.md is generated from apps/mobile/src.
+    if: needs.changes.outputs.docs == 'true' || needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

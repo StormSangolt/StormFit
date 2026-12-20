@@ -58,7 +58,7 @@ Jobbene velges grovt per mappe av `Detect changes`:
 | Jobb | Kjører når | Innhold |
 | --- | --- | --- |
 | `Typecheck, lint, i18n, tests` | Enhver fil som ikke er `*.md` endres | `npm ci`, `typecheck`, `lint`, `i18n:check`, `npm test` |
-| `Docs check` | En `*.md`-fil endres | `npm run docs:check` |
+| `Docs check` | En hvilken som helst fil endres | `npm run docs:check` |
 | `Migrations + RLS tests` | `supabase/`, `services/` eller `.github/workflows/` endres | `supabase db start`, `supabase test db` (pgTAP) |
 
 Kjør tilsvarende sjekk lokalt før PR med:

@@ -1,10 +1,12 @@
 // Keeps the generated blocks in docs/ARCHITECTURE.md in step with the code, and checks that
 // relative links in the repo's markdown files exist.
 //   npm run docs:arch     update the generated blocks
-//   npm run docs:check    fail if a block is stale or a local link is broken
+//   npm run docs:check    fail if a block or docs/CODEMAP.md is stale or a local link is broken
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { checkCodemap } from './codemap.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DOC_PATH = join(ROOT, 'docs', 'ARCHITECTURE.md');
@@ -194,12 +196,13 @@ function main() {
     if (result.staleBlocks.length > 0) {
       problems.push(`stale generated blocks: ${result.staleBlocks.join(', ')} (run npm run docs:arch)`);
     }
+    if (checkCodemap().stale) problems.push('docs/CODEMAP.md is stale (run npm run docs:codemap)');
     for (const broken of result.brokenLinks) problems.push(`broken link: ${broken}`);
     if (problems.length > 0) {
       console.error(`docs: ${problems.join('; ')}`);
       process.exit(1);
     }
-    console.log('docs: generated blocks and links OK');
+    console.log('docs: generated blocks, code map and links OK');
     return;
   }
   if (result.stale) writeFileSync(result.docPath, result.updated);
