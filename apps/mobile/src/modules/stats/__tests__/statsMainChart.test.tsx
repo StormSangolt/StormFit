@@ -145,9 +145,9 @@ describe('Statistikk hovedgraf (#45)', () => {
     expect(screen.queryByTestId('stats-main-chart')).toBeNull();
   });
 
-  test('Given the first reads are still pending, when Statistikk opens, then no empty state is shown by mistake', async () => {
+  test('Given the first read is still pending, when Statistikk opens, then no empty state is shown by mistake', async () => {
     await wrap(
-      <StatsScreen records={[]} loading today={TODAY} onBack={jest.fn()} onOpenExercise={jest.fn()} />,
+      <StatsScreen records={undefined} today={TODAY} onBack={jest.fn()} onOpenExercise={jest.fn()} />,
     );
 
     expect(screen.queryByTestId('stats-empty-state')).toBeNull();

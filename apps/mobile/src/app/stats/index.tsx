@@ -9,8 +9,6 @@ import { firstFinishedWorkoutAt, listExerciseRecords, loadWorkoutsInRange, Stats
 
 const STATS_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
 
-const NO_RECORDS: never[] = [];
-
 /** False for the first render, true once that frame is on screen: heavy reads wait for it so the screen opens at once. */
 function useAfterFirstFrame(): boolean {
   const [ready, setReady] = useState(false);
@@ -24,8 +22,9 @@ function useAfterFirstFrame(): boolean {
 export default function StatsRoute() {
   const userId = useAuth().session?.user.id;
   const ready = useAfterFirstFrame();
+  // undefined = not read yet, so the screen does not show the empty state for a frame.
   const records = useDbQuery(
-    () => (ready && userId ? listExerciseRecords(db, userId) : NO_RECORDS),
+    () => (ready ? (userId ? listExerciseRecords(db, userId) : []) : undefined),
     [userId, ready],
     STATS_TABLES,
   );
@@ -41,7 +40,6 @@ export default function StatsRoute() {
   return (
     <StatsScreen
       records={records}
-      loading={!ready}
       loadWorkouts={loadWorkouts}
       earliestWorkout={earliestWorkout}
       onBack={() => safeBack()}
