@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const mobile = fileURLToPath(new URL('../apps/mobile/', import.meta.url));
 const require = createRequire(mobile);
-const cli = require.resolve('@expo/cli/package.json');
+// @expo/cli may be hoisted or nested under expo (npm ci in CI); resolve it via expo.
+const cli = createRequire(require.resolve('expo/package.json')).resolve('@expo/cli/package.json');
 
 // Typed routes run in Node without Metro, so the app root must be set explicitly,
 // before the module loads (it reads the variable at require time).
