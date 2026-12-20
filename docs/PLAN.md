@@ -27,7 +27,7 @@ Kort plan for hvem som bygger hva, og i hvilken rekkefølge. Detaljene står i h
 - Sjekk diffen mot akseptkriteriene selv før PR-en meldes klar.
 - Synk, outbox, databaseskjema, migreringer og innlogging krever ekstra review (steg 5). Trenger du å endre dem, skriv det i issuen.
 - Ingen hardkodede tekster: nøkler i både `nb` og `en`.
-- Domenelogikk som rene funksjoner med tester (se CLAUDE.md).
+- Domenelogikk som rene funksjoner med tester (se AGENTS.md).
 - Ikke stable PR-er på hverandre. Venter en PR på en annen, vent med å starte den.
 - Saker merket «Venter på Storm» bygges ikke før Storm har svart i issuen.
 
@@ -68,7 +68,7 @@ Bakgrunn: ca. 97 % av tokenene går til å lese samtalen på nytt for hver tur, 
 - Før en pause eller ved milepælslutt: skriv en kort overlevering (status, beslutninger, neste steg) i issuen eller PR-en, så en ny tråd starter derfra.
 - Subagenter bare der det er verdt det. Behold uavhengig review for synk, database, migreringer og innlogging. Briefen er smal: issue, diff og regler, ikke hele samtalen.
 - Ikke lim store logger, skjermbilder eller hele filer inn i chatten; les bare relevante deler (grep, utdrag).
-- Hold CLAUDE.md kort og pek til detaljer.
+- Hold AGENTS.md og CLAUDE.md korte og pek til detaljer.
 - All GitHub-tekst skrives fra Mac-en, og ingen unødvendig PR-overvåking.
 
 Traff du 5-timersgrensen: logg det utenfor Claude-tråden med `gh issue comment 219 --body "Traff grensen $(date '+%Y-%m-%d %H:%M')"`, så ser vi hvor ofte det skjer.

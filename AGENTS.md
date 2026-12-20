@@ -1,8 +1,58 @@
 # AGENTS.md
 
-Rules and stack: `CLAUDE.md`. Workflow and roles: `docs/PLAN.md`. Do not duplicate them here.
+Shared rules for every coding agent (Claude, Codex, Gemini, Copilot) and for humans. Claude-only additions are in `CLAUDE.md`. Workflow, milestones and token rules: `docs/PLAN.md`. Behavior: `SPEC.md` (read only the sections the issue points to). Flows: `docs/ARCHITECTURE.md`.
 
-- Work from the issue and its build brief (comments). Do what it says; respect «Ikke gjør».
-- Do not touch sync, outbox, schema, migrations or auth (label `claude`). If needed, write it in the issue and stop.
-- Read only the relevant parts of SPEC.md and the code. Focused tests while working, `npm run check` once before the PR.
-- No AI attribution in commits or PR text. Do not stack PRs on each other.
+## Project
+Offline-first workout tracker (Hevy-like), npm workspaces:
+- `apps/mobile`: Expo + React Native + TypeScript (strict), expo-router, expo-sqlite + Drizzle, i18next. Add deps with `npx expo install <pkg>` from `apps/mobile`. Expo changes fast: check the docs for the installed SDK before using an Expo API.
+- `supabase/`: migrations (SQL + RLS), pgTAP tests, config.
+- `services/contracts`: event/API types shared by app and services (the only shared code).
+
+## Commands (repo root)
+- `npm run check`: typecheck, lint, i18n keys, docs check, Jest and script tests. Run once before the PR.
+- `npm run db:start` / `npm run db:reset` / `npx supabase test db`: local DB, re-apply migrations, pgTAP.
+- `npm run db:generate -w @stormfit/mobile`: local SQLite migration after editing `apps/mobile/src/db/schema.ts`.
+- Helper scripts (PR status, merge, guards): `docs/OPERATIONS.md`, «Hjelpescripts».
+
+## How to work
+- One issue = one branch = one PR; the PR body says `Closes #N`. Start from the issue and its build brief (comments) and respect «Ikke gjør». New ideas become issues with label `idé`.
+- Read the files the issue names plus what they import; grep when something is missing. Do not explore the rest of the repo.
+- Run focused tests while working; after a failure rerun only what failed. Cut long output.
+- When you replace or remove something, grep for old parameters, return fields, translations and tests and clean up in the same PR. No other cleanup outside the issue.
+- Small, reviewable steps. Do not stack PRs on each other.
+- Flow changes update `docs/ARCHITECTURE.md` in the same PR: boot/auth, outbox/push/pull order or conflict rules, synced tables, module boundaries, server schemas or events.
+- The third time you do the same multi-step thing by hand, propose a script in `scripts/` (deterministic, short output). Do not build it unasked.
+- Docs: `README.md` stays short (~60 lines); runbooks go in `docs/OPERATIONS.md`.
+
+## Rules
+- Offline-first: workout logging never depends on the network. Write to SQLite + outbox and sync later. Client-generated UUIDs; sync is upsert and idempotent. Weights are stored in kg; kg/lbs is display only.
+- Modules in `src/modules/<name>` expose a public `index.ts`. Import `@/modules/<name>`, never another module's internals (ESLint enforces it).
+- Every table has RLS with explicit policies and a pgTAP test. No service-role key in the app. Secrets (Hevy keys) live server-side only (Supabase Vault) and are never logged.
+- Services own their Postgres schema: no cross-schema reads, writes or joins. They talk via versioned, idempotent events: `events.publish(name, payload)` fans out to one pgmq queue per consumer; keep queue names in sync with `QUEUES` in contracts.
+- Migrations live in `supabase/migrations`, named after the owning service (`*_workouts_*`, `*_social_*`, `*_hevy_*`, `*_events_*`). Never edit a merged migration; add a new one with a timestamp newer than the latest on `main`. Only exception: removing data that must not be published, with independent review.
+- No hardcoded UI strings: use i18next keys and add each key to both `nb` and `en`.
+- This repo is public. Never commit Hevy data (`hevy-exercises.json` or its rows), real workout exports, secrets or personal data (see `NOTICE`).
+
+## Errors and logging
+- Expected failures (not found, not allowed, invalid input, no network) are return values such as `{ ok: false, code }` (`@/lib/result`). Throw only for bugs.
+- Each module defines its codes in `src/modules/<name>/errors.ts` as `SP-<MODULE>-<NNN>` with a one-line meaning, exported via `index.ts`. Never reuse a code.
+- Log through `@/lib/log`, never `console.*`. Never log secrets or personal data.
+- Each screen has an error boundary with the code and «Prøv igjen». Functions run on the UI thread from Reanimated styles or gestures must be worklets (`'worklet'` first).
+
+## Tests
+- Domain logic (set fields, rest time, volume, previous sets, muscle counts, 1RM) lives in pure functions. Pass dependencies in (db, clock, id generator, network client).
+- Fixed test data: fixed UUIDs, dates and exercises; no randomness or wall-clock time.
+- Given/When/Then, one test per acceptance criterion, named after it. Bug fixes get a regression test when practical.
+
+## UI choices (do not change without an explicit OK)
+Blue theme (not indigo); compact, calm UI. History only on Profile. Notes follow the exercise; rest time is per user and exercise. Android first; Google and email/password sign-in, no Apple.
+
+## PRs and merging
+- No AI attribution (Co-Authored-By, «Generated with», session links) in commits, PRs or issues. Commits and PRs are authored by the user.
+- Evidence: UI PRs include before/after screenshots (or why not); sync/db PRs include a short before/after test output.
+- Review findings are high (data loss or corruption, broken sync, security/RLS, acceptance criteria not met), medium or low. Fix every high; list medium and low in the PR description.
+- Docs-only PRs and test-only PRs (`npm run pr:guard -- <PR>` says `auto-merge ok`) may be merged when CI is green. Code PRs need the user's yes, collected per milestone after a phone test. Before each merge: rebase on `main` and wait for green CI. The only required check is `CI OK`.
+- Agents other than Claude do not touch sync, outbox, schema, migrations or auth (label `claude`): write it in the issue and stop.
+
+## Communication
+The user is Norwegian: reply in Norwegian. Code, identifiers and commit messages in English. Be direct and push back on bad ideas.

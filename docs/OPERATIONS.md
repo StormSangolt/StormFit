@@ -128,7 +128,7 @@ Skyprosjektet har allerede Hevy-øvelsene fra før #433 og trenger dette bare n�
 
 ## Hjelpescripts for agenter
 - `npm run pr:status -- <PR>`: kort status (CI, merge, review-kommentarer, AI-footer, label og milepæl på issuen).
-- `npm run pr:guard -- <PR>`: avgjør om PR-en kan auto-merges etter reglene i `CLAUDE.md` (docs-only eller trygg test-only med grønn CI).
+- `npm run pr:guard -- <PR>`: avgjør om PR-en kan auto-merges etter reglene i `AGENTS.md` (docs-only eller trygg test-only med grønn CI).
 - `npm run check:full`: kjører `npm run check` og skriver bare resultat, og de siste 40 linjene ved feil.
 - `npm run audit`: lister oversettelsesnøkler som ser ubrukte ut. **Heuristikk:** dynamiske nøkler (`t(\`a.${x}\`)`) gir falske funn, og et felles sluttsegment kan skjule en ubrukt nøkkel. Sjekk hver nøkkel for hånd før den slettes.
 - `npm run docs:arch` / `npm run docs:check`: oppdaterer og sjekker de genererte blokkene i `docs/ARCHITECTURE.md` og lokale lenker i markdown-filene. `docs:check` kjører i CI-jobben `Docs check` når en `*.md`-fil endres.
