@@ -66,8 +66,9 @@ describe('Periods & Trend Series (#55, #56)', () => {
       { exerciseId: BENCH, name: 'Bench Press (Barbell)', sets: [{ weightKg: 80, reps: 10 }, { weightKg: 80, reps: 10 }] },
     ]);
 
-    const range3m = resolveDateRange('3m', today);
-    expect(range3m.bucket).toBe('month');
+    // 3m now resolves to week buckets (#114); month totals are still checked on the same window.
+    expect(resolveDateRange('3m', today).bucket).toBe('week');
+    const range3m = { ...resolveDateRange('3m', today), bucket: 'month' as const };
 
     const volSeries = buildTrendSeries([wOct, wNov, wDec], range3m, 'volume', 'nb');
     expect(volSeries.points.map((p) => p.value)).toEqual([1000, 1100, 1600]);
@@ -82,12 +83,12 @@ describe('Periods & Trend Series (#55, #56)', () => {
     const countSeries = buildTrendSeries([wOct, wNov, wDec], range3m, 'workouts', 'nb');
     expect(countSeries.points.map((p) => p.value)).toEqual([1, 1, 1]);
 
-    // Custom short range (<= 65 days) picks week bucketing, and previousDateRange returns equal span right before.
+    // Custom short range (<= 35 days) picks day bucketing, and previousDateRange returns equal span right before.
     const customRange = resolveDateRange('custom', today, {
       customFrom: new Date(2026, 10, 15),
       customTo: new Date(2026, 11, 12),
     });
-    expect(customRange.bucket).toBe('week');
+    expect(customRange.bucket).toBe('day');
     const prev = previousDateRange(customRange);
     expect(prev.to.getTime()).toBeLessThan(customRange.from.getTime());
   });

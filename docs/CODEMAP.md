@@ -111,8 +111,8 @@ Types: ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, ExerciseAllTimeBest, 
 - `PeriodPicker.tsx` Picker for the stats period: preset periods or a custom date range.
 - `ProgressChart.tsx` Line chart of one exercise's progress over a chart period, with the pure axis and period helpers it uses.
 - `StatsScreen.tsx` Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; tapping opens that exercise.
-- `TrendChart.tsx` Line chart for a trend series (volume, sets, duration or workouts per time bucket).
-- `bucketTotals.ts` Pure totals per week, month or quarter for a metric over a date range.
+- `TrendChart.tsx` Line or bar chart for a trend series (volume, sets, duration or workouts per time bucket).
+- `bucketTotals.ts` Pure totals per day, week, month or quarter for a metric over a date range.
 - `comparison.ts` Compares a finished workout with earlier sessions of the same exercises (previous session, all-time best, volume).
 - `errors.ts` Error codes for the stats module (SP-STATS-NNN).
 - `exerciseHistory.ts` Pure: one exercise's past sessions as list rows with their sets.
@@ -123,9 +123,9 @@ Types: ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, ExerciseAllTimeBest, 
 - `muscleBalance.ts` Pure muscle balance: set totals per body region and push/pull percentages.
 - `muscleCounts.ts` Pure set counts per muscle (primary and secondary muscles weighted), normalized and ranked.
 - `periodRecords.ts` Pure personal records within a period (week, month, year or all time).
-- `periods.ts` Stats periods and time buckets: resolves a period to a date range and picks week, month or quarter buckets.
+- `periods.ts` Stats periods and time buckets: resolves a period to a date range and picks day, week, month or quarter buckets.
 - `records.ts` Pure personal-record detection while logging sets and for a finished workout, against a running baseline.
-- `trends.ts` Pure trend series per week, month or quarter for a metric over a date range, with empty buckets filled.
+- `trends.ts` Pure trend series per day, week, month or quarter for a metric over a date range, with empty buckets filled.
 - `useToday.ts` Hook: the current local day for screens that stay open, rolling over at midnight and when the app comes back.
 - `workoutsInRange.ts` Finished workouts started in a date range, read from local SQLite (only the range, not the whole history).
 

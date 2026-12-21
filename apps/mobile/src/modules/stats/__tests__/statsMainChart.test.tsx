@@ -110,6 +110,20 @@ describe('Statistikk hovedgraf (#45)', () => {
     expect(sessions).toContain('1');
   });
 
+  test('Given volume and Tid, when I switch metric, then sums are bars and Tid is a line (#114)', async () => {
+    await wrap(screenWith(workouts));
+    const layout = { nativeEvent: { layout: { width: 300, height: 180 } } };
+    await act(async () => fireEvent(screen.getByTestId('trend-chart-plot'), 'layout', layout));
+    expect(screen.getAllByTestId('trend-chart-bar').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('trend-chart-line')).toBeNull();
+
+    await act(async () => fireEvent.press(screen.getByText('Tid')));
+    await act(async () => fireEvent(screen.getByTestId('trend-chart-plot'), 'layout', layout));
+
+    expect(screen.queryByTestId('trend-chart-bar')).toBeNull();
+    expect(screen.getByTestId('trend-chart-line')).toBeTruthy();
+  });
+
   test('Given lbs as weight unit, when I view volume, then the graph is in lbs', async () => {
     const store = createPreferencesStore(memoryStore());
     store.set({ weightUnit: 'lbs' });
