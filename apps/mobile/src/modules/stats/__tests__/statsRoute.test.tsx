@@ -19,6 +19,7 @@ import {
 import { createTestDb } from '@/test/createTestDb';
 
 const BENCH = 'fee12acb-75aa-5991-ad21-fc490ba2b131';
+const PLANK = 'f0000000-0000-4000-8000-000000000003';
 
 // The route reads the app's database and the signed-in user; both are stand-ins here.
 let mockDb: AppDb;
@@ -29,6 +30,12 @@ jest.mock('@/db', () => ({
 }));
 const mockUserId = '00000000-0000-4000-8000-000000000001';
 jest.mock('@/modules/auth', () => ({ useAuth: () => ({ session: { user: { id: mockUserId } } }) }));
+const mockPush = jest.fn();
+jest.mock('@/lib/navigation', () => ({
+  ...jest.requireActual('@/lib/navigation'),
+  safeBack: jest.fn(),
+  safePush: (...args: unknown[]) => mockPush(...args),
+}));
 
 const store: KeyValueStore = { getItemSync: () => null, setItemSync: () => undefined };
 
@@ -46,7 +53,10 @@ async function seed(withWorkout: boolean) {
   mockDb = await createTestDb();
   mockDb
     .insert(exercises)
-    .values([{ id: BENCH, name: 'Bench Press (Barbell)', type: 'weight_reps', primaryMuscles: ['chest'], secondaryMuscles: [] }])
+    .values([
+      { id: BENCH, name: 'Bench Press (Barbell)', type: 'weight_reps', primaryMuscles: ['chest'], secondaryMuscles: [] },
+      { id: PLANK, name: 'Plank', type: 'duration', primaryMuscles: ['abdominals'], secondaryMuscles: [] },
+    ])
     .run();
   if (!withWorkout) return;
   let n = 0;
@@ -57,8 +67,10 @@ async function seed(withWorkout: boolean) {
     newId: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
   };
   const id = startEmptyWorkout(deps, mockUserId);
-  addExercisesToWorkout(deps, mockUserId, id, [BENCH]);
-  updateSet(deps, addSet(deps, getWorkoutView(mockDb, id)!.exercises[0]!.id), { weightKg: 100, reps: 5 }, true);
+  addExercisesToWorkout(deps, mockUserId, id, [BENCH, PLANK]);
+  const [bench, plank] = getWorkoutView(mockDb, id)!.exercises;
+  updateSet(deps, addSet(deps, bench!.id), { weightKg: 100, reps: 5 }, true);
+  updateSet(deps, addSet(deps, plank!.id), { durationS: 60 }, true);
   clock = new Date('2026-12-10T18:00:00.000Z');
   finishWorkout(deps, mockUserId, id);
 }
@@ -115,5 +127,18 @@ describe('Statistikk opens before it reads (#45)', () => {
 
     expect(screen.getByTestId('stats-empty-state')).toBeTruthy();
     expect(screen.queryByTestId('stats-main-chart')).toBeNull();
+  });
+
+  test('Given a plank and a bench press, when I tap them in the list, then the plank opens the exercise page and the bench press its stats page (#126)', async () => {
+    await seed(true);
+    await open();
+    await nextFrame();
+    mockPush.mockClear();
+
+    await fireEvent.press(screen.getByLabelText('Plank: Lengste tid 1:00'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/exercise/[id]', params: { id: PLANK } });
+
+    await fireEvent.press(screen.getByLabelText('Bench Press (Barbell): tyngste 100 kg × 5, estimert 1RM 116,7 kilo'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/stats/[exerciseId]', params: { exerciseId: BENCH } });
   });
 });

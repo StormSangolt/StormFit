@@ -16,6 +16,8 @@
     "noE1rm": "1RM –",
     "mostReps": "Flest reps {{reps}}",
     "longest": "Lengste tid {{time}}",
+    "heaviestLoad": "Tyngste {{weight}} {{unit}}",
+    "longestDistance": "Lengste distanse {{value}} km",
     "assist": "Minst hjelp {{set}}",
     "unassisted": "Uten hjelp × {{reps}}",
     "workouts_one": "{{count}} økt",

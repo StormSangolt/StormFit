@@ -92,22 +92,33 @@ export function filterExerciseRows(
 /** The best value an Øvelser row shows, picked by what the exercise logs (#126). */
 export type ExerciseHeadline =
   | { kind: 'weight'; kg: number; reps: number }
+  | { kind: 'load'; kg: number }
   | { kind: 'assist'; kg: number; reps: number }
   | { kind: 'unassisted'; reps: number }
   | { kind: 'reps'; reps: number }
   | { kind: 'duration'; seconds: number }
+  | { kind: 'distance'; meters: number }
   | { kind: 'none' };
 
 const TIMED_TYPES: readonly ExerciseType[] = ['duration', 'distance_duration', 'floors_duration', 'steps_duration'];
 
 /**
- * Heaviest lift when there is one; for assisted exercises the least help (less is better, 0 = no
- * help) with its reps; for timed exercises the longest set; otherwise the most reps, then time.
+ * Heaviest lift when there is one, else the heaviest weight without reps (carries, sleds); for
+ * assisted exercises the least help (less is better, 0 = no help) with its reps; for distance
+ * exercises the longest distance, for timed ones the longest set; otherwise the most reps, then time.
  */
 export function exerciseHeadline(
   entry: Pick<
     ExerciseListEntry,
-    'type' | 'heaviestKg' | 'heaviestReps' | 'mostReps' | 'longestDurationS' | 'leastAssistKg' | 'leastAssistReps'
+    | 'type'
+    | 'heaviestKg'
+    | 'heaviestReps'
+    | 'heaviestLoadKg'
+    | 'mostReps'
+    | 'longestDurationS'
+    | 'longestDistanceM'
+    | 'leastAssistKg'
+    | 'leastAssistReps'
   >,
 ): ExerciseHeadline {
   if (entry.type === 'bodyweight_assisted' && entry.leastAssistKg !== null && entry.leastAssistReps !== null) {
@@ -117,6 +128,10 @@ export function exerciseHeadline(
   }
   if (entry.heaviestKg !== null && entry.heaviestReps !== null) {
     return { kind: 'weight', kg: entry.heaviestKg, reps: entry.heaviestReps };
+  }
+  if (entry.heaviestLoadKg !== null) return { kind: 'load', kg: entry.heaviestLoadKg };
+  if (entry.type === 'distance_duration' && entry.longestDistanceM !== null) {
+    return { kind: 'distance', meters: entry.longestDistanceM };
   }
   if (TIMED_TYPES.includes(entry.type) && entry.longestDurationS !== null) {
     return { kind: 'duration', seconds: entry.longestDurationS };

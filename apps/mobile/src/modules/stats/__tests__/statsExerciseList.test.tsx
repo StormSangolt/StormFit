@@ -43,6 +43,8 @@ const RECORDS: ExerciseListEntry[] = [
     workouts: 2,
     mostReps: null,
     longestDurationS: null,
+    heaviestLoadKg: null,
+    longestDistanceM: null,
     leastAssistKg: null,
     leastAssistReps: null,
     lastPerformedAt: new Date(2026, 11, 10, 17, 0),
@@ -58,6 +60,8 @@ const RECORDS: ExerciseListEntry[] = [
     workouts: 4,
     mostReps: null,
     longestDurationS: null,
+    heaviestLoadKg: null,
+    longestDistanceM: null,
     leastAssistKg: null,
     leastAssistReps: null,
     lastPerformedAt: new Date(2026, 11, 5, 17, 0),
@@ -73,6 +77,8 @@ const RECORDS: ExerciseListEntry[] = [
     workouts: 7,
     mostReps: null,
     longestDurationS: null,
+    heaviestLoadKg: null,
+    longestDistanceM: null,
     leastAssistKg: null,
     leastAssistReps: null,
     lastPerformedAt: new Date(2026, 11, 1, 17, 0),
@@ -174,11 +180,14 @@ const NO_WEIGHT = {
   bestE1rmKg: null,
   mostReps: null,
   longestDurationS: null,
+  heaviestLoadKg: null,
+  longestDistanceM: null,
   leastAssistKg: null,
   leastAssistReps: null,
   workouts: 1,
   lastPerformedAt: new Date(2026, 11, 1, 17, 0),
 };
+const CARRY = 'f0000000-0000-4000-8000-000000000007';
 const BODYWEIGHT: ExerciseListEntry[] = [
   { ...NO_WEIGHT, exerciseId: PULL_UP, name: 'Pull Up', type: 'reps_only', primaryMuscles: ['lats'], mostReps: 10 },
   { ...NO_WEIGHT, exerciseId: PLANK, name: 'Plank', type: 'duration', primaryMuscles: ['abdominals'], longestDurationS: 90 },
@@ -192,14 +201,28 @@ const BODYWEIGHT: ExerciseListEntry[] = [
     leastAssistKg: 30,
     leastAssistReps: 6,
   },
+  {
+    ...NO_WEIGHT,
+    exerciseId: CARRY,
+    name: 'Farmers Walk',
+    type: 'short_distance_weight',
+    primaryMuscles: ['forearms'],
+    heaviestLoadKg: 50,
+    longestDistanceM: 30,
+  },
 ];
 
 describe('Statistikk: bodyweight, assisted and timed exercises in the list (#126)', () => {
-  const wrapBodyweight = (store = memoryStore()) =>
+  const wrapBodyweight = (store = memoryStore(), onOpenExercise = jest.fn(), onOpenExercisePage = jest.fn()) =>
     render(
       <I18nextProvider i18n={i18n}>
         <PreferencesProvider store={createPreferencesStore(store)}>
-          <StatsScreen records={BODYWEIGHT} onBack={jest.fn()} onOpenExercise={jest.fn()} />
+          <StatsScreen
+            records={[...BODYWEIGHT, RECORDS[1]!]}
+            onBack={jest.fn()}
+            onOpenExercise={onOpenExercise}
+            onOpenExercisePage={onOpenExercisePage}
+          />
         </PreferencesProvider>
       </I18nextProvider>,
     );
@@ -211,6 +234,7 @@ describe('Statistikk: bodyweight, assisted and timed exercises in the list (#126
     expect(screen.getByText('Flest reps 10 · 1RM –')).toBeTruthy();
     expect(screen.getByText('Lengste tid 1:30 · 1RM –')).toBeTruthy();
     expect(screen.getByText('Minst hjelp 30 kg × 6 · 1RM –')).toBeTruthy();
+    expect(screen.getByText('Tyngste 50 kg · 1RM –')).toBeTruthy();
     expect(screen.getByLabelText('Plank: Lengste tid 1:30')).toBeTruthy();
   });
 
@@ -225,10 +249,24 @@ describe('Statistikk: bodyweight, assisted and timed exercises in the list (#126
     await wrapBodyweight();
 
     await fireEvent.press(screen.getByText('Høyest 1RM'));
-    expect(screen.queryAllByText(/^(Pull Up|Plank|Assisted Pull Up)$/).map((n) => n.props.children as string)).toEqual([
-      'Assisted Pull Up',
-      'Plank',
-      'Pull Up',
-    ]);
+    expect(
+      screen.queryAllByText(/^(Pull Up|Plank|Assisted Pull Up|Farmers Walk)$/).map((n) => n.props.children as string),
+    ).toEqual(['Assisted Pull Up', 'Farmers Walk', 'Plank', 'Pull Up']);
+  });
+
+  test('Given rows with and without weighted lifts, when I tap them, then a plank, pull-up or assisted row opens the exercise page and a weighted row opens its stats page', async () => {
+    const openStats = jest.fn();
+    const openPage = jest.fn();
+    await wrapBodyweight(memoryStore(), openStats, openPage);
+
+    for (const label of ['Plank: Lengste tid 1:30', 'Pull Up: Flest reps 10', 'Assisted Pull Up: Minst hjelp 30 kg × 6']) {
+      await fireEvent.press(screen.getByLabelText(label));
+    }
+    expect(openPage.mock.calls).toEqual([[PLANK], [PULL_UP], [ASSISTED]]);
+    expect(openStats).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByLabelText('Bench Press (Barbell): tyngste 120 kg × 3, estimert 1RM 132 kilo'));
+    expect(openStats).toHaveBeenCalledWith(BENCH);
+    expect(openPage).toHaveBeenCalledTimes(3);
   });
 });

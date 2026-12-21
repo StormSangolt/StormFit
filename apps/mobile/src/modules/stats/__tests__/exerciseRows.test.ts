@@ -131,9 +131,11 @@ describe('Exercise rows sort and filter (#316)', () => {
       longestDurationS: null,
       leastAssistKg: null,
       leastAssistReps: null,
+      heaviestLoadKg: null,
+      longestDistanceM: null,
     };
 
-    test('Given a weighted lift, then the row shows the heaviest set', () => {
+    test('Given a weighted lift, when the row is shown, then it shows the heaviest set', () => {
       expect(exerciseHeadline({ ...none, type: 'bodyweight_weighted', heaviestKg: 20, heaviestReps: 6, mostReps: 15 })).toEqual({
         kind: 'weight',
         kg: 20,
@@ -141,15 +143,15 @@ describe('Exercise rows sort and filter (#316)', () => {
       });
     });
 
-    test('Given pull-ups without weight, then the row shows the most reps', () => {
+    test('Given pull-ups without weight, when the row is shown, then it shows the most reps', () => {
       expect(exerciseHeadline({ ...none, type: 'reps_only', mostReps: 12 })).toEqual({ kind: 'reps', reps: 12 });
     });
 
-    test('Given a plank, then the row shows the longest time', () => {
+    test('Given a plank, when the row is shown, then it shows the longest time', () => {
       expect(exerciseHeadline({ ...none, type: 'duration', longestDurationS: 90 })).toEqual({ kind: 'duration', seconds: 90 });
     });
 
-    test('Given an assisted exercise, then the row shows the least help, or no help when a set had none', () => {
+    test('Given an assisted exercise, when the row is shown, then it shows the least help, or no help when a set had none', () => {
       expect(exerciseHeadline({ ...none, type: 'bodyweight_assisted', mostReps: 8, leastAssistKg: 30, leastAssistReps: 6 })).toEqual({
         kind: 'assist',
         kg: 30,
@@ -161,7 +163,25 @@ describe('Exercise rows sort and filter (#316)', () => {
       });
     });
 
-    test('Given ticked sets without values, then the row has no best value', () => {
+    test('Given a farmer carry with weight but no reps, when the row is shown, then it shows the heaviest weight', () => {
+      expect(exerciseHeadline({ ...none, type: 'short_distance_weight', heaviestLoadKg: 40, longestDistanceM: 30 })).toEqual({
+        kind: 'load',
+        kg: 40,
+      });
+    });
+
+    test('Given a run with distance and time, when the row is shown, then it shows the longest distance, and the longest time without a distance', () => {
+      expect(exerciseHeadline({ ...none, type: 'distance_duration', longestDistanceM: 5200, longestDurationS: 1800 })).toEqual({
+        kind: 'distance',
+        meters: 5200,
+      });
+      expect(exerciseHeadline({ ...none, type: 'distance_duration', longestDurationS: 1800 })).toEqual({
+        kind: 'duration',
+        seconds: 1800,
+      });
+    });
+
+    test('Given ticked sets without values, when the row is shown, then it has no best value', () => {
       expect(exerciseHeadline({ ...none, type: 'distance_duration' })).toEqual({ kind: 'none' });
     });
   });

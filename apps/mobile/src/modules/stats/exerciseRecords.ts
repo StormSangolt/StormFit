@@ -121,6 +121,10 @@ export interface ExerciseListEntry {
   mostReps: number | null;
   /** Longest set duration in seconds; null when no set has a duration. */
   longestDurationS: number | null;
+  /** Heaviest weight on any set, with or without reps (carries, sleds); null for assisted exercises. */
+  heaviestLoadKg: number | null;
+  /** Longest set distance in metres; null when no set has a distance. */
+  longestDistanceM: number | null;
   /** Assisted exercises only: least help used on a set with reps (0 = no help), and the most reps with it. */
   leastAssistKg: number | null;
   leastAssistReps: number | null;
@@ -141,6 +145,10 @@ function listedSets(db: AppDb, userId: string, alias: string) {
       startedAt: workouts.startedAt,
       reps: sets.reps,
       durationS: sets.durationS,
+      distanceM: sets.distanceM,
+      loadKg: sql<number | null>`case when not (${isAssisted}) and ${sets.weightKg} > 0 then ${sets.weightKg} end`.as(
+        `${alias}_load_kg`,
+      ),
       // Assisted exercises record the helping weight: more is weaker, so it is never a lift or an e1RM.
       liftKg: sql<number | null>`case when ${liftedSql} then ${sets.weightKg} end`.as(`${alias}_lift_kg`),
       e1rm: sql<number | null>`case when ${liftedSql} then ${e1rmSql} end`.as(`${alias}_e1rm`),
@@ -172,6 +180,10 @@ export function listExerciseRecords(db: AppDb, userId: string): ExerciseListEntr
       heaviestKg: max(ls.liftKg).as('heaviest_kg'),
       bestE1rmKg: max(ls.e1rm).as('best_e1rm_kg'),
       mostReps: sql<number | null>`max(case when ${ls.reps} > 0 then ${ls.reps} end)`.as('most_reps'),
+      heaviestLoadKg: max(ls.loadKg).as('heaviest_load_kg'),
+      longestDistanceM: sql<number | null>`max(case when ${ls.distanceM} > 0 then ${ls.distanceM} end)`.as(
+        'longest_distance_m',
+      ),
       longestDurationS: sql<number | null>`max(case when ${ls.durationS} > 0 then ${ls.durationS} end)`.as(
         'longest_duration_s',
       ),
@@ -196,6 +208,8 @@ export function listExerciseRecords(db: AppDb, userId: string): ExerciseListEntr
       bestE1rmKg: best.bestE1rmKg,
       mostReps: best.mostReps,
       longestDurationS: best.longestDurationS,
+      heaviestLoadKg: best.heaviestLoadKg,
+      longestDistanceM: best.longestDistanceM,
       leastAssistKg: best.leastAssistKg,
       leastAssistReps: max(help.reps),
       workouts: best.workouts,
@@ -218,6 +232,8 @@ export function listExerciseRecords(db: AppDb, userId: string): ExerciseListEntr
     bestE1rmKg: roundE1rm(r.bestE1rmKg),
     mostReps: numberOrNull(r.mostReps),
     longestDurationS: numberOrNull(r.longestDurationS),
+    heaviestLoadKg: numberOrNull(r.heaviestLoadKg),
+    longestDistanceM: numberOrNull(r.longestDistanceM),
     leastAssistKg: numberOrNull(r.leastAssistKg),
     leastAssistReps: numberOrNull(r.leastAssistReps),
     workouts: Number(r.workouts),

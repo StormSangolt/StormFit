@@ -31,6 +31,8 @@ const ASSISTED = "f0000000-0000-4000-8000-000000000004";
 const PLANK = "f0000000-0000-4000-8000-000000000003";
 const PULL_UP = "f0000000-0000-4000-8000-000000000005";
 const WEIGHTED_DIP = "f0000000-0000-4000-8000-000000000006";
+const CARRY = "f0000000-0000-4000-8000-000000000007";
+const RUN = "f0000000-0000-4000-8000-000000000008";
 const NOW = new Date(2026, 11, 10, 18, 0);
 
 type S = {
@@ -39,6 +41,7 @@ type S = {
   kind?: SetKind;
   done?: boolean;
   sec?: number;
+  m?: number;
 };
 
 describe("Statistikk: records and progress per exercise (#57, #120)", () => {
@@ -63,6 +66,8 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
         { id: PLANK, name: "Plank", type: "duration", primaryMuscles: ["abdominals"] },
         { id: PULL_UP, name: "Pull Up", type: "reps_only", primaryMuscles: ["lats", "biceps"] },
         { id: WEIGHTED_DIP, name: "Chest Dip (Weighted)", type: "bodyweight_weighted" },
+        { id: CARRY, name: "Farmers Walk", type: "short_distance_weight" },
+        { id: RUN, name: "Running", type: "distance_duration" },
       ])
       .run();
   });
@@ -118,7 +123,7 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
           weightKg: s.kg,
           reps: s.reps,
           durationS: s.sec ?? null,
-          distanceM: null,
+          distanceM: s.m ?? null,
           completedAt: s.done === false ? null : end,
         })),
       })),
@@ -152,6 +157,8 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
         bestE1rmKg: 121, // 110 × (1 + 3/30)
         mostReps: 5,
         longestDurationS: null,
+        heaviestLoadKg: 110,
+        longestDistanceM: null,
         leastAssistKg: null,
         leastAssistReps: null,
         workouts: 2,
@@ -262,6 +269,8 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
         bestE1rmKg: null,
         mostReps: 10,
         longestDurationS: null,
+        heaviestLoadKg: null,
+        longestDistanceM: null,
         leastAssistKg: null,
         leastAssistReps: null,
         workouts: 2,
@@ -277,6 +286,8 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
         bestE1rmKg: null,
         mostReps: null,
         longestDurationS: 90,
+        heaviestLoadKg: null,
+        longestDistanceM: null,
         leastAssistKg: null,
         leastAssistReps: null,
         workouts: 1,
@@ -298,6 +309,36 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
       bestE1rmKg: estimateOneRepMax(20, 6),
       mostReps: 15,
     });
+  });
+
+  test("Given a farmer carry and a run, when I open Statistikk, then the carry has its heaviest weight and the run its longest distance, with no lift or 1RM (#126)", () => {
+    log(new Date(2026, 11, 1, 17, 0), {
+      [CARRY]: [
+        { kg: 40, reps: null, m: 30 },
+        { kg: 50, reps: null, m: 20 },
+      ],
+      [RUN]: [
+        { kg: null, reps: null, m: 5200, sec: 1800 },
+        { kg: null, reps: null, m: 3000, sec: 2000 },
+      ],
+    });
+    const rows = listExerciseRecords(db, USER);
+    expect(rows.find((r) => r.exerciseId === CARRY)).toMatchObject({
+      heaviestKg: null,
+      bestE1rmKg: null,
+      heaviestLoadKg: 50,
+      longestDistanceM: 30,
+    });
+    expect(rows.find((r) => r.exerciseId === RUN)).toMatchObject({
+      heaviestLoadKg: null,
+      longestDistanceM: 5200,
+      longestDurationS: 2000,
+    });
+  });
+
+  test("Given an assisted exercise, when I open Statistikk, then its help never counts as the heaviest weight (#126)", () => {
+    log(new Date(2026, 11, 1, 17, 0), { [ASSISTED]: [{ kg: 40, reps: 8 }] });
+    expect(listExerciseRecords(db, USER)[0]!.heaviestLoadKg).toBeNull();
   });
 
   test("Given only warmups, unticked sets or unfinished workouts, then nothing is listed", () => {

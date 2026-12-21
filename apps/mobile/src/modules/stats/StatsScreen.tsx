@@ -43,7 +43,10 @@ interface Props {
   /** Clock override so tests get a fixed period; without it the day rolls over at midnight and on app resume. */
   today?: Date;
   onBack: () => void;
+  /** Opens the stats page of an exercise with weighted lifts (it graphs heaviest weight and e1RM). */
   onOpenExercise: (exerciseId: string) => void;
+  /** Opens the exercise page (history and records) for rows without weighted lifts; falls back to `onOpenExercise`. */
+  onOpenExercisePage?: (exerciseId: string) => void;
   onStartWorkout?: () => void;
 }
 
@@ -56,6 +59,7 @@ export function StatsScreen({
   today,
   onBack,
   onOpenExercise,
+  onOpenExercisePage,
   onStartWorkout,
 }: Props) {
   const { t, i18n } = useTranslation('stats');
@@ -192,18 +196,26 @@ export function StatsScreen({
           const weight = (kg: number, reps: number) =>
             t('row.set', { weight: number.format(kgToDisplayWeight(kg, unit)), unit, reps });
           const set = headline.kind === 'weight' ? weight(headline.kg, headline.reps) : '';
-          const summary =
-            headline.kind === 'weight'
-              ? t('row.heaviest', { set })
-              : headline.kind === 'assist'
-                ? t('row.assist', { set: weight(headline.kg, headline.reps) })
-                : headline.kind === 'unassisted'
-                  ? t('row.unassisted', { reps: headline.reps })
-                  : headline.kind === 'reps'
-                    ? t('row.mostReps', { reps: headline.reps })
-                    : headline.kind === 'duration'
-                      ? t('row.longest', { time: formatDuration(headline.seconds) })
-                      : t('row.workouts', { count: item.workouts });
+          const summary = (() => {
+            switch (headline.kind) {
+              case 'weight':
+                return t('row.heaviest', { set });
+              case 'load':
+                return t('row.heaviestLoad', { weight: number.format(kgToDisplayWeight(headline.kg, unit)), unit });
+              case 'assist':
+                return t('row.assist', { set: weight(headline.kg, headline.reps) });
+              case 'unassisted':
+                return t('row.unassisted', { reps: headline.reps });
+              case 'reps':
+                return t('row.mostReps', { reps: headline.reps });
+              case 'duration':
+                return t('row.longest', { time: formatDuration(headline.seconds) });
+              case 'distance':
+                return t('row.longestDistance', { value: number.format(headline.meters / 1000) });
+              case 'none':
+                return t('row.workouts', { count: item.workouts });
+            }
+          })();
           // No e1RM above 12 reps (same rule as the exercise page, #125), nor without weight or for assisted exercises.
           const e1rm = item.bestE1rmKg === null ? null : number.format(kgToDisplayWeight(item.bestE1rmKg, unit));
           const a11y =
@@ -215,7 +227,12 @@ export function StatsScreen({
           return (
             <Pressable
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-              onPress={() => onOpenExercise(item.exerciseId)}
+              onPress={() =>
+                // The stats page only has lifts with weight and reps to show (#126).
+                item.heaviestKg === null && onOpenExercisePage
+                  ? onOpenExercisePage(item.exerciseId)
+                  : onOpenExercise(item.exerciseId)
+              }
               accessibilityRole="button"
               accessibilityLabel={a11y}
             >

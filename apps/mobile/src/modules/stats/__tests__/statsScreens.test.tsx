@@ -56,6 +56,8 @@ const squatRow: ExerciseListEntry = {
   primaryMuscles: ["quadriceps"],
   mostReps: 3,
   longestDurationS: null,
+  heaviestLoadKg: 110,
+  longestDistanceM: null,
   leastAssistKg: null,
   leastAssistReps: null,
 };

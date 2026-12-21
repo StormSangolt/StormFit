@@ -58,6 +58,7 @@ export default function StatsRoute() {
       earliestWorkout={earliestWorkout}
       onBack={() => safeBack()}
       onOpenExercise={(exerciseId) => safePush({ pathname: '/stats/[exerciseId]', params: { exerciseId } })}
+      onOpenExercisePage={(exerciseId) => safePush({ pathname: '/exercise/[id]', params: { id: exerciseId } })}
       onStartWorkout={() => router.navigate('/(tabs)/workout')}
     />
   );
