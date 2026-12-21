@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import type { ReactElement } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
@@ -6,6 +6,16 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
 import { PeriodPicker } from '@/modules/stats';
+
+// The system calendar is native: the stand-in is a View that keeps the picker's props so a test can «pick» a date.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { View } = jest.requireActual('react-native');
+  const Picker = (props: object) => <View {...props} />;
+  return { __esModule: true, default: Picker, DateTimePickerAndroid: { open: jest.fn() } };
+});
+
+const pick = (testID: string, date: Date) =>
+  act(() => screen.getByTestId(testID).props.onValueChange({ type: 'set' }, date));
 
 const i18n = createInstance();
 void i18n.use(initReactI18next).init({
@@ -51,18 +61,19 @@ describe('felles periodevelger (#54–#56)', () => {
     expect(screen.queryByTestId('period-picker-sheet')).toBeNull();
   });
 
-  test('Given Egendefinert, when I choose from and to dates, then valid ranges are passed on and invalid ones show a message', async () => {
+  test('Given Egendefinert, when I pick from and to in the calendar, then valid ranges are passed on and a reversed one shows a message', async () => {
     const onChange = jest.fn();
     await render(tree(<PeriodPicker value="3m" onChange={onChange} today={TODAY} />));
 
     await fireEvent.press(screen.getByTestId('period-picker-button'));
     await fireEvent.press(screen.getByTestId('period-picker-option-custom'));
 
-    expect(screen.getByTestId('period-picker-from').props.value).toBe('2026-10-01');
-    expect(screen.getByTestId('period-picker-to').props.value).toBe('2026-12-16');
+    expect(screen.getByTestId('period-picker-from').props.value).toEqual(new Date(2026, 9, 1));
+    expect(screen.getByTestId('period-picker-to').props.value).toEqual(new Date(2026, 11, 16));
+    expect(screen.getByTestId('period-picker-to').props.maximumDate).toEqual(TODAY);
 
-    await fireEvent.changeText(screen.getByTestId('period-picker-from'), '2026-12-10');
-    await fireEvent.changeText(screen.getByTestId('period-picker-to'), '2026-12-01');
+    await pick('period-picker-from', new Date(2026, 11, 10));
+    await pick('period-picker-to', new Date(2026, 11, 1));
     await fireEvent.press(screen.getByTestId('period-picker-apply'));
 
     expect(onChange).not.toHaveBeenCalled();
@@ -71,7 +82,7 @@ describe('felles periodevelger (#54–#56)', () => {
     );
     expect(screen.getByTestId('period-picker-sheet')).toBeTruthy();
 
-    await fireEvent.changeText(screen.getByTestId('period-picker-to'), '2026-12-16');
+    await pick('period-picker-to', new Date(2026, 11, 16));
     expect(screen.queryByTestId('period-picker-error')).toBeNull();
     await fireEvent.press(screen.getByTestId('period-picker-apply'));
 
@@ -80,20 +91,6 @@ describe('felles periodevelger (#54–#56)', () => {
       to: new Date(2026, 11, 16, 23, 59, 59, 999),
     });
     expect(screen.queryByTestId('period-picker-sheet')).toBeNull();
-  });
-
-  test('Given Egendefinert and a malformed date, when I apply, then a date-format message is shown', async () => {
-    const onChange = jest.fn();
-    await render(tree(<PeriodPicker value="3m" onChange={onChange} today={TODAY} />));
-
-    await fireEvent.press(screen.getByTestId('period-picker-button'));
-    await fireEvent.press(screen.getByTestId('period-picker-option-custom'));
-    await fireEvent.changeText(screen.getByTestId('period-picker-from'), '2026-02-30');
-    await fireEvent.press(screen.getByTestId('period-picker-apply'));
-
-    expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByTestId('period-picker-error').props.children).toBe('Skriv datoer som ÅÅÅÅ-MM-DD.');
-    expect(screen.getByTestId('period-picker-sheet')).toBeTruthy();
   });
 
   test('Given the selected period, when the picker renders, then the button shows it and a custom range prefills the fields', async () => {
@@ -116,7 +113,7 @@ describe('felles periodevelger (#54–#56)', () => {
     );
     expect(screen.getByText('Egendefinert ▾')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('period-picker-button'));
-    expect(screen.getByTestId('period-picker-from').props.value).toBe('2026-01-05');
-    expect(screen.getByTestId('period-picker-to').props.value).toBe('2026-02-10');
+    expect(screen.getByTestId('period-picker-from').props.value).toEqual(new Date(2026, 0, 5));
+    expect(screen.getByTestId('period-picker-to').props.value).toEqual(new Date(2026, 1, 10));
   });
 });

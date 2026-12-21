@@ -7,6 +7,13 @@ import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from 
 import { StatsScreen } from '@/modules/stats';
 import type { WorkoutView } from '@/modules/workout';
 
+// The system calendar is native: the stand-in is a View that keeps the picker's props so a test can «pick» a date.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { View } = jest.requireActual('react-native');
+  const Picker = (props: object) => <View {...props} />;
+  return { __esModule: true, default: Picker, DateTimePickerAndroid: { open: jest.fn() } };
+});
+
 const USER = '00000000-0000-4000-8000-000000000001';
 const BENCH = 'f0000000-0000-4000-8000-000000000001';
 const TODAY = new Date(2026, 11, 15, 12, 0);
@@ -131,7 +138,7 @@ describe('Statistikk hovedgraf (#45)', () => {
 
     await act(async () => fireEvent.press(screen.getByTestId('period-picker-button')));
     await act(async () => fireEvent.press(screen.getByText('Egendefinert')));
-    await act(async () => fireEvent.changeText(screen.getAllByDisplayValue(/^\d{4}-\d{2}-\d{2}$/)[0]!, '2026-11-01'));
+    await act(() => screen.getByTestId('period-picker-from').props.onValueChange({ type: 'set' }, new Date(2026, 10, 1)));
     await act(async () => fireEvent.press(screen.getByText('Bruk periode')));
 
     expect(screen.getByTestId('stats-main-chart')).toBeTruthy();

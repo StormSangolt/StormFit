@@ -1,7 +1,8 @@
 /** Picker for the stats period: preset periods or a custom date range. */
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
@@ -23,7 +24,7 @@ interface Props {
   today?: Date;
 }
 
-type CustomError = 'invalidDate' | 'invalidRange';
+type CustomError = 'invalidRange';
 
 function formatIsoDate(date: Date): string {
   const year = date.getFullYear();
@@ -101,10 +102,7 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
   const applyCustom = () => {
     const from = parseIsoDate(fromText);
     const to = parseIsoDate(toText);
-    if (!from || !to) {
-      setError('invalidDate');
-      return;
-    }
+    if (!from || !to) return;
     if (from.getTime() > to.getTime()) {
       setError('invalidRange');
       return;
@@ -152,46 +150,32 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
               {showCustom ? (
                 <View style={styles.custom}>
                   <View style={styles.dateRow}>
-                    <View style={styles.dateField}>
-                      <Text style={styles.dateLabel}>{t('periodPicker.from')}</Text>
-                      <TextInput
-                        testID="period-picker-from"
-                        accessibilityLabel={t('periodPicker.from')}
-                        style={styles.dateInput}
-                        value={fromText}
-                        onChangeText={(text) => {
-                          setFromText(text);
-                          setError(null);
-                        }}
-                        placeholder={t('periodPicker.datePlaceholder')}
-                        placeholderTextColor={colors.placeholder}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        keyboardType="numbers-and-punctuation"
-                      />
-                    </View>
-                    <View style={styles.dateField}>
-                      <Text style={styles.dateLabel}>{t('periodPicker.to')}</Text>
-                      <TextInput
-                        testID="period-picker-to"
-                        accessibilityLabel={t('periodPicker.to')}
-                        style={styles.dateInput}
-                        value={toText}
-                        onChangeText={(text) => {
-                          setToText(text);
-                          setError(null);
-                        }}
-                        placeholder={t('periodPicker.datePlaceholder')}
-                        placeholderTextColor={colors.placeholder}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        keyboardType="numbers-and-punctuation"
-                      />
-                    </View>
+                    <DateField
+                      testID="period-picker-from"
+                      label={t('periodPicker.from')}
+                      value={fromText}
+                      maximumDate={today}
+                      onChange={(iso) => {
+                        setFromText(iso);
+                        setError(null);
+                      }}
+                      styles={styles}
+                    />
+                    <DateField
+                      testID="period-picker-to"
+                      label={t('periodPicker.to')}
+                      value={toText}
+                      maximumDate={today}
+                      onChange={(iso) => {
+                        setToText(iso);
+                        setError(null);
+                      }}
+                      styles={styles}
+                    />
                   </View>
                   {error ? (
                     <Text testID="period-picker-error" style={styles.error} accessibilityRole="alert">
-                      {t(error === 'invalidDate' ? 'periodPicker.invalidDate' : 'periodPicker.invalidRange')}
+                      {t('periodPicker.invalidRange')}
                     </Text>
                   ) : null}
                   <Pressable
@@ -214,6 +198,63 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
 }
 
 type Styles = ReturnType<typeof createStyles>;
+
+/** A date shown as a button that opens the system calendar (Android dialog, compact picker on iOS). */
+function DateField({
+  testID,
+  label,
+  value,
+  maximumDate,
+  onChange,
+  styles,
+}: {
+  testID: string;
+  label: string;
+  value: string;
+  maximumDate: Date;
+  onChange: (iso: string) => void;
+  styles: Styles;
+}) {
+  const { i18n } = useTranslation('stats');
+  const { colors } = useTheme();
+  const date = parseIsoDate(value) ?? maximumDate;
+  const shown = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(date);
+  const picked = (next: Date) => onChange(formatIsoDate(next));
+
+  return (
+    <View style={styles.dateField}>
+      <Text style={styles.dateLabel}>{label}</Text>
+      {Platform.OS === 'android' ? (
+        <Pressable
+          testID={testID}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${shown}`}
+          style={({ pressed }) => [styles.dateInput, pressed && styles.buttonPressed]}
+          onPress={() =>
+            DateTimePickerAndroid.open({
+              value: date,
+              mode: 'date',
+              maximumDate,
+              onValueChange: (_event, next) => picked(next),
+            })
+          }
+        >
+          <Text style={styles.dateText}>{shown}</Text>
+        </Pressable>
+      ) : (
+        <DateTimePicker
+          testID={testID}
+          value={date}
+          mode="date"
+          display="compact"
+          maximumDate={maximumDate}
+          accentColor={colors.primary}
+          onValueChange={(_event, next) => picked(next)}
+        />
+      )}
+    </View>
+  );
+}
 
 function Choice({
   testID,
@@ -291,6 +332,7 @@ const createStyles = (colors: ThemeColors) =>
     custom: { marginTop: 6, gap: 8 },
     dateRow: { flexDirection: 'row', gap: 8 },
     dateField: { flex: 1, gap: 4 },
+    dateText: { fontSize: 15, color: colors.text },
     dateLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
     dateInput: {
       paddingVertical: 8,
