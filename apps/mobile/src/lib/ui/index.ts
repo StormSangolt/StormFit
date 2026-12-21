@@ -1,3 +1,4 @@
+export { ClearableTextInput } from './ClearableTextInput';
 export { ConfirmDialog, ConfirmDialogHost, confirm, type ConfirmDialogProps, type ConfirmOptions } from './ConfirmDialog';
 export { DismissKeyboard } from './DismissKeyboard';
 export { EmptyState, type EmptyStateProps } from './EmptyState';

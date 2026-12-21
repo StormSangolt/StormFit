@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ConfirmDialog, DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, ConfirmDialog, DismissKeyboard } from '@/lib/ui';
 import { ExerciseArtwork, ExerciseDetailScreen, ExercisePickerScreen, getExerciseListItem } from '@/modules/exercises';
 import {
   DragHandle,
@@ -145,7 +145,7 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
           </Pressable>
         </View>
 
-        <TextInput
+        <ClearableTextInput
           style={styles.name}
           placeholder={t('editor.namePlaceholder')}
           placeholderTextColor={colors.placeholder}

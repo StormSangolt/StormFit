@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (93 now): add one sentence when you touch the file.
+Files without a top comment show `—` (94 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -244,6 +244,7 @@ Types: Db, AppDb
 - `screenError.ts` —
 - `supabase.ts` —
 - `theme.ts` —
+- `ui/ClearableTextInput.tsx` —
 - `ui/ConfirmDialog.tsx` —
 - `ui/DismissKeyboard.tsx` —
 - `ui/EmptyState.tsx` —

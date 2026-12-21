@@ -120,6 +120,13 @@ describe('exercise page entry points (#33)', () => {
     expect(screen.getByDisplayValue('80')).toBeTruthy();
   });
 
+  test('Given an exercise in the active workout, when the card is shown, then the name is on one line in the same size for every exercise (#141)', async () => {
+    await renderActive({ onOpenExercise: jest.fn() });
+    const name = screen.getByText('Bench Press (Barbell)');
+    expect(name.props.numberOfLines).toBe(1);
+    expect(name.props.adjustsFontSizeToFit).toBeUndefined();
+  });
+
   test('Given an uncommitted weight in a set field, when I tap the exercise name, then the weight is saved before the exercise page opens', async () => {
     const onOpenExercise = jest.fn();
     const onChangeSet = jest.fn(() => ({ ok: true as const, value: undefined }));

@@ -1,12 +1,12 @@
 /** Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, DismissKeyboard } from '@/lib/ui';
 import { formatVolume, type WeightUnit } from '@/lib/weight';
 
 import { formatElapsed } from './format';
@@ -129,7 +129,7 @@ export function FinishSummarySheet({
 
               <View style={styles.field}>
                 <Text style={styles.label}>{t('finish.titleLabel')}</Text>
-                <TextInput
+                <ClearableTextInput
                   style={styles.input}
                   placeholder={t('finish.titlePlaceholder')}
                   placeholderTextColor={colors.placeholder}
@@ -141,7 +141,7 @@ export function FinishSummarySheet({
 
               <View style={styles.field}>
                 <Text style={styles.label}>{t('finish.notesLabel')}</Text>
-                <TextInput
+                <ClearableTextInput
                   style={[styles.input, styles.notesInput]}
                   placeholder={t('finish.notesPlaceholder')}
                   placeholderTextColor={colors.placeholder}
@@ -171,7 +171,7 @@ export function FinishSummarySheet({
               ) : savingRoutine ? (
                 <View style={styles.routineForm} testID="save-routine-form">
                   <Text style={styles.label}>{t('finish.saveRoutine.nameLabel')}</Text>
-                  <TextInput
+                  <ClearableTextInput
                     testID="save-routine-name-input"
                     style={styles.input}
                     placeholder={t('editor.namePlaceholder', { ns: 'routines' })}

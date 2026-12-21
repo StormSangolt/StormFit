@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, DismissKeyboard } from '@/lib/ui';
 
 import { ExerciseArtwork } from './ExerciseArtwork';
 import { sortBySimilarity } from './similar';
@@ -76,7 +76,7 @@ export function ExercisePickerScreen({
           <View style={styles.headerSpacer} />
         </View>
 
-        <TextInput
+        <ClearableTextInput
           style={styles.search}
           placeholder={t('search')}
           placeholderTextColor={colors.placeholder}
@@ -84,7 +84,6 @@ export function ExercisePickerScreen({
           onChangeText={setQuery}
           autoCorrect={false}
           autoCapitalize="none"
-          clearButtonMode="while-editing"
         />
 
         <ChipRow
