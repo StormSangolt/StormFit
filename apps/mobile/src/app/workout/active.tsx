@@ -88,10 +88,12 @@ export default function ActiveWorkoutRoute() {
     [userId, workoutId, exerciseKey],
     PREVIOUS_SETS_TABLES,
   );
-  const prSetIds = useMemo(
-    () => (workout ? personalRecordSetIds(workout, prBaselines) : undefined),
+  // A string key keeps the Set's identity while the PR sets stay the same, so exercise cards do not re-render on every edit.
+  const prKey = useMemo(
+    () => (workout ? [...personalRecordSetIds(workout, prBaselines)].sort().join(',') : null),
     [workout, prBaselines],
   );
+  const prSetIds = useMemo(() => (prKey === null ? undefined : new Set(prKey ? prKey.split(',') : [])), [prKey]);
   const [prNotice, setPrNotice] = useState<PrNoticeData | null>(null);
   const dismissPrNotice = useCallback(() => setPrNotice(null), []);
 

@@ -162,6 +162,7 @@
   },
   "pr": {
     "notice": "Ny personlig rekord! {{name}}: {{set}}",
-    "set": "{{weight}} × {{reps}}"
+    "set": "{{weight}} × {{reps}}",
+    "noWeight": "–"
   }
 }

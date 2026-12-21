@@ -6,6 +6,7 @@ import { workoutExercises, workouts } from '@/db/schema';
 import { getWorkoutViews } from '@/modules/workout';
 
 import { exerciseHistory, type ExerciseHistoryRow } from './exerciseHistory';
+import { loadExercisePrBaselines } from './records';
 
 /** Newest sessions shown on the exercise page: keeps the synchronous re-read and the list small for long histories. */
 const EXERCISE_HISTORY_LIMIT = 50;
@@ -17,7 +18,7 @@ export function loadExerciseHistory(
   exerciseId: string,
   limit = EXERCISE_HISTORY_LIMIT,
 ): ExerciseHistoryRow[] {
-  const ids = db
+  const rows = db
     .selectDistinct({ id: workouts.id, startedAt: workouts.startedAt })
     .from(workouts)
     .innerJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
@@ -26,7 +27,16 @@ export function loadExerciseHistory(
     )
     .orderBy(desc(workouts.startedAt))
     .limit(limit)
-    .all()
-    .map((row) => row.id);
-  return exerciseHistory(getWorkoutViews(db, ids), exerciseId);
+    .all();
+  // PR marks must count the sessions before the shown window, or 110 kg is a «PR» when 120 kg was lifted earlier.
+  const oldest = rows[rows.length - 1]?.startedAt;
+  const prior = oldest ? loadExercisePrBaselines(db, userId, [exerciseId], { before: oldest }).get(exerciseId) : undefined;
+  return exerciseHistory(
+    getWorkoutViews(
+      db,
+      rows.map((row) => row.id),
+    ),
+    exerciseId,
+    prior,
+  );
 }

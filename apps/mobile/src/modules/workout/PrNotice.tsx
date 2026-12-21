@@ -1,7 +1,7 @@
 /** Short live notice in the active workout when a ticked set is a new personal record (#30). */
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
@@ -38,23 +38,27 @@ export function PrNotice({ notice, onDismiss, ms = PR_NOTICE_MS }: Props) {
 
   const number = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
   const weight =
-    notice.weightKg !== null ? `${number.format(kgToDisplayWeight(notice.weightKg, weightUnit))} ${weightUnit}` : '–';
+    notice.weightKg !== null ? `${number.format(kgToDisplayWeight(notice.weightKg, weightUnit))} ${weightUnit}` : t('pr.noWeight');
   const detail =
     notice.reps !== null ? t('pr.set', { weight, reps: notice.reps }) : weight;
+  const message = t('pr.notice', { name: notice.exerciseName, set: detail });
+  // Android does not always read a live region that was just mounted, so announce it explicitly.
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(message);
+  }, [notice.setId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per new PR set
 
   return (
     <View
       testID="pr-notice"
       style={styles.bar}
       accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
       pointerEvents="none"
     >
       <View style={styles.tag}>
         <Text style={styles.tagText}>{t('set.pr')}</Text>
       </View>
       <Text style={styles.text} numberOfLines={2}>
-        {t('pr.notice', { name: notice.exerciseName, set: detail })}
+        {message}
       </Text>
     </View>
   );
