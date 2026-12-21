@@ -3,19 +3,36 @@ import { useState } from 'react';
 
 import { db } from '@/db';
 import { useDbQuery } from '@/db/useDbQuery';
-import { safeBack } from '@/lib/navigation';
+import { safeBack, safePush } from '@/lib/navigation';
+import { useAuth } from '@/modules/auth';
 import { ExerciseDetailScreen, getExerciseListItem } from '@/modules/exercises';
+import { ExerciseHistoryList, loadExerciseHistory } from '@/modules/stats';
+
+const HISTORY_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
 
 export default function ExerciseDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const userId = useAuth().session?.user.id;
   const [retryKey, setRetryKey] = useState(0);
   const exercise = useDbQuery(() => (id ? getExerciseListItem(db, id) : null), [id, retryKey], ['exercises']);
+  // History is composed here: modules/stats imports modules/exercises, so the screen cannot import stats.
+  const history = useDbQuery(
+    () => (id && userId ? loadExerciseHistory(db, userId, id) : []),
+    [id, userId, retryKey],
+    HISTORY_TABLES,
+  );
 
   return (
     <ExerciseDetailScreen
       exercise={exercise}
       onBack={() => safeBack()}
       onRetry={() => setRetryKey((n) => n + 1)}
+      history={
+        <ExerciseHistoryList
+          rows={history}
+          onSelectWorkout={(workoutId) => safePush({ pathname: '/workout/[id]', params: { id: workoutId } })}
+        />
+      }
     />
   );
 }

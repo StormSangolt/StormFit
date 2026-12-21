@@ -21,7 +21,8 @@
     "muscles": "Muskler",
     "primaryMuscles": "Primære muskler",
     "secondaryMuscles": "Sekundære muskler",
-    "none": "Ingen"
+    "none": "Ingen",
+    "history": "Historikk"
   },
   "muscle": {
     "chest": "Bryst",
