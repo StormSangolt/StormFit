@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,10 +17,12 @@ interface Props {
   onBack: () => void;
   /** Retries loading the exercise when the error page is showing. */
   onRetry?: () => void;
+  /** The exercise's past sessions, composed by the route (stats depends on exercises, not the reverse). */
+  history?: ReactNode;
 }
 
-/** One exercise: artwork, name, equipment and primary/secondary muscles. Offline data only. */
-export function ExerciseDetailScreen({ exercise, onBack, onRetry }: Props) {
+/** One exercise: artwork, name, equipment, primary/secondary muscles and optional history. Offline data only. */
+export function ExerciseDetailScreen({ exercise, onBack, onRetry, history }: Props) {
   const { t } = useTranslation('exercises');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -85,6 +87,13 @@ export function ExerciseDetailScreen({ exercise, onBack, onRetry }: Props) {
               styles={styles}
             />
           </View>
+
+          {history !== undefined ? (
+            <View style={styles.section} testID="exercise-detail-history">
+              <Text style={styles.sectionTitle}>{t('detail.history')}</Text>
+              {history}
+            </View>
+          ) : null}
         </ScrollView>
       )}
     </SafeAreaView>

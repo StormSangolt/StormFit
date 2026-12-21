@@ -21,7 +21,8 @@
     "muscles": "Muscles",
     "primaryMuscles": "Primary muscles",
     "secondaryMuscles": "Secondary muscles",
-    "none": "None"
+    "none": "None",
+    "history": "History"
   },
   "muscle": {
     "chest": "Chest",

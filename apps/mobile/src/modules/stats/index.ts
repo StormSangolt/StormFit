@@ -35,6 +35,7 @@ export { heatmapLevels, type HeatmapLevel } from './heatmap';
 export { muscleBalance, type MuscleBalance } from './muscleBalance';
 export { exerciseHistory, type ExerciseHistoryRow, type ExerciseHistorySet } from './exerciseHistory';
 export { ExerciseHistoryList } from './ExerciseHistoryList';
+export { loadExerciseHistory } from './loadExerciseHistory';
 export {
   BALANCE_REGIONS,
   countMuscleSets,
