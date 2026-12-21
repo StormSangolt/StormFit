@@ -59,3 +59,12 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Medium: 'medium' },
 }));
 jest.mock('expo-blur', () => ({ BlurView: jest.requireActual('react-native').View }));
+
+// The system calendar is native: the stand-in is a View that keeps the picker's props, so a test can «pick» a date by
+// calling `onValueChange`. On Android the dialog is `DateTimePickerAndroid.open`, a jest.fn a test can read.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  const Picker = (props: object) => React.createElement(View, props);
+  return { __esModule: true, default: Picker, DateTimePickerAndroid: { open: jest.fn() } };
+});

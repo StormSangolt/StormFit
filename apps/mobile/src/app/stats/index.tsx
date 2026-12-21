@@ -5,7 +5,13 @@ import { db } from '@/db';
 import { useDbQuery } from '@/db/useDbQuery';
 import { safeBack, safePush } from '@/lib/navigation';
 import { useAuth } from '@/modules/auth';
-import { firstFinishedWorkoutAt, listExerciseRecords, loadWorkoutsInRange, StatsScreen } from '@/modules/stats';
+import {
+  firstFinishedWorkoutAt,
+  listExerciseRecords,
+  loadMuscleCountsForRange,
+  loadWorkoutsInRange,
+  StatsScreen,
+} from '@/modules/stats';
 
 const STATS_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
 
@@ -37,10 +43,15 @@ export default function StatsRoute() {
     (range: { from: Date; to: Date }) => (userId ? loadWorkoutsInRange(db, userId, range) : []),
     [userId],
   );
+  const loadMuscleCounts = useCallback(
+    (range: { from: Date; to: Date }) => (userId ? loadMuscleCountsForRange(db, userId, range).counts : {}),
+    [userId],
+  );
   return (
     <StatsScreen
       records={records}
       loadWorkouts={loadWorkouts}
+      loadMuscleCounts={loadMuscleCounts}
       earliestWorkout={earliestWorkout}
       onBack={() => safeBack()}
       onOpenExercise={(exerciseId) => safePush({ pathname: '/stats/[exerciseId]', params: { exerciseId } })}

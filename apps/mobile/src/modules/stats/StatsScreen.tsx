@@ -13,8 +13,11 @@ import type { WorkoutView } from '@/modules/workout';
 
 import { type BucketMetric, BUCKET_METRICS, bucketTotals } from './bucketTotals';
 import type { ExerciseRecord } from './exerciseRecords';
+import { MuscleBalanceCard } from './MuscleBalanceCard';
+import { muscleBalance } from './muscleBalance';
+import { BALANCE_REGIONS, type MuscleCounts } from './muscleCounts';
 import { PeriodPicker, type PeriodRange } from './PeriodPicker';
-import { resolveDateRange, type StatsPeriod } from './periods';
+import { previousDateRange, resolveDateRange, type ResolvedDateRange, type StatsPeriod } from './periods';
 import { TrendChart } from './TrendChart';
 
 interface Props {
@@ -22,6 +25,8 @@ interface Props {
   records: ExerciseRecord[] | undefined;
   /** Finished workouts started in a range, read locally; the main graph asks only for the chosen period. */
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
+  /** Muscle set counts for finished workouts in a range, read locally (offline). */
+  loadMuscleCounts?: (range: PeriodRange) => MuscleCounts;
   /** When the first finished workout started; null or missing means no workouts, so no graph. */
   earliestWorkout?: Date | null;
   /** Clock override so tests get a fixed period. */
@@ -32,13 +37,35 @@ interface Props {
 }
 
 /** Statistikk: every exercise lifted with weight, with heaviest lift and best estimated 1RM. Tap for the graph. */
-export function StatsScreen({ records, loadWorkouts, earliestWorkout, today, onBack, onOpenExercise, onStartWorkout }: Props) {
+export function StatsScreen({
+  records,
+  loadWorkouts,
+  loadMuscleCounts,
+  earliestWorkout,
+  today,
+  onBack,
+  onOpenExercise,
+  onStartWorkout,
+}: Props) {
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const number = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 1,
   });
+  // One period for the graph and the muscle balance.
+  const [period, setPeriod] = useState<StatsPeriod>('3m');
+  const [customRange, setCustomRange] = useState<PeriodRange | undefined>();
+  const now = useMemo(() => today ?? new Date(), [today]);
+  const range = useMemo(
+    () =>
+      resolveDateRange(period, now, {
+        customFrom: customRange?.from,
+        customTo: customRange?.to,
+        earliestWorkout: earliestWorkout ?? undefined,
+      }),
+    [period, now, customRange, earliestWorkout],
+  );
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -55,8 +82,24 @@ export function StatsScreen({ records, loadWorkouts, earliestWorkout, today, onB
         keyExtractor={(r) => r.exerciseId}
         contentContainerStyle={styles.container}
         ListHeaderComponent={
-          loadWorkouts && earliestWorkout ? (
-            <MainTrendSection loadWorkouts={loadWorkouts} earliestWorkout={earliestWorkout} today={today} />
+          earliestWorkout ? (
+            <View style={styles.sections}>
+              <View style={styles.periodBar}>
+                <PeriodPicker
+                  value={period}
+                  customRange={customRange}
+                  today={now}
+                  onChange={(next, picked) => {
+                    setPeriod(next);
+                    if (picked) setCustomRange(picked);
+                  }}
+                />
+              </View>
+              {loadWorkouts ? <MainTrendSection loadWorkouts={loadWorkouts} range={range} /> : null}
+              {loadMuscleCounts ? (
+                <MuscleBalanceSection loadMuscleCounts={loadMuscleCounts} range={range} compare={period !== 'all'} />
+              ) : null}
+            </View>
           ) : undefined
         }
         ListEmptyComponent={
@@ -109,34 +152,26 @@ export function StatsScreen({ records, loadWorkouts, earliestWorkout, today, onB
 }
 
 const TREND_TABLES = ['workouts', 'workout_exercises', 'sets'] as const;
+const TREND_TABLES_WITH_EXERCISES = [...TREND_TABLES, 'exercises'] as const;
 const FADE_MS = 280;
 
 /** The main graph: all four metrics are computed once per period, so switching only swaps what is shown. */
 function MainTrendSection({
   loadWorkouts,
-  earliestWorkout,
-  today,
+  range,
 }: {
   loadWorkouts: (range: PeriodRange) => WorkoutView[];
-  earliestWorkout: Date;
-  today?: Date;
+  range: ResolvedDateRange;
 }) {
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
   const { preferences } = usePreferences();
   const unit = preferences.weightUnit;
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [period, setPeriod] = useState<StatsPeriod>('3m');
-  const [customRange, setCustomRange] = useState<PeriodRange | undefined>();
   const [metric, setMetric] = useState<BucketMetric>('volume');
-  const now = useMemo(() => today ?? new Date(), [today]);
   const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
   const [fade] = useState(() => new Animated.Value(1));
 
-  const range = useMemo(
-    () => resolveDateRange(period, now, { customFrom: customRange?.from, customTo: customRange?.to, earliestWorkout }),
-    [period, now, customRange, earliestWorkout],
-  );
   // The range travels with its workouts, so a new period never pairs with the previous period's data.
   const loaded = useDbQuery(() => ({ range, workouts: loadWorkouts(range) }), [loadWorkouts, range], TREND_TABLES);
 
@@ -169,22 +204,42 @@ function MainTrendSection({
 
   return (
     <View style={styles.chartCard} testID="stats-main-chart">
-      <View style={styles.chartHeader}>
-        <Text style={styles.chartTitle}>{t('trend.title')}</Text>
-        <PeriodPicker
-          value={period}
-          customRange={customRange}
-          today={now}
-          onChange={(next, picked) => {
-            setPeriod(next);
-            if (picked) setCustomRange(picked);
-          }}
-        />
-      </View>
+      <Text style={styles.chartTitle}>{t('trend.title')}</Text>
       <SegmentedControl testID="stats-metric" options={metricOptions} value={metric} onChange={chooseMetric} />
       <Animated.View style={{ opacity: fade }}>
         <TrendChart points={series[metric]} formatValue={formatValue} />
       </Animated.View>
+    </View>
+  );
+}
+
+const ZERO_REGIONS = Object.fromEntries(BALANCE_REGIONS.map((region) => [region, 0])) as Record<
+  (typeof BALANCE_REGIONS)[number],
+  number
+>;
+
+/** Muscle balance for the chosen period against the previous period of the same length (not for «Livstid»). */
+function MuscleBalanceSection({
+  loadMuscleCounts,
+  range,
+  compare,
+}: {
+  loadMuscleCounts: (range: PeriodRange) => MuscleCounts;
+  range: ResolvedDateRange;
+  compare: boolean;
+}) {
+  const { current, previous } = useDbQuery(
+    () => ({
+      current: muscleBalance(loadMuscleCounts(range)),
+      previous: compare ? muscleBalance(loadMuscleCounts(previousDateRange(range))).regions : ZERO_REGIONS,
+    }),
+    [loadMuscleCounts, range, compare],
+    TREND_TABLES_WITH_EXERCISES,
+  );
+
+  return (
+    <View testID="stats-muscle-balance">
+      <MuscleBalanceCard current={current.regions} previous={previous} ratios={current} />
     </View>
   );
 }
@@ -249,7 +304,8 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1,
       borderColor: colors.border,
     },
-    chartHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    sections: { gap: 12, marginBottom: 8 },
+    periodBar: { flexDirection: 'row', justifyContent: 'flex-end' },
     chartTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
     emptyWrap: {
       marginTop: 12,
