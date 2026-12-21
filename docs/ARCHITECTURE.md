@@ -47,7 +47,7 @@ events.
 | `workout` | Active and saved workouts, sets, rest timer, finish/edit/delete. Finish drops unfinished sets and the exercises removed in the incomplete-sets sheet (outbox deletes in the same transaction). |
 | `routines` | Routine list/editor, start routine. |
 | `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker. |
-| `profile` | Profile, history, calendar, settings, language. |
+| `profile` | Profile, history, calendar, settings, language, body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
 | `hevyImport` | Import workouts from a Hevy CSV. |
 
@@ -60,7 +60,7 @@ Cross-module imports in non-test source (generated from the code; `npm run docs:
 
 <!-- BEGIN GENERATED:module-graph -->
 - `hevyImport` → `workout`
-- `profile` → `auth`, `hevyImport`, `sync`, `workout`
+- `profile` → `auth`, `hevyImport`, `stats`, `sync`, `workout`
 - `routines` → `exercises`, `sync`, `workout`
 - `stats` → `exercises`, `workout`
 - `workout` → `exercises`, `sync`

@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (92 now): add one sentence when you touch the file.
+Files without a top comment show `—` (93 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -64,9 +64,10 @@ Types: PickedFile, TextReader, HevyExercise, HevyFile, HevySet, HevyWorkout, Imp
 
 ## modules/profile
 
-Exports: summarizeBodyWeight, weightOn, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, resolveMonthSwipeDelta, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, summarizeCurrentWeek, ProfileScreen, SettingsScreen  
-Types: BodyWeightEntry, BodyWeightSummary, MonthCalendarSummary, WeekStreakSummary, YearCalendarSummary, ProfileHistory, CurrentWeekSummary, ProfileOverview, WeekDayStatus
+Exports: summarizeBodyWeight, weightOn, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, resolveMonthSwipeDelta, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, summarizeCurrentWeek, ProfileScreen, SettingsScreen  
+Types: BodyWeightEntry, BodyWeightSummary, BodyWeightRecord, MonthCalendarSummary, WeekStreakSummary, YearCalendarSummary, ProfileHistory, CurrentWeekSummary, ProfileOverview, WeekDayStatus
 
+- `BodyWeightScreen.tsx` Body weight screen (#35): log a weight for a day, see the trend graph and the entries newest first.
 - `CalendarScreen.tsx` —
 - `LanguagePicker.tsx` —
 - `MonthPage.tsx` —
@@ -74,6 +75,7 @@ Types: BodyWeightEntry, BodyWeightSummary, MonthCalendarSummary, WeekStreakSumma
 - `ProfileWeekCard.tsx` —
 - `SettingsScreen.tsx` —
 - `bodyWeight.ts` —
+- `bodyWeightStorage.ts` Body weight log (#35): one weight per local day in `body_measurements`, written to SQLite and the outbox together.
 - `calendar.ts` —
 - `dotGrid.tsx` —
 - `errors.ts` —
@@ -254,6 +256,7 @@ Types: Db, AppDb
 - `(tabs)/profile.tsx` —
 - `(tabs)/workout.tsx` —
 - `_layout.tsx` —
+- `body-weight.tsx` —
 - `calendar.tsx` —
 - `exercise/[id].tsx` —
 - `exercise-picker.tsx` —

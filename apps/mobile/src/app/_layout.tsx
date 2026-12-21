@@ -42,6 +42,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="calendar" />
+        <Stack.Screen name="body-weight" />
         <Stack.Screen name="stats/index" />
         <Stack.Screen name="stats/[exerciseId]" />
         <Stack.Screen name="workout/active" />
