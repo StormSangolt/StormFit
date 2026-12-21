@@ -17,6 +17,7 @@ import {
   updateSet,
   updateSetKind,
 } from '@/modules/workout';
+import { loadExerciseRecordsSummary } from '@/modules/stats';
 import { createTestDb } from '@/test/createTestDb';
 
 configure({ defaultIncludeHiddenElements: true });
@@ -54,11 +55,11 @@ void i18n.use(initReactI18next).init({
 });
 
 /** Squat: warmup 60 × 15, then 100 × 5 and 110 × 3 in one finished workout. */
-async function seedSquat() {
+async function seedSquat(type: 'weight_reps' | 'bodyweight_assisted' = 'weight_reps') {
   mockDb = await createTestDb();
   mockDb
     .insert(exercises)
-    .values([{ id: SQUAT, name: 'Squat (Barbell)', type: 'weight_reps', primaryMuscles: ['quadriceps'], secondaryMuscles: [] }])
+    .values([{ id: SQUAT, name: 'Squat (Barbell)', type, primaryMuscles: ['quadriceps'], secondaryMuscles: [] }])
     .run();
   let n = 0;
   let clock = new Date('2026-12-01T17:00:00.000Z');
@@ -112,6 +113,15 @@ describe('Exercise page records card (#47)', () => {
     expect(tile('bestSessionVolume').getByText('Beste øktvolum')).toBeTruthy();
     expect(tile('bestSessionVolume').getByText('830 kg')).toBeTruthy();
     expect(screen.getByTestId('exercise-record-bestSet').props.accessibilityLabel).toBe('Beste sett: 110 kg × 3');
+  });
+
+  test('Given an assisted exercise, when I open the exercise page, then no records card is shown, since more help is weaker', async () => {
+    await seedSquat('bodyweight_assisted');
+
+    await open();
+
+    expect(screen.queryByTestId('exercise-detail-records')).toBeNull();
+    expect(loadExerciseRecordsSummary(mockDb, USER, SQUAT)).toBeNull();
   });
 
   test('Given flight mode (no network), when I open the exercise page, then the records are read from local SQLite only', async () => {

@@ -37,7 +37,8 @@ export default function ExerciseDetailRoute() {
       exercise={exercise}
       onBack={() => safeBack()}
       onRetry={() => setRetryKey((n) => n + 1)}
-      records={<ExerciseRecordsCard summary={records} />}
+      // Assisted exercises log the helping weight (more is weaker), so best set and 1RM would mislead.
+      records={exercise?.type === 'bodyweight_assisted' ? undefined : <ExerciseRecordsCard summary={records} />}
       history={
         <ExerciseHistoryList
           rows={history}

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { AppDb } from '@/db';
-import { workoutExercises, workouts } from '@/db/schema';
+import { exercises, workoutExercises, workouts } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
@@ -15,13 +15,16 @@ import { type ExerciseHistorySummary, summarizeExerciseHistory } from './exercis
 
 /**
  * All-time summary of one exercise from the user's finished workouts with it, read from local
- * SQLite (works offline). Null when the exercise has no ticked working sets yet.
+ * SQLite (works offline). Null when the exercise has no ticked working sets yet, and for assisted
+ * exercises, whose logged weight is help rather than load.
  */
 export function loadExerciseRecordsSummary(
   db: AppDb,
   userId: string,
   exerciseId: string,
 ): ExerciseHistorySummary | null {
+  const type = db.select({ type: exercises.type }).from(exercises).where(eq(exercises.id, exerciseId)).get()?.type;
+  if (type === 'bodyweight_assisted') return null;
   const ids = db
     .selectDistinct({ id: workouts.id })
     .from(workouts)
