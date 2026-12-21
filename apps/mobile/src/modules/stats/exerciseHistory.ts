@@ -46,14 +46,16 @@ export function exerciseHistory(
       if (exercise.exerciseId !== exerciseId) continue;
       const canPr = canHavePersonalRecord(exercise.type);
       for (const set of exercise.sets) {
-        const check = detectSetPersonalRecords(set, state);
-        state = advancePrBaseline(state, set);
+        const check = detectSetPersonalRecords(set, state, exercise.type);
+        state = advancePrBaseline(state, set, exercise.type);
         if (set.completedAt === null || set.setKind === 'warmup') continue;
         sets.push({ weightKg: set.weightKg, reps: set.reps, isPr: canPr && check.kinds.length > 0 });
       }
     }
-    // Like loadExercisePrBaselines: a session with a weighted working set gives the exercise history.
-    baseline = state.bestWeightKg !== null ? { ...state, hasHistory: true } : state;
+    // Like loadExercisePrBaselines: a session with a weighted working set, or a bodyweight set
+    // without extra weight, gives the exercise history.
+    const counted = state.bestWeightKg !== null || state.bestRepsWithoutWeight !== null;
+    baseline = counted ? { ...state, hasHistory: true } : state;
 
     if (sets.length > 0) {
       rows.push({ workoutId: workout.id, date: workout.startedAt, sets });
