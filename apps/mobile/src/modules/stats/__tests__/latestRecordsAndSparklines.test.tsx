@@ -474,6 +474,38 @@ describe('Statistikk: latest records strip and sparklines (#123)', () => {
     expect(screen.getByLabelText('Rekord i Pull Up: Flest reps uten vekt 10 reps, 22. nov.')).toBeTruthy();
   });
 
+  test('Given an unweighted pull-ups record in the strip, when I tap it, then the exercise page opens, not the weighted stats page', async () => {
+    const pullUp: LatestRecord = {
+      workoutId: 'w7',
+      exerciseId: PULL_UP,
+      exerciseName: 'Pull Up',
+      date: new Date(2026, 10, 22, 17, 0),
+      kind: 'most_reps_without_weight',
+      value: 10,
+      weightKg: null,
+      reps: 10,
+    };
+    const openStats = jest.fn();
+    const openPage = jest.fn();
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+          <StatsScreen
+            records={ROWS}
+            latestRecords={[pullUp]}
+            onBack={jest.fn()}
+            onOpenExercise={openStats}
+            onOpenExercisePage={openPage}
+          />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+
+    await fireEvent.press(screen.getByTestId(`stats-latest-record-${PULL_UP}`));
+    expect(openPage).toHaveBeenCalledWith(PULL_UP);
+    expect(openStats).not.toHaveBeenCalled();
+  });
+
   test('Given no latest records, when I open Statistikk, then there is no strip', async () => {
     await render(
       <I18nextProvider i18n={i18n}>

@@ -53,7 +53,7 @@ interface Props {
   onBack: () => void;
   /** Opens the stats page of an exercise with weighted lifts (it graphs heaviest weight and e1RM). */
   onOpenExercise: (exerciseId: string) => void;
-  /** Opens the exercise page (history and records) for rows without weighted lifts; falls back to `onOpenExercise`. */
+  /** Opens the exercise page (history and records) for rows without weighted lifts and for the records strip; falls back to `onOpenExercise`. */
   onOpenExercisePage?: (exerciseId: string) => void;
   onStartWorkout?: () => void;
 }
@@ -155,7 +155,7 @@ export function StatsScreen({
                   <Text style={styles.chartTitle} accessibilityRole="header">
                     {t('list.title')}
                   </Text>
-                  {latestRecords ? <LatestRecordsStrip records={latestRecords} onOpenExercise={onOpenExercise} /> : null}
+                  {latestRecords ? <LatestRecordsStrip records={latestRecords} onOpenExercise={onOpenExercisePage ?? onOpenExercise} /> : null}
                   <TextInput
                     testID="stats-exercise-search"
                     style={styles.search}
