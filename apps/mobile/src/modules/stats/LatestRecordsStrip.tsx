@@ -28,6 +28,7 @@ export function LatestRecordsStrip({ records, onOpenExercise }: Props) {
     if (r.kind === 'best_session_volume') {
       return t('latestRecords.weight', { value: number.format(Math.round(kgToDisplayVolume(r.value, unit))), unit });
     }
+    if (r.kind === 'most_reps_without_weight') return t('latestRecords.reps', { reps: r.value });
     if (r.kind === 'best_e1rm') return t('latestRecords.weight', { value: weight(r.value), unit });
     if (r.weightKg !== null && r.reps !== null) {
       return t('latestRecords.set', { weight: weight(r.weightKg), unit, reps: r.reps });

@@ -12,6 +12,7 @@ import { canHavePersonalRecord } from './prMarks';
 import {
   advancePrBaseline,
   detectWorkoutPersonalRecords,
+  emptyPrBaseline,
   type ExercisePrBaseline,
   loadExercisePrBaselines,
   type PersonalRecordKind,
@@ -31,39 +32,39 @@ export interface LatestRecord {
   /** When the workout started. */
   date: Date;
   kind: PersonalRecordKind;
-  /** The record value: kg for weight, e1RM and volume, reps for most reps at a weight. */
+  /** The record value: kg for weight, e1RM and volume; reps for the most-reps kinds. */
   value: number;
   weightKg: number | null;
   reps: number | null;
 }
 
 /** One record per exercise and workout: the first kind in this order wins. */
-const KIND_ORDER: readonly PersonalRecordKind[] = ['top_weight', 'best_e1rm', 'most_reps_at_weight', 'best_session_volume'];
-
-type ReloadBaselines = (exerciseIds: readonly string[], before: Date) => Map<string, ExercisePrBaseline>;
+const KIND_ORDER: readonly PersonalRecordKind[] = [
+  'top_weight',
+  'best_e1rm',
+  'most_reps_at_weight',
+  'most_reps_without_weight',
+  'best_session_volume',
+];
 
 /**
- * Pure apart from `reloadBaselines`: records in `workouts` (finished, oldest first) against
- * `baselines` (the records before the oldest one), newest first, at most `limit`. Baselines move
- * forward workout by workout with records.ts' own rules; exercises without weighted history or
- * session volume yet are read again with `reloadBaselines` (only their few earlier sets).
- * Assisted exercises never give a record.
+ * Pure: records in `workouts` (finished, oldest first) against `baselines` (the records before the
+ * oldest one), newest first, at most `limit`. Baselines move forward workout by workout in memory
+ * with records.ts' own `advancePrBaseline`, so no workout is read twice. Assisted exercises never
+ * give a record.
  */
 export function latestRecordsFromWorkouts(
   workoutsOldestFirst: readonly WorkoutView[],
   baselines: ReadonlyMap<string, ExercisePrBaseline>,
-  reloadBaselines: ReloadBaselines,
   limit = LATEST_RECORDS_LIMIT,
 ): LatestRecord[] {
   const state = new Map(baselines);
   // Newest workout first; inside a workout, its exercise order.
   let found: LatestRecord[] = [];
-  workoutsOldestFirst.forEach((workout, index) => {
-    const records = detectWorkoutPersonalRecords(workout, state);
-    found = [...recordsPerExercise(workout, records), ...found];
-    const next = workoutsOldestFirst[index + 1];
-    if (next) advanceBaselines(state, workout, records, next.startedAt, reloadBaselines);
-  });
+  for (const workout of workoutsOldestFirst) {
+    found = [...recordsPerExercise(workout, detectWorkoutPersonalRecords(workout, state)), ...found];
+    advanceBaselines(state, workout);
+  }
   return found.slice(0, limit);
 }
 
@@ -95,38 +96,33 @@ function recordsPerExercise(workout: WorkoutView, records: readonly WorkoutPerso
   return out;
 }
 
-/** Moves each exercise's baseline past `workout`, as `loadExercisePrBaselines(…, { before })` would read it. */
-function advanceBaselines(
-  state: Map<string, ExercisePrBaseline>,
-  workout: WorkoutView,
-  records: readonly WorkoutPersonalRecord[],
-  before: Date,
-  reloadBaselines: ReloadBaselines,
-): void {
-  const reload: string[] = [];
+/** Moves each exercise's baseline past `workout`, as `loadExercisePrBaselines` would read it after that workout. */
+function advanceBaselines(state: Map<string, ExercisePrBaseline>, workout: WorkoutView): void {
   const done = new Set<string>();
   for (const exercise of workout.exercises) {
     const id = exercise.exerciseId;
     if (done.has(id) || !canHavePersonalRecord(exercise.type)) continue;
     done.add(id);
-    const blocks = workout.exercises.filter((e) => e.exerciseId === id);
-    const weighted = blocks.some((b) =>
-      b.sets.some((s) => s.completedAt !== null && s.setKind !== 'warmup' && s.weightKg !== null && s.weightKg > 0),
-    );
-    // Without a ticked weighted working set the baseline stays as it is.
-    if (!weighted) continue;
-    const current = state.get(id);
-    if (!current || !current.hasHistory || current.bestSessionVolumeKg <= 0) {
-      reload.push(id);
-      continue;
+    let next = state.get(id) ?? emptyPrBaseline(id);
+    // Session volume as loadExercisePrBaselines sums it: ticked weighted working sets with whole reps, 0.1 kg steps.
+    let volumeKg = 0;
+    for (const block of workout.exercises.filter((e) => e.exerciseId === id)) {
+      for (const set of block.sets) {
+        next = advancePrBaseline(next, set, block.type);
+        const { weightKg, reps } = set;
+        if (set.completedAt === null || set.setKind === 'warmup') continue;
+        if (weightKg === null || !Number.isFinite(weightKg) || weightKg <= 0) continue;
+        if (reps === null || !Number.isInteger(reps) || reps <= 0) continue;
+        volumeKg = Math.round((volumeKg + weightKg * reps) * 10) / 10;
+      }
     }
-    let next = current;
-    for (const block of blocks) for (const set of block.sets) next = advancePrBaseline(next, set);
-    const volume = records.find((r) => r.exerciseId === id && r.kind === 'best_session_volume');
-    state.set(id, volume ? { ...next, bestSessionVolumeKg: volume.value } : next);
-  }
-  if (reload.length > 0) {
-    for (const [id, baseline] of reloadBaselines(reload, before)) state.set(id, baseline);
+    state.set(id, {
+      ...next,
+      // The same first-session rules as loadExercisePrBaselines: history of each kind once a set of it exists.
+      hasHistory: next.bestWeightKg !== null,
+      hasUnweightedHistory: next.bestRepsWithoutWeight !== null,
+      bestSessionVolumeKg: Math.max(next.bestSessionVolumeKg, volumeKg),
+    });
   }
 }
 
@@ -147,10 +143,5 @@ export function loadLatestRecords(db: AppDb, userId: string, limit = LATEST_RECO
   if (!oldest) return [];
   const exerciseIds = [...new Set(views.flatMap((w) => w.exercises.map((e) => e.exerciseId)))];
   const baselines = loadExercisePrBaselines(db, userId, exerciseIds, { before: oldest.startedAt });
-  return latestRecordsFromWorkouts(
-    views,
-    baselines,
-    (ids, before) => loadExercisePrBaselines(db, userId, ids, { before }),
-    limit,
-  );
+  return latestRecordsFromWorkouts(views, baselines, limit);
 }

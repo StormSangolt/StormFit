@@ -96,14 +96,11 @@ const numberOrNull = (value: number | string | null | undefined) =>
 
 /**
  * Pure: the sparkline of one row. Best e1RM per workout when the exercise has one; otherwise its
- * headline metric (heaviest lift, most reps or longest time). Assisted exercises and rows with
- * fewer than two values get none.
+ * headline metric (heaviest lift, most reps or longest time). Assisted, load-only and distance
+ * rows, and rows with fewer than two values, get none.
  */
 export function sparklineFor(
-  entry: Pick<
-    ExerciseListEntry,
-    'type' | 'bestE1rmKg' | 'heaviestKg' | 'heaviestReps' | 'mostReps' | 'longestDurationS' | 'leastAssistKg' | 'leastAssistReps'
-  >,
+  entry: Parameters<typeof exerciseHeadline>[0] & Pick<ExerciseListEntry, 'bestE1rmKg'>,
   points: readonly ExerciseTrendPoint[] | undefined,
 ): Sparkline | null {
   if (!points || entry.type === 'bodyweight_assisted') return null;

@@ -155,9 +155,11 @@
       "top_weight": "Tyngste",
       "best_e1rm": "Est. 1RM",
       "most_reps_at_weight": "Flest reps",
+      "most_reps_without_weight": "Flest reps uten vekt",
       "best_session_volume": "Øktvolum"
     },
-    "a11y": "Rekord i {{name}}: {{kind}} {{value}}, {{date}}"
+    "a11y": "Rekord i {{name}}: {{kind}} {{value}}, {{date}}",
+    "reps": "{{reps}} reps"
   },
   "sparkline": {
     "a11y": "Utvikling siste {{n}} økter: fra {{first}} til {{last}}",

@@ -34,6 +34,8 @@ const SQUAT = '00000000-0000-4000-8000-000000000101';
 const BENCH = '00000000-0000-4000-8000-000000000102';
 const PLANK = '00000000-0000-4000-8000-000000000103';
 const ASSISTED = '00000000-0000-4000-8000-000000000104';
+const PULL_UP = '00000000-0000-4000-8000-000000000105';
+const DIP = '00000000-0000-4000-8000-000000000106';
 
 function sequentialIds(): () => string {
   let n = 0;
@@ -57,6 +59,8 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
         { id: BENCH, name: 'Bench Press (Barbell)', type: 'weight_reps' },
         { id: PLANK, name: 'Plank', type: 'duration' },
         { id: ASSISTED, name: 'Assisted Pull Up', type: 'bodyweight_assisted' },
+        { id: PULL_UP, name: 'Pull Up', type: 'reps_only' },
+        { id: DIP, name: 'Dip', type: 'bodyweight_weighted' },
       ])
       .run();
   });
@@ -75,7 +79,7 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
 
   /** The records.ts way, one workout at a time: baselines from everything before it. */
   function naiveLatest(ids: string[]): Pick<LatestRecord, 'workoutId' | 'exerciseId' | 'kind' | 'value'>[] {
-    const order = ['top_weight', 'best_e1rm', 'most_reps_at_weight', 'best_session_volume'];
+    const order = ['top_weight', 'best_e1rm', 'most_reps_at_weight', 'most_reps_without_weight', 'best_session_volume'];
     const out: Pick<LatestRecord, 'workoutId' | 'exerciseId' | 'kind' | 'value'>[] = [];
     for (const id of [...ids].reverse()) {
       const view = getWorkoutView(db, id)!;
@@ -122,6 +126,46 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
     expect(latest.map(({ workoutId, exerciseId, kind, value }) => ({ workoutId, exerciseId, kind, value }))).toEqual(
       naiveLatest([w1, w2, w3, w4, w5, w6]).slice(0, 5),
     );
+  });
+
+  test('Given bodyweight sets, when loading the latest records, then more reps without weight is a record, and the first unweighted session after weighted history is not', () => {
+    const ids = [
+      logWorkout('2026-11-01T17:00:00.000Z', { [PULL_UP]: [{ reps: 8 }], [DIP]: [{ weightKg: 20, reps: 5 }] }),
+      logWorkout('2026-11-03T17:00:00.000Z', { [PULL_UP]: [{ reps: 10 }, { reps: 9 }] }),
+      // First dips without weight: no record, though weighted dips came before.
+      logWorkout('2026-11-05T17:00:00.000Z', { [DIP]: [{ reps: 12 }] }),
+      logWorkout('2026-11-07T17:00:00.000Z', { [DIP]: [{ reps: 15 }, { weightKg: 20, reps: 6 }] }),
+    ];
+
+    const latest = loadLatestRecords(db, USER, 20);
+
+    expect(latest.map((r) => [r.workoutId, r.exerciseId, r.kind, r.value])).toEqual([
+      [ids[3], DIP, 'best_e1rm', 24],
+      [ids[1], PULL_UP, 'most_reps_without_weight', 10],
+    ]);
+    expect(latest[1]).toMatchObject({ weightKg: null, reps: 10 });
+    expect(latest.map(({ workoutId, exerciseId, kind, value }) => ({ workoutId, exerciseId, kind, value }))).toEqual(
+      naiveLatest(ids),
+    );
+  });
+
+  test('Given more than ten workouts with records and an exercise first done inside the newest ten, when loading the latest records, then they match per-workout detection over the newest ten', () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 14; i++) {
+      const blocks: Record<string, SetEntry[]> = { [SQUAT]: [{ weightKg: 100 + i * 2.5, reps: 5 }] };
+      if (i >= 6) blocks[BENCH] = [{ weightKg: 60 + (i % 3) * 5, reps: 5 + (i % 2) }];
+      if (i % 2 === 0) blocks[PULL_UP] = [{ reps: 6 + i }];
+      ids.push(logWorkout(`2026-11-${String(i + 10)}T17:00:00.000Z`, blocks));
+    }
+
+    const latest = loadLatestRecords(db, USER, 50);
+
+    expect(latest).toHaveLength(naiveLatest(ids.slice(-10)).length);
+    expect(latest.map(({ workoutId, exerciseId, kind, value }) => ({ workoutId, exerciseId, kind, value }))).toEqual(
+      naiveLatest(ids.slice(-10)),
+    );
+    expect(latest[0]).toMatchObject({ workoutId: ids[13], exerciseId: SQUAT, kind: 'top_weight', value: 132.5 });
+    expect(loadLatestRecords(db, USER)).toHaveLength(5);
   });
 
   test('Given history older than the searched workouts, when loading the latest records, then a lift below an old best is no record', () => {
@@ -179,16 +223,15 @@ const POINTS: ExerciseTrendPoint[] = [
   { startedAt: new Date(2026, 10, 5), e1rmKg: null, liftKg: 80, reps: 15, durationS: null },
   { startedAt: new Date(2026, 10, 9), e1rmKg: 110, liftKg: 95, reps: 5, durationS: null },
 ];
-const ENTRY: Pick<
-  ExerciseListEntry,
-  'type' | 'bestE1rmKg' | 'heaviestKg' | 'heaviestReps' | 'mostReps' | 'longestDurationS' | 'leastAssistKg' | 'leastAssistReps'
-> = {
+const ENTRY: Parameters<typeof sparklineFor>[0] = {
   type: 'weight_reps',
   bestE1rmKg: 110,
   heaviestKg: 95,
   heaviestReps: 5,
+  heaviestLoadKg: null,
   mostReps: 15,
   longestDurationS: null,
+  longestDistanceM: null,
   leastAssistKg: null,
   leastAssistReps: null,
 };
@@ -248,7 +291,9 @@ const ROWS: ExerciseListEntry[] = [
     heaviestReps: 2,
     bestE1rmKg: 126.7,
     mostReps: 8,
+    heaviestLoadKg: null,
     longestDurationS: null,
+    longestDistanceM: null,
     leastAssistKg: null,
     leastAssistReps: null,
     workouts: 3,
@@ -263,7 +308,9 @@ const ROWS: ExerciseListEntry[] = [
     heaviestReps: 3,
     bestE1rmKg: 93.5,
     mostReps: 12,
+    heaviestLoadKg: null,
     longestDurationS: null,
+    longestDistanceM: null,
     leastAssistKg: null,
     leastAssistReps: null,
     workouts: 1,
@@ -355,6 +402,29 @@ describe('Statistikk: latest records strip and sparklines (#123)', () => {
     expect(screen.queryByTestId(`stats-sparkline-${BENCH}`, { includeHiddenElements: true })).toBeNull();
     const row = screen.getByLabelText(/^Squat \(Barbell\): tyngste/);
     expect(row.props.accessibilityValue).toEqual({ text: 'Utvikling siste 2 økter: fra 116,7 kilo til 126,7 kilo' });
+  });
+
+  test('Given a record in reps without weight, when I open Statistikk, then the strip shows reps only, without a weight unit', async () => {
+    const pullUp: LatestRecord = {
+      workoutId: 'w7',
+      exerciseId: PULL_UP,
+      exerciseName: 'Pull Up',
+      date: new Date(2026, 10, 22, 17, 0),
+      kind: 'most_reps_without_weight',
+      value: 10,
+      weightKg: null,
+      reps: 10,
+    };
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+          <StatsScreen records={ROWS} latestRecords={[pullUp]} onBack={jest.fn()} onOpenExercise={jest.fn()} />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByText('10 reps')).toBeTruthy();
+    expect(screen.getByLabelText('Rekord i Pull Up: Flest reps uten vekt 10 reps, 22. nov.')).toBeTruthy();
   });
 
   test('Given no latest records, when I open Statistikk, then there is no strip', async () => {
