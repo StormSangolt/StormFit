@@ -1,8 +1,8 @@
-/** Line chart for a trend series (volume, sets, duration or workouts per time bucket). */
+/** Line or bar chart for a trend series (volume, sets, duration or workouts per time bucket). */
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Polyline, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Polyline, Rect, Stop } from 'react-native-svg';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
 
@@ -15,6 +15,8 @@ const PAD = 10;
 const MIN_Y_AXIS_WIDTH = 44;
 const MAX_Y_AXIS_WIDTH = 84;
 const MAX_X_LABELS = 6;
+/** Share of each bar slot that the bar fills; the rest is the gap. */
+const BAR_FILL = 0.65;
 
 export interface TrendChartPoint {
   label: string;
@@ -29,10 +31,25 @@ interface Props {
   formatValue?: (value: number) => string;
   /** Optional compact formatter for Y-axis ticks; falls back to `formatValue`. */
   formatTick?: (value: number) => string;
+  /** `bar` for totals per bucket (volume, sets, workouts): bars from zero. Defaults to `line`. */
+  variant?: 'line' | 'bar';
 }
 
 function sanitize(value: number): number {
   return Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * Top of the bar axis: a round number (1, 2 or 5 × 10^n) at or above the highest bar.
+ * Whole-number data below 10 gets an even top, so the middle tick is never «0,5 økter».
+ */
+function barAxisTop(values: readonly number[]): number {
+  const max = Math.max(0, ...values);
+  if (max <= 0) return 2;
+  if (max < 10 && values.every(Number.isInteger)) return Math.max(2, Math.ceil(max / 2) * 2);
+  const magnitude = 10 ** Math.floor(Math.log10(max));
+  const step = [1, 2, 5, 10].find((factor) => factor * magnitude >= max) ?? 10;
+  return step * magnitude;
 }
 
 /** Picks at most `max` evenly distributed label indices, always including first and last. */
@@ -48,10 +65,10 @@ function pickLabelIndices(count: number, max = MAX_X_LABELS): number[] {
 }
 
 /**
- * Shared trend chart (#56): area/line graph for a time series, with three Y
+ * Shared trend chart (#56): area/line or bar graph for a time series, with three Y
  * ticks, at most six X labels, a dashed average line and tap-to-inspect points.
  */
-export function TrendChart({ points, average: averageProp, formatValue, formatTick }: Props) {
+export function TrendChart({ points, average: averageProp, formatValue, formatTick, variant = 'line' }: Props) {
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -78,7 +95,11 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
   }
 
   const values = useMemo(() => points.map((point) => sanitize(point.value)), [points]);
-  const [topTick, midTick, bottomTick] = computeYAxisTicks(values);
+  const bars = variant === 'bar';
+  const lineTicks = computeYAxisTicks(values);
+  // Bars always grow from zero, so their heights compare honestly.
+  const barTop = barAxisTop(values);
+  const [topTick, midTick, bottomTick] = bars ? [barTop, barTop / 2, 0] : lineTicks;
   const laid = useMemo(
     () =>
       layoutPoints(
@@ -93,7 +114,10 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
   const handleTouch = (e: GestureResponderEvent) => {
     if (laid.length === 0) return;
-    const idx = findNearestPointIndex(laid, e.nativeEvent.locationX);
+    const x = e.nativeEvent.locationX;
+    const idx = bars
+      ? Math.min(laid.length - 1, Math.max(0, Math.floor((x - PAD) / ((width - 2 * PAD) / laid.length))))
+      : findNearestPointIndex(laid, x);
     if (idx >= 0) setSelectedIndex(idx);
   };
 
@@ -127,7 +151,11 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
           laid[laid.length - 1]!.px
         },${HEIGHT - PAD} Z`
       : '';
-  const showAllDots = laid.length <= 14;
+  const showAllDots = !bars && laid.length <= 14;
+  const slot = laid.length > 0 ? (width - 2 * PAD) / laid.length : 0;
+  const barWidth = Math.max(2, slot * BAR_FILL);
+  // Bars sit in equal slots so the first and last are not half outside the plot.
+  const barX = (index: number) => PAD + slot * index + (slot - barWidth) / 2;
   const labelIndices = pickLabelIndices(points.length);
 
   return (
@@ -180,7 +208,22 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
               {[PAD, HEIGHT / 2, HEIGHT - PAD].map((y) => (
                 <Line key={y} x1={0} x2={width} y1={y} y2={y} stroke={colors.border} strokeWidth={1} strokeOpacity={0.6} />
               ))}
-              {areaPath ? <Path testID="trend-chart-area" d={areaPath} fill={`url(#${gradientId})`} /> : null}
+              {!bars && areaPath ? <Path testID="trend-chart-area" d={areaPath} fill={`url(#${gradientId})`} /> : null}
+              {bars
+                ? laid.map((p, i) => (
+                    <Rect
+                      key={i}
+                      testID="trend-chart-bar"
+                      x={barX(i)}
+                      y={p.py}
+                      width={barWidth}
+                      height={Math.max(0, HEIGHT - PAD - p.py)}
+                      rx={Math.min(3, barWidth / 2)}
+                      fill={colors.primary}
+                      fillOpacity={selectedIndex === null || selectedIndex === i ? 1 : 0.45}
+                    />
+                  ))
+                : null}
               <Line
                 testID="trend-chart-average"
                 x1={PAD}
@@ -192,15 +235,17 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
                 strokeDasharray="4,4"
                 strokeOpacity={0.8}
               />
-              <Polyline
-                testID="trend-chart-line"
-                points={polylineStr}
-                fill="none"
-                stroke={colors.primary}
-                strokeWidth={2.5}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
+              {!bars ? (
+                <Polyline
+                  testID="trend-chart-line"
+                  points={polylineStr}
+                  fill="none"
+                  stroke={colors.primary}
+                  strokeWidth={2.5}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              ) : null}
               {showAllDots
                 ? laid.map((p, i) => (
                     <Circle
@@ -214,7 +259,7 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
                     />
                   ))
                 : null}
-              {selectedCoords ? (
+              {selectedCoords && !bars ? (
                 <>
                   <Line
                     x1={selectedCoords.px}

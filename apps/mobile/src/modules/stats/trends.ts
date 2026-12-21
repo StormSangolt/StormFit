@@ -1,4 +1,4 @@
-/** Pure trend series per week, month or quarter for a metric over a date range, with empty buckets filled. */
+/** Pure trend series per day, week, month or quarter for a metric over a date range, with empty buckets filled. */
 import { summarizeWorkout, type WorkoutView } from '@/modules/workout';
 
 import type { ResolvedDateRange, TimeBucket } from './periods';
@@ -34,6 +34,11 @@ function isoWeekInfo(date: Date): { year: number; week: number; monday: Date } {
 }
 
 function bucketKeyAndLabel(date: Date, bucket: TimeBucket, locale: string): { key: string; label: string } {
+  if (bucket === 'day') {
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const label = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' }).format(date).replace(/\.$/, '');
+    return { key, label };
+  }
   if (bucket === 'week') {
     const { year, week } = isoWeekInfo(date);
     const prefix = locale.startsWith('nb') || locale.startsWith('no') ? 'U' : 'W';
@@ -63,7 +68,8 @@ function enumerateBuckets(range: ResolvedDateRange, locale: string): TrendPoint[
       seen.add(key);
       points.push({ key, label, value: 0 });
     }
-    if (range.bucket === 'week') cursor.setDate(cursor.getDate() + 7);
+    if (range.bucket === 'day') cursor.setDate(cursor.getDate() + 1);
+    else if (range.bucket === 'week') cursor.setDate(cursor.getDate() + 7);
     else if (range.bucket === 'month') cursor.setMonth(cursor.getMonth() + 1, 1);
     else cursor.setMonth(cursor.getMonth() + 3, 1);
   }

@@ -214,7 +214,11 @@ function MainTrendSection({
       <Text style={styles.chartTitle}>{t('trend.title')}</Text>
       <SegmentedControl testID="stats-metric" options={metricOptions} value={metric} onChange={chooseMetric} />
       <Animated.View style={{ opacity: fade }}>
-        <TrendChart points={series[metric]} formatValue={formatValue} />
+        <TrendChart
+          points={series[metric]}
+          formatValue={formatValue}
+          variant={metric === 'duration' ? 'line' : 'bar'}
+        />
       </Animated.View>
     </View>
   );

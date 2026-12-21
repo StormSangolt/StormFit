@@ -145,3 +145,61 @@ describe('TrendChart områdegraf (#56 del 3)', () => {
     expect(within(screen.getByTestId('trend-chart-callout')).getByText('40 kg')).toBeTruthy();
   });
 });
+
+describe('TrendChart søyler (#114)', () => {
+  const thirtyDays = Array.from({ length: 30 }, (_, index) => ({
+    label: `${index + 1}.12`,
+    value: index % 3 === 0 ? 10 + index : 0,
+  }));
+
+  test('Given the bar variant, when it renders, then it draws one bar per point from zero and no line or area', async () => {
+    await render(tree(<TrendChart points={thirtyDays} variant="bar" />));
+    await fireEvent(screen.getByTestId('trend-chart-plot'), 'layout', {
+      nativeEvent: { layout: { width: 300, height: 180 } },
+    });
+
+    expect(screen.getAllByTestId('trend-chart-bar')).toHaveLength(30);
+    expect(screen.queryByTestId('trend-chart-line')).toBeNull();
+    expect(screen.queryByTestId('trend-chart-area')).toBeNull();
+    expect(screen.getAllByTestId('trend-chart-y-tick').map((tick) => tick.props.children)).toContain('0');
+  });
+
+  test('Given 30 daily points, when it renders, then the X axis still shows at most 6 labels', async () => {
+    await render(tree(<TrendChart points={thirtyDays} variant="bar" />));
+
+    expect(screen.getAllByTestId('trend-chart-x-label').length).toBeLessThanOrEqual(6);
+  });
+
+  test('Given bars, when I tap a bar, then its value and label are shown', async () => {
+    await render(tree(<TrendChart points={thirtyDays} variant="bar" />));
+    const plot = screen.getByTestId('trend-chart-plot');
+    await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 300, height: 180 } } });
+
+    // Slot width = (300 - 20) / 30; x = 10 + 3.5 slots lands in the 4th bar (index 3).
+    await fireEvent(plot, 'responderGrant', { nativeEvent: { locationX: 10 + (280 / 30) * 3.5 } });
+
+    const callout = screen.getByTestId('trend-chart-callout');
+    expect(within(callout).getByText('13')).toBeTruthy();
+    expect(within(callout).getByText('4.12')).toBeTruthy();
+  });
+
+  test('Given whole-number bars with max 1, when it renders, then the Y axis is 2 / 1 / 0 and never shows half a workout', async () => {
+    const days = [{ label: '1.12', value: 1 }, { label: '2.12', value: 0 }, { label: '3.12', value: 1 }];
+    await render(tree(<TrendChart points={days} variant="bar" />));
+
+    expect(screen.getAllByTestId('trend-chart-y-tick').map((tick) => tick.props.children)).toEqual(['2', '1', '0']);
+  });
+
+  test('Given only zero values, when bars render, then every bar has height 0 and nothing breaks', async () => {
+    const zeros = [{ label: 'a', value: 0 }, { label: 'b', value: 0 }, { label: 'c', value: 0 }];
+    await render(tree(<TrendChart points={zeros} variant="bar" />));
+    await fireEvent(screen.getByTestId('trend-chart-plot'), 'layout', {
+      nativeEvent: { layout: { width: 300, height: 180 } },
+    });
+
+    const bars = screen.getAllByTestId('trend-chart-bar');
+    expect(bars).toHaveLength(3);
+    expect(bars.every((bar) => bar.props.height === 0 || bar.props.height === '0')).toBe(true);
+  });
+});
+

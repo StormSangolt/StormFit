@@ -1,4 +1,4 @@
-/** Pure totals per week, month or quarter for a metric over a date range. */
+/** Pure totals per day, week, month or quarter for a metric over a date range. */
 import type { WorkoutView } from '@/modules/workout';
 
 import { volumeContributionKg } from './comparison';
@@ -9,7 +9,7 @@ export type BucketMetric = 'volume' | 'sets' | 'duration' | 'workouts';
 export const BUCKET_METRICS: readonly BucketMetric[] = ['volume', 'sets', 'duration', 'workouts'];
 
 export interface BucketTotal {
-  /** Stable bucket key, e.g. `2026-W45`, `2026-11` or `2026-Q4`. */
+  /** Stable bucket key, e.g. `2026-11-05`, `2026-W45`, `2026-11` or `2026-Q4`. */
   key: string;
   /** Short display label for the bucket. */
   label: string;
@@ -32,7 +32,23 @@ function isoWeekInfo(date: Date): { year: number; week: number } {
   return { year: thursday.getFullYear(), week };
 }
 
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** One formatter per locale: day labels are built for every bucket and every workout. */
+function dayFormatter(locale: string): Intl.DateTimeFormat {
+  let formatter = dayFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' });
+    dayFormatters.set(locale, formatter);
+  }
+  return formatter;
+}
+
 function bucketKeyAndLabel(date: Date, bucket: TimeBucket, locale: string): { key: string; label: string } {
+  if (bucket === 'day') {
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return { key, label: dayFormatter(locale).format(date).replace(/\.$/, '') };
+  }
   if (bucket === 'week') {
     const { year, week } = isoWeekInfo(date);
     const prefix = locale.startsWith('nb') || locale.startsWith('no') ? 'U' : 'W';
@@ -51,6 +67,7 @@ function bucketKeyAndLabel(date: Date, bucket: TimeBucket, locale: string): { ke
 }
 
 function bucketStart(date: Date, bucket: TimeBucket): Date {
+  if (bucket === 'day') return new Date(date.getFullYear(), date.getMonth(), date.getDate());
   if (bucket === 'week') {
     const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     const day = d.getDay() || 7; // Mon=1..Sun=7
@@ -63,6 +80,7 @@ function bucketStart(date: Date, bucket: TimeBucket): Date {
 }
 
 function nextBucketStart(date: Date, bucket: TimeBucket): Date {
+  if (bucket === 'day') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
   if (bucket === 'week') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 7);
   if (bucket === 'month') return new Date(date.getFullYear(), date.getMonth() + 1, 1);
   return new Date(date.getFullYear(), date.getMonth() + 3, 1);
@@ -106,7 +124,7 @@ function workoutValue(workout: WorkoutView, metric: BucketMetric): number {
 }
 
 /**
- * Pure: sums finished workouts per bucket (week/month/quarter from `range.bucket`) for the
+ * Pure: sums finished workouts per bucket (day/week/month/quarter from `range.bucket`) for the
  * requested metric. Empty buckets are kept with value 0, weeks start on Monday, and workouts
  * outside `range` are ignored. Volume excludes warmup and assisted sets.
  */
