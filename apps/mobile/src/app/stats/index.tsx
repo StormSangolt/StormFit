@@ -8,6 +8,8 @@ import { useAuth } from '@/modules/auth';
 import {
   firstFinishedWorkoutAt,
   listExerciseRecords,
+  loadExerciseTrends,
+  loadLatestRecords,
   loadMuscleCountsForRange,
   loadWorkoutsInRange,
   StatsScreen,
@@ -34,6 +36,17 @@ export default function StatsRoute() {
     [userId, ready],
     STATS_TABLES,
   );
+  const latestRecords = useDbQuery(
+    () => (ready && userId ? loadLatestRecords(db, userId) : []),
+    [userId, ready],
+    STATS_TABLES,
+  );
+  // One query for every row's sparkline (#123), not one per row.
+  const trends = useDbQuery(
+    () => (ready && userId ? loadExerciseTrends(db, userId) : undefined),
+    [userId, ready],
+    STATS_TABLES,
+  );
   const earliestWorkout = useDbQuery(
     () => (ready && userId ? firstFinishedWorkoutAt(db, userId) : null),
     [userId, ready],
@@ -53,6 +66,8 @@ export default function StatsRoute() {
   return (
     <StatsScreen
       records={records}
+      latestRecords={latestRecords}
+      trends={trends}
       loadWorkouts={loadWorkouts}
       loadMuscleStats={loadMuscleStats}
       earliestWorkout={earliestWorkout}

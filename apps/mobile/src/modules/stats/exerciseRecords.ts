@@ -15,7 +15,7 @@ import { type ExerciseHistorySummary, MAX_1RM_REPS } from './exerciseStats';
  * nulls). Rounding happens in `roundE1rm` after MAX; rounding is monotonic, so rounding the max
  * equals the max of the rounded values (#125).
  */
-const e1rmSql = sql<number | null>`case when ${sets.reps} = 1 then ${sets.weightKg} when ${sets.reps} <= ${sql.raw(String(MAX_1RM_REPS))} then ${sets.weightKg} * (1 + ${sets.reps} / 30.0) else null end`;
+export const e1rmSql = sql<number | null>`case when ${sets.reps} = 1 then ${sets.weightKg} when ${sets.reps} <= ${sql.raw(String(MAX_1RM_REPS))} then ${sets.weightKg} * (1 + ${sets.reps} / 30.0) else null end`;
 
 function workingSets(db: AppDb, userId: string, exerciseId?: string) {
   return db
@@ -276,7 +276,7 @@ export function getExerciseProgress(db: AppDb, userId: string, exerciseId: strin
 }
 
 /** Same rounding as `estimateOneRepMax` (0.1 kg). */
-const roundE1rm = (kg: number | string | null) => (kg === null ? null : Math.round(Number(kg) * 10) / 10);
+export const roundE1rm = (kg: number | string | null) => (kg === null ? null : Math.round(Number(kg) * 10) / 10);
 
 /** The four record tiles on the exercise page (#47), the same values as `summarizeExerciseHistory`. */
 export type ExerciseRecordsSummary = Pick<
