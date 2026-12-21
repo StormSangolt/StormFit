@@ -278,53 +278,35 @@ const ExerciseCard = memo(
 
     return (
       <Animated.View testID={`exercise-card-${item.id}`} layout={SET_LAYOUT_TRANSITION} style={styles.card}>
-        <View style={styles.cardHeader}>
+        {/* The name has the whole line and wraps when it must, so it is never cut (#155). */}
+        {onOpenExercise ? (
+          // Name and artwork open the exercise page (#33); the chevron collapses, the handle drags.
+          <Pressable
+            testID={`exercise-name-${item.id}`}
+            onPress={() => onOpenExercise(item.exerciseId)}
+            accessibilityRole="link"
+            accessibilityLabel={t('active.openExercise', { name: item.name })}
+            style={({ pressed }) => pressed && styles.pressedSoft}
+          >
+            <Text style={styles.exerciseName}>{item.name}</Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.exerciseName}>{item.name}</Text>
+        )}
+        <View style={styles.cardActions}>
           {onOpenExercise ? (
-            <>
-              {/* The name opens the exercise page (#33); the chevron keeps collapsing, the handle keeps dragging. */}
-              <Pressable
-                testID={`exercise-name-${item.id}`}
-                onPress={() => onOpenExercise(item.exerciseId)}
-                accessibilityRole="link"
-                accessibilityLabel={t('active.openExercise', { name: item.name })}
-                style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
-              >
-                <ExerciseArtwork {...item.artwork} size={40} />
-                <Text style={[styles.exerciseName, styles.flex]} numberOfLines={1}>{item.name}</Text>
-              </Pressable>
-              <Pressable
-                testID={`exercise-toggle-${item.id}`}
-                onPress={toggleCollapsed}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: !collapsed }}
-                accessibilityLabel={collapseLabel}
-                style={({ pressed }) => [styles.collapseButton, pressed && styles.pressedSoft]}
-              >
-                <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
-              </Pressable>
-            </>
-          ) : (
+            // Same target as the name, so screen readers only get the name.
             <Pressable
-              testID={`exercise-toggle-${item.id}`}
-              onPress={toggleCollapsed}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: !collapsed }}
-              accessibilityLabel={collapseLabel}
-              style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
+              testID={`exercise-artwork-${item.id}`}
+              onPress={() => onOpenExercise(item.exerciseId)}
+              accessible={false}
+              style={({ pressed }) => pressed && styles.pressedSoft}
             >
               <ExerciseArtwork {...item.artwork} size={40} />
-              <Text style={[styles.exerciseName, styles.flex]} numberOfLines={1}>{item.name}</Text>
-              <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
             </Pressable>
+          ) : (
+            <ExerciseArtwork {...item.artwork} size={40} />
           )}
-          <DragHandle drag={drag} index={index}>
-            <View accessibilityLabel={t('reorder.handle')} style={styles.move}>
-              <Text style={styles.moveText}>≡</Text>
-            </View>
-          </DragHandle>
-        </View>
-        <View style={styles.cardActions}>
           <Pressable
             accessibilityLabel={t('rest.pickerTitle')}
             onPress={() => onOpenRest(item.exerciseId, item.name)}
@@ -349,6 +331,23 @@ const ExerciseCard = memo(
               <Text style={styles.restText}>{t('replace.short')}</Text>
             </Pressable>
           ) : null}
+          <View style={styles.flex} />
+          <Pressable
+            testID={`exercise-toggle-${item.id}`}
+            onPress={toggleCollapsed}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: !collapsed }}
+            accessibilityLabel={collapseLabel}
+            style={({ pressed }) => [styles.collapseButton, pressed && styles.pressedSoft]}
+          >
+            <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
+          </Pressable>
+          <DragHandle drag={drag} index={index}>
+            <View accessibilityLabel={t('reorder.handle')} style={styles.move}>
+              <Text style={styles.moveText}>≡</Text>
+            </View>
+          </DragHandle>
         </View>
         {!collapsed ? (
           <Animated.View
@@ -890,10 +889,7 @@ const createStyles = (colors: ThemeColors) =>
     list: { padding: spacing.screen, gap: 12 },
     empty: { textAlign: 'center', color: colors.textMuted, marginVertical: 24 },
     card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-    cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    // Lines up with the name: 40 dp artwork + 8 gap.
-    cardActions: { flexDirection: 'row', gap: 8, marginLeft: 48, marginTop: 4 },
-    exerciseToggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    cardActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
     // 28×32 plus hitSlop 10 on every side: a 48×52 dp touch target.
     collapseButton: { minWidth: 28, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
     collapseChevron: { fontSize: 13, color: colors.textMuted, paddingHorizontal: 2 },
