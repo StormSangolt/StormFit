@@ -1,21 +1,34 @@
-import type { AppDb } from '@/db';
-import { exercises, type SetKind } from '@/db/schema';
+import { and, eq, isNotNull } from "drizzle-orm";
+
+import type { AppDb } from "@/db";
+import {
+  exercises,
+  type SetKind,
+  workoutExercises,
+  workouts,
+} from "@/db/schema";
 import {
   estimateOneRepMax,
+  type ExerciseRecordsSummary,
   getExerciseProgress,
   listExerciseRecords,
   loadExerciseRecordsSummary,
   MAX_1RM_REPS,
-} from '@/modules/stats';
-import { type RepositoryDeps, saveWorkout } from '@/modules/workout';
-import { createTestDb } from '@/test/createTestDb';
+  summarizeExerciseHistory,
+} from "@/modules/stats";
+import {
+  getWorkoutViews,
+  type RepositoryDeps,
+  saveWorkout,
+} from "@/modules/workout";
+import { createTestDb } from "@/test/createTestDb";
 
-const USER = '00000000-0000-4000-8000-000000000001';
-const OTHER_USER = '00000000-0000-4000-8000-000000000002';
-const SQUAT = 'f0000000-0000-4000-8000-000000000001';
-const BENCH = 'f0000000-0000-4000-8000-000000000002';
-const ASSISTED = 'f0000000-0000-4000-8000-000000000004';
-const PLANK = 'f0000000-0000-4000-8000-000000000003';
+const USER = "00000000-0000-4000-8000-000000000001";
+const OTHER_USER = "00000000-0000-4000-8000-000000000002";
+const SQUAT = "f0000000-0000-4000-8000-000000000001";
+const BENCH = "f0000000-0000-4000-8000-000000000002";
+const ASSISTED = "f0000000-0000-4000-8000-000000000004";
+const PLANK = "f0000000-0000-4000-8000-000000000003";
 const NOW = new Date(2026, 11, 10, 18, 0);
 
 type S = {
@@ -25,26 +38,55 @@ type S = {
   done?: boolean;
 };
 
-describe('Statistikk: records and progress per exercise (#57, #120)', () => {
+describe("Statistikk: records and progress per exercise (#57, #120)", () => {
   let db: AppDb;
   let deps: RepositoryDeps;
   let n = 0;
-  const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+  const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
 
   beforeEach(async () => {
     db = await createTestDb();
     deps = { db, now: () => NOW, newId: id };
     db.insert(exercises)
       .values([
-        { id: SQUAT, name: 'Squat (Barbell)', type: 'weight_reps', primaryMuscles: ['quadriceps', 'glutes'] },
-        { id: BENCH, name: 'Bench Press (Barbell)', type: 'weight_reps' },
-        { id: ASSISTED, name: 'Assisted Pull Up', type: 'bodyweight_assisted' },
-        { id: PLANK, name: 'Plank', type: 'duration' },
+        {
+          id: SQUAT,
+          name: "Squat (Barbell)",
+          type: "weight_reps",
+          primaryMuscles: ["quadriceps", "glutes"],
+        },
+        { id: BENCH, name: "Bench Press (Barbell)", type: "weight_reps" },
+        { id: ASSISTED, name: "Assisted Pull Up", type: "bodyweight_assisted" },
+        { id: PLANK, name: "Plank", type: "duration" },
       ])
       .run();
   });
 
-  function log(start: Date, byExercise: Record<string, S[]>, { userId = USER, finished = true } = {}) {
+  /** The exercise page before #124: every finished workout with the exercise, summed in TS. */
+  function oldSummary(exerciseId: string) {
+    const ids = db
+      .selectDistinct({ id: workouts.id })
+      .from(workouts)
+      .innerJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
+      .where(
+        and(
+          eq(workouts.userId, USER),
+          isNotNull(workouts.endedAt),
+          eq(workoutExercises.exerciseId, exerciseId),
+        ),
+      )
+      .all()
+      .map((row) => row.id);
+    return ids.length > 0
+      ? summarizeExerciseHistory(getWorkoutViews(db, ids), exerciseId)
+      : null;
+  }
+
+  function log(
+    start: Date,
+    byExercise: Record<string, S[]> | [string, S[]][],
+    { userId = USER, finished = true } = {},
+  ) {
     const end = new Date(start.getTime() + 3_600_000);
     saveWorkout(deps, {
       id: id(),
@@ -54,8 +96,11 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
       startedAt: start,
       endedAt: finished ? end : null,
       notes: null,
-      visibility: 'private',
-      exercises: Object.entries(byExercise).map(([exerciseId, setList], position) => ({
+      visibility: "private",
+      exercises: (Array.isArray(byExercise)
+        ? byExercise
+        : Object.entries(byExercise)
+      ).map(([exerciseId, setList], position) => ({
         id: id(),
         exerciseId,
         position,
@@ -64,7 +109,7 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
         sets: setList.map((s, i) => ({
           id: id(),
           position: i,
-          setKind: s.kind ?? 'normal',
+          setKind: s.kind ?? "normal",
           weightKg: s.kg,
           reps: s.reps,
           durationS: null,
@@ -75,14 +120,14 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
     });
   }
 
-  test('Epley: weight × (1 + reps / 30), a single rep is the lift itself', () => {
+  test("Epley: weight × (1 + reps / 30), a single rep is the lift itself", () => {
     expect(estimateOneRepMax(100, 5)).toBe(116.7);
     expect(estimateOneRepMax(140, 1)).toBe(140);
     expect(estimateOneRepMax(100, 0)).toBeNull();
     expect(estimateOneRepMax(0, 5)).toBeNull();
   });
 
-  test('Given squat 100 × 5 and 110 × 3, when I open Statistikk, then squat shows heaviest 110 × 3 and best estimated 1RM', () => {
+  test("Given squat 100 × 5 and 110 × 3, when I open Statistikk, then squat shows heaviest 110 × 3 and best estimated 1RM", () => {
     log(new Date(2026, 11, 1, 17, 0), { [SQUAT]: [{ kg: 100, reps: 5 }] });
     log(new Date(2026, 11, 3, 17, 0), {
       [SQUAT]: [
@@ -94,8 +139,8 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
     expect(listExerciseRecords(db, USER)).toEqual([
       {
         exerciseId: SQUAT,
-        name: 'Squat (Barbell)',
-        primaryMuscle: 'quadriceps',
+        name: "Squat (Barbell)",
+        primaryMuscle: "quadriceps",
         heaviestKg: 110,
         heaviestReps: 3,
         bestE1rmKg: 121, // 110 × (1 + 3/30)
@@ -105,42 +150,62 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
     ]);
   });
 
-  test('Given warmups, unticked sets, active workouts and other users, then they never count as records', () => {
+  test("Given warmups, unticked sets, active workouts and other users, then they never count as records", () => {
     log(new Date(2026, 11, 1, 17, 0), {
       [SQUAT]: [
         { kg: 100, reps: 5 },
-        { kg: 150, reps: 1, kind: 'warmup' },
+        { kg: 150, reps: 1, kind: "warmup" },
         { kg: 160, reps: 1, done: false },
       ],
     });
-    log(new Date(2026, 11, 2, 17, 0), { [SQUAT]: [{ kg: 170, reps: 1 }] }, { finished: false });
-    log(new Date(2026, 11, 2, 17, 0), { [SQUAT]: [{ kg: 200, reps: 1 }] }, { userId: OTHER_USER });
+    log(
+      new Date(2026, 11, 2, 17, 0),
+      { [SQUAT]: [{ kg: 170, reps: 1 }] },
+      { finished: false },
+    );
+    log(
+      new Date(2026, 11, 2, 17, 0),
+      { [SQUAT]: [{ kg: 200, reps: 1 }] },
+      { userId: OTHER_USER },
+    );
 
-    expect(listExerciseRecords(db, USER)).toMatchObject([{ heaviestKg: 100, heaviestReps: 5, workouts: 1 }]);
+    expect(listExerciseRecords(db, USER)).toMatchObject([
+      { heaviestKg: 100, heaviestReps: 5, workouts: 1 },
+    ]);
   });
 
-  test('Given an assisted exercise, when I open Statistikk, then it has no records, since more help is weaker', () => {
-    log(new Date(2026, 11, 1, 17, 0), { [ASSISTED]: [{ kg: 40, reps: 8 }], [SQUAT]: [{ kg: 100, reps: 5 }] });
-    expect(listExerciseRecords(db, USER).map((r) => r.exerciseId)).toEqual([SQUAT]);
+  test("Given an assisted exercise, when I open Statistikk, then it has no records, since more help is weaker", () => {
+    log(new Date(2026, 11, 1, 17, 0), {
+      [ASSISTED]: [{ kg: 40, reps: 8 }],
+      [SQUAT]: [{ kg: 100, reps: 5 }],
+    });
+    expect(listExerciseRecords(db, USER).map((r) => r.exerciseId)).toEqual([
+      SQUAT,
+    ]);
     expect(getExerciseProgress(db, USER, ASSISTED)).toEqual([]);
   });
 
-  test('Given float weights, the SQL estimate equals the JS one', () => {
+  test("Given float weights, the SQL estimate equals the JS one", () => {
     log(new Date(2026, 11, 1, 17, 0), { [SQUAT]: [{ kg: 102.5, reps: 4 }] });
-    expect(listExerciseRecords(db, USER)[0]!.bestE1rmKg).toBe(estimateOneRepMax(102.5, 4));
+    expect(listExerciseRecords(db, USER)[0]!.bestE1rmKg).toBe(
+      estimateOneRepMax(102.5, 4),
+    );
   });
 
-  test('Given several exercises, then the most recently trained comes first, and exercises without weight are left out', () => {
+  test("Given several exercises, then the most recently trained comes first, and exercises without weight are left out", () => {
     log(new Date(2026, 11, 1, 17, 0), {
       [SQUAT]: [{ kg: 100, reps: 5 }],
       [PLANK]: [{ kg: null, reps: null }],
     });
     log(new Date(2026, 11, 5, 17, 0), { [BENCH]: [{ kg: 80, reps: 5 }] });
 
-    expect(listExerciseRecords(db, USER).map((r) => r.name)).toEqual(['Bench Press (Barbell)', 'Squat (Barbell)']);
+    expect(listExerciseRecords(db, USER).map((r) => r.name)).toEqual([
+      "Bench Press (Barbell)",
+      "Squat (Barbell)",
+    ]);
   });
 
-  test('Given three squat workouts, when I open squat, then the graph has one point per workout, oldest first', () => {
+  test("Given three squat workouts, when I open squat, then the graph has one point per workout, oldest first", () => {
     log(new Date(2026, 11, 1, 17, 0), {
       [SQUAT]: [
         { kg: 100, reps: 5 },
@@ -153,7 +218,9 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
       [BENCH]: [{ kg: 80, reps: 5 }],
     });
 
-    expect(getExerciseProgress(db, USER, SQUAT).map(({ workoutId: _, ...p }) => p)).toEqual([
+    expect(
+      getExerciseProgress(db, USER, SQUAT).map(({ workoutId: _, ...p }) => p),
+    ).toEqual([
       {
         startedAt: new Date(2026, 11, 1, 17, 0),
         heaviestKg: 100,
@@ -171,15 +238,17 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
       },
     ]);
   });
-  test('Given squat 80 × 15 only, then neither the list, the graph nor the exercise page shows an e1RM (#125)', () => {
-    log(new Date(2026, 11, 1, 17, 0), { [SQUAT]: [{ kg: 80, reps: MAX_1RM_REPS + 3 }] });
+  test("Given squat 80 × 15 only, then neither the list, the graph nor the exercise page shows an e1RM (#125)", () => {
+    log(new Date(2026, 11, 1, 17, 0), {
+      [SQUAT]: [{ kg: 80, reps: MAX_1RM_REPS + 3 }],
+    });
 
     expect(listExerciseRecords(db, USER)[0]!.bestE1rmKg).toBeNull();
     expect(getExerciseProgress(db, USER, SQUAT)[0]!.bestE1rmKg).toBeNull();
     expect(loadExerciseRecordsSummary(db, USER, SQUAT)!.bestE1rmKg).toBeNull();
   });
 
-  test('Given the same sets, then the list and the exercise page show the same e1RM, with the 12-rep cap and rounding (#125)', () => {
+  test("Given the same sets, then the list and the exercise page show the same e1RM, with the 12-rep cap and rounding (#125)", () => {
     log(new Date(2026, 11, 1, 17, 0), {
       [SQUAT]: [
         { kg: 80, reps: 15 }, // above the cap: 120 without it
@@ -198,8 +267,107 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
     const list = listExerciseRecords(db, USER)[0]!;
     expect(list.bestE1rmKg).toBe(page.bestE1rmKg);
     expect(list.bestE1rmKg).toBe(estimateOneRepMax(101.25, 12));
-    expect(getExerciseProgress(db, USER, SQUAT).map((p) => p.bestE1rmKg)).toEqual(
-      [...page.sessions].sort((a, b) => a.date.getTime() - b.date.getTime()).map((s) => s.bestE1rmKg),
+    expect(
+      getExerciseProgress(db, USER, SQUAT).map((p) => p.bestE1rmKg),
+    ).toEqual(
+      [...oldSummary(SQUAT)!.sessions].reverse().map((s) => s.bestE1rmKg),
     );
+  });
+
+  test("Given a mixed history, then the exercise page records counted in SQL equal the old TS summary (#124)", () => {
+    log(new Date(2026, 11, 1, 17, 0), {
+      [SQUAT]: [
+        { kg: 100, reps: 5 },
+        { kg: 100, reps: 5 }, // tie within a workout
+        { kg: 80, reps: 15 }, // above the e1RM cap
+        { kg: 150, reps: 1, kind: "warmup" },
+        { kg: 160, reps: 1, done: false },
+        { kg: 97.5, reps: 7 }, // 120.25 → 120.3
+        { kg: 101.25, reps: MAX_1RM_REPS }, // at the cap: 141.75 → 141.8
+        { kg: null, reps: 10 },
+        { kg: 62.5, reps: 3, kind: "drop" },
+      ],
+      [BENCH]: [{ kg: 140, reps: 1 }],
+    });
+    log(new Date(2026, 11, 3, 17, 0), {
+      [SQUAT]: [
+        { kg: 110, reps: 3 },
+        { kg: 110, reps: 3 },
+        { kg: 107.5, reps: MAX_1RM_REPS + 1 }, // one above the cap, best set volume 1397.5
+        { kg: 12.35, reps: 3, kind: "failure" }, // 37.050000000000004 → 37.1
+      ],
+    });
+    log(new Date(2026, 11, 5, 17, 0), {
+      [SQUAT]: [
+        { kg: 110, reps: 3 }, // same best set later: the earlier date stays
+        { kg: 110, reps: null },
+        { kg: 33.3, reps: 3 },
+      ],
+      [PLANK]: [{ kg: null, reps: null }],
+    });
+    log(
+      new Date(2026, 11, 6, 17, 0),
+      { [SQUAT]: [{ kg: 200, reps: 1 }] },
+      { finished: false },
+    );
+    log(
+      new Date(2026, 11, 6, 17, 0),
+      { [SQUAT]: [{ kg: 250, reps: 1 }] },
+      { userId: OTHER_USER },
+    );
+    log(new Date(2026, 11, 7, 17, 0), {
+      [SQUAT]: [{ kg: 300, reps: 1, kind: "warmup" }],
+    });
+    // Squat added twice in one workout: both count towards one session volume, 900 + 1000 + 3000 = 4900.
+    log(new Date(2026, 11, 9, 17, 0), [
+      [
+        SQUAT,
+        [
+          { kg: 0, reps: 10 },
+          { kg: 90, reps: 10 },
+          { kg: 100, reps: 10 },
+        ],
+      ],
+      [BENCH, [{ kg: 60, reps: 10 }]],
+      [
+        SQUAT,
+        [
+          { kg: 100, reps: 10 },
+          { kg: 100, reps: 10 },
+          { kg: 100, reps: 10 },
+        ],
+      ],
+    ]);
+
+    const records = ({
+      bestSet,
+      bestE1rmKg,
+      bestSetVolumeKg,
+      bestSessionVolumeKg,
+    }: ExerciseRecordsSummary) => ({
+      bestSet,
+      bestE1rmKg,
+      bestSetVolumeKg,
+      bestSessionVolumeKg,
+    });
+    for (const exerciseId of [SQUAT, BENCH, PLANK]) {
+      expect(loadExerciseRecordsSummary(db, USER, exerciseId)).toEqual(
+        records(oldSummary(exerciseId)!),
+      );
+    }
+    expect(loadExerciseRecordsSummary(db, USER, SQUAT)).toEqual({
+      bestSet: { weightKg: 110, reps: 3, date: new Date(2026, 11, 3, 17, 0) },
+      bestE1rmKg: 141.8,
+      bestSetVolumeKg: 1397.5,
+      bestSessionVolumeKg: 4900,
+    });
+    expect(loadExerciseRecordsSummary(db, USER, PLANK)).toEqual({
+      bestSet: null,
+      bestE1rmKg: null,
+      bestSetVolumeKg: 0,
+      bestSessionVolumeKg: 0,
+    });
+    expect(loadExerciseRecordsSummary(db, OTHER_USER, BENCH)).toBeNull();
+    expect(loadExerciseRecordsSummary(db, USER, ASSISTED)).toBeNull();
   });
 });
