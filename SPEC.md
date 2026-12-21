@@ -107,6 +107,7 @@ Regel: moduler snakker bare med hverandre via eksporterte funksjoner/typer, aldr
 - En øvelse kan erstattes på samme plass; velgeren foreslår lignende øvelser (samme primærmuskel, så utstyr).
 - Øvelsesvelgeren merker øvelser som allerede er i økten.
 - «Fullfør» viser en oppsummering (varighet, volum, sett) med tittel og notat før økten lagres. Har øvelsene vært logget før, vises også volum mot forrige gang og hvilke øvelser som har fremgang eller ny rekord (#154). Regnes lokalt.
+- Et avkrysset arbeidssett som slår tidligere økter merkes som personlig rekord (PR), live og i historikken (#30): tyngste vekt, flest reps på en vekt, beste estimerte 1RM. Kroppsvektøvelser uten ekstravekt (ingen vekt eller 0 kg; `bodyweight_weighted`, `reps_only`) får rekord på flest reps (#120). Første økt med øvelsen gir ingen PR, regnet for seg med og uten ekstravekt. Oppvarming og assisterte øvelser gir aldri PR.
 - Lagrede økter kan åpnes, redigeres og slettes.
 - Mens en økt er aktiv, viser en liten boble nederst klokken og tar deg tilbake til økten.
 - Bilder på økter (fase 3).

@@ -165,6 +165,7 @@
   "pr": {
     "notice": "New personal record! {{name}}: {{set}}",
     "set": "{{weight}} × {{reps}}",
+    "repsOnly": "{{reps}} reps",
     "noWeight": "–"
   }
 }

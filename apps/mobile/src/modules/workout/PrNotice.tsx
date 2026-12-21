@@ -37,10 +37,14 @@ export function PrNotice({ notice, onDismiss, ms = PR_NOTICE_MS }: Props) {
   }, [notice.setId, onDismiss, ms]);
 
   const number = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
+  const extraKg = notice.weightKg !== null && notice.weightKg > 0 ? notice.weightKg : null;
   const weight =
-    notice.weightKg !== null ? `${number.format(kgToDisplayWeight(notice.weightKg, weightUnit))} ${weightUnit}` : t('pr.noWeight');
-  const detail =
-    notice.reps !== null ? t('pr.set', { weight, reps: notice.reps }) : weight;
+    extraKg !== null ? `${number.format(kgToDisplayWeight(extraKg, weightUnit))} ${weightUnit}` : t('pr.noWeight');
+  // A bodyweight set without extra weight is a record on reps alone (#120).
+  let detail = weight;
+  if (notice.reps !== null) {
+    detail = extraKg !== null ? t('pr.set', { weight, reps: notice.reps }) : t('pr.repsOnly', { reps: notice.reps });
+  }
   const message = t('pr.notice', { name: notice.exerciseName, set: detail });
   // Android does not always read a live region that was just mounted, so announce it explicitly.
   useEffect(() => {
