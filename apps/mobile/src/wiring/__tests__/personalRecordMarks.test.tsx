@@ -22,7 +22,7 @@ import {
   updateSetKind,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
-import { loadLivePrBaselines, prNoticeForTickedSet } from '@/wiring/livePersonalRecords';
+import { loadLivePrBaselines, prNoticeForSetChange } from '@/wiring/livePersonalRecords';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const SQUAT = '00000000-0000-4000-8000-000000000101';
@@ -114,7 +114,7 @@ describe('30 personal records marked live and in history', () => {
     const values = { weightKg: entry.weightKg, reps: entry.reps };
     clock = new Date(clock.getTime() + 10 * 60_000);
     expect(updateSet(deps, setId, values, true).ok).toBe(true);
-    const notice = prNoticeForTickedSet(before, baselines, setId, values, clock);
+    const notice = prNoticeForSetChange(before, baselines, setId, values, true, clock);
     return { workoutId, setId, notice };
   }
 
