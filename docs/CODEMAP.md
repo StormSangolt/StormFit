@@ -64,7 +64,7 @@ Types: PickedFile, TextReader, HevyExercise, HevyFile, HevySet, HevyWorkout, Imp
 
 ## modules/profile
 
-Exports: summarizeBodyWeight, weightOn, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, resolveMonthSwipeDelta, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, summarizeCurrentWeek, ProfileScreen, SettingsScreen  
+Exports: summarizeBodyWeight, weightOn, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, resolveMonthSwipeDelta, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, ProfileScreen, SettingsScreen  
 Types: BodyWeightEntry, BodyWeightSummary, BodyWeightRecord, MonthCalendarSummary, WeekStreakSummary, YearCalendarSummary, ProfileHistory, CurrentWeekSummary, ProfileOverview, WeekDayStatus
 
 - `BodyWeightScreen.tsx` Body weight screen (#35): log a weight for a day, see the trend graph and the entries newest first.
@@ -243,6 +243,7 @@ Types: Db, AppDb
 - `result.ts` Shared error base.
 - `retryAfter.ts` Remembers the `Retry-After` header of the last failed answer, since supabase-js does not expose response headers (#235).
 - `screenError.ts` —
+- `setRules.ts` The one place for which sets count and how volume is summed, for both JS and SQL.
 - `supabase.ts` —
 - `theme.ts` —
 - `ui/ClearableTextInput.tsx` —

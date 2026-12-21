@@ -1,7 +1,8 @@
-import { and, desc, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { volumeSumSql, workingSetSql } from '@/lib/setRules';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -239,23 +240,12 @@ export function loadCalendarWorkouts(db: AppDb, userId: string): CalendarWorkout
       id: workouts.id,
       startedAt: workouts.startedAt,
       endedAt: workouts.endedAt,
-      volume: sql<number>`coalesce(sum(${sets.weightKg} * ${sets.reps}), 0)`,
+      volume: volumeSumSql,
     })
     .from(workouts)
     .leftJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
     .leftJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
-    .leftJoin(
-      sets,
-      and(
-        eq(sets.workoutExerciseId, workoutExercises.id),
-        // Assisted exercises record the helping weight: more is weaker, so it does not add volume.
-        ne(exercises.type, 'bodyweight_assisted'),
-        isNotNull(sets.completedAt),
-        ne(sets.setKind, 'warmup'),
-        isNotNull(sets.weightKg),
-        isNotNull(sets.reps),
-      ),
-    )
+    .leftJoin(sets, and(eq(sets.workoutExerciseId, workoutExercises.id), workingSetSql))
     .where(and(eq(workouts.userId, userId), isNotNull(workouts.endedAt)))
     .groupBy(workouts.id)
     .orderBy(desc(workouts.startedAt))

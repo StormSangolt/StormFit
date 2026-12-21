@@ -3,6 +3,7 @@ import { and, eq, gte, isNotNull, lte } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, type SetKind, sets, workoutExercises, workouts } from '@/db/schema';
+import { isWorkingSet } from '@/lib/setRules';
 
 import { muscleBalance, type MuscleBalance } from './muscleBalance';
 
@@ -26,7 +27,7 @@ export function countMuscleSets(entries: readonly MuscleSetEntry[]): MuscleCount
   const counts: MuscleCounts = {};
 
   for (const entry of entries) {
-    if (entry.setKind === 'warmup' || entry.completedAt === null) continue;
+    if (!isWorkingSet(entry)) continue;
 
     const seenPrimary = new Set<string>();
     for (const muscle of entry.primaryMuscles) {
@@ -194,7 +195,7 @@ export function loadMuscleCountsForRange(
       setKind: r.setKind,
       completedAt: r.completedAt,
     });
-    if (r.setKind === 'warmup' || r.completedAt === null) continue;
+    if (!isWorkingSet(r)) continue;
     workingSets += 1;
 
     const seenPrimary = new Set<string>();

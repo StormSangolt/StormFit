@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SetKind } from '@/db/schema';
 import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
+import { setNumbers } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ClearableTextInput, DismissKeyboard } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
@@ -65,12 +66,6 @@ function applySetChange(
       }),
     })),
   };
-}
-
-/** Display numbers for each set in an exercise: warmups do not advance the working-set counter. */
-function displayNumbersFor(setList: readonly WorkoutSet[]): number[] {
-  let working = 0;
-  return setList.map((s) => (s.setKind === 'warmup' ? 0 : ++working));
 }
 
 interface BoundSetRowProps {
@@ -218,7 +213,7 @@ const ExerciseCard = memo(
     const styles = useMemo(() => createStyles(colors), [colors]);
     const fields = setFieldsFor(item.type);
     const required = requiredFieldsFor(item.type);
-    const displayNumbers = displayNumbersFor(item.sets);
+    const displayNumbers = setNumbers(item.sets);
 
     const storedNote = item.notes ?? '';
     const [collapsed, setCollapsed] = useState(false);

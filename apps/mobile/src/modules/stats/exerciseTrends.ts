@@ -2,10 +2,11 @@
  * Sparkline data for the Øvelser list (#123): the best values per workout for every exercise,
  * read in one SQL query (never one query per row). Only ticked working sets in finished workouts.
  */
-import { and, asc, eq, isNotNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, lte, sql } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { workingSetSql } from '@/lib/setRules';
 
 import { e1rmSql, type ExerciseListEntry, roundE1rm } from './exerciseRecords';
 import { exerciseHeadline } from './exerciseRows';
@@ -64,8 +65,7 @@ export function loadExerciseTrends(
       and(
         eq(workouts.userId, userId),
         isNotNull(workouts.endedAt),
-        isNotNull(sets.completedAt),
-        ne(sets.setKind, 'warmup'),
+        workingSetSql,
       ),
     )
     .groupBy(workoutExercises.exerciseId, workouts.id)

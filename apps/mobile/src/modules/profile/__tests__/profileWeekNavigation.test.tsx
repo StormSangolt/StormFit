@@ -7,7 +7,7 @@ import * as GestureHandler from 'react-native-gesture-handler';
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
-import { formatWeekRange, ProfileScreen, summarizeCurrentWeek } from '@/modules/profile';
+import { formatWeekRange, loadWeekSummary, ProfileScreen } from '@/modules/profile';
 import {
   addExercisesToWorkout,
   addSet,
@@ -79,11 +79,11 @@ describe('Profile week navigation (#324 / #287)', () => {
     return getWorkoutView(db, id)!;
   }
 
-  test('Given workouts across two weeks, when summarizeCurrentWeek is called for a previous week, then only that week is summarized', () => {
-    const prevWeekWorkout = logWorkoutOn(new Date(2026, 11, 9, 17, 0), 100, 5, 45); // Wed Dec 9
-    const thisWeekWorkout = logWorkoutOn(new Date(2026, 11, 15, 17, 0), 120, 5, 60); // Tue Dec 15
+  test('Given workouts across two weeks, when loadWeekSummary is called for a previous week, then only that week is summarized', () => {
+    logWorkoutOn(new Date(2026, 11, 9, 17, 0), 100, 5, 45); // Wed Dec 9
+    logWorkoutOn(new Date(2026, 11, 15, 17, 0), 120, 5, 60); // Tue Dec 15
 
-    const prev = summarizeCurrentWeek([prevWeekWorkout, thisWeekWorkout], new Date(2026, 11, 9, 12, 0));
+    const prev = loadWeekSummary(db, USER, new Date(2026, 11, 9, 12, 0));
     expect(prev.workoutCount).toBe(1);
     expect(prev.totalDurationS).toBe(45 * 60);
     expect(prev.totalVolumeKg).toBe(500);

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ok, type Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
+import { setNumbers } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ClearableTextInput, confirm, DismissKeyboard } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
@@ -207,8 +208,7 @@ function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, on
   const { weightUnit } = usePreferences().preferences;
   const fields = setFieldsFor(item.type);
   const required = requiredFieldsFor(item.type);
-  let working = 0;
-  const numbers = item.sets.map((s) => (s.setKind === 'warmup' ? 0 : ++working));
+  const numbers = setNumbers(item.sets);
 
   return (
     <View style={styles.card}>

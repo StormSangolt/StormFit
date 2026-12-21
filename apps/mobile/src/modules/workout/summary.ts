@@ -1,4 +1,6 @@
 /** Pure workout summary for the finish flow: duration, ticked, working and unfinished sets, and volume. */
+import { addsVolume, isWorkingSet } from '@/lib/setRules';
+
 import type { WorkoutView } from './storage';
 
 export interface WorkoutSummary {
@@ -18,15 +20,14 @@ export function summarizeWorkout(w: WorkoutView, now: Date): WorkoutSummary {
   let incompleteSets = 0;
   let volumeKg = 0;
   for (const e of w.exercises) {
-    // Assisted exercises record the helping weight: more is weaker, so it does not add volume.
-    const countsVolume = e.type !== 'bodyweight_assisted';
+    const countsVolume = addsVolume(e.type);
     for (const s of e.sets) {
       if (s.completedAt === null) {
         incompleteSets++;
         continue;
       }
       completedSets++;
-      if (s.setKind === 'warmup') continue;
+      if (!isWorkingSet(s)) continue;
       workingSets++;
       if (countsVolume && s.weightKg !== null && s.reps !== null) volumeKg += s.weightKg * s.reps;
     }

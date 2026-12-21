@@ -6,13 +6,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePreferences } from '@/lib/preferences';
+import { setNumbers } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { confirm } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import { formatElapsed } from './format';
-import type { WorkoutSet, WorkoutView } from './storage';
+import type { WorkoutView } from './storage';
 import { formatPreviousSet, setFieldsFor } from './setFields';
 import { summarizeWorkout } from './summary';
 
@@ -28,11 +29,6 @@ interface Props {
   onSaveAsRoutine?: (workoutId: string) => void;
   /** Opens the exercise page when the exercise name is tapped (#33); left out, the name is plain text. */
   onOpenExercise?: (exerciseId: string) => void;
-}
-
-function displayNumbersFor(setList: readonly WorkoutSet[]): number[] {
-  let working = 0;
-  return setList.map((s) => (s.setKind === 'warmup' ? 0 : ++working));
 }
 
 /** Read-only detail screen for a finished workout opened from Profile history. */
@@ -162,7 +158,7 @@ export function WorkoutDetailScreen({
 
         {workout.exercises.map((exercise) => {
           const fields = setFieldsFor(exercise.type);
-          const numbers = displayNumbersFor(exercise.sets);
+          const numbers = setNumbers(exercise.sets);
           return (
             <View key={exercise.id} style={styles.card}>
               <Pressable
