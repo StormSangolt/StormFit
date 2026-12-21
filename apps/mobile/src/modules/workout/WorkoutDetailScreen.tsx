@@ -26,6 +26,8 @@ interface Props {
   onRepeat?: (workoutId: string) => void;
   /** Opens a new routine prefilled from this workout (#95). */
   onSaveAsRoutine?: (workoutId: string) => void;
+  /** Opens the exercise page when the exercise name is tapped (#33). */
+  onOpenExercise?: (exerciseId: string) => void;
 }
 
 function displayNumbersFor(setList: readonly WorkoutSet[]): number[] {
@@ -34,7 +36,15 @@ function displayNumbersFor(setList: readonly WorkoutSet[]): number[] {
 }
 
 /** Read-only detail screen for a finished workout opened from Profile history. */
-export function WorkoutDetailScreen({ workout, onBack, onDelete, onEdit, onRepeat, onSaveAsRoutine }: Props) {
+export function WorkoutDetailScreen({
+  workout,
+  onBack,
+  onDelete,
+  onEdit,
+  onRepeat,
+  onSaveAsRoutine,
+  onOpenExercise,
+}: Props) {
   const { t, i18n } = useTranslation('workout');
   const { colors } = useTheme();
   const { styles, badgeBg, badgeText } = useMemo(() => createStyles(colors), [colors]);
@@ -155,10 +165,19 @@ export function WorkoutDetailScreen({ workout, onBack, onDelete, onEdit, onRepea
           const numbers = displayNumbersFor(exercise.sets);
           return (
             <View key={exercise.id} style={styles.card}>
-              <View style={styles.exerciseHeader}>
+              <Pressable
+                testID={`detail-exercise-name-${exercise.id}`}
+                disabled={!onOpenExercise}
+                onPress={() => onOpenExercise?.(exercise.exerciseId)}
+                accessibilityRole={onOpenExercise ? 'link' : undefined}
+                accessibilityLabel={
+                  onOpenExercise ? t('active.openExercise', { name: exercise.name }) : undefined
+                }
+                style={({ pressed }) => [styles.exerciseHeader, pressed && styles.pressedSoft]}
+              >
                 <ExerciseArtwork {...exercise.artwork} size={40} />
                 <Text style={styles.exerciseName}>{exercise.name}</Text>
-              </View>
+              </Pressable>
               {exercise.notes ? <Text style={styles.exerciseNote}>{exercise.notes}</Text> : null}
               <View style={styles.setList}>
                 {exercise.sets.map((s, i) => {

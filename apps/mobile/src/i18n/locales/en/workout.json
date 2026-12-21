@@ -11,6 +11,7 @@
     "volumeLabel": "Volume",
     "setsLabel": "Sets",
     "collapseExercise": "Collapse sets for {{name}}",
+    "openExercise": "Open the exercise page for {{name}}",
     "expandExercise": "Expand sets for {{name}}"
   },
   "notes": {

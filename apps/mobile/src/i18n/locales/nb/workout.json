@@ -11,6 +11,7 @@
     "volumeLabel": "Volum",
     "setsLabel": "Sett",
     "collapseExercise": "Skjul sett for {{name}}",
+    "openExercise": "Åpne øvelsessiden for {{name}}",
     "expandExercise": "Vis sett for {{name}}"
   },
   "notes": {

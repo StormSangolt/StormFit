@@ -41,6 +41,7 @@ export default function WorkoutDetailRoute() {
       onRepeat={(workoutId) => {
         if (userId) startWorkoutAgainAndOpen(userId, workoutId);
       }}
+      onOpenExercise={(exerciseId) => safePush({ pathname: '/exercise/[id]', params: { id: exerciseId } })}
       onSaveAsRoutine={(workoutId) =>
         safePush({ pathname: '/routine/edit', params: { fromWorkoutId: workoutId } })
       }

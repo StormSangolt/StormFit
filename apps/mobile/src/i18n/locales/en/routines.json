@@ -33,7 +33,8 @@
   "suggestedName": "Workout {{date}}",
   "preview": {
     "close": "Close",
-    "edit": "Edit"
+    "edit": "Edit",
+    "openExercise": "Open the exercise page for {{name}}"
   },
   "templates": {
     "title": "Ready-made",

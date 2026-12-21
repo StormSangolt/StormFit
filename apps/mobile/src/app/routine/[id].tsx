@@ -25,6 +25,7 @@ export default function RoutinePreviewRoute() {
       onStart={() => startRoutineAndOpen(userId, routine.id, () => router.replace('/workout/active'))}
       onEdit={() => safePush({ pathname: '/routine/edit', params: { id: routine.id } })}
       onClose={() => safeBack()}
+      onOpenExercise={(exerciseId) => safePush({ pathname: '/exercise/[id]', params: { id: exerciseId } })}
     />
   );
 }

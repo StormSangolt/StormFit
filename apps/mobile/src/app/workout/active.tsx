@@ -143,6 +143,12 @@ export default function ActiveWorkoutRoute() {
     if (id) safePush({ pathname: '/exercise-picker', params: { workoutId: id, replaceId: workoutExerciseId } });
   }, []);
 
+  // The exercise page opens as a modal over the workout, so «Tilbake» returns to it unchanged (#33).
+  const onOpenExercise = useCallback(
+    (exerciseId: string) => safePush({ pathname: '/exercise/[id]', params: { id: exerciseId } }),
+    [],
+  );
+
   const onMinimize = useCallback(() => safeBack(), []);
 
   const onSaveAsRoutine = useCallback(
@@ -262,6 +268,7 @@ export default function ActiveWorkoutRoute() {
       onSetRest={onSetRest}
       onAddExercises={onAddExercises}
       onReplaceExercise={onReplaceExercise}
+      onOpenExercise={onOpenExercise}
       onMinimize={onMinimize}
       onChangeSet={onChangeSet}
       onChangeSetKind={onChangeSetKind}

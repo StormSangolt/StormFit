@@ -175,6 +175,8 @@ interface ExerciseCardProps {
   prSetIds: ReadonlySet<string>;
   drag: ExerciseDrag;
   onOpenRest: (exerciseId: string, name: string) => void;
+  /** Opens the exercise page (#33); without it, the name toggles the sets like the chevron. */
+  onOpenExercise?: (exerciseId: string) => void;
   onReplaceExercise?: (workoutExerciseId: string) => void;
   onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
   onOpenSetKind?: (setId: string, kind: SetKind) => void;
@@ -197,6 +199,7 @@ const ExerciseCard = memo(
     prSetIds,
     drag,
     onOpenRest,
+    onOpenExercise,
     onReplaceExercise,
     onChangeSet,
     onOpenSetKind,
@@ -272,9 +275,21 @@ const ExerciseCard = memo(
     return (
       <Animated.View testID={`exercise-card-${item.id}`} layout={SET_LAYOUT_TRANSITION} style={styles.card}>
         <View style={styles.cardHeader}>
+          {/* The name opens the exercise page (#33); the chevron keeps collapsing, the handle keeps dragging. */}
+          <Pressable
+            testID={`exercise-name-${item.id}`}
+            onPress={onOpenExercise ? () => onOpenExercise(item.exerciseId) : toggleCollapsed}
+            accessibilityRole={onOpenExercise ? 'link' : 'button'}
+            accessibilityLabel={onOpenExercise ? t('active.openExercise', { name: item.name }) : undefined}
+            style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
+          >
+            <ExerciseArtwork {...item.artwork} size={40} />
+            <Text style={[styles.exerciseName, styles.flex]}>{item.name}</Text>
+          </Pressable>
           <Pressable
             testID={`exercise-toggle-${item.id}`}
             onPress={toggleCollapsed}
+            hitSlop={8}
             accessibilityRole="button"
             accessibilityState={{ expanded: !collapsed }}
             accessibilityLabel={
@@ -282,10 +297,8 @@ const ExerciseCard = memo(
                 ? t('active.expandExercise', { name: item.name })
                 : t('active.collapseExercise', { name: item.name })
             }
-            style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
+            style={({ pressed }) => [styles.collapseButton, pressed && styles.pressedSoft]}
           >
-            <ExerciseArtwork {...item.artwork} size={40} />
-            <Text style={[styles.exerciseName, styles.flex]}>{item.name}</Text>
             <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
           </Pressable>
           <Pressable
@@ -408,6 +421,8 @@ interface Props {
   onAddExercises: () => void;
   /** Opens the picker to replace an exercise in the workout (#28). */
   onReplaceExercise?: (workoutExerciseId: string) => void;
+  /** Opens the exercise page (#33) after saving pending drafts; the workout stays open underneath. */
+  onOpenExercise?: (exerciseId: string) => void;
   onMinimize: () => void;
   onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
   /** Changes a set's kind (normal, warmup, drop, failure) (#150). */
@@ -446,6 +461,7 @@ export function ActiveWorkoutScreen({
   onSetRest,
   onAddExercises,
   onReplaceExercise,
+  onOpenExercise,
   onMinimize,
   onChangeSet,
   onChangeSetKind,
@@ -590,6 +606,20 @@ export function ActiveWorkoutScreen({
 
   const liveStats = summarizeWorkout(workout, new Date());
 
+  const openExerciseRef = useRef(onOpenExercise);
+  useEffect(() => {
+    openExerciseRef.current = onOpenExercise;
+  });
+  const hasOpenExercise = onOpenExercise !== undefined;
+  // Stable for memo on ExerciseCard; an invalid draft stays on screen so its field can show the error.
+  const openExercise = useCallback(
+    (exerciseId: string) => {
+      if (!flushPendingEdits()) return;
+      openExerciseRef.current?.(exerciseId);
+    },
+    [flushPendingEdits],
+  );
+
   const handleMinimize = () => {
     if (!flushPendingEdits()) return;
     onMinimize();
@@ -674,6 +704,7 @@ export function ActiveWorkoutScreen({
                   prSetIds={prSetIds}
                   drag={drag}
                   onOpenRest={openRest}
+                  onOpenExercise={hasOpenExercise ? openExercise : undefined}
                   onReplaceExercise={onReplaceExercise}
                   onChangeSet={handleChangeSet}
                   onOpenSetKind={onChangeSetKind ? openSetKind : undefined}
@@ -839,6 +870,7 @@ const createStyles = (colors: ThemeColors) =>
     card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     exerciseToggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    collapseButton: { paddingHorizontal: 6, paddingVertical: 8 },
     collapseChevron: { fontSize: 13, color: colors.textMuted, paddingHorizontal: 2 },
     restPill: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.md, backgroundColor: colors.neutral },
     restPillOn: { backgroundColor: colors.primarySoft },

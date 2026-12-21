@@ -13,10 +13,12 @@ interface Props {
   onStart: () => void;
   onEdit: () => void;
   onClose: () => void;
+  /** Opens the exercise page when an exercise is tapped (#33). */
+  onOpenExercise?: (exerciseId: string) => void;
 }
 
 /** What a routine holds before starting it: the exercises in order with their sets, and «Start rutine». */
-export function RoutinePreviewScreen({ routine, onStart, onEdit, onClose }: Props) {
+export function RoutinePreviewScreen({ routine, onStart, onEdit, onClose, onOpenExercise }: Props) {
   const { t } = useTranslation('routines');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -37,13 +39,20 @@ export function RoutinePreviewScreen({ routine, onStart, onEdit, onClose }: Prop
         data={routine.exercises}
         keyExtractor={(e) => e.id}
         renderItem={({ item }) => (
-          <View style={styles.row}>
+          <Pressable
+            testID={`routine-exercise-${item.id}`}
+            disabled={!onOpenExercise}
+            onPress={() => onOpenExercise?.(item.exerciseId)}
+            accessibilityRole={onOpenExercise ? 'link' : undefined}
+            accessibilityLabel={onOpenExercise ? t('preview.openExercise', { name: item.name }) : undefined}
+            style={({ pressed }) => [styles.row, pressed && styles.pressedSoft]}
+          >
             <ExerciseArtwork {...item.artwork} size={36} />
             <Text style={[styles.name, styles.flex]} numberOfLines={1}>
               {item.name}
             </Text>
             <Text style={styles.sets}>{t('editor.sets', { count: item.targetSets })}</Text>
-          </View>
+          </Pressable>
         )}
       />
       <Pressable
@@ -85,6 +94,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     name: { fontSize: 15, fontWeight: '700', color: colors.text },
     sets: { color: colors.textMuted, fontWeight: '600', fontVariant: ['tabular-nums'] },
+    pressedSoft: { opacity: 0.72 },
     start: {
       margin: spacing.screen,
       minHeight: 52,
