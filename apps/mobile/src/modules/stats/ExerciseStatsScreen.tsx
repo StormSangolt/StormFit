@@ -40,8 +40,13 @@ export function ExerciseStatsScreen({ record, progress, onBack, now: nowProp }: 
     year: '2-digit',
   });
 
-  const filtered = useMemo(() => filterByChartPeriod(progress, period, now), [progress, period, now]);
-  const values = filtered.map((p) => (metric === 'e1rm' ? p.bestE1rmKg : p.heaviestKg));
+  // Workouts with only >12-rep sets have no e1RM (#125): they drop out of the e1RM graph.
+  const filtered = useMemo(
+    () =>
+      filterByChartPeriod(progress, period, now).filter((p) => metric !== 'e1rm' || p.bestE1rmKg !== null),
+    [progress, period, now, metric],
+  );
+  const values = filtered.map((p) => (metric === 'e1rm' ? p.bestE1rmKg! : p.heaviestKg));
   const [topTick, midTick, bottomTick] = computeYAxisTicks(values);
   const kg = (v: number) => t('kg', { value: number.format(v) });
   const midIdx = filtered.length >= 3 ? Math.floor(filtered.length / 2) : -1;
@@ -68,7 +73,11 @@ export function ExerciseStatsScreen({ record, progress, onBack, now: nowProp }: 
               })}
               styles={styles}
             />
-            <Tile label={t('records.e1rm')} value={kg(record.bestE1rmKg)} styles={styles} />
+            <Tile
+              label={t('records.e1rm')}
+              value={record.bestE1rmKg === null ? t('exerciseRecords.none') : kg(record.bestE1rmKg)}
+              styles={styles}
+            />
             <Tile label={t('records.workouts')} value={String(record.workouts)} styles={styles} />
           </View>
           <View style={styles.card}>
