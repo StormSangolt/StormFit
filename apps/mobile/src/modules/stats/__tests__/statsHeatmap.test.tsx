@@ -7,6 +7,7 @@ import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from 
 import { type RangeMuscleStats, StatsScreen } from '@/modules/stats';
 
 const TODAY = new Date(2026, 11, 15, 12, 0);
+const END_OF_MAY = new Date(2026, 4, 31, 12, 0);
 const FIRST = new Date(2025, 5, 2, 9, 0);
 
 const store: KeyValueStore = { getItemSync: () => null, setItemSync: () => undefined };
@@ -33,7 +34,7 @@ const STATS: RangeMuscleStats = {
   },
 };
 
-function show(loadMuscleStats: (range: { from: Date; to: Date }) => RangeMuscleStats) {
+function show(loadMuscleStats: (range: { from: Date; to: Date }) => RangeMuscleStats, today: Date = TODAY) {
   return render(
     <I18nextProvider i18n={i18n}>
       <PreferencesProvider store={createPreferencesStore(store)}>
@@ -41,7 +42,7 @@ function show(loadMuscleStats: (range: { from: Date; to: Date }) => RangeMuscleS
           records={[]}
           loadMuscleStats={loadMuscleStats}
           earliestWorkout={FIRST}
-          today={TODAY}
+          today={today}
           onBack={jest.fn()}
           onOpenExercise={jest.fn()}
         />
@@ -66,8 +67,8 @@ describe('Statistikk heatmap (#43)', () => {
     await show(() => STATS);
 
     expect(screen.getByTestId('stats-heatmap-summary')).toBeTruthy();
-    expect(screen.getByText(/^Mest trent:/)).toBeTruthy();
-    expect(screen.getByText(/^Lite trent:/)).toBeTruthy();
+    expect(screen.getByText('Mest trent: Bryst, Triceps, Lats')).toBeTruthy();
+    expect(screen.getByText('Lite trent: Mage, Biceps')).toBeTruthy();
   });
 
   test('Given 7 dager, when I pick it, then the loader is asked for the last 7 days ending today', async () => {
@@ -90,6 +91,26 @@ describe('Statistikk heatmap (#43)', () => {
     await act(async () => fireEvent.press(screen.getByText('3 mnd')));
 
     expect(loader.mock.calls[0]![0].from).toEqual(new Date(2026, 8, 15, 0, 0, 0, 0));
+  });
+
+  test('Given 31 May, when I pick 3 mnd, then the period starts 28 Feb and not in March', async () => {
+    const loader = jest.fn((_range: { from: Date; to: Date }) => STATS);
+    await show(loader, END_OF_MAY);
+    loader.mockClear();
+
+    await act(async () => fireEvent.press(screen.getByText('3 mnd')));
+
+    expect(loader.mock.calls[0]![0].from).toEqual(new Date(2026, 1, 28, 0, 0, 0, 0));
+  });
+
+  test('Given a selected muscle, when I change period, then the selection is cleared', async () => {
+    await show(() => STATS);
+    await act(async () => fireEvent.press(screen.getByTestId('muscle-part-front-chest')));
+    expect(screen.getByTestId('stats-heatmap-exercises')).toBeTruthy();
+
+    await act(async () => fireEvent.press(screen.getByText('7 dager')));
+
+    expect(screen.queryByTestId('stats-heatmap-exercises')).toBeNull();
   });
 
   test('Given a muscle is tapped, when the map reacts, then the exercises that trained it are listed under the map', async () => {

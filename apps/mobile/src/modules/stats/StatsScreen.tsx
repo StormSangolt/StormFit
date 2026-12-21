@@ -259,7 +259,13 @@ function heatmapRange(period: HeatmapPeriod, now: Date): PeriodRange {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
   if (period === '7d') from.setDate(from.getDate() - 6);
   else if (period === '30d') from.setDate(from.getDate() - 29);
-  else from.setMonth(from.getMonth() - 3);
+  else {
+    // Clamp so 31 May minus 3 months is 28 Feb, not 3 Mar.
+    const day = from.getDate();
+    from.setDate(1);
+    from.setMonth(from.getMonth() - 3);
+    from.setDate(Math.min(day, new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate()));
+  }
   return { from, to: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999) };
 }
 
@@ -279,11 +285,17 @@ function MuscleHeatmapSection({
   const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
   const range = useMemo(() => heatmapRange(period, now), [period, now]);
 
-  const stats = useDbQuery(() => loadMuscleStats(range), [loadMuscleStats, range], TREND_TABLES_WITH_EXERCISES);
+  // The range travels with its data, so a new period never pairs with the previous period's map.
+  const { stats } = useDbQuery(
+    () => ({ range, stats: loadMuscleStats(range) }),
+    [loadMuscleStats, range],
+    TREND_TABLES_WITH_EXERCISES,
+  );
   const levels = useMemo(() => heatmapLevels(stats.counts), [stats.counts]);
   const ranked = useMemo(() => rankMuscleCounts(stats.counts), [stats.counts]);
   const most = ranked.slice(0, SUMMARY_SIZE);
-  const least = ranked.length > SUMMARY_SIZE ? ranked.slice(-SUMMARY_SIZE).reverse() : [];
+  // Only muscles outside «Mest trent», so one muscle never sits in both lists.
+  const least = ranked.slice(SUMMARY_SIZE).slice(-SUMMARY_SIZE).reverse();
   const muscleName = (muscle: string) => t(`muscle.${muscle as MuscleGroup}`, { ns: 'exercises' });
   const summary = (items: { muscle: string }[]) => items.map((m) => muscleName(m.muscle)).join(', ');
   const contributions = selected ? (stats.exercisesByMuscle[selected] ?? []) : [];
