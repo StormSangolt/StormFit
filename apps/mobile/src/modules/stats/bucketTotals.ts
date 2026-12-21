@@ -1,4 +1,5 @@
 /** Pure totals per day, week, month or quarter for a metric over a date range. */
+import { addsVolume, isWorkingSet } from '@/lib/setRules';
 import type { WorkoutView } from '@/modules/workout';
 
 import { volumeContributionKg } from './comparison';
@@ -109,9 +110,9 @@ function workoutValue(workout: WorkoutView, metric: BucketMetric): number {
 
   let total = 0;
   for (const exercise of workout.exercises) {
-    if (metric === 'volume' && exercise.type === 'bodyweight_assisted') continue;
+    if (metric === 'volume' && !addsVolume(exercise.type)) continue;
     for (const set of exercise.sets) {
-      if (set.completedAt === null || set.setKind === 'warmup') continue;
+      if (!isWorkingSet(set)) continue;
       if (metric === 'sets') {
         total += 1;
       } else {

@@ -39,7 +39,6 @@ export {
   loadProfileOverview,
   loadWeekSummary,
   profileInitials,
-  summarizeCurrentWeek,
   type CurrentWeekSummary,
   type ProfileOverview,
   type WeekDayStatus,

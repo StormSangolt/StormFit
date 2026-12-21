@@ -1,8 +1,8 @@
-import { and, count, eq, gte, isNotNull, lte, ne, sql } from 'drizzle-orm';
+import { and, count, eq, gte, isNotNull, lte } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
-import { summarizeWorkout, type WorkoutView } from '@/modules/workout';
+import { volumeSumSql, workingSetSql } from '@/lib/setRules';
 
 import { computeWeekStreaks, localDateKey, startOfIsoWeek } from './calendar';
 
@@ -46,17 +46,7 @@ function buildWeekDays(monday: Date, today: Date, trainedKeys: ReadonlySet<strin
 
 /** Empty overview for signed-out / unloaded states. */
 export function emptyProfileOverview(today: Date): ProfileOverview {
-  const monday = startOfIsoWeek(today);
-  return {
-    week: {
-      days: buildWeekDays(monday, today, new Set()),
-      workoutCount: 0,
-      totalDurationS: 0,
-      totalVolumeKg: 0,
-      workingSets: 0,
-    },
-    currentStreakWeeks: 0,
-  };
+  return { week: emptyWeekSummary(today), currentStreakWeeks: 0 };
 }
 
 /**
@@ -64,104 +54,16 @@ export function emptyProfileOverview(today: Date): ProfileOverview {
  * full WorkoutViews or reading every exercise/set into JS.
  */
 export function loadProfileOverview(db: AppDb, userId: string, today: Date): ProfileOverview {
-  const monday = startOfIsoWeek(today);
-  const sundayEnd = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6, 23, 59, 59, 999);
-
-  // Only workout timestamps are needed for streak + this week's day strip and duration.
+  // Only start times are needed for the streak.
   const finishedWorkouts = db
-    .select({ startedAt: workouts.startedAt, endedAt: workouts.endedAt })
+    .select({ startedAt: workouts.startedAt })
     .from(workouts)
     .where(and(eq(workouts.userId, userId), isNotNull(workouts.endedAt)))
     .all();
 
-  const trainedKeys = new Set<string>();
-  let workoutCount = 0;
-  let totalDurationS = 0;
-
-  for (const w of finishedWorkouts) {
-    const t = w.startedAt.getTime();
-    if (t < monday.getTime() || t > sundayEnd.getTime()) continue;
-    trainedKeys.add(localDateKey(w.startedAt));
-    workoutCount += 1;
-    const end = w.endedAt ?? w.startedAt;
-    totalDurationS += Math.max(0, Math.round((end.getTime() - t) / 1000));
-  }
-
-  // Aggregate working sets and volume for this week in SQL (excluding warmups and unticked sets).
-  // Assisted exercises record the helping weight: more is weaker, so their sets count but add no volume.
-  const setTotals = db
-    .select({
-      workingSets: count(),
-      volumeKg: sql<number | null>`sum(case when ${exercises.type} = 'bodyweight_assisted' then 0 else ${sets.weightKg} * ${sets.reps} end)`,
-    })
-    .from(sets)
-    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
-    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
-    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
-    .where(
-      and(
-        eq(workouts.userId, userId),
-        isNotNull(workouts.endedAt),
-        gte(workouts.startedAt, monday),
-        lte(workouts.startedAt, sundayEnd),
-        isNotNull(sets.completedAt),
-        ne(sets.setKind, 'warmup'),
-      ),
-    )
-    .get();
-
-  const streaks = computeWeekStreaks(finishedWorkouts, today);
-
   return {
-    week: {
-      days: buildWeekDays(monday, today, trainedKeys),
-      workoutCount,
-      totalDurationS,
-      totalVolumeKg: roundVolumeKg(setTotals?.volumeKg ?? 0),
-      workingSets: setTotals?.workingSets ?? 0,
-    },
-    currentStreakWeeks: streaks.currentStreakWeeks,
-  };
-}
-
-/** Summarizes the user's current ISO week (Mon..Sun) from already-loaded workouts. */
-export function summarizeCurrentWeek(workoutsList: readonly WorkoutView[], today: Date): CurrentWeekSummary {
-  const monday = startOfIsoWeek(today);
-  const sundayEnd = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6, 23, 59, 59, 999);
-
-  const trainedKeys = new Set<string>();
-  let workoutCount = 0;
-  let totalDurationS = 0;
-  let totalVolumeKg = 0;
-  let workingSets = 0;
-
-  for (const w of workoutsList) {
-    if (w.endedAt === null) continue;
-    const t = w.startedAt.getTime();
-    if (t < monday.getTime() || t > sundayEnd.getTime()) continue;
-    trainedKeys.add(localDateKey(w.startedAt));
-    const s = summarizeWorkout(w, w.endedAt);
-    workoutCount += 1;
-    totalDurationS += s.durationS;
-    workingSets += s.workingSets;
-    // Accumulate raw set volume before rounding once, matching the SQL sum in loadProfileOverview.
-    for (const ex of w.exercises) {
-      if (ex.type === 'bodyweight_assisted') continue;
-      for (const set of ex.sets) {
-        if (set.completedAt === null || set.setKind === 'warmup') continue;
-        if (set.weightKg !== null && set.reps !== null) {
-          totalVolumeKg += set.weightKg * set.reps;
-        }
-      }
-    }
-  }
-
-  return {
-    days: buildWeekDays(monday, today, trainedKeys),
-    workoutCount,
-    totalDurationS,
-    totalVolumeKg: roundVolumeKg(totalVolumeKg),
-    workingSets,
+    week: loadWeekSummary(db, userId, today),
+    currentStreakWeeks: computeWeekStreaks(finishedWorkouts, today).currentStreakWeeks,
   };
 }
 
@@ -223,11 +125,10 @@ export function loadWeekSummary(
     totalDurationS += Math.max(0, Math.round((end.getTime() - w.startedAt.getTime()) / 1000));
   }
 
-  // Same volume rule as loadProfileOverview: assisted sets count but add no volume.
   const setTotals = db
     .select({
       workingSets: count(),
-      volumeKg: sql<number | null>`sum(case when ${exercises.type} = 'bodyweight_assisted' then 0 else ${sets.weightKg} * ${sets.reps} end)`,
+      volumeKg: volumeSumSql,
     })
     .from(sets)
     .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
@@ -239,8 +140,7 @@ export function loadWeekSummary(
         isNotNull(workouts.endedAt),
         gte(workouts.startedAt, monday),
         lte(workouts.startedAt, sundayEnd),
-        isNotNull(sets.completedAt),
-        ne(sets.setKind, 'warmup'),
+        workingSetSql,
       ),
     )
     .get();

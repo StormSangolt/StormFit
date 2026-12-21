@@ -4,7 +4,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import type { AppDb } from '@/db';
-import { exercises, workouts } from '@/db/schema';
+import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
 import {
@@ -12,7 +12,6 @@ import {
   logBodyWeight,
   profileInitials,
   ProfileScreen,
-  summarizeCurrentWeek,
 } from '@/modules/profile';
 import {
   addExercisesToWorkout,
@@ -142,18 +141,14 @@ describe('Profile overview & This week card (#191)', () => {
     expect(screen.getByTestId('profile-body-weight-latest').props.children).toBe('78,4 kg');
   });
 
-  test('Given workouts with fractional kg weights this week, when aggregating via SQL and pure helper, then both produce identical rounded weekly volume', () => {
+  test('Given workouts with fractional kg weights this week, when aggregating via SQL, then the weekly volume is rounded to 2 decimals', () => {
     logOn(7, 10.04, 1);
     logOn(9, 10.04, 1);
 
     const today = new Date(2026, 11, 12, 12, 0, 0);
     const overview = loadProfileOverview(db, USER, today);
-    const ids = db.select({ id: workouts.id }).from(workouts).all().map((r) => r.id);
-    const views = ids.map((id) => getWorkoutView(db, id)!);
-    const pureSummary = summarizeCurrentWeek(views, today);
 
     expect(overview.week.totalVolumeKg).toBe(20.08);
-    expect(pureSummary.totalVolumeKg).toBe(overview.week.totalVolumeKg);
   });
 
   test('Given warmups, unticked sets, an active workout and another user, when loading profile overview via SQL, then only the user’s finished working sets count', () => {
@@ -183,7 +178,7 @@ describe('Profile overview & This week card (#191)', () => {
     clock = new Date(2026, 11, 8, 17, 45, 0);
     expect(finishWorkout(deps, OTHER_USER, otherId).ok).toBe(true);
 
-    // Unfinished active workout this week -> excluded in both SQL overview and pure summarizeCurrentWeek.
+    // Unfinished active workout this week -> excluded.
     clock = new Date(2026, 11, 9, 17, 0, 0);
     const activeId = startEmptyWorkout(deps, USER);
     addExercisesToWorkout(deps, USER, activeId, [BENCH]);
@@ -198,11 +193,7 @@ describe('Profile overview & This week card (#191)', () => {
     expect(overview.week.totalVolumeKg).toBe(500);
     expect(overview.currentStreakWeeks).toBe(2);
 
-    const pureSummary = summarizeCurrentWeek([getWorkoutView(db, id)!, getWorkoutView(db, activeId)!], today);
-    expect(pureSummary.workoutCount).toBe(1);
-    expect(pureSummary.workingSets).toBe(1);
-    expect(pureSummary.totalVolumeKg).toBe(500);
-    expect(pureSummary.days.filter((d) => d.trained).map((d) => d.dayNumber)).toEqual([7]);
+    expect(overview.week.days.filter((d) => d.trained).map((d) => d.dayNumber)).toEqual([7]);
   });
 
   test('Given the clock crosses into a new week on Monday, when the app returns to foreground, then Profile refreshes this week to 0 workouts', async () => {

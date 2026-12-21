@@ -1,6 +1,6 @@
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
-import { loadCalendarWorkouts, loadProfileOverview, summarizeCalendarMonth, summarizeCurrentWeek } from '@/modules/profile';
+import { loadCalendarWorkouts, loadProfileOverview, summarizeCalendarMonth } from '@/modules/profile';
 import {
   addExercisesToWorkout,
   addSet,
@@ -78,7 +78,6 @@ describe('Assistance weight is not volume (#293)', () => {
     const overview = loadProfileOverview(db, USER, TODAY);
     expect(overview.week.totalVolumeKg).toBe(400);
     expect(overview.week.workingSets).toBe(2);
-    expect(summarizeCurrentWeek([view], TODAY).totalVolumeKg).toBe(400);
 
     const loaded = loadCalendarWorkouts(db, USER);
     expect(loaded[0]!.volumeKg).toBe(400);
@@ -91,7 +90,6 @@ describe('Assistance weight is not volume (#293)', () => {
     const view = getWorkoutView(db, id)!;
     expect(summarizeWorkout(view, view.endedAt!).volumeKg).toBe(0);
     expect(loadProfileOverview(db, USER, TODAY).week.totalVolumeKg).toBe(0);
-    expect(summarizeCurrentWeek([view], TODAY).totalVolumeKg).toBe(0);
     const loaded = loadCalendarWorkouts(db, USER);
     expect(loaded[0]!.volumeKg).toBe(0);
     expect(summarizeCalendarMonth(loaded, 2026, 11).totalVolumeKg).toBe(0);
@@ -99,7 +97,6 @@ describe('Assistance weight is not volume (#293)', () => {
 
   test('Given no workouts, when loading Profile, weekly summary and calendar, then volume is 0 and no errors', () => {
     expect(loadProfileOverview(db, USER, TODAY).week.totalVolumeKg).toBe(0);
-    expect(summarizeCurrentWeek([], TODAY).totalVolumeKg).toBe(0);
     expect(loadCalendarWorkouts(db, USER)).toEqual([]);
     expect(summarizeCalendarMonth([], 2026, 11).totalVolumeKg).toBe(0);
   });
