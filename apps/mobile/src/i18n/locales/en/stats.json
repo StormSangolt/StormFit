@@ -4,8 +4,8 @@
   "emptyTitle": "No exercises yet",
   "empty": "When you finish workouts, your exercises and records show up here.",
   "emptyAction": "Start your first workout",
-  "heaviestSet": "{{kg}} kg × {{reps}}",
-  "kg": "{{value}} kg",
+  "heaviestSet": "{{weight}} {{unit}} × {{reps}}",
+  "weight": "{{value}} {{unit}}",
   "row": {
     "heaviest": "Heaviest {{set}}",
     "set": "{{weight}} {{unit}} × {{reps}}",
@@ -70,7 +70,7 @@
     "emptyPeriod": "Fewer than two workouts in the selected period.",
     "fewE1rm": "Too few workouts with 12 reps or fewer for a 1RM graph in this period.",
     "tapHint": "Tap the graph to inspect a value",
-    "a11y": "{{metric}} from {{from}} to {{to}}: from {{first}} to {{last}} kilograms"
+    "a11y": "{{metric}} from {{from}} to {{to}}: from {{first}} to {{last}} {{unitSpoken}}"
   },
   "notFound": "No weighted lifts for this exercise.",
   "periodPicker": {
