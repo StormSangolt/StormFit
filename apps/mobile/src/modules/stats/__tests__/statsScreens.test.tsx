@@ -311,11 +311,16 @@ describe("Statistikk screens", () => {
       heaviestReps: 3,
       bestE1rmKg: 121,
     };
+    const benchRow: ExerciseListEntry = {
+      ...squatRow,
+      ...bench,
+      heaviestLoadKg: 120,
+    };
 
     test("Given lbs selected, when I open the exercise from the list, then the page shows the same lbs numbers as the list row", async () => {
       const list = await wrap(
         <StatsScreen
-          records={[bench]}
+          records={[benchRow]}
           onBack={jest.fn()}
           onOpenExercise={jest.fn()}
         />,
