@@ -58,6 +58,7 @@
   "chart": {
     "onePoint": "Grafen kommer når du har trent øvelsen i to økter.",
     "emptyPeriod": "Færre enn to økter i valgt periode.",
+    "fewE1rm": "For få økter med 12 reps eller færre til en 1RM-graf i valgt periode.",
     "tapHint": "Trykk på grafen for å se verdi",
     "a11y": "{{metric}} fra {{from}} til {{to}}: fra {{first}} til {{last}} kilo"
   },
