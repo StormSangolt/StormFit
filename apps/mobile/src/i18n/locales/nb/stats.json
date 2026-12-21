@@ -65,7 +65,8 @@
     "least": "Lite trent: {{muscles}}",
     "exercisesFor": "Øvelser for {{muscle}}",
     "noExercises": "Ingen øvelser trente denne muskelen i perioden",
-    "sets": "{{value}} sett"
+    "sets": "{{value}} sett",
+    "selectedMuscle": "{{muscle}}, valgt"
   },
   "balance": {
     "title": "Muskelbalanse",

@@ -65,7 +65,8 @@
     "least": "Least trained: {{muscles}}",
     "exercisesFor": "Exercises for {{muscle}}",
     "noExercises": "No exercises trained this muscle in the period",
-    "sets": "{{value}} sets"
+    "sets": "{{value}} sets",
+    "selectedMuscle": "{{muscle}}, selected"
   },
   "balance": {
     "title": "Muscle balance",

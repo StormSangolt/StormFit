@@ -9,7 +9,7 @@ import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { EmptyState, SegmentedControl } from '@/lib/ui';
 import { kgToDisplayVolume } from '@/lib/weight';
-import type { MuscleGroup } from '@/modules/exercises';
+import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
 import type { WorkoutView } from '@/modules/workout';
 
 import { type BucketMetric, BUCKET_METRICS, bucketTotals } from './bucketTotals';
@@ -18,23 +18,22 @@ import { MuscleBalanceCard } from './MuscleBalanceCard';
 import { muscleBalance } from './muscleBalance';
 import { heatmapLevels } from './heatmap';
 import { MuscleHeatmapCard } from './MuscleHeatmapCard';
-import { BALANCE_REGIONS, type MuscleCounts, type RangeMuscleStats, rankMuscleCounts } from './muscleCounts';
+import { BALANCE_REGIONS, type RangeMuscleStats, summarizeMuscleTraining } from './muscleCounts';
 import { PeriodPicker, type PeriodRange } from './PeriodPicker';
 import { previousDateRange, resolveDateRange, type ResolvedDateRange, type StatsPeriod } from './periods';
 import { TrendChart } from './TrendChart';
+import { useToday } from './useToday';
 
 interface Props {
   /** undefined while the first read is pending: no empty state is shown until then. */
   records: ExerciseRecord[] | undefined;
   /** Finished workouts started in a range, read locally; the main graph asks only for the chosen period. */
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
-  /** Muscle set counts for finished workouts in a range, read locally (offline). */
-  loadMuscleCounts?: (range: PeriodRange) => MuscleCounts;
-  /** Muscle set counts and the exercises behind them for a range, read locally (offline); feeds the heatmap. */
+  /** Muscle set counts and the exercises behind them for a range, read locally (offline); feeds the muscle balance and the heatmap. */
   loadMuscleStats?: (range: PeriodRange) => RangeMuscleStats;
   /** When the first finished workout started; null or missing means no workouts, so no graph. */
   earliestWorkout?: Date | null;
-  /** Clock override so tests get a fixed period. */
+  /** Clock override so tests get a fixed period; without it the day rolls over at midnight and on app resume. */
   today?: Date;
   onBack: () => void;
   onOpenExercise: (exerciseId: string) => void;
@@ -45,7 +44,6 @@ interface Props {
 export function StatsScreen({
   records,
   loadWorkouts,
-  loadMuscleCounts,
   loadMuscleStats,
   earliestWorkout,
   today,
@@ -62,7 +60,7 @@ export function StatsScreen({
   // One period for the graph and the muscle balance.
   const [period, setPeriod] = useState<StatsPeriod>('3m');
   const [customRange, setCustomRange] = useState<PeriodRange | undefined>();
-  const now = useMemo(() => today ?? new Date(), [today]);
+  const now = useToday(today);
   const range = useMemo(
     () =>
       resolveDateRange(period, now, {
@@ -102,10 +100,12 @@ export function StatsScreen({
                 />
               </View>
               {loadWorkouts ? <MainTrendSection loadWorkouts={loadWorkouts} range={range} /> : null}
-              {loadMuscleCounts ? (
-                <MuscleBalanceSection loadMuscleCounts={loadMuscleCounts} range={range} compare={period !== 'all'} />
+              {loadMuscleStats ? (
+                <>
+                  <MuscleBalanceSection loadMuscleStats={loadMuscleStats} range={range} compare={period !== 'all'} />
+                  <MuscleHeatmapSection loadMuscleStats={loadMuscleStats} now={now} />
+                </>
               ) : null}
-              {loadMuscleStats ? <MuscleHeatmapSection loadMuscleStats={loadMuscleStats} now={now} /> : null}
             </View>
           ) : undefined
         }
@@ -227,20 +227,20 @@ const ZERO_REGIONS = Object.fromEntries(BALANCE_REGIONS.map((region) => [region,
 
 /** Muscle balance for the chosen period against the previous period of the same length (not for «Livstid»). */
 function MuscleBalanceSection({
-  loadMuscleCounts,
+  loadMuscleStats,
   range,
   compare,
 }: {
-  loadMuscleCounts: (range: PeriodRange) => MuscleCounts;
+  loadMuscleStats: (range: PeriodRange) => RangeMuscleStats;
   range: ResolvedDateRange;
   compare: boolean;
 }) {
   const { current, previous } = useDbQuery(
     () => ({
-      current: muscleBalance(loadMuscleCounts(range)),
-      previous: compare ? muscleBalance(loadMuscleCounts(previousDateRange(range))).regions : ZERO_REGIONS,
+      current: muscleBalance(loadMuscleStats(range).counts),
+      previous: compare ? muscleBalance(loadMuscleStats(previousDateRange(range)).counts).regions : ZERO_REGIONS,
     }),
-    [loadMuscleCounts, range, compare],
+    [loadMuscleStats, range, compare],
     TREND_TABLES_WITH_EXERCISES,
   );
 
@@ -291,10 +291,11 @@ function MuscleHeatmapSection({
     TREND_TABLES_WITH_EXERCISES,
   );
   const levels = useMemo(() => heatmapLevels(stats.counts), [stats.counts]);
-  const ranked = useMemo(() => rankMuscleCounts(stats.counts), [stats.counts]);
-  const most = ranked.slice(0, SUMMARY_SIZE);
-  // Only muscles outside «Mest trent», so one muscle never sits in both lists.
-  const least = ranked.slice(SUMMARY_SIZE).slice(-SUMMARY_SIZE).reverse();
+  // «Lite trent» weighs every muscle on the map, so untrained ones come first; never one already in «Mest trent».
+  const { most, least } = useMemo(
+    () => summarizeMuscleTraining(stats.counts, MAP_MUSCLE_GROUPS, SUMMARY_SIZE),
+    [stats.counts],
+  );
   const muscleName = (muscle: string) => t(`muscle.${muscle as MuscleGroup}`, { ns: 'exercises' });
   const summary = (items: { muscle: string }[]) => items.map((m) => muscleName(m.muscle)).join(', ');
   const contributions = selected ? (stats.exercisesByMuscle[selected] ?? []) : [];
@@ -315,7 +316,7 @@ function MuscleHeatmapSection({
           setSelected(null);
         }}
       />
-      <MuscleHeatmapCard levels={levels} onSelectMuscle={setSelected} />
+      <MuscleHeatmapCard levels={levels} onSelectMuscle={setSelected} selectedMuscle={selected} />
       {most.length > 0 ? (
         <View style={styles.summary} testID="stats-heatmap-summary">
           <Text style={styles.sub}>{t('heatmap.most', { muscles: summary(most) })}</Text>

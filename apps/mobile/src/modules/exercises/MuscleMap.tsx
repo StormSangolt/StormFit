@@ -39,8 +39,13 @@ export interface MuscleMapProps {
   showOutline?: boolean;
   /** When set, tapping a muscle calls this with its Hevy muscle group key (e.g. `chest`). */
   onSelectMuscle?: (muscle: MuscleGroup) => void;
-  /** Localized accessible label for tappable muscles; defaults to the muscle group key. */
-  getMuscleLabel?: (muscle: MuscleGroup) => string;
+  /**
+   * Localized accessible label for tappable muscles; defaults to the muscle group key. `selected` is true for
+   * `selectedMuscle`, so the label can say so (react-native-svg drops `accessibilityState` on paths).
+   */
+  getMuscleLabel?: (muscle: MuscleGroup, selected: boolean) => string;
+  /** Muscle to mark as selected: primary-color stroke, and `getMuscleLabel` is told it is selected. */
+  selectedMuscle?: MuscleGroup | null;
 }
 
 const BODY_ASPECT_RATIO = 724 / 1448;
@@ -60,6 +65,7 @@ export function MuscleMap({
   showOutline = true,
   onSelectMuscle,
   getMuscleLabel,
+  selectedMuscle,
 }: MuscleMapProps) {
   const theme = useTheme();
   const palette = useMemo(() => getMusclePalette(theme), [theme]);
@@ -99,6 +105,7 @@ export function MuscleMap({
           showOutline={showOutline}
           onSelectMuscle={onSelectMuscle}
           getMuscleLabel={getMuscleLabel}
+          selectedMuscle={selectedMuscle ?? null}
         />
       ))}
     </View>
@@ -114,7 +121,8 @@ interface BodyFigureProps {
   palette: MusclePalette;
   showOutline: boolean;
   onSelectMuscle?: (muscle: MuscleGroup) => void;
-  getMuscleLabel?: (muscle: MuscleGroup) => string;
+  getMuscleLabel?: (muscle: MuscleGroup, selected: boolean) => string;
+  selectedMuscle: MuscleGroup | null;
 }
 
 function BodyFigure({
@@ -127,6 +135,7 @@ function BodyFigure({
   showOutline,
   onSelectMuscle,
   getMuscleLabel,
+  selectedMuscle,
 }: BodyFigureProps) {
   const allParts: readonly AnatomyPart[] = side === 'front' ? BODY_FRONT_PARTS : BODY_BACK_PARTS;
   const isThumbnail = height <= THUMBNAIL_MAX_HEIGHT;
@@ -139,6 +148,7 @@ function BodyFigure({
   const outlineStrokeWidth = isThumbnail ? 16 : 6;
   const outlineFill = isThumbnail ? palette.inactiveMuscle : palette.neutralBody;
   const muscleStrokeWidth = isThumbnail ? 0 : 2.5;
+  const selectedStrokeWidth = isThumbnail ? 12 : 8;
 
   return (
     <Svg
@@ -161,16 +171,24 @@ function BodyFigure({
       <G>
         {partsToRender.map((part) => {
           const fill = resolvePartFill(part.slug, highlights[part.slug], palette);
-          const muscle = onSelectMuscle ? muscleForAnatomySlug(part.slug, intensities) : null;
+          const muscle =
+            onSelectMuscle || selectedMuscle ? muscleForAnatomySlug(part.slug, intensities) : null;
           const onPress = onSelectMuscle && muscle ? () => onSelectMuscle(muscle) : undefined;
-          const a11yLabel = muscle ? (getMuscleLabel ? getMuscleLabel(muscle) : muscle) : undefined;
+          const selected = muscle !== null && muscle === selectedMuscle;
+          const a11yLabel = muscle ? (getMuscleLabel ? getMuscleLabel(muscle, selected) : muscle) : undefined;
+          const stroke = selected
+            ? palette.selectedStroke
+            : muscleStrokeWidth > 0
+              ? palette.muscleStroke
+              : 'none';
           return part.paths.map((d, index) => (
             <Path
               key={`${part.slug}-${index}`}
               d={d}
               fill={fill}
-              stroke={muscleStrokeWidth > 0 ? palette.muscleStroke : 'none'}
-              strokeWidth={muscleStrokeWidth}
+              stroke={stroke}
+              strokeWidth={selected ? selectedStrokeWidth : muscleStrokeWidth}
+              strokeLinejoin={selected ? 'round' : undefined}
               testID={index === 0 ? `muscle-part-${side}-${part.slug}` : undefined}
               accessible={onPress && index === 0 ? true : undefined}
               accessibilityLabel={onPress && index === 0 ? a11yLabel : undefined}

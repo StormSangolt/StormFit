@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
@@ -68,7 +68,28 @@ describe('Statistikk heatmap (#43)', () => {
 
     expect(screen.getByTestId('stats-heatmap-summary')).toBeTruthy();
     expect(screen.getByText('Mest trent: Bryst, Triceps, Lats')).toBeTruthy();
-    expect(screen.getByText('Lite trent: Mage, Biceps')).toBeTruthy();
+    // Untrained muscles on the map rank lowest (0 sets), alphabetical by key on ties.
+    expect(screen.getByText('Lite trent: Abduktorer, Adduktorer, Legger')).toBeTruthy();
+  });
+
+  test('Given muscles on the map with 0 sets, when the heatmap loads, then «Lite trent» lists untrained muscles and never one from «Mest trent» (#112)', async () => {
+    const stats: RangeMuscleStats = { ...STATS, counts: { chest: 4, triceps: 2 } };
+    await show(() => stats);
+
+    expect(screen.getByText('Mest trent: Bryst, Triceps')).toBeTruthy();
+    const least = screen.getByText(/^Lite trent:/);
+    expect(least.props.children).not.toMatch(/Bryst|Triceps/);
+    expect(screen.getByText('Lite trent: Mage, Abduktorer, Adduktorer')).toBeTruthy();
+  });
+
+  test('Given a muscle is tapped, when the map redraws, then that muscle is marked selected on the map (#113)', async () => {
+    await show(() => STATS);
+    expect(screen.getByTestId('muscle-part-front-chest').props.accessibilityLabel).toBe('Bryst');
+
+    await act(async () => fireEvent.press(screen.getByTestId('muscle-part-front-chest')));
+
+    expect(screen.getByTestId('muscle-part-front-chest').props.accessibilityLabel).toBe('Bryst, valgt');
+    expect(screen.getByTestId('muscle-part-front-biceps').props.accessibilityLabel).toBe('Biceps');
   });
 
   test('Given 7 dager, when I pick it, then the loader is asked for the last 7 days ending today', async () => {
@@ -127,7 +148,7 @@ describe('Statistikk heatmap (#43)', () => {
   test('Given no sets in the period, when the heatmap loads, then it says so and shows no summary', async () => {
     await show(() => ({ counts: {}, normalized: {}, workingSets: 0, exercisesByMuscle: {} }));
 
-    expect(screen.getByText('Ingen sett i perioden')).toBeTruthy();
+    expect(within(screen.getByTestId('stats-heatmap')).getByText('Ingen sett i perioden')).toBeTruthy();
     expect(screen.queryByTestId('stats-heatmap-summary')).toBeNull();
   });
 });

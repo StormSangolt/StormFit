@@ -6,6 +6,7 @@ import {
   normalizeMuscleCounts,
   rankMuscleCounts,
   summarizeMuscleBalance,
+  summarizeMuscleTraining,
 } from '@/modules/stats';
 import {
   addExercisesToWorkout,
@@ -145,6 +146,41 @@ describe('4.1 Muscle set counting (#53)', () => {
     ]);
     expect(stats7d.exercisesByMuscle.triceps).toEqual([
       { exerciseId: BENCH, name: 'Bench Press (Barbell)', role: 'secondary', workingSets: 3, effectiveSets: 1.5 },
+    ]);
+  });
+});
+
+describe('Heatmap «Mest trent» / «Lite trent» (#112)', () => {
+  const MAP = ['chest', 'triceps', 'biceps', 'quadriceps', 'calves'] as const;
+
+  test('Given muscles on the map with 0 sets, when summarised, then they rank lowest in «Lite trent»', () => {
+    const { least } = summarizeMuscleTraining({ chest: 6, triceps: 3, biceps: 1 }, MAP, 2);
+
+    expect(least).toEqual([
+      { muscle: 'calves', sets: 0 },
+      { muscle: 'quadriceps', sets: 0 },
+    ]);
+  });
+
+  test('Given trained muscles, when summarised, then «Mest trent» lists only trained ones and no muscle sits in both lists', () => {
+    const { most, least } = summarizeMuscleTraining({ chest: 4, triceps: 0.5 }, MAP, 3);
+
+    expect(most).toEqual([
+      { muscle: 'chest', sets: 4 },
+      { muscle: 'triceps', sets: 0.5 },
+    ]);
+    expect(least.map((m) => m.muscle)).toEqual(['biceps', 'calves', 'quadriceps']);
+    expect(least.some((m) => most.some((t) => t.muscle === m.muscle))).toBe(false);
+  });
+
+  test('Given every map muscle trained, when summarised, then «Lite trent» takes the fewest sets outside «Mest trent»', () => {
+    const counts = { chest: 5, triceps: 4, biceps: 3, quadriceps: 2, calves: 1 };
+    const { most, least } = summarizeMuscleTraining(counts, MAP, 2);
+
+    expect(most.map((m) => m.muscle)).toEqual(['chest', 'triceps']);
+    expect(least).toEqual([
+      { muscle: 'calves', sets: 1 },
+      { muscle: 'quadriceps', sets: 2 },
     ]);
   });
 });

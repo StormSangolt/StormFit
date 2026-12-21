@@ -43,10 +43,6 @@ export default function StatsRoute() {
     (range: { from: Date; to: Date }) => (userId ? loadWorkoutsInRange(db, userId, range) : []),
     [userId],
   );
-  const loadMuscleCounts = useCallback(
-    (range: { from: Date; to: Date }) => (userId ? loadMuscleCountsForRange(db, userId, range).counts : {}),
-    [userId],
-  );
   const loadMuscleStats = useCallback(
     (range: { from: Date; to: Date }) =>
       userId
@@ -58,7 +54,6 @@ export default function StatsRoute() {
     <StatsScreen
       records={records}
       loadWorkouts={loadWorkouts}
-      loadMuscleCounts={loadMuscleCounts}
       loadMuscleStats={loadMuscleStats}
       earliestWorkout={earliestWorkout}
       onBack={() => safeBack()}

@@ -44,11 +44,13 @@ export {
   rankMuscleCounts,
   SECONDARY_SET_WEIGHT,
   summarizeMuscleBalance,
+  summarizeMuscleTraining,
   type BalanceRegion,
   type MuscleBalanceSummary,
   type MuscleCounts,
   type MuscleExerciseContribution,
   type MuscleSetEntry,
+  type MuscleTrainingSummary,
   type RangeMuscleStats,
   type RankedMuscle,
 } from './muscleCounts';
