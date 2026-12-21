@@ -118,4 +118,31 @@ describe('54 muscle heatmap card', () => {
     await fireEvent.press(screen.getByTestId('muscle-part-back-gluteal'));
     expect(onSelectMuscle).toHaveBeenCalledWith('abductors');
   });
+
+  test('Given a selected muscle, when the card renders, then that muscle gets a primary-color stroke and is read out as selected (#113)', async () => {
+    const flameLight = resolveTheme('light', null, 'flame');
+    await renderCard(
+      <MuscleHeatmapCard levels={{ chest: 4, biceps: 2 }} onSelectMuscle={jest.fn()} selectedMuscle="chest" />,
+      { 'settings.themeMode': 'light', 'settings.accent': 'flame' },
+    );
+
+    const chest = screen.getByTestId('muscle-part-front-chest');
+    expect(chest.props.stroke).toEqual({ type: 0, payload: argbOf(flameLight.colors.primary) });
+    expect(chest.props.accessibilityLabel).toBe('Bryst, valgt');
+    const biceps = screen.getByTestId('muscle-part-front-biceps');
+    expect(biceps.props.stroke).toEqual({ type: 0, payload: argbOf(flameLight.colors.mapStroke) });
+    expect(biceps.props.accessibilityLabel).toBe('Biceps');
+  });
+
+  test('Given no selected muscle, when the card renders, then no muscle is marked and strokes stay unchanged (#113)', async () => {
+    const flameLight = resolveTheme('light', null, 'flame');
+    await renderCard(<MuscleHeatmapCard levels={{ chest: 4 }} onSelectMuscle={jest.fn()} />, {
+      'settings.themeMode': 'light',
+      'settings.accent': 'flame',
+    });
+
+    const chest = screen.getByTestId('muscle-part-front-chest');
+    expect(chest.props.stroke).toEqual({ type: 0, payload: argbOf(flameLight.colors.mapStroke) });
+    expect(chest.props.accessibilityLabel).toBe('Bryst');
+  });
 });

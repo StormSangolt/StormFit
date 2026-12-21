@@ -9,27 +9,31 @@ import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { EmptyState, SegmentedControl } from '@/lib/ui';
 import { kgToDisplayVolume } from '@/lib/weight';
+import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
 import type { WorkoutView } from '@/modules/workout';
 
 import { type BucketMetric, BUCKET_METRICS, bucketTotals } from './bucketTotals';
 import type { ExerciseRecord } from './exerciseRecords';
 import { MuscleBalanceCard } from './MuscleBalanceCard';
 import { muscleBalance } from './muscleBalance';
-import { BALANCE_REGIONS, type MuscleCounts } from './muscleCounts';
+import { heatmapLevels } from './heatmap';
+import { MuscleHeatmapCard } from './MuscleHeatmapCard';
+import { BALANCE_REGIONS, type RangeMuscleStats, summarizeMuscleTraining } from './muscleCounts';
 import { PeriodPicker, type PeriodRange } from './PeriodPicker';
 import { previousDateRange, resolveDateRange, type ResolvedDateRange, type StatsPeriod } from './periods';
 import { TrendChart } from './TrendChart';
+import { useToday } from './useToday';
 
 interface Props {
   /** undefined while the first read is pending: no empty state is shown until then. */
   records: ExerciseRecord[] | undefined;
   /** Finished workouts started in a range, read locally; the main graph asks only for the chosen period. */
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
-  /** Muscle set counts for finished workouts in a range, read locally (offline). */
-  loadMuscleCounts?: (range: PeriodRange) => MuscleCounts;
+  /** Muscle set counts and the exercises behind them for a range, read locally (offline); feeds the muscle balance and the heatmap. */
+  loadMuscleStats?: (range: PeriodRange) => RangeMuscleStats;
   /** When the first finished workout started; null or missing means no workouts, so no graph. */
   earliestWorkout?: Date | null;
-  /** Clock override so tests get a fixed period. */
+  /** Clock override so tests get a fixed period; without it the day rolls over at midnight and on app resume. */
   today?: Date;
   onBack: () => void;
   onOpenExercise: (exerciseId: string) => void;
@@ -40,7 +44,7 @@ interface Props {
 export function StatsScreen({
   records,
   loadWorkouts,
-  loadMuscleCounts,
+  loadMuscleStats,
   earliestWorkout,
   today,
   onBack,
@@ -56,7 +60,7 @@ export function StatsScreen({
   // One period for the graph and the muscle balance.
   const [period, setPeriod] = useState<StatsPeriod>('3m');
   const [customRange, setCustomRange] = useState<PeriodRange | undefined>();
-  const now = useMemo(() => today ?? new Date(), [today]);
+  const now = useToday(today);
   const range = useMemo(
     () =>
       resolveDateRange(period, now, {
@@ -96,8 +100,11 @@ export function StatsScreen({
                 />
               </View>
               {loadWorkouts ? <MainTrendSection loadWorkouts={loadWorkouts} range={range} /> : null}
-              {loadMuscleCounts ? (
-                <MuscleBalanceSection loadMuscleCounts={loadMuscleCounts} range={range} compare={period !== 'all'} />
+              {loadMuscleStats ? (
+                <>
+                  <MuscleBalanceSection loadMuscleStats={loadMuscleStats} range={range} compare={period !== 'all'} />
+                  <MuscleHeatmapSection loadMuscleStats={loadMuscleStats} now={now} />
+                </>
               ) : null}
             </View>
           ) : undefined
@@ -220,26 +227,118 @@ const ZERO_REGIONS = Object.fromEntries(BALANCE_REGIONS.map((region) => [region,
 
 /** Muscle balance for the chosen period against the previous period of the same length (not for «Livstid»). */
 function MuscleBalanceSection({
-  loadMuscleCounts,
+  loadMuscleStats,
   range,
   compare,
 }: {
-  loadMuscleCounts: (range: PeriodRange) => MuscleCounts;
+  loadMuscleStats: (range: PeriodRange) => RangeMuscleStats;
   range: ResolvedDateRange;
   compare: boolean;
 }) {
   const { current, previous } = useDbQuery(
     () => ({
-      current: muscleBalance(loadMuscleCounts(range)),
-      previous: compare ? muscleBalance(loadMuscleCounts(previousDateRange(range))).regions : ZERO_REGIONS,
+      current: muscleBalance(loadMuscleStats(range).counts),
+      previous: compare ? muscleBalance(loadMuscleStats(previousDateRange(range)).counts).regions : ZERO_REGIONS,
     }),
-    [loadMuscleCounts, range, compare],
+    [loadMuscleStats, range, compare],
     TREND_TABLES_WITH_EXERCISES,
   );
 
   return (
     <View testID="stats-muscle-balance">
       <MuscleBalanceCard current={current.regions} previous={previous} ratios={current} />
+    </View>
+  );
+}
+
+const HEATMAP_PERIODS = ['7d', '30d', '3m'] as const;
+type HeatmapPeriod = (typeof HEATMAP_PERIODS)[number];
+const SUMMARY_SIZE = 3;
+
+function endOfToday(now: Date): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+}
+
+function heatmapRange(period: HeatmapPeriod, now: Date): PeriodRange {
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  if (period === '7d') from.setDate(from.getDate() - 6);
+  else if (period === '30d') from.setDate(from.getDate() - 29);
+  // This month and the two previous full months, like «3 mnd» in the shared period picker.
+  else return { from: new Date(now.getFullYear(), now.getMonth() - 2, 1), to: endOfToday(now) };
+  return { from, to: endOfToday(now) };
+}
+
+/** Muscle heatmap with its own 7 days | 30 days | 3 months picker; tapping a muscle lists the exercises that trained it. */
+function MuscleHeatmapSection({
+  loadMuscleStats,
+  now,
+}: {
+  loadMuscleStats: (range: PeriodRange) => RangeMuscleStats;
+  now: Date;
+}) {
+  const { t, i18n } = useTranslation('stats');
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const [period, setPeriod] = useState<HeatmapPeriod>('30d');
+  const [selected, setSelected] = useState<string | null>(null);
+  const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
+  const range = useMemo(() => heatmapRange(period, now), [period, now]);
+
+  // The range travels with its data, so a new period never pairs with the previous period's map.
+  const { stats } = useDbQuery(
+    () => ({ range, stats: loadMuscleStats(range) }),
+    [loadMuscleStats, range],
+    TREND_TABLES_WITH_EXERCISES,
+  );
+  const levels = useMemo(() => heatmapLevels(stats.counts), [stats.counts]);
+  // «Lite trent» weighs every muscle on the map, so untrained ones come first; never one already in «Mest trent».
+  const { most, least } = useMemo(
+    () => summarizeMuscleTraining(stats.counts, MAP_MUSCLE_GROUPS, SUMMARY_SIZE),
+    [stats.counts],
+  );
+  const muscleName = (muscle: string) => t(`muscle.${muscle as MuscleGroup}`, { ns: 'exercises' });
+  const summary = (items: { muscle: string }[]) => items.map((m) => muscleName(m.muscle)).join(', ');
+  const contributions = selected ? (stats.exercisesByMuscle[selected] ?? []) : [];
+
+  const options = HEATMAP_PERIODS.map((value) => ({ value, label: t(`heatmap.period.${value}`) }));
+
+  return (
+    <View style={styles.heatmapSection} testID="stats-heatmap">
+      <Text style={styles.chartTitle} accessibilityRole="header">
+        {t('heatmap.title')}
+      </Text>
+      <SegmentedControl
+        testID="stats-heatmap-period"
+        options={options}
+        value={period}
+        onChange={(next) => {
+          setPeriod(next);
+          setSelected(null);
+        }}
+      />
+      <MuscleHeatmapCard levels={levels} onSelectMuscle={setSelected} selectedMuscle={selected} />
+      {most.length > 0 ? (
+        <View style={styles.summary} testID="stats-heatmap-summary">
+          <Text style={styles.sub}>{t('heatmap.most', { muscles: summary(most) })}</Text>
+          {least.length > 0 ? <Text style={styles.sub}>{t('heatmap.least', { muscles: summary(least) })}</Text> : null}
+        </View>
+      ) : null}
+      {selected ? (
+        <View style={styles.chartCard} testID="stats-heatmap-exercises" accessibilityLiveRegion="polite">
+          <Text style={styles.chartTitle} accessibilityRole="header">
+            {t('heatmap.exercisesFor', { muscle: muscleName(selected) })}
+          </Text>
+          {contributions.length === 0 ? <Text style={styles.sub}>{t('heatmap.noExercises')}</Text> : null}
+          {contributions.map((c) => (
+            <View key={c.exerciseId} style={styles.contribution}>
+              <Text style={[styles.name, styles.flex]} numberOfLines={1}>
+                {c.name}
+              </Text>
+              <Text style={styles.sub}>{t('heatmap.sets', { value: number.format(c.effectiveSets) })}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -305,6 +404,9 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
     },
     sections: { gap: 12, marginBottom: 8 },
+    heatmapSection: { gap: 10 },
+    summary: { gap: 2 },
+    contribution: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     periodBar: { flexDirection: 'row', justifyContent: 'flex-end' },
     chartTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
     emptyWrap: {

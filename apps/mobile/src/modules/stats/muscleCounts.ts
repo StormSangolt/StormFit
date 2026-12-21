@@ -74,6 +74,36 @@ export function rankMuscleCounts(counts: Readonly<MuscleCounts>): RankedMuscle[]
     .sort((a, b) => (b.sets !== a.sets ? b.sets - a.sets : a.muscle.localeCompare(b.muscle)));
 }
 
+export interface MuscleTrainingSummary {
+  /** Trained muscles with the most sets, highest first. */
+  most: RankedMuscle[];
+  /** Muscles from `allMuscles` not in `most`, fewest sets first; untrained muscles count as 0 sets. */
+  least: RankedMuscle[];
+}
+
+/**
+ * «Mest trent» and «Lite trent» for the heatmap. «Mest trent» lists only trained muscles; «Lite trent»
+ * considers every muscle in `allMuscles` (the muscles drawn on the map), so untrained ones rank lowest.
+ * A muscle never sits in both lists. Ties break alphabetically by key.
+ */
+export function summarizeMuscleTraining(
+  counts: Readonly<MuscleCounts>,
+  allMuscles: readonly string[],
+  size: number,
+): MuscleTrainingSummary {
+  const most = rankMuscleCounts(counts).slice(0, size);
+  const inMost = new Set(most.map((m) => m.muscle));
+  const least = [...new Set(allMuscles)]
+    .filter((muscle) => !inMost.has(muscle))
+    .map((muscle) => {
+      const value = counts[muscle] ?? 0;
+      return { muscle, sets: Number.isFinite(value) && value > 0 ? value : 0 };
+    })
+    .sort((a, b) => (a.sets !== b.sets ? a.sets - b.sets : a.muscle.localeCompare(b.muscle)))
+    .slice(0, size);
+  return { most, least };
+}
+
 export { BALANCE_REGIONS, type BalanceRegion } from './muscleBalance';
 export type MuscleBalanceSummary = MuscleBalance;
 

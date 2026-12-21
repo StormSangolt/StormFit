@@ -12,6 +12,8 @@ export interface MusclePalette {
   readonly inactiveMuscle: string;
   readonly neutralBody: string;
   readonly muscleStroke: string;
+  /** Stroke around the selected muscle: the theme primary color. */
+  readonly selectedStroke: string;
   readonly primary: string;
   readonly secondary: string;
   readonly badgeBackground: string;
@@ -34,6 +36,7 @@ export function getMusclePalette(theme: AppTheme): MusclePalette {
     inactiveMuscle: colors.mapInactive,
     neutralBody: colors.mapNeutral,
     muscleStroke: colors.mapStroke,
+    selectedStroke: colors.primary,
     primary: heatSteps[4],
     secondary: heatSteps[2],
     badgeBackground: colors.surface,
@@ -101,6 +104,11 @@ function isMuscleGroup(value: string): value is MuscleGroup {
 }
 
 const AGGREGATE_MUSCLES: ReadonlySet<MuscleGroup> = new Set<MuscleGroup>(['full_body', 'cardio', 'other']);
+
+/** Hevy muscle groups drawn on the muscle map (in `muscleGroups` order); full_body, cardio and other are not. */
+export const MAP_MUSCLE_GROUPS: readonly MuscleGroup[] = muscleGroups.filter(
+  (muscle) => !AGGREGATE_MUSCLES.has(muscle) && MUSCLE_TO_ANATOMY[muscle].length > 0,
+);
 
 /** Specific Hevy muscle groups (in `muscleGroups` order) that map to each anatomical slug. */
 const MUSCLES_FOR_SLUG: ReadonlyMap<AnatomySlug, readonly MuscleGroup[]> = (() => {

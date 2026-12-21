@@ -4,7 +4,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
-import { type MuscleCounts, StatsScreen } from '@/modules/stats';
+import { type MuscleCounts, type RangeMuscleStats, StatsScreen } from '@/modules/stats';
 
 const TODAY = new Date(2026, 11, 15, 12, 0);
 
@@ -22,13 +22,19 @@ void i18n.use(initReactI18next).init({
 
 const FIRST = new Date(2025, 5, 2, 9, 0);
 
+/** The balance reads `.counts` from the same loader the heatmap uses. */
+function asStats(counts: MuscleCounts): RangeMuscleStats {
+  return { counts, normalized: {}, workingSets: 0, exercisesByMuscle: {} };
+}
+
 function show(loadMuscleCounts: (range: { from: Date; to: Date }) => MuscleCounts, earliestWorkout: Date | null = FIRST) {
+  const loadMuscleStats = (range: { from: Date; to: Date }) => asStats(loadMuscleCounts(range));
   return render(
     <I18nextProvider i18n={i18n}>
       <PreferencesProvider store={createPreferencesStore(store)}>
         <StatsScreen
           records={[]}
-          loadMuscleCounts={loadMuscleCounts}
+          loadMuscleStats={loadMuscleStats}
           earliestWorkout={earliestWorkout}
           loadWorkouts={() => []}
           today={TODAY}

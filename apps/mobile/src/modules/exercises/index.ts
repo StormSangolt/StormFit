@@ -55,6 +55,7 @@ export { EquipmentIcon, type EquipmentIconProps } from './EquipmentIcon';
 export {
   buildExerciseHighlights,
   buildMuscleHeatmap,
+  MAP_MUSCLE_GROUPS,
   preferredBodySide,
   type BodySide,
 } from './muscleMapping';

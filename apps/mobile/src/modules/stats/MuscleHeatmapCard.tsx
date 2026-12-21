@@ -12,10 +12,12 @@ interface Props {
   /** Final heat level per Hevy muscle key (0 = no sets, 4 = most sets). */
   levels: MuscleHeatmapLevels;
   onSelectMuscle?: (muscle: string) => void;
+  /** Muscle marked as selected on the map (Hevy muscle key), e.g. the one whose exercises are listed. */
+  selectedMuscle?: string | null;
 }
 
 /** Muscle heatmap card: front and back body map colored by levels 0–4, with a tap callback per muscle. */
-export function MuscleHeatmapCard({ levels, onSelectMuscle }: Props) {
+export function MuscleHeatmapCard({ levels, onSelectMuscle, selectedMuscle }: Props) {
   const { t } = useTranslation('stats');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -35,7 +37,15 @@ export function MuscleHeatmapCard({ levels, onSelectMuscle }: Props) {
         side="both"
         height={190}
         onSelectMuscle={onSelectMuscle}
-        getMuscleLabel={onSelectMuscle ? (muscle) => t(`muscle.${muscle}`, { ns: 'exercises' }) : undefined}
+        selectedMuscle={(selectedMuscle ?? null) as MuscleGroup | null}
+        getMuscleLabel={
+          onSelectMuscle
+            ? (muscle, selected) => {
+                const name = t(`muscle.${muscle}`, { ns: 'exercises' });
+                return selected ? t('heatmap.selectedMuscle', { muscle: name }) : name;
+              }
+            : undefined
+        }
       />
       {!hasSets ? <Text style={styles.empty}>{t('heatmap.noSets')}</Text> : null}
       <Text style={styles.footnote}>{t('heatmap.footnote')}</Text>
