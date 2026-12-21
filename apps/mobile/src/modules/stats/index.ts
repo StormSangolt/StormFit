@@ -4,8 +4,10 @@
  */
 export { STATS_ERRORS } from './errors';
 export {
+  exerciseHeadline,
   filterExerciseRows,
   sortExerciseRows,
+  type ExerciseHeadline,
   type ExerciseRow,
   type ExerciseRowFilter,
   type ExerciseRowSortKey,
@@ -88,6 +90,7 @@ export {
   getExerciseRecord,
   listExerciseRecords,
   loadExerciseRecordsSummary,
+  type ExerciseListEntry,
   type ExerciseProgressPoint,
   type ExerciseRecord,
   type ExerciseRecordsSummary,

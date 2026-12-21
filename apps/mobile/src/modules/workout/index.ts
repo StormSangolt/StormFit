@@ -75,6 +75,7 @@ export { restStore } from './restStore';
 export {
   SET_FIELD_MAX,
   copyFromPrevious,
+  formatDuration,
   formatField,
   fillFromPrevious,
   formatPreviousSet,

@@ -29,6 +29,8 @@ const SQUAT = "f0000000-0000-4000-8000-000000000001";
 const BENCH = "f0000000-0000-4000-8000-000000000002";
 const ASSISTED = "f0000000-0000-4000-8000-000000000004";
 const PLANK = "f0000000-0000-4000-8000-000000000003";
+const PULL_UP = "f0000000-0000-4000-8000-000000000005";
+const WEIGHTED_DIP = "f0000000-0000-4000-8000-000000000006";
 const NOW = new Date(2026, 11, 10, 18, 0);
 
 type S = {
@@ -36,6 +38,7 @@ type S = {
   reps: number | null;
   kind?: SetKind;
   done?: boolean;
+  sec?: number;
 };
 
 describe("Statistikk: records and progress per exercise (#57, #120)", () => {
@@ -57,7 +60,9 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
         },
         { id: BENCH, name: "Bench Press (Barbell)", type: "weight_reps" },
         { id: ASSISTED, name: "Assisted Pull Up", type: "bodyweight_assisted" },
-        { id: PLANK, name: "Plank", type: "duration" },
+        { id: PLANK, name: "Plank", type: "duration", primaryMuscles: ["abdominals"] },
+        { id: PULL_UP, name: "Pull Up", type: "reps_only", primaryMuscles: ["lats", "biceps"] },
+        { id: WEIGHTED_DIP, name: "Chest Dip (Weighted)", type: "bodyweight_weighted" },
       ])
       .run();
   });
@@ -112,7 +117,7 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
           setKind: s.kind ?? "normal",
           weightKg: s.kg,
           reps: s.reps,
-          durationS: null,
+          durationS: s.sec ?? null,
           distanceM: null,
           completedAt: s.done === false ? null : end,
         })),
@@ -140,10 +145,15 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
       {
         exerciseId: SQUAT,
         name: "Squat (Barbell)",
-        primaryMuscle: "quadriceps",
+        type: "weight_reps",
+        primaryMuscles: ["quadriceps", "glutes"],
         heaviestKg: 110,
         heaviestReps: 3,
         bestE1rmKg: 121, // 110 × (1 + 3/30)
+        mostReps: 5,
+        longestDurationS: null,
+        leastAssistKg: null,
+        leastAssistReps: null,
         workouts: 2,
         lastPerformedAt: new Date(2026, 11, 3, 17, 0),
       },
@@ -174,15 +184,35 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
     ]);
   });
 
-  test("Given an assisted exercise, when I open Statistikk, then it has no records, since more help is weaker", () => {
+  test("Given an assisted exercise, when I open Statistikk, then it is listed with the least help and its reps, never a lift or 1RM, since more help is weaker (#126)", () => {
     log(new Date(2026, 11, 1, 17, 0), {
-      [ASSISTED]: [{ kg: 40, reps: 8 }],
+      [ASSISTED]: [
+        { kg: 40, reps: 8 },
+        { kg: 30, reps: 5 },
+        { kg: 30, reps: 6 },
+        { kg: 20, reps: 3, kind: "warmup" },
+      ],
       [SQUAT]: [{ kg: 100, reps: 5 }],
     });
-    expect(listExerciseRecords(db, USER).map((r) => r.exerciseId)).toEqual([
-      SQUAT,
-    ]);
+    expect(listExerciseRecords(db, USER).find((r) => r.exerciseId === ASSISTED)).toMatchObject({
+      heaviestKg: null,
+      heaviestReps: null,
+      bestE1rmKg: null,
+      leastAssistKg: 30,
+      leastAssistReps: 6,
+      workouts: 1,
+    });
     expect(getExerciseProgress(db, USER, ASSISTED)).toEqual([]);
+  });
+
+  test("Given an assisted exercise done once without help, then the least help is 0 with the reps of that set (#126)", () => {
+    log(new Date(2026, 11, 1, 17, 0), {
+      [ASSISTED]: [
+        { kg: 20, reps: 10 },
+        { kg: null, reps: 4 },
+      ],
+    });
+    expect(listExerciseRecords(db, USER)[0]).toMatchObject({ leastAssistKg: 0, leastAssistReps: 4 });
   });
 
   test("Given float weights, the SQL estimate equals the JS one", () => {
@@ -192,17 +222,91 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
     );
   });
 
-  test("Given several exercises, then the most recently trained comes first, and exercises without weight are left out", () => {
+  test("Given several exercises, then the most recently trained comes first, and exercises without weight are listed too (#126)", () => {
     log(new Date(2026, 11, 1, 17, 0), {
       [SQUAT]: [{ kg: 100, reps: 5 }],
-      [PLANK]: [{ kg: null, reps: null }],
+      [PLANK]: [{ kg: null, reps: null, sec: 60 }],
     });
     log(new Date(2026, 11, 5, 17, 0), { [BENCH]: [{ kg: 80, reps: 5 }] });
 
     expect(listExerciseRecords(db, USER).map((r) => r.name)).toEqual([
       "Bench Press (Barbell)",
+      "Plank",
       "Squat (Barbell)",
     ]);
+  });
+
+  test("Given only planks and pull-ups without weight, when I open Statistikk, then both are listed with longest time and most reps and no 1RM (#126)", () => {
+    log(new Date(2026, 11, 1, 17, 0), {
+      [PLANK]: [
+        { kg: null, reps: null, sec: 45 },
+        { kg: null, reps: null, sec: 90 },
+        { kg: null, reps: null, sec: 120, kind: "warmup" },
+        { kg: null, reps: null, sec: 150, done: false },
+      ],
+      [PULL_UP]: [
+        { kg: null, reps: 8 },
+        { kg: null, reps: 10 },
+      ],
+    });
+    log(new Date(2026, 11, 3, 17, 0), { [PULL_UP]: [{ kg: null, reps: 9 }] });
+
+    expect(listExerciseRecords(db, USER)).toEqual([
+      {
+        exerciseId: PULL_UP,
+        name: "Pull Up",
+        type: "reps_only",
+        primaryMuscles: ["lats", "biceps"],
+        heaviestKg: null,
+        heaviestReps: null,
+        bestE1rmKg: null,
+        mostReps: 10,
+        longestDurationS: null,
+        leastAssistKg: null,
+        leastAssistReps: null,
+        workouts: 2,
+        lastPerformedAt: new Date(2026, 11, 3, 17, 0),
+      },
+      {
+        exerciseId: PLANK,
+        name: "Plank",
+        type: "duration",
+        primaryMuscles: ["abdominals"],
+        heaviestKg: null,
+        heaviestReps: null,
+        bestE1rmKg: null,
+        mostReps: null,
+        longestDurationS: 90,
+        leastAssistKg: null,
+        leastAssistReps: null,
+        workouts: 1,
+        lastPerformedAt: new Date(2026, 11, 1, 17, 0),
+      },
+    ]);
+  });
+
+  test("Given weighted dips with and without added weight, then the heaviest added weight and its 1RM count, and the most reps covers every set (#126)", () => {
+    log(new Date(2026, 11, 1, 17, 0), {
+      [WEIGHTED_DIP]: [
+        { kg: null, reps: 15 },
+        { kg: 20, reps: 6 },
+      ],
+    });
+    expect(listExerciseRecords(db, USER)[0]).toMatchObject({
+      heaviestKg: 20,
+      heaviestReps: 6,
+      bestE1rmKg: estimateOneRepMax(20, 6),
+      mostReps: 15,
+    });
+  });
+
+  test("Given only warmups, unticked sets or unfinished workouts, then nothing is listed", () => {
+    log(new Date(2026, 11, 1, 17, 0), {
+      [PLANK]: [{ kg: null, reps: null, sec: 60, kind: "warmup" }],
+      [PULL_UP]: [{ kg: null, reps: 8, done: false }],
+    });
+    log(new Date(2026, 11, 2, 17, 0), { [PULL_UP]: [{ kg: null, reps: 8 }] }, { finished: false });
+    expect(listExerciseRecords(db, USER)).toEqual([]);
   });
 
   test("Given three squat workouts, when I open squat, then the graph has one point per workout, oldest first", () => {

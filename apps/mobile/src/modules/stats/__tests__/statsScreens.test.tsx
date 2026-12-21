@@ -10,6 +10,7 @@ import {
 } from "@/lib/preferences";
 import {
   computeYAxisTicks,
+  type ExerciseListEntry,
   type ExerciseRecord,
   ExerciseStatsScreen,
   filterByChartPeriod,
@@ -43,12 +44,20 @@ void i18n.use(initReactI18next).init({
 const squat: ExerciseRecord = {
   exerciseId: SQUAT,
   name: "Squat (Barbell)",
-  primaryMuscle: "quadriceps",
   heaviestKg: 110,
   heaviestReps: 3,
   bestE1rmKg: 121,
   workouts: 2,
   lastPerformedAt: new Date(2026, 11, 3, 17, 0),
+};
+const squatRow: ExerciseListEntry = {
+  ...squat,
+  type: "weight_reps",
+  primaryMuscles: ["quadriceps"],
+  mostReps: 3,
+  longestDurationS: null,
+  leastAssistKg: null,
+  leastAssistReps: null,
 };
 const progress = [
   {
@@ -79,7 +88,7 @@ describe("Statistikk screens", () => {
     const open = jest.fn();
     await wrap(
       <StatsScreen
-        records={[squat]}
+        records={[squatRow]}
         onBack={jest.fn()}
         onOpenExercise={open}
       />,
@@ -95,7 +104,7 @@ describe("Statistikk screens", () => {
     expect(open).toHaveBeenCalledWith(SQUAT);
   });
 
-  test("Given no weighted lifts, when I open Statistikk, then it shows EmptyState and tapping the button starts a workout", async () => {
+  test("Given nothing logged, when I open Statistikk, then it shows EmptyState and tapping the button starts a workout", async () => {
     const onStartWorkout = jest.fn();
     await wrap(
       <StatsScreen
@@ -106,7 +115,7 @@ describe("Statistikk screens", () => {
       />,
     );
     expect(screen.getByTestId("stats-empty-state")).toBeTruthy();
-    expect(screen.getByText(/Ingen løft med vekt ennå/)).toBeTruthy();
+    expect(screen.getByText(/Ingen øvelser ennå/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId("stats-empty-action"));
     expect(onStartWorkout).toHaveBeenCalledTimes(1);
   });
@@ -222,8 +231,8 @@ describe("Statistikk screens", () => {
     expect(screen.getAllByText("121 kg").length).toBeGreaterThanOrEqual(1);
   });
   test("Given an exercise done only above 12 reps, when I open Statistikk, then its row shows the heaviest set and no 1RM (#125)", async () => {
-    const curl: ExerciseRecord = {
-      ...squat,
+    const curl: ExerciseListEntry = {
+      ...squatRow,
       heaviestKg: 20,
       heaviestReps: 15,
       bestE1rmKg: null,
@@ -236,7 +245,7 @@ describe("Statistikk screens", () => {
       />,
     );
 
-    expect(screen.getByText("Tyngste 20 kg × 15")).toBeTruthy();
+    expect(screen.getByText("Tyngste 20 kg × 15 · 1RM –")).toBeTruthy();
     expect(screen.queryByText(/1RM ≈|NaN|\b0 kg/)).toBeNull();
     expect(
       screen.getByLabelText("Squat (Barbell): tyngste 20 kg × 15"),

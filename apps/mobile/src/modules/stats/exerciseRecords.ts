@@ -1,12 +1,12 @@
 /**
  * Records and progress per exercise, counted in SQL from local SQLite (works
- * offline, never reads every set into JS). Only ticked working sets with
- * weight and reps in finished workouts count; warmups never do (#120).
+ * offline, never reads every set into JS). Only ticked working sets in finished
+ * workouts count; warmups never do (#120). Weight records need weight and reps.
  */
-import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, ne, sql } from 'drizzle-orm';
+import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, min, ne, sql } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
-import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { type ExerciseType, exercises, sets, workoutExercises, workouts } from '@/db/schema';
 
 import { type ExerciseHistorySummary, MAX_1RM_REPS } from './exerciseStats';
 
@@ -50,8 +50,6 @@ function workingSets(db: AppDb, userId: string, exerciseId?: string) {
 export interface ExerciseRecord {
   exerciseId: string;
   name: string;
-  /** First primary muscle of the exercise, for the muscle filter in the Øvelser list; null when none is set. */
-  primaryMuscle: string | null;
   /** Heaviest weight lifted, and the most reps done with it. */
   heaviestKg: number;
   heaviestReps: number;
@@ -60,11 +58,6 @@ export interface ExerciseRecord {
   /** Number of finished workouts with the exercise. */
   workouts: number;
   lastPerformedAt: Date;
-}
-
-/** Every exercise the user has lifted weight in, most recently trained first. */
-export function listExerciseRecords(db: AppDb, userId: string): ExerciseRecord[] {
-  return readRecords(db, userId);
 }
 
 /** The records of one exercise, or null when it has no weighted lifts. */
@@ -89,7 +82,6 @@ function readRecords(db: AppDb, userId: string, exerciseId?: string): ExerciseRe
     .select({
       exerciseId: best.exerciseId,
       name: exercises.name,
-      primaryMuscles: exercises.primaryMuscles,
       heaviestKg: best.heaviestKg,
       heaviestReps: max(ws.reps),
       bestE1rmKg: best.bestE1rmKg,
@@ -105,7 +97,6 @@ function readRecords(db: AppDb, userId: string, exerciseId?: string): ExerciseRe
   return rows.map((r) => ({
     exerciseId: r.exerciseId,
     name: r.name,
-    primaryMuscle: r.primaryMuscles[0] ?? null,
     heaviestKg: Number(r.heaviestKg),
     heaviestReps: Number(r.heaviestReps),
     bestE1rmKg: roundE1rm(r.bestE1rmKg),
@@ -113,6 +104,129 @@ function readRecords(db: AppDb, userId: string, exerciseId?: string): ExerciseRe
     lastPerformedAt: new Date(Number(r.lastPerformedAt)),
   }));
 }
+
+/** One row of the Øvelser list (#126): every exercise with a ticked working set, whatever its type. */
+export interface ExerciseListEntry {
+  exerciseId: string;
+  name: string;
+  type: ExerciseType;
+  /** All primary muscles, for the muscle filter. */
+  primaryMuscles: string[];
+  /** Heaviest weight lifted with reps, and the most reps done with it; null without such a set and for assisted exercises. */
+  heaviestKg: number | null;
+  heaviestReps: number | null;
+  /** Best estimated 1RM (same rule as `ExerciseRecord`); null when no set allows one. */
+  bestE1rmKg: number | null;
+  /** Most reps in one set; null when no set has reps. */
+  mostReps: number | null;
+  /** Longest set duration in seconds; null when no set has a duration. */
+  longestDurationS: number | null;
+  /** Assisted exercises only: least help used on a set with reps (0 = no help), and the most reps with it. */
+  leastAssistKg: number | null;
+  leastAssistReps: number | null;
+  /** Number of finished workouts with the exercise. */
+  workouts: number;
+  lastPerformedAt: Date;
+}
+
+const isAssisted = sql`${exercises.type} = 'bodyweight_assisted'`;
+const liftedSql = sql`not (${isAssisted}) and ${sets.weightKg} > 0 and ${sets.reps} > 0`;
+
+/** Ticked working sets of every exercise type in finished workouts, with the per-type values the list needs. */
+function listedSets(db: AppDb, userId: string, alias: string) {
+  return db
+    .select({
+      exerciseId: workoutExercises.exerciseId,
+      workoutId: workouts.id,
+      startedAt: workouts.startedAt,
+      reps: sets.reps,
+      durationS: sets.durationS,
+      // Assisted exercises record the helping weight: more is weaker, so it is never a lift or an e1RM.
+      liftKg: sql<number | null>`case when ${liftedSql} then ${sets.weightKg} end`.as(`${alias}_lift_kg`),
+      e1rm: sql<number | null>`case when ${liftedSql} then ${e1rmSql} end`.as(`${alias}_e1rm`),
+      assistKg: sql<number | null>`case when ${isAssisted} and ${sets.reps} > 0 then max(coalesce(${sets.weightKg}, 0), 0) end`.as(
+        `${alias}_assist_kg`,
+      ),
+    })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        isNotNull(workouts.endedAt),
+        isNotNull(sets.completedAt),
+        ne(sets.setKind, 'warmup'),
+      ),
+    )
+    .as(alias);
+}
+
+/** Every exercise with a ticked working set in a finished workout, most recently trained first (#126). */
+export function listExerciseRecords(db: AppDb, userId: string): ExerciseListEntry[] {
+  const ls = listedSets(db, userId, 'ls');
+  const best = db
+    .select({
+      exerciseId: ls.exerciseId,
+      heaviestKg: max(ls.liftKg).as('heaviest_kg'),
+      bestE1rmKg: max(ls.e1rm).as('best_e1rm_kg'),
+      mostReps: sql<number | null>`max(case when ${ls.reps} > 0 then ${ls.reps} end)`.as('most_reps'),
+      longestDurationS: sql<number | null>`max(case when ${ls.durationS} > 0 then ${ls.durationS} end)`.as(
+        'longest_duration_s',
+      ),
+      leastAssistKg: min(ls.assistKg).as('least_assist_kg'),
+      workouts: countDistinct(ls.workoutId).as('workout_count'),
+      lastPerformedAt: max(ls.startedAt).as('last_performed_at'),
+    })
+    .from(ls)
+    .groupBy(ls.exerciseId)
+    .as('best');
+  // The sets at the heaviest lift and at the least help, for the reps done with them.
+  const heavy = listedSets(db, userId, 'heavy');
+  const help = listedSets(db, userId, 'help');
+  const rows = db
+    .select({
+      exerciseId: best.exerciseId,
+      name: exercises.name,
+      type: exercises.type,
+      primaryMuscles: exercises.primaryMuscles,
+      heaviestKg: best.heaviestKg,
+      heaviestReps: max(heavy.reps),
+      bestE1rmKg: best.bestE1rmKg,
+      mostReps: best.mostReps,
+      longestDurationS: best.longestDurationS,
+      leastAssistKg: best.leastAssistKg,
+      leastAssistReps: max(help.reps),
+      workouts: best.workouts,
+      lastPerformedAt: best.lastPerformedAt,
+    })
+    .from(best)
+    .innerJoin(exercises, eq(exercises.id, best.exerciseId))
+    .leftJoin(heavy, and(eq(heavy.exerciseId, best.exerciseId), eq(heavy.liftKg, best.heaviestKg)))
+    .leftJoin(help, and(eq(help.exerciseId, best.exerciseId), eq(help.assistKg, best.leastAssistKg)))
+    .groupBy(best.exerciseId)
+    .orderBy(desc(best.lastPerformedAt), asc(exercises.name))
+    .all();
+  return rows.map((r) => ({
+    exerciseId: r.exerciseId,
+    name: r.name,
+    type: r.type,
+    primaryMuscles: r.primaryMuscles,
+    heaviestKg: numberOrNull(r.heaviestKg),
+    heaviestReps: numberOrNull(r.heaviestReps),
+    bestE1rmKg: roundE1rm(r.bestE1rmKg),
+    mostReps: numberOrNull(r.mostReps),
+    longestDurationS: numberOrNull(r.longestDurationS),
+    leastAssistKg: numberOrNull(r.leastAssistKg),
+    leastAssistReps: numberOrNull(r.leastAssistReps),
+    workouts: Number(r.workouts),
+    lastPerformedAt: new Date(Number(r.lastPerformedAt)),
+  }));
+}
+
+const numberOrNull = (value: number | string | null | undefined) =>
+  value === null || value === undefined ? null : Number(value);
 
 export interface ExerciseProgressPoint {
   workoutId: string;

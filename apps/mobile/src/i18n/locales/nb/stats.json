@@ -1,8 +1,8 @@
 {
   "title": "Statistikk",
   "back": "Tilbake",
-  "emptyTitle": "Ingen løft med vekt ennå",
-  "empty": "Når du fullfører økter med vekt og reps, dukker rekordene opp her.",
+  "emptyTitle": "Ingen øvelser ennå",
+  "empty": "Når du fullfører økter, dukker øvelsene og rekordene opp her.",
   "emptyAction": "Start din første økt",
   "heaviestSet": "{{kg}} kg × {{reps}}",
   "kg": "{{value}} kg",
@@ -12,6 +12,14 @@
     "e1rm": "1RM ≈ {{value}} {{unit}}",
     "a11y": "{{name}}: tyngste {{set}}, estimert 1RM {{value}} {{unitSpoken}}",
     "a11yNoE1rm": "{{name}}: tyngste {{set}}",
+    "a11yOther": "{{name}}: {{summary}}",
+    "noE1rm": "1RM –",
+    "mostReps": "Flest reps {{reps}}",
+    "longest": "Lengste tid {{time}}",
+    "assist": "Minst hjelp {{set}}",
+    "unassisted": "Uten hjelp × {{reps}}",
+    "workouts_one": "{{count}} økt",
+    "workouts_other": "{{count}} økter",
     "unitSpoken": {
       "kg": "kilo",
       "lbs": "pund"

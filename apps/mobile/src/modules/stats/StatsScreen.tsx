@@ -1,4 +1,4 @@
-/** Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; search, sort and muscle filter; tapping opens that exercise. */
+/** Stats overview screen: one row per logged exercise with its best value (heaviest set, reps, time or least help) and best estimated 1RM; search, sort and muscle filter; tapping opens that exercise. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -10,11 +10,17 @@ import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { EmptyState, SegmentedControl } from '@/lib/ui';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
-import type { WorkoutView } from '@/modules/workout';
+import { formatDuration, type WorkoutView } from '@/modules/workout';
 
 import { type BucketMetric, BUCKET_METRICS, bucketTotals } from './bucketTotals';
-import type { ExerciseRecord } from './exerciseRecords';
-import { type ExerciseRow, type ExerciseRowSortKey, filterExerciseRows, sortExerciseRows } from './exerciseRows';
+import type { ExerciseListEntry } from './exerciseRecords';
+import {
+  exerciseHeadline,
+  type ExerciseRow,
+  type ExerciseRowSortKey,
+  filterExerciseRows,
+  sortExerciseRows,
+} from './exerciseRows';
 import { MuscleBalanceCard } from './MuscleBalanceCard';
 import { muscleBalance } from './muscleBalance';
 import { heatmapLevels } from './heatmap';
@@ -27,7 +33,7 @@ import { useToday } from './useToday';
 
 interface Props {
   /** undefined while the first read is pending: no empty state is shown until then. */
-  records: ExerciseRecord[] | undefined;
+  records: ExerciseListEntry[] | undefined;
   /** Finished workouts started in a range, read locally; the main graph asks only for the chosen period. */
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
   /** Muscle set counts and the exercises behind them for a range, read locally (offline); feeds the muscle balance and the heatmap. */
@@ -41,7 +47,7 @@ interface Props {
   onStartWorkout?: () => void;
 }
 
-/** Statistikk: every exercise lifted with weight, with heaviest lift and best estimated 1RM. Tap for the graph. */
+/** Statistikk: every exercise with a finished working set, with its best value and best estimated 1RM. Tap for the graph. */
 export function StatsScreen({
   records,
   loadWorkouts,
@@ -67,7 +73,7 @@ export function StatsScreen({
   const visible = useMemo(() => visibleRecords(records ?? [], { query, muscle }, sortKey), [records, query, muscle, sortKey]);
   // Only muscles the logged exercises have, so a chip never leads to an empty list.
   const muscles = useMemo(
-    () => [...new Set((records ?? []).flatMap((r) => (r.primaryMuscle ? [r.primaryMuscle] : [])))],
+    () => [...new Set((records ?? []).flatMap((r) => r.primaryMuscles))],
     [records],
   );
   const hasRecords = (records?.length ?? 0) > 0;
@@ -182,36 +188,43 @@ export function StatsScreen({
           )
         }
         renderItem={({ item }) => {
-          const set = t('row.set', {
-            weight: number.format(kgToDisplayWeight(item.heaviestKg, unit)),
-            unit,
-            reps: item.heaviestReps,
-          });
-          // No e1RM when every set is above 12 reps (same rule as the exercise page, #125).
+          const headline = exerciseHeadline(item);
+          const weight = (kg: number, reps: number) =>
+            t('row.set', { weight: number.format(kgToDisplayWeight(kg, unit)), unit, reps });
+          const set = headline.kind === 'weight' ? weight(headline.kg, headline.reps) : '';
+          const summary =
+            headline.kind === 'weight'
+              ? t('row.heaviest', { set })
+              : headline.kind === 'assist'
+                ? t('row.assist', { set: weight(headline.kg, headline.reps) })
+                : headline.kind === 'unassisted'
+                  ? t('row.unassisted', { reps: headline.reps })
+                  : headline.kind === 'reps'
+                    ? t('row.mostReps', { reps: headline.reps })
+                    : headline.kind === 'duration'
+                      ? t('row.longest', { time: formatDuration(headline.seconds) })
+                      : t('row.workouts', { count: item.workouts });
+          // No e1RM above 12 reps (same rule as the exercise page, #125), nor without weight or for assisted exercises.
           const e1rm = item.bestE1rmKg === null ? null : number.format(kgToDisplayWeight(item.bestE1rmKg, unit));
+          const a11y =
+            headline.kind !== 'weight'
+              ? t('row.a11yOther', { name: item.name, summary })
+              : e1rm === null
+                ? t('row.a11yNoE1rm', { name: item.name, set })
+                : t('row.a11y', { name: item.name, set, value: e1rm, unitSpoken: t(`row.unitSpoken.${unit}`) });
           return (
             <Pressable
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
               onPress={() => onOpenExercise(item.exerciseId)}
               accessibilityRole="button"
-              accessibilityLabel={
-                e1rm === null
-                  ? t('row.a11yNoE1rm', { name: item.name, set })
-                  : t('row.a11y', {
-                      name: item.name,
-                      set,
-                      value: e1rm,
-                      unitSpoken: t(`row.unitSpoken.${unit}`),
-                    })
-              }
+              accessibilityLabel={a11y}
             >
               <View style={styles.flex}>
                 <Text style={styles.name} numberOfLines={1}>
                   {item.name}
                 </Text>
                 <Text style={styles.sub}>
-                  {t('row.heaviest', { set })}
-                  {e1rm === null ? null : ` · ${t('row.e1rm', { value: e1rm, unit })}`}
+                  {`${summary} · ${e1rm === null ? t('row.noE1rm') : t('row.e1rm', { value: e1rm, unit })}`}
                 </Text>
               </View>
               <Text style={styles.chevron}>›</Text>
@@ -261,23 +274,23 @@ function StatsSections({
 
 const EXERCISE_SORT_KEYS: readonly ExerciseRowSortKey[] = ['recent', 'sessions', 'e1rm', 'name'];
 
-function toExerciseRow(record: ExerciseRecord): ExerciseRow {
+function toExerciseRow(record: ExerciseListEntry): ExerciseRow {
   return {
     exerciseId: record.exerciseId,
     name: record.name,
-    primaryMuscle: record.primaryMuscle,
+    primaryMuscles: record.primaryMuscles,
     lastTrainedAt: record.lastPerformedAt,
     sessionCount: record.workouts,
     bestE1rmKg: record.bestE1rmKg,
   };
 }
 
-/** The records to list: filtered by name and primary muscle, then sorted, using the shared row helpers. */
+/** The records to list: filtered by name and any primary muscle, then sorted, using the shared row helpers. */
 function visibleRecords(
-  records: readonly ExerciseRecord[],
+  records: readonly ExerciseListEntry[],
   filter: { query: string; muscle: string | null },
   sortKey: ExerciseRowSortKey,
-): ExerciseRecord[] {
+): ExerciseListEntry[] {
   const byId = new Map(records.map((r) => [r.exerciseId, r]));
   return sortExerciseRows(filterExerciseRows(records.map(toExerciseRow), filter), sortKey).flatMap((row) => {
     const record = byId.get(row.exerciseId);
