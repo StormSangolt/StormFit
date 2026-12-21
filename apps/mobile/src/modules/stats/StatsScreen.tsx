@@ -82,7 +82,7 @@ export function StatsScreen({
   });
   const sparkValue = (metric: Sparkline['metric'], v: number) =>
     metric === 'reps'
-      ? t('sparkline.reps', { value: v })
+      ? t('sparkline.reps', { count: v })
       : metric === 'duration'
         ? formatDuration(v)
         : `${number.format(kgToDisplayWeight(v, unit))} ${t(`row.unitSpoken.${unit}`)}`;

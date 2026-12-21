@@ -23,17 +23,18 @@ export function LatestRecordsStrip({ records, onOpenExercise }: Props) {
   const day = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' });
   if (records.length === 0) return null;
 
-  const valueOf = (r: LatestRecord): string => {
+  // `unitLabel` is «kg»/«lbs» on screen and «kilo»/«pund» for the screen reader, like the rows.
+  const valueOf = (r: LatestRecord, unitLabel: string): string => {
     const weight = (kg: number) => number.format(kgToDisplayWeight(kg, unit));
     if (r.kind === 'best_session_volume') {
-      return t('latestRecords.weight', { value: number.format(Math.round(kgToDisplayVolume(r.value, unit))), unit });
+      return t('latestRecords.weight', { value: number.format(Math.round(kgToDisplayVolume(r.value, unit))), unit: unitLabel });
     }
-    if (r.kind === 'most_reps_without_weight') return t('latestRecords.reps', { reps: r.value });
-    if (r.kind === 'best_e1rm') return t('latestRecords.weight', { value: weight(r.value), unit });
+    if (r.kind === 'most_reps_without_weight') return t('latestRecords.reps', { count: r.value });
+    if (r.kind === 'best_e1rm') return t('latestRecords.weight', { value: weight(r.value), unit: unitLabel });
     if (r.weightKg !== null && r.reps !== null) {
-      return t('latestRecords.set', { weight: weight(r.weightKg), unit, reps: r.reps });
+      return t('latestRecords.set', { weight: weight(r.weightKg), unit: unitLabel, reps: r.reps });
     }
-    return t('latestRecords.weight', { value: weight(r.value), unit });
+    return t('latestRecords.weight', { value: weight(r.value), unit: unitLabel });
   };
 
   return (
@@ -44,7 +45,8 @@ export function LatestRecordsStrip({ records, onOpenExercise }: Props) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.items}>
         {records.map((r) => {
           const kind = t(`latestRecords.kind.${r.kind}`);
-          const value = valueOf(r);
+          const value = valueOf(r, unit);
+          const spokenValue = valueOf(r, t(`row.unitSpoken.${unit}`));
           const date = day.format(r.date);
           return (
             <Pressable
@@ -53,7 +55,7 @@ export function LatestRecordsStrip({ records, onOpenExercise }: Props) {
               style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
               onPress={() => onOpenExercise(r.exerciseId)}
               accessibilityRole="button"
-              accessibilityLabel={t('latestRecords.a11y', { name: r.exerciseName, kind, value, date })}
+              accessibilityLabel={t('latestRecords.a11y', { name: r.exerciseName, kind, value: spokenValue, date })}
             >
               <Text style={styles.name} numberOfLines={1}>
                 {r.exerciseName}

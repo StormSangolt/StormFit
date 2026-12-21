@@ -77,6 +77,18 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
     return id;
   }
 
+  function logWorkoutBlocks(atIso: string, blocks: [string, SetEntry[]][]): string {
+    clock = new Date(atIso);
+    const id = startEmptyWorkout(deps, USER);
+    addExercisesToWorkout(deps, USER, id, blocks.map(([exerciseId]) => exerciseId));
+    getWorkoutView(db, id)!.exercises.forEach((exercise, i) => {
+      for (const entry of blocks[i]![1]) updateSet(deps, addSet(deps, exercise.id), entry, true);
+    });
+    clock = new Date(clock.getTime() + 45 * 60_000);
+    expect(finishWorkout(deps, USER, id).ok).toBe(true);
+    return id;
+  }
+
   /** The records.ts way, one workout at a time: baselines from everything before it. */
   function naiveLatest(ids: string[]): Pick<LatestRecord, 'workoutId' | 'exerciseId' | 'kind' | 'value'>[] {
     const order = ['top_weight', 'best_e1rm', 'most_reps_at_weight', 'most_reps_without_weight', 'best_session_volume'];
@@ -90,8 +102,10 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
         { before: view.startedAt },
       );
       const records = detectWorkoutPersonalRecords(view, baselines);
+      const seen = new Set<string>();
       for (const exercise of view.exercises) {
-        if (exercise.type === 'bodyweight_assisted') continue;
+        if (exercise.type === 'bodyweight_assisted' || seen.has(exercise.exerciseId)) continue;
+        seen.add(exercise.exerciseId);
         const own = records.filter((r) => r.exerciseId === exercise.exerciseId);
         const kind = order.find((k) => own.some((r) => r.kind === k));
         const best = own.filter((r) => r.kind === kind).at(-1);
@@ -166,6 +180,39 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
     );
     expect(latest[0]).toMatchObject({ workoutId: ids[13], exerciseId: SQUAT, kind: 'top_weight', value: 132.5 });
     expect(loadLatestRecords(db, USER)).toHaveLength(5);
+  });
+
+  test('Given weights logged in lbs and one exercise in two blocks of a workout, when loading the latest records, then session volume records match per-workout detection', () => {
+    // 45 lbs = 20.4117 kg, 95 lbs = 43.0913 kg, 100 lbs = 45.3592 kg.
+    const ids = [
+      logWorkoutBlocks('2026-11-01T17:00:00.000Z', [[SQUAT, [{ weightKg: 43.0913, reps: 7 }, { weightKg: 20.4117, reps: 10 }]]]),
+      logWorkoutBlocks('2026-11-03T17:00:00.000Z', [
+        [SQUAT, [{ weightKg: 43.0913, reps: 5 }]],
+        [BENCH, [{ weightKg: 20.4117, reps: 12 }]],
+        [SQUAT, [{ weightKg: 20.4117, reps: 9 }, { weightKg: 20.4117, reps: 9 }]],
+      ]),
+      logWorkoutBlocks('2026-11-05T17:00:00.000Z', [
+        [SQUAT, [{ weightKg: 43.0913, reps: 6 }]],
+        [SQUAT, [{ weightKg: 20.4117, reps: 8 }]],
+        [BENCH, [{ weightKg: 20.4117, reps: 12 }, { weightKg: 20.4117, reps: 3 }]],
+      ]),
+      logWorkoutBlocks('2026-11-07T17:00:00.000Z', [
+        [SQUAT, [{ weightKg: 45.3592, reps: 1 }]],
+        [SQUAT, [{ weightKg: 43.0913, reps: 6 }, { weightKg: 20.4117, reps: 10 }]],
+      ]),
+    ];
+    expect(getWorkoutView(db, ids[1]!)!.exercises.filter((e) => e.exerciseId === SQUAT)).toHaveLength(2);
+
+    const latest = loadLatestRecords(db, USER, 50);
+
+    expect(latest.map(({ workoutId, exerciseId, kind, value }) => ({ workoutId, exerciseId, kind, value }))).toEqual(
+      naiveLatest(ids),
+    );
+    expect(latest.map((r) => [r.workoutId, r.exerciseId, r.kind])).toEqual([
+      [ids[3], SQUAT, 'top_weight'],
+      [ids[2], BENCH, 'best_session_volume'],
+      [ids[1], SQUAT, 'best_session_volume'],
+    ]);
   });
 
   test('Given history older than the searched workouts, when loading the latest records, then a lift below an old best is no record', () => {
@@ -375,8 +422,8 @@ describe('Statistikk: latest records strip and sparklines (#123)', () => {
       .getAllByLabelText(/^Rekord i /)
       .map((node) => node.props.accessibilityLabel as string);
     expect(labels).toHaveLength(2);
-    expect(labels[0]).toBe('Rekord i Squat (Barbell): Tyngste 110 kg × 2, 20. nov.');
-    expect(labels[1]).toMatch(/^Rekord i Bench Press \(Barbell\): Øktvolum 2\s400 kg, 15\. nov\.$/);
+    expect(labels[0]).toBe('Rekord i Squat (Barbell): Tyngste 110 kilo × 2, 20. nov.');
+    expect(labels[1]).toMatch(/^Rekord i Bench Press \(Barbell\): Øktvolum 2\s400 kilo, 15\. nov\.$/);
   });
 
   test('Given the strip, when I tap a record, then that exercise page opens', async () => {

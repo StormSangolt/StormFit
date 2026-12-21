@@ -159,10 +159,12 @@
       "best_session_volume": "Øktvolum"
     },
     "a11y": "Rekord i {{name}}: {{kind}} {{value}}, {{date}}",
-    "reps": "{{reps}} reps"
+    "reps_one": "{{count}} rep",
+    "reps_other": "{{count}} reps"
   },
   "sparkline": {
     "a11y": "Utvikling siste {{n}} økter: fra {{first}} til {{last}}",
-    "reps": "{{value}} reps"
+    "reps_one": "{{count}} rep",
+    "reps_other": "{{count}} reps"
   }
 }
