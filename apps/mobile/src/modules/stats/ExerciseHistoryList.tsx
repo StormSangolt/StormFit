@@ -51,6 +51,28 @@ export function ExerciseHistoryList({ rows, onSelectWorkout }: Props) {
     return t('history.set', { weight, reps });
   };
 
+  // «PR» sits to the left of `kg × reps`, so the numbers keep their place; the label says it in words too.
+  const renderSets = (row: ExerciseHistoryRow) => (
+    <Text
+      style={styles.sets}
+      accessibilityLabel={row.sets
+        .map((set) => (set.isPr ? t('history.prLabel', { set: formatSet(set) }) : formatSet(set)))
+        .join(', ')}
+    >
+      {row.sets.map((set, i) => (
+        <Text key={i}>
+          {i > 0 ? ' · ' : ''}
+          {set.isPr ? (
+            <Text style={styles.pr} testID={`exercise-history-pr-${row.workoutId}-${i}`}>
+              {`${t('history.pr')} `}
+            </Text>
+          ) : null}
+          {formatSet(set)}
+        </Text>
+      ))}
+    </Text>
+  );
+
   return (
     <View style={styles.list}>
       {rows.map((row) =>
@@ -63,12 +85,12 @@ export function ExerciseHistoryList({ rows, onSelectWorkout }: Props) {
             testID={`exercise-history-${row.workoutId}`}
           >
             <Text style={styles.date}>{date.format(row.date)}</Text>
-            <Text style={styles.sets}>{row.sets.map(formatSet).join(' · ')}</Text>
+            {renderSets(row)}
           </Pressable>
         ) : (
           <View key={row.workoutId} style={styles.row} testID={`exercise-history-${row.workoutId}`}>
             <Text style={styles.date}>{date.format(row.date)}</Text>
-            <Text style={styles.sets}>{row.sets.map(formatSet).join(' · ')}</Text>
+            {renderSets(row)}
           </View>
         ),
       )}
@@ -91,6 +113,7 @@ const createStyles = (colors: ThemeColors) =>
     rowPressed: { opacity: 0.75 },
     date: { fontSize: 14, fontWeight: '700', color: colors.text },
     sets: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
+    pr: { fontSize: 11, fontWeight: '800', color: colors.primary },
     empty: {
       color: colors.textMuted,
       textAlign: 'center',

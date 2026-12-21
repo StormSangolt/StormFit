@@ -52,6 +52,8 @@ interface Props {
   /** Registers a flush callback so the parent can commit pending edits before finish/minimize (#179). */
   registerFlush?: (flush: (() => boolean) | null) => void;
   hasNextSet?: boolean;
+  /** The ticked set beats the exercise's earlier best (#30): shows a small «PR» badge. */
+  isPr?: boolean;
 }
 
 /** One set: an input per field, committed on blur or when ticked. */
@@ -72,6 +74,7 @@ export const SetRow = memo(function SetRow({
   onCompleted,
   registerFlush,
   hasNextSet = false,
+  isPr = false,
 }: Props) {
   const { t, i18n } = useTranslation('workout');
   const { colors } = useTheme();
@@ -283,21 +286,34 @@ export const SetRow = memo(function SetRow({
         // Keeps the columns lined up with the rows that have a ✕.
         <View style={styles.remove} />
       )}
-      {onPressSetKind ? (
-        <Pressable
-          style={({ pressed }) => [styles.index, { backgroundColor: badgeBg }, pressed && styles.removePressed]}
-          onPress={onPressSetKind}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('set.kindLabel')}: ${t(`set.kind.${set.setKind}`)}`}
-        >
-          <Text style={[styles.indexText, { color: badgeTextColor }]}>{badgeLabel}</Text>
-        </Pressable>
-      ) : (
-        <View style={[styles.index, { backgroundColor: badgeBg }]}>
-          <Text style={[styles.indexText, { color: badgeTextColor }]}>{badgeLabel}</Text>
-        </View>
-      )}
+      <View style={styles.indexWrap}>
+        {onPressSetKind ? (
+          <Pressable
+            style={({ pressed }) => [styles.index, { backgroundColor: badgeBg }, pressed && styles.removePressed]}
+            onPress={onPressSetKind}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('set.kindLabel')}: ${t(`set.kind.${set.setKind}`)}`}
+          >
+            <Text style={[styles.indexText, { color: badgeTextColor }]}>{badgeLabel}</Text>
+          </Pressable>
+        ) : (
+          <View style={[styles.index, { backgroundColor: badgeBg }]}>
+            <Text style={[styles.indexText, { color: badgeTextColor }]}>{badgeLabel}</Text>
+          </View>
+        )}
+        {isPr ? (
+          <View
+            testID={`set-pr-badge-${set.id}`}
+            pointerEvents="none"
+            style={[styles.prBadge, { backgroundColor: colors.primary }]}
+            accessible
+            accessibilityLabel={t('set.prLabel')}
+          >
+            <Text style={[styles.prBadgeText, { color: colors.onPrimary }]}>{t('set.pr')}</Text>
+          </View>
+        ) : null}
+      </View>
       {previousLabel ? (
         <Pressable
           testID="set-previous-button"
@@ -464,6 +480,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 2, borderRadius: 8 },
   index: { width: 38, minHeight: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   indexText: { fontWeight: '700' },
+  indexWrap: { position: 'relative' },
+  prBadge: { position: 'absolute', top: -5, right: -6, paddingHorizontal: 3, borderRadius: 5 },
+  prBadgeText: { fontSize: 9, fontWeight: '800', lineHeight: 12 },
   previous: { width: 56, fontSize: 11, textAlign: 'center', fontVariant: ['tabular-nums'] },
   previousButton: {
     width: 56,

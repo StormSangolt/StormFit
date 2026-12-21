@@ -1,9 +1,14 @@
-/** Pure: one exercise's past sessions as list rows with their sets. */
+/** Pure: one exercise's past sessions as list rows with their sets, marking sets that were a record. */
 import type { WorkoutView } from '@/modules/workout';
+
+import { canHavePersonalRecord } from './prMarks';
+import { advancePrBaseline, detectSetPersonalRecords, emptyPrBaseline, type ExercisePrBaseline } from './records';
 
 export interface ExerciseHistorySet {
   weightKg: number | null;
   reps: number | null;
+  /** True when the set was a personal record when it was done (rules in records.ts). */
+  isPr: boolean;
 }
 
 export interface ExerciseHistoryRow {
@@ -18,25 +23,42 @@ export interface ExerciseHistoryRow {
  * Pure: previous workouts that contain `exerciseId`, newest first. Each row has the workout's
  * date and its completed, non-warmup sets (warmups and unticked sets are dropped). Workouts
  * without any working set for the exercise are left out.
+ *
+ * Sets are marked `isPr` in one pass from oldest to newest against a running baseline that starts
+ * at `priorBaseline` (the exercise's records before the oldest workout passed in; empty by default,
+ * so the first session gives no PR marks).
  */
 export function exerciseHistory(
   workouts: readonly WorkoutView[],
   exerciseId: string,
+  priorBaseline: ExercisePrBaseline = emptyPrBaseline(exerciseId),
 ): ExerciseHistoryRow[] {
   const rows: ExerciseHistoryRow[] = [];
+  const oldestFirst = workouts
+    .filter((workout) => workout.endedAt !== null)
+    .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
+  let baseline = priorBaseline;
 
-  for (const workout of workouts) {
-    if (workout.endedAt === null) continue;
-    const sets = workout.exercises
-      .filter((exercise) => exercise.exerciseId === exerciseId)
-      .flatMap((exercise) => exercise.sets)
-      .filter((set) => set.completedAt !== null && set.setKind !== 'warmup')
-      .map((set) => ({ weightKg: set.weightKg, reps: set.reps }));
+  for (const workout of oldestFirst) {
+    let state = baseline;
+    const sets: ExerciseHistorySet[] = [];
+    for (const exercise of workout.exercises) {
+      if (exercise.exerciseId !== exerciseId) continue;
+      const canPr = canHavePersonalRecord(exercise.type);
+      for (const set of exercise.sets) {
+        const check = detectSetPersonalRecords(set, state);
+        state = advancePrBaseline(state, set);
+        if (set.completedAt === null || set.setKind === 'warmup') continue;
+        sets.push({ weightKg: set.weightKg, reps: set.reps, isPr: canPr && check.kinds.length > 0 });
+      }
+    }
+    // Like loadExercisePrBaselines: a session with a weighted working set gives the exercise history.
+    baseline = state.bestWeightKg !== null ? { ...state, hasHistory: true } : state;
 
     if (sets.length > 0) {
       rows.push({ workoutId: workout.id, date: workout.startedAt, sets });
     }
   }
 
-  return rows.sort((a, b) => b.date.getTime() - a.date.getTime());
+  return rows.reverse();
 }

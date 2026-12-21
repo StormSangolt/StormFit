@@ -82,6 +82,7 @@ export {
   type SetPrCheck,
   type WorkoutPersonalRecord,
 } from './records';
+export { canHavePersonalRecord, personalRecordSetIds } from './prMarks';
 export {
   getExerciseProgress,
   getExerciseRecord,

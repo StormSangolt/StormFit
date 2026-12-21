@@ -106,14 +106,14 @@ describe('123 exercise history', () => {
         workoutId: 'w2',
         date: newer.startedAt,
         sets: [
-          { weightKg: 110, reps: 3 },
-          { weightKg: 90, reps: 8 },
+          { weightKg: 110, reps: 3, isPr: true },
+          { weightKg: 90, reps: 8, isPr: false },
         ],
       },
       {
         workoutId: 'w1',
         date: older.startedAt,
-        sets: [{ weightKg: 100, reps: 5 }],
+        sets: [{ weightKg: 100, reps: 5, isPr: false }],
       },
     ]);
   });
@@ -141,8 +141,8 @@ describe('123 exercise history', () => {
             workoutId: 'w2',
             date: new Date(2026, 10, 20, 17, 0),
             sets: [
-              { weightKg: 100, reps: 5 },
-              { weightKg: 90, reps: 8 },
+              { weightKg: 100, reps: 5, isPr: false },
+              { weightKg: 90, reps: 8, isPr: false },
             ],
           },
         ]}
@@ -160,7 +160,7 @@ describe('123 exercise history', () => {
           {
             workoutId: 'w2',
             date: new Date(2026, 10, 20, 17, 0),
-            sets: [{ weightKg: 100, reps: 5 }],
+            sets: [{ weightKg: 100, reps: 5, isPr: false }],
           },
         ]}
       />,
@@ -184,7 +184,7 @@ describe('123 exercise history', () => {
           {
             workoutId: 'w2',
             date: new Date(2026, 10, 20, 17, 0),
-            sets: [{ weightKg: 100, reps: 5 }],
+            sets: [{ weightKg: 100, reps: 5, isPr: false }],
           },
         ]}
         onSelectWorkout={onSelectWorkout}

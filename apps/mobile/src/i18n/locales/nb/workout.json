@@ -46,7 +46,9 @@
     },
     "heavyWeightMessage": "Er du sikker på at det er {{weight}}?",
     "heavyWeightConfirm": "Ja, lagre",
-    "heavyWeightCancel": "Rett vekt"
+    "heavyWeightCancel": "Rett vekt",
+    "pr": "PR",
+    "prLabel": "Personlig rekord"
   },
   "field": {
     "weight": "kg",
@@ -157,5 +159,9 @@
     "decimal": "Desimaltegn",
     "stepUp": "Øk med {{step}}",
     "stepDown": "Reduser med {{step}}"
+  },
+  "pr": {
+    "notice": "Ny personlig rekord! {{name}}: {{set}}",
+    "set": "{{weight}} × {{reps}}"
   }
 }

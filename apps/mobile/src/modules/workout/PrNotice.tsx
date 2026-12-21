@@ -1,0 +1,81 @@
+/** Short live notice in the active workout when a ticked set is a new personal record (#30). */
+import { useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { usePreferences } from '@/lib/preferences';
+import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { kgToDisplayWeight } from '@/lib/weight';
+
+/** How long the notice stays. */
+export const PR_NOTICE_MS = 3500;
+
+/** The set that just became a personal record. */
+export interface PrNoticeData {
+  setId: string;
+  exerciseName: string;
+  weightKg: number | null;
+  reps: number | null;
+}
+
+interface Props {
+  notice: PrNoticeData;
+  onDismiss: () => void;
+  /** How long it stays; PR_NOTICE_MS unless a test shortens it. */
+  ms?: number;
+}
+
+/** «Ny personlig rekord»: does not block the screen, read out by screen readers, goes away by itself. */
+export function PrNotice({ notice, onDismiss, ms = PR_NOTICE_MS }: Props) {
+  const { t, i18n } = useTranslation('workout');
+  const { weightUnit } = usePreferences().preferences;
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  useEffect(() => {
+    const timer = setTimeout(onDismiss, ms);
+    return () => clearTimeout(timer);
+  }, [notice.setId, onDismiss, ms]);
+
+  const number = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
+  const weight =
+    notice.weightKg !== null ? `${number.format(kgToDisplayWeight(notice.weightKg, weightUnit))} ${weightUnit}` : '–';
+  const detail =
+    notice.reps !== null ? t('pr.set', { weight, reps: notice.reps }) : weight;
+
+  return (
+    <View
+      testID="pr-notice"
+      style={styles.bar}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      pointerEvents="none"
+    >
+      <View style={styles.tag}>
+        <Text style={styles.tagText}>{t('set.pr')}</Text>
+      </View>
+      <Text style={styles.text} numberOfLines={2}>
+        {t('pr.notice', { name: notice.exerciseName, set: detail })}
+      </Text>
+    </View>
+  );
+}
+
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    bar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginHorizontal: 12,
+      marginBottom: 8,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+      borderRadius: radius.md,
+      backgroundColor: colors.primarySoft,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    tag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.primary },
+    tagText: { color: colors.onPrimary, fontSize: 12, fontWeight: '800' },
+    text: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
+  });

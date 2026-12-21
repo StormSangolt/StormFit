@@ -28,11 +28,13 @@ import { SetKindPicker } from './SetKindPicker';
 import { SetRow } from './SetRow';
 import { hasRequiredValues, requiredFieldsFor, type SetField, setFieldsFor } from './setFields';
 import { summarizeWorkout } from './summary';
+import { PrNotice, type PrNoticeData } from './PrNotice';
 import { UndoBar } from './UndoBar';
 
 type TextInputHandle = ComponentRef<typeof TextInput>;
 
 const EMPTY_PREVIOUS: SetValues[] = [];
+const NO_PR_SETS: ReadonlySet<string> = new Set();
 const SET_LAYOUT_DURATION_MS = 200;
 const SET_LAYOUT_TRANSITION = LinearTransition.duration(SET_LAYOUT_DURATION_MS);
 const SET_ENTERING = FadeIn.duration(SET_LAYOUT_DURATION_MS);
@@ -81,6 +83,7 @@ interface BoundSetRowProps {
   previous: SetValues | null;
   canDelete: boolean;
   hasNextSet: boolean;
+  isPr: boolean;
   onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
   onOpenSetKind?: (setId: string, kind: SetKind) => void;
   onDeleteSet: (setId: string, n: number, undoable: boolean) => void;
@@ -102,6 +105,7 @@ const BoundSetRow = memo(
     previous,
     canDelete,
     hasNextSet,
+    isPr,
     onChangeSet,
     onOpenSetKind,
     onDeleteSet,
@@ -148,6 +152,7 @@ const BoundSetRow = memo(
         previous={previous}
         canDelete={canDelete}
         hasNextSet={hasNextSet}
+        isPr={isPr}
         onChange={onChange}
         onPressSetKind={onOpenSetKind ? onPressSetKind : undefined}
         onDelete={onDelete}
@@ -166,6 +171,8 @@ interface ExerciseCardProps {
   exerciseOrderKey: string;
   previous: SetValues[];
   restSec: number | undefined;
+  /** Sets that are personal records (#30). */
+  prSetIds: ReadonlySet<string>;
   drag: ExerciseDrag;
   onOpenRest: (exerciseId: string, name: string) => void;
   onReplaceExercise?: (workoutExerciseId: string) => void;
@@ -187,6 +194,7 @@ const ExerciseCard = memo(
     index,
     previous,
     restSec,
+    prSetIds,
     drag,
     onOpenRest,
     onReplaceExercise,
@@ -363,6 +371,7 @@ const ExerciseCard = memo(
                   previous={previous[i] ?? null}
                   canDelete={item.sets.length > 1}
                   hasNextSet={i < item.sets.length - 1}
+                  isPr={prSetIds.has(set.id)}
                   onChangeSet={onChangeSet}
                   onOpenSetKind={onOpenSetKind}
                   onDeleteSet={onDeleteSet}
@@ -422,6 +431,11 @@ interface Props {
   compareWorkout?: (workout: WorkoutView) => WorkoutComparison | null;
   onMoveExercise: (workoutExerciseId: string, toIndex: number) => void;
   onDiscard: () => void;
+  /** Ticked sets that are personal records; they get a «PR» badge (#30). */
+  prSetIds?: ReadonlySet<string>;
+  /** The set that just became a personal record: shows a short live notice (#30). */
+  prNotice?: PrNoticeData | null;
+  onDismissPrNotice?: () => void;
 }
 
 export function ActiveWorkoutScreen({
@@ -446,6 +460,9 @@ export function ActiveWorkoutScreen({
   compareWorkout,
   onDiscard,
   onMoveExercise,
+  prSetIds = NO_PR_SETS,
+  prNotice = null,
+  onDismissPrNotice,
 }: Props) {
   const { t, i18n } = useTranslation('workout');
   const { colors: themeColors } = useTheme();
@@ -654,6 +671,7 @@ export function ActiveWorkoutScreen({
                   exerciseOrderKey={exerciseOrderKey}
                   previous={previousSets.get(item.exerciseId) ?? EMPTY_PREVIOUS}
                   restSec={restByExercise[item.exerciseId]}
+                  prSetIds={prSetIds}
                   drag={drag}
                   onOpenRest={openRest}
                   onReplaceExercise={onReplaceExercise}
@@ -690,6 +708,9 @@ export function ActiveWorkoutScreen({
           <DragOverlay drag={drag} />
         </KeyboardAvoidingView>
         {!showIncomplete && undoBar}
+        {!showIncomplete && prNotice && onDismissPrNotice ? (
+          <PrNotice key={prNotice.setId} notice={prNotice} onDismiss={onDismissPrNotice} />
+        ) : null}
         <RestTimerBar timer={restTimer} />
         {showIncomplete && (
           <IncompleteSetsSheet
