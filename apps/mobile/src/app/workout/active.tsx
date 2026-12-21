@@ -12,7 +12,7 @@ import { notify } from '@/lib/ErrorView';
 import { safeBack, safePush } from '@/lib/navigation';
 import { repositoryDeps } from '@/lib/repositoryDeps';
 import { appRestTimer } from '@/wiring/appRestTimer';
-import { loadLivePrBaselines, prNoticeForTickedSet } from '@/wiring/livePersonalRecords';
+import { loadLivePrBaselines, prNoticeForSetChange } from '@/wiring/livePersonalRecords';
 import { workoutRoutineSaver } from '@/wiring/saveWorkoutAsRoutine';
 import {
   ActiveWorkoutScreen,
@@ -163,12 +163,18 @@ export default function ActiveWorkoutRoute() {
     });
     if (!result.ok) return result;
     // Unticking the set that started the rest stops it; an older set leaves the running rest alone.
-    if (completed === false) appRestTimer.stopIfFrom(setId);
-    if (completed !== true) return result;
-    // A ticked working set that beats the exercise's best gets a short live notice (#30).
+    if (completed === false) {
+      appRestTimer.stopIfFrom(setId);
+      return result;
+    }
+    // A working set that becomes a record gets a short live notice (#30): when ticked, or when a
+    // ticked set is corrected to more reps or weight (#137), so the notice follows the PR mark.
     const current = workoutRef.current;
-    const notice = current ? prNoticeForTickedSet(current, prBaselinesRef.current, setId, values, new Date()) : null;
+    const notice = current
+      ? prNoticeForSetChange(current, prBaselinesRef.current, setId, values, completed, new Date())
+      : null;
     if (notice) setPrNotice(notice);
+    if (completed !== true) return result;
     // Ticking a set starts the rest, if the user turned it on for this exercise.
     const exercise = current?.exercises.find((e) => e.sets.some((s) => s.id === setId));
     const rest = exercise ? restSecondsFor(restRef.current[exercise.exerciseId]) : null;
