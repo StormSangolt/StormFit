@@ -2,11 +2,12 @@ import { eq } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
-import { seedExerciseLibrary, toLibraryExercise } from '@/modules/exercises';
+import { EQUIPMENT_OPTIONS, seedExerciseLibrary, toLibraryExercise } from '@/modules/exercises';
 import { createTestDb } from '@/test/createTestDb';
 import { TEST_EXERCISES } from '@/test/exerciseFixture';
 
 import { BUNDLED_EXERCISES } from '../bundledExercises';
+import { EQUIPMENT_OVERRIDES } from '../library';
 
 const [BENCH, FRONT_SQUAT, JUMP_SQUAT] = [TEST_EXERCISES[0]!, TEST_EXERCISES[6]!, TEST_EXERCISES[7]!];
 const LIBRARY = [BENCH, FRONT_SQUAT, JUMP_SQUAT];
@@ -69,6 +70,55 @@ describe('1.4 exercise library from Hevy', () => {
   it('maps "none" equipment to null and skips types we do not know', () => {
     expect(toLibraryExercise(JUMP_SQUAT)?.equipment).toBeNull();
     expect(toLibraryExercise({ ...BENCH, type: 'something_new' })).toBeNull();
+  });
+});
+
+describe('#138 equipment overrides for bodyweight exercises', () => {
+  const BAR_HANG = {
+    uuid: '20000000-0000-4000-8000-000000000001',
+    id: 'test-bar-hang',
+    title: 'Bar Hang',
+    type: 'reps_only',
+    primary_muscle_group: 'lats',
+    secondary_muscle_groups: ['biceps'],
+    equipment: 'machine',
+  };
+  const ASSISTED_BAR_HANG = { ...BAR_HANG, uuid: '20000000-0000-4000-8000-000000000002', id: 'test-bar-hang-assisted' };
+  const OVERRIDES = { 'test-bar-hang': 'none', 'test-band-hang': 'resistance_band' };
+  let db: AppDb;
+
+  beforeEach(async () => {
+    db = await createTestDb();
+  });
+
+  const equipmentOf = (id: string) =>
+    db.select({ equipment: exercises.equipment }).from(exercises).where(eq(exercises.id, id)).get()?.equipment;
+
+  it('Given an exercise Hevy tags as machine with a "none" override, when mapped, then it has no equipment (bodyweight)', () => {
+    expect(toLibraryExercise(BAR_HANG, OVERRIDES)?.equipment).toBeNull();
+  });
+
+  it('Given an override to another equipment, when mapped, then that equipment is used', () => {
+    expect(toLibraryExercise({ ...BAR_HANG, id: 'test-band-hang' }, OVERRIDES)?.equipment).toBe('resistance_band');
+  });
+
+  it('Given an exercise without an override (assisted variant), when mapped, then Hevy equipment is kept', () => {
+    expect(toLibraryExercise(ASSISTED_BAR_HANG, OVERRIDES)?.equipment).toBe('machine');
+  });
+
+  it('Given an install seeded before the override, when the app starts with the override, then the equipment is corrected', () => {
+    seedExerciseLibrary(db, [BAR_HANG, ASSISTED_BAR_HANG], {});
+    expect(equipmentOf(BAR_HANG.uuid)).toBe('machine');
+
+    expect(seedExerciseLibrary(db, [BAR_HANG, ASSISTED_BAR_HANG], OVERRIDES).seeded).toBe(2);
+
+    expect(equipmentOf(BAR_HANG.uuid)).toBeNull();
+    expect(equipmentOf(ASSISTED_BAR_HANG.uuid)).toBe('machine');
+  });
+
+  it('only overrides to equipment the app knows', () => {
+    const known = new Set<string>(EQUIPMENT_OPTIONS);
+    expect(Object.values(EQUIPMENT_OVERRIDES).filter((e) => !known.has(e))).toEqual([]);
   });
 });
 
