@@ -136,7 +136,7 @@ describe('Exercise page history (#46)', () => {
 
     await fireEvent.press(screen.getByTestId(`exercise-history-${newer}`));
 
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout/[id]', params: { id: newer } });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout/[id]', params: { id: newer, from: 'exercise' } });
   });
 
   test('Given an exercise without history, then the empty state is shown', async () => {

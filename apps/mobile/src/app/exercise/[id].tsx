@@ -42,7 +42,10 @@ export default function ExerciseDetailRoute() {
       history={
         <ExerciseHistoryList
           rows={history}
-          onSelectWorkout={(workoutId) => safePush({ pathname: '/workout/[id]', params: { id: workoutId } })}
+          // `from` tells the workout page not to link back here, so the stack cannot loop (#33).
+          onSelectWorkout={(workoutId) =>
+            safePush({ pathname: '/workout/[id]', params: { id: workoutId, from: 'exercise' } })
+          }
         />
       }
     />

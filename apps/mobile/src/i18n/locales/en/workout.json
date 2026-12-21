@@ -11,6 +11,7 @@
     "volumeLabel": "Volume",
     "setsLabel": "Sets",
     "collapseExercise": "Collapse sets for {{name}}",
+    "openExercise": "Open the exercise page for {{name}}",
     "expandExercise": "Expand sets for {{name}}"
   },
   "notes": {
@@ -19,7 +20,8 @@
   "detail": {
     "back": "Back",
     "notFound": "Workout not found.",
-    "trainAgain": "Train this again"
+    "trainAgain": "Train this again",
+    "openExercise": "Open the exercise page for {{name}}"
   },
   "set": {
     "header": "Set",

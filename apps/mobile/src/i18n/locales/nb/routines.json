@@ -33,7 +33,8 @@
   "suggestedName": "Økt {{date}}",
   "preview": {
     "close": "Lukk",
-    "edit": "Rediger"
+    "edit": "Rediger",
+    "openExercise": "Åpne øvelsessiden for {{name}}"
   },
   "templates": {
     "title": "Ferdiglagde",

@@ -11,6 +11,7 @@
     "volumeLabel": "Volum",
     "setsLabel": "Sett",
     "collapseExercise": "Skjul sett for {{name}}",
+    "openExercise": "Åpne øvelsessiden for {{name}}",
     "expandExercise": "Vis sett for {{name}}"
   },
   "notes": {
@@ -19,7 +20,8 @@
   "detail": {
     "back": "Tilbake",
     "notFound": "Fant ikke økten.",
-    "trainAgain": "Tren denne igjen"
+    "trainAgain": "Tren denne igjen",
+    "openExercise": "Åpne øvelsessiden for {{name}}"
   },
   "set": {
     "header": "Sett",
