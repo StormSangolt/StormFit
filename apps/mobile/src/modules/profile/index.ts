@@ -4,6 +4,17 @@ export {
   type BodyWeightEntry,
   type BodyWeightSummary,
 } from './bodyWeight';
+export { BodyWeightScreen } from './BodyWeightScreen';
+export {
+  BODY_WEIGHT_MAX_KG,
+  BODY_WEIGHT_MIN_KG,
+  deleteBodyWeight,
+  latestBodyWeight,
+  listBodyWeights,
+  logBodyWeight,
+  validateBodyWeightKg,
+  type BodyWeightRecord,
+} from './bodyWeightStorage';
 export {
   buildMonthGrid,
   buildYearWeekMatrix,

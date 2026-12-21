@@ -1,0 +1,211 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { eq } from 'drizzle-orm';
+import { createInstance } from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
+
+import type { AppDb } from '@/db';
+import { bodyMeasurements, outbox } from '@/db/schema';
+import { defaultNS, resources } from '@/i18n/resources';
+import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
+import { ConfirmDialogHost } from '@/lib/ui';
+import {
+  BodyWeightScreen,
+  deleteBodyWeight,
+  listBodyWeights,
+  logBodyWeight,
+  PROFILE_ERRORS,
+} from '@/modules/profile';
+import type { RepositoryDeps } from '@/modules/workout';
+import { createTestDb } from '@/test/createTestDb';
+
+const USER = '00000000-0000-4000-8000-000000000001';
+// Local noon on 12 Dec 2026, so the local day is the same in every time zone the tests run in.
+const NOW = new Date(2026, 11, 12, 12);
+const DEC_1 = new Date(2026, 11, 1, 8);
+const DEC_10 = new Date(2026, 11, 10, 8);
+
+jest.mock('@/modules/auth', () => ({
+  useAuth: () => ({ session: { user: { id: '00000000-0000-4000-8000-000000000001' } }, offline: true }),
+}));
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/i18n', () => ({ LANGUAGE_CHOICES: ['system', 'nb', 'en'], setLanguage: jest.fn(), storedLanguageChoice: () => 'system' }));
+// The test plays SQLite's change listener, so the screen re-reads after a write as in the app.
+let emit: (tableName: string) => void = () => undefined;
+jest.mock('expo-sqlite', () => ({
+  ...jest.requireActual('expo-sqlite'),
+  addDatabaseChangeListener: (listener: (e: { tableName: string }) => void) => {
+    emit = (tableName) => listener({ tableName });
+    return { remove: () => undefined };
+  },
+}));
+
+async function press(testID: string) {
+  await act(async () => {
+    fireEvent.press(screen.getByTestId(testID));
+    emit('body_measurements');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+const i18n = createInstance();
+void i18n.use(initReactI18next).init({
+  resources,
+  defaultNS,
+  ns: Object.keys(resources.nb),
+  lng: 'nb',
+  interpolation: { escapeValue: false },
+  initAsync: false,
+});
+
+function memoryStore(): KeyValueStore {
+  const map = new Map<string, string>();
+  return {
+    getItemSync: (k) => map.get(k) ?? null,
+    setItemSync: (k, v) => {
+      map.set(k, v);
+    },
+  };
+}
+
+function sequentialIds(): () => string {
+  let n = 0;
+  return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+}
+
+function outboxRows(db: AppDb) {
+  return db
+    .select()
+    .from(outbox)
+    .where(eq(outbox.entity, 'workouts.body_measurements'))
+    .all()
+    .map((row) => ({ ...row, payload: JSON.parse(String(row.payload)) as Record<string, unknown> }));
+}
+
+async function renderScreen(deps: RepositoryDeps, weightUnit: 'kg' | 'lbs' = 'kg') {
+  const store = createPreferencesStore(memoryStore());
+  store.set({ weightUnit });
+  await render(
+    <I18nextProvider i18n={i18n}>
+      <PreferencesProvider store={store}>
+        <BodyWeightScreen deps={deps} />
+        <ConfirmDialogHost />
+      </PreferencesProvider>
+    </I18nextProvider>,
+  );
+}
+
+describe('Body weight log (#35)', () => {
+  let db: AppDb;
+  let deps: RepositoryDeps;
+
+  beforeEach(async () => {
+    db = await createTestDb();
+    deps = { db, now: () => NOW, newId: sequentialIds() };
+  });
+
+  test('Given I log 80 kg on 1 December and 78 kg on 10 December, when I open body weight, then both entries are listed newest first and the graph shows both points', async () => {
+    expect(logBodyWeight(deps, USER, { date: DEC_1, weightKg: 80 }).ok).toBe(true);
+    expect(logBodyWeight(deps, USER, { date: DEC_10, weightKg: 78 }).ok).toBe(true);
+
+    await renderScreen(deps);
+
+    const list = listBodyWeights(db, USER);
+    expect(list.map((e) => e.weightKg)).toEqual([78, 80]);
+    expect(screen.getAllByText(/^\d+ kg$/).map((n) => n.props.children)).toEqual(
+      expect.arrayContaining(['78 kg', '80 kg']),
+    );
+    expect(screen.queryByTestId('trend-chart-empty')).toBeNull();
+    expect(screen.getByTestId('trend-chart')).toBeTruthy();
+  });
+
+  test('Given an empty log, when I type a weight and press save, then the entry appears in the list', async () => {
+    await renderScreen(deps);
+
+    await fireEvent.changeText(screen.getByTestId('body-weight-input'), '81,5');
+    await press('body-weight-save');
+
+    const [entry] = listBodyWeights(db, USER);
+    expect(entry?.weightKg).toBe(81.5);
+    expect(screen.getByTestId(`body-weight-row-${entry!.id}`)).toBeTruthy();
+  });
+
+  test('Given 80 kg logged today, when I log 79 kg on the same day, then that day has one entry with 79 kg and the same id', () => {
+    const first = logBodyWeight(deps, USER, { date: NOW, weightKg: 80 });
+    const second = logBodyWeight(deps, USER, { date: new Date(2026, 11, 12, 20), weightKg: 79 });
+
+    if (!first.ok || !second.ok) throw new Error('log failed');
+    expect(second.value.id).toBe(first.value.id);
+    expect(listBodyWeights(db, USER)).toEqual([{ id: first.value.id, date: new Date(2026, 11, 12, 12), weightKg: 79 }]);
+    // The two upserts for the same row are merged into one outbox entry.
+    expect(outboxRows(db)).toHaveLength(1);
+    expect(outboxRows(db)[0]!.payload).toMatchObject({ id: first.value.id, weight_kg: 79 });
+  });
+
+  test('Given a logged entry, when I delete it and confirm, then it leaves the list and a delete is queued for sync', async () => {
+    const logged = logBodyWeight(deps, USER, { date: DEC_10, weightKg: 78 });
+    if (!logged.ok) throw new Error(logged.code);
+    await renderScreen(deps);
+
+    await fireEvent.press(screen.getByTestId(`body-weight-delete-${logged.value.id}`));
+    await press('confirm-dialog-confirm');
+
+    expect(listBodyWeights(db, USER)).toEqual([]);
+    expect(db.select().from(bodyMeasurements).all()).toEqual([]);
+    const queued = outboxRows(db);
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({ entityId: logged.value.id, op: 'delete' });
+  });
+
+  test('Given an entry of another user, when I try to delete it, then it fails with not found', () => {
+    const logged = logBodyWeight(deps, '00000000-0000-4000-8000-000000000099', { date: DEC_10, weightKg: 78 });
+    if (!logged.ok) throw new Error(logged.code);
+    expect(deleteBodyWeight(deps, USER, logged.value.id)).toEqual({
+      ok: false,
+      code: PROFILE_ERRORS.bodyWeightNotFound.code,
+    });
+  });
+
+  test('Given unit lbs, when I log 176,4 lbs, then it is stored in kg and shown in lbs', async () => {
+    await renderScreen(deps, 'lbs');
+
+    await fireEvent.changeText(screen.getByTestId('body-weight-input'), '176,4');
+    await press('body-weight-save');
+
+    const [entry] = listBodyWeights(db, USER);
+    expect(entry?.weightKg).toBe(80.01);
+    expect(screen.getAllByText('176,4 lbs').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/kg$/)).toBeNull();
+  });
+
+  test('Given no network (offline mode), when I log a weight, then the row and its outbox upsert are written locally', () => {
+    const result = logBodyWeight(deps, USER, { date: DEC_10, weightKg: 78 });
+    if (!result.ok) throw new Error(result.code);
+
+    const queued = outboxRows(db);
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({ entityId: result.value.id, op: 'upsert' });
+    expect(queued[0]!.payload).toMatchObject({ id: result.value.id, user_id: USER, weight_kg: 78 });
+  });
+
+  test('Given a weight outside the allowed range or a future date, when I log it, then nothing is written and a profile error code is returned', async () => {
+    expect(logBodyWeight(deps, USER, { date: DEC_10, weightKg: 5 })).toEqual({
+      ok: false,
+      code: PROFILE_ERRORS.bodyWeightInvalid.code,
+    });
+    expect(logBodyWeight(deps, USER, { date: DEC_10, weightKg: 401 })).toEqual({
+      ok: false,
+      code: PROFILE_ERRORS.bodyWeightInvalid.code,
+    });
+    expect(logBodyWeight(deps, USER, { date: new Date(2026, 11, 13, 9), weightKg: 80 })).toEqual({
+      ok: false,
+      code: PROFILE_ERRORS.bodyWeightFutureDate.code,
+    });
+    expect(listBodyWeights(db, USER)).toEqual([]);
+    expect(outboxRows(db)).toEqual([]);
+
+    await renderScreen(deps);
+    await fireEvent.changeText(screen.getByTestId('body-weight-input'), '5');
+    await press('body-weight-save');
+    expect(screen.getByTestId('body-weight-error')).toBeTruthy();
+  });
+});

@@ -110,5 +110,26 @@
     "noTrainedDays": "Ingen trente dager",
     "weekCardLabel": "{{week}}, {{days}}, {{workouts}}, {{duration}}, {{volume}}, {{sets}}",
     "stats": "Statistikk"
+  },
+  "bodyWeight": {
+    "title": "Kroppsvekt",
+    "open": "Åpne kroppsvekt",
+    "none": "Ikke logget",
+    "weightLabel": "Vekt ({{unit}})",
+    "dateLabel": "Dato",
+    "save": "Lagre",
+    "invalid": "Skriv inn en vekt mellom {{min}} og {{max}} {{unit}}.",
+    "futureDate": "Datoen kan ikke være etter i dag.",
+    "chartTitle": "Utvikling",
+    "latest": "Siste",
+    "change": "Endring",
+    "entries": "Målinger",
+    "empty": "Ingen målinger ennå. Logg vekten din over.",
+    "delete": "Slett",
+    "deleteLabel": "Slett måling fra {{date}}",
+    "deleteTitle": "Slette måling?",
+    "deleteMessage": "Målingen fra {{date}} slettes.",
+    "cancel": "Avbryt",
+    "value": "{{value}} {{unit}}"
   }
 }

@@ -110,5 +110,26 @@
     "noTrainedDays": "No trained days",
     "weekCardLabel": "{{week}}, {{days}}, {{workouts}}, {{duration}}, {{volume}}, {{sets}}",
     "stats": "Statistics"
+  },
+  "bodyWeight": {
+    "title": "Body weight",
+    "open": "Open body weight",
+    "none": "Not logged",
+    "weightLabel": "Weight ({{unit}})",
+    "dateLabel": "Date",
+    "save": "Save",
+    "invalid": "Enter a weight between {{min}} and {{max}} {{unit}}.",
+    "futureDate": "The date cannot be after today.",
+    "chartTitle": "Trend",
+    "latest": "Latest",
+    "change": "Change",
+    "entries": "Entries",
+    "empty": "No entries yet. Log your weight above.",
+    "delete": "Delete",
+    "deleteLabel": "Delete entry from {{date}}",
+    "deleteTitle": "Delete entry?",
+    "deleteMessage": "The entry from {{date}} will be deleted.",
+    "cancel": "Cancel",
+    "value": "{{value}} {{unit}}"
   }
 }

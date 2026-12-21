@@ -7,7 +7,13 @@ import type { AppDb } from '@/db';
 import { exercises, workouts } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
-import { loadProfileOverview, profileInitials, ProfileScreen, summarizeCurrentWeek } from '@/modules/profile';
+import {
+  loadProfileOverview,
+  logBodyWeight,
+  profileInitials,
+  ProfileScreen,
+  summarizeCurrentWeek,
+} from '@/modules/profile';
 import {
   addExercisesToWorkout,
   addSet,
@@ -118,6 +124,22 @@ describe('Profile overview & This week card (#191)', () => {
     expect(screen.getByText('2 økter')).toBeTruthy();
     expect(screen.getByText(/1\s?300 kg/)).toBeTruthy();
     expect(screen.getByText('2 sett')).toBeTruthy();
+  });
+
+  test('Given body weights logged on 1 and 10 December, when Profil opens, then the body weight row shows the latest weight', async () => {
+    expect(logBodyWeight(deps, USER, { date: new Date(2026, 11, 1, 8), weightKg: 80 }).ok).toBe(true);
+    expect(logBodyWeight(deps, USER, { date: new Date(2026, 11, 10, 8), weightKg: 78.4 }).ok).toBe(true);
+
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+          <ProfileScreen deps={deps} />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByTestId('profile-open-body-weight')).toBeTruthy();
+    expect(screen.getByTestId('profile-body-weight-latest').props.children).toBe('78,4 kg');
   });
 
   test('Given workouts with fractional kg weights this week, when aggregating via SQL and pure helper, then both produce identical rounded weekly volume', () => {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,12 +9,15 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { attempt } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
 import { navPressProps, prefetchRoute, safePush } from '@/lib/navigation';
+import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
 import { EmptyState, MetricRow } from '@/lib/ui';
+import { kgToDisplayWeight } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
 import { useSyncStatus, workoutSyncProblem } from '@/modules/sync';
 import { deleteWorkout, type RepositoryDeps, WORKOUT_ERRORS, WorkoutHistoryCard } from '@/modules/workout';
 
+import { latestBodyWeight } from './bodyWeightStorage';
 import { HISTORY_PAGE_SIZE, loadProfileHistory, type ProfileHistory } from './history';
 import { emptyProfileOverview, loadProfileOverview, profileInitials } from './overview';
 import { ProfileWeekCard } from './ProfileWeekCard';
@@ -22,6 +25,7 @@ import { useLocalDayKey } from './useLocalDayKey';
 
 const NO_HISTORY: ProfileHistory = { finishedCount: 0, workouts: [], hasMore: false };
 const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets'] as const;
+const BODY_MEASUREMENT_TABLES = ['body_measurements'] as const;
 
 interface ProfileScreenProps {
   deps: RepositoryDeps;
@@ -35,7 +39,7 @@ interface ProfileScreenProps {
  * newest first. More is read from local SQLite when the list reaches the bottom.
  */
 export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
-  const { t } = useTranslation('profile');
+  const { t, i18n } = useTranslation('profile');
   const { session, offline } = useAuth();
   const { colors } = useTheme();
   const userId = session?.user.id;
@@ -49,6 +53,13 @@ export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
     [userId, dayKey],
     WORKOUT_TABLES,
   );
+  const latestWeight = useDbQuery(
+    () => (userId ? latestBodyWeight(deps.db, userId) : null),
+    [userId],
+    BODY_MEASUREMENT_TABLES,
+  );
+  const { preferences } = usePreferences();
+  const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
   const sync = useSyncStatus(deps.db, !offline && Boolean(userId), deps.now);
   const notice = sync.notice;
 
@@ -139,6 +150,27 @@ export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
         >
           <Text style={[styles.statsRowLabel, { color: colors.text }]}>{t('overview.stats')}</Text>
           <Text style={[styles.statsRowChevron, { color: colors.primary }]}>›</Text>
+        </Pressable>
+
+        <Pressable
+          testID="profile-open-body-weight"
+          accessibilityRole="button"
+          accessibilityLabel={t('bodyWeight.open')}
+          {...navPressProps('/body-weight')}
+          style={({ pressed }) => [styles.statsRow, pressed && styles.pressed]}
+        >
+          <Text style={[styles.statsRowLabel, { color: colors.text }]}>{t('bodyWeight.title')}</Text>
+          <View style={styles.rowEnd}>
+            <Text testID="profile-body-weight-latest" style={[styles.rowValue, { color: colors.textMuted }]}>
+              {latestWeight
+                ? t('bodyWeight.value', {
+                    value: number.format(kgToDisplayWeight(latestWeight.weightKg, preferences.weightUnit)),
+                    unit: preferences.weightUnit,
+                  })
+                : t('bodyWeight.none')}
+            </Text>
+            <Text style={[styles.statsRowChevron, { color: colors.primary }]}>›</Text>
+          </View>
         </Pressable>
 
         {/* Sync is silent while it works: only a change the server rejected, or one stuck for a day, is shown. */}
@@ -292,5 +324,7 @@ const styles = StyleSheet.create({
   },
   statsRowLabel: { fontSize: 15, fontWeight: '600' },
   statsRowChevron: { fontSize: 20, fontWeight: '600' },
+  rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowValue: { fontSize: 14, fontWeight: '600' },
   pressed: { opacity: 0.8 },
 });
