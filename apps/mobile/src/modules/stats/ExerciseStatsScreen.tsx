@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { usePreferences } from "@/lib/preferences";
 import { radius, spacing, type ThemeColors, useTheme } from "@/lib/theme";
+import { kgToDisplayWeight } from "@/lib/weight";
 
 import type { ExerciseProgressPoint, ExerciseRecord } from "./exerciseRecords";
 import {
@@ -37,6 +39,8 @@ export function ExerciseStatsScreen({
 }: Props) {
   const { t, i18n } = useTranslation("stats");
   const { colors } = useTheme();
+  const { preferences } = usePreferences();
+  const unit = preferences.weightUnit;
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [metric, setMetric] = useState<Metric>("e1rm");
   const [period, setPeriod] = useState<ChartPeriod>("all");
@@ -59,11 +63,13 @@ export function ExerciseStatsScreen({
     () => inPeriod.filter((p) => metric !== "e1rm" || p.bestE1rmKg !== null),
     [inPeriod, metric],
   );
+  // Stored in kg; converted once here so the axis ticks are round numbers in the user's unit (#127).
   const values = filtered.map((p) =>
-    metric === "e1rm" ? p.bestE1rmKg! : p.heaviestKg,
+    kgToDisplayWeight(metric === "e1rm" ? p.bestE1rmKg! : p.heaviestKg, unit),
   );
   const [topTick, midTick, bottomTick] = computeYAxisTicks(values);
-  const kg = (v: number) => t("kg", { value: number.format(v) });
+  /** Formats a value already in the display unit. */
+  const weight = (v: number) => t("weight", { value: number.format(v), unit });
   const midIdx = filtered.length >= 3 ? Math.floor(filtered.length / 2) : -1;
 
   return (
@@ -83,7 +89,10 @@ export function ExerciseStatsScreen({
             <Tile
               label={t("records.heaviest")}
               value={t("heaviestSet", {
-                kg: number.format(record.heaviestKg),
+                weight: number.format(
+                  kgToDisplayWeight(record.heaviestKg, unit),
+                ),
+                unit,
                 reps: record.heaviestReps,
               })}
               styles={styles}
@@ -93,7 +102,7 @@ export function ExerciseStatsScreen({
               value={
                 record.bestE1rmKg === null
                   ? t("exerciseRecords.none")
-                  : kg(record.bestE1rmKg)
+                  : weight(kgToDisplayWeight(record.bestE1rmKg, unit))
               }
               styles={styles}
             />
@@ -156,7 +165,7 @@ export function ExerciseStatsScreen({
                 points={filtered.map((p, i) => ({
                   x: p.startedAt.getTime(),
                   y: values[i]!,
-                  valueLabel: kg(values[i]!),
+                  valueLabel: weight(values[i]!),
                   dateLabel: date.format(p.startedAt),
                 }))}
                 topLabel={number.format(topTick)}
@@ -177,6 +186,7 @@ export function ExerciseStatsScreen({
                   to: date.format(filtered[filtered.length - 1]!.startedAt),
                   first: number.format(values[0]!),
                   last: number.format(values[values.length - 1]!),
+                  unitSpoken: t(`row.unitSpoken.${unit}`),
                 })}
               />
             ) : (

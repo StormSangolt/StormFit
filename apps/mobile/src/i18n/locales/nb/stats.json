@@ -4,8 +4,8 @@
   "emptyTitle": "Ingen øvelser ennå",
   "empty": "Når du fullfører økter, dukker øvelsene og rekordene opp her.",
   "emptyAction": "Start din første økt",
-  "heaviestSet": "{{kg}} kg × {{reps}}",
-  "kg": "{{value}} kg",
+  "heaviestSet": "{{weight}} {{unit}} × {{reps}}",
+  "weight": "{{value}} {{unit}}",
   "row": {
     "heaviest": "Tyngste {{set}}",
     "set": "{{weight}} {{unit}} × {{reps}}",
@@ -70,7 +70,7 @@
     "emptyPeriod": "Færre enn to økter i valgt periode.",
     "fewE1rm": "For få økter med 12 reps eller færre til en 1RM-graf i valgt periode.",
     "tapHint": "Trykk på grafen for å se verdi",
-    "a11y": "{{metric}} fra {{from}} til {{to}}: fra {{first}} til {{last}} kilo"
+    "a11y": "{{metric}} fra {{from}} til {{to}}: fra {{first}} til {{last}} {{unitSpoken}}"
   },
   "notFound": "Ingen løft med vekt for denne øvelsen.",
   "periodPicker": {

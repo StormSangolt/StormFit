@@ -76,14 +76,15 @@ const progress = [
   },
 ];
 
-const wrap = (ui: React.ReactElement) =>
-  render(
+const wrap = (ui: React.ReactElement, weightUnit: "kg" | "lbs" = "kg") => {
+  const store = createPreferencesStore(memoryStore());
+  store.set({ weightUnit });
+  return render(
     <I18nextProvider i18n={i18n}>
-      <PreferencesProvider store={createPreferencesStore(memoryStore())}>
-        {ui}
-      </PreferencesProvider>
+      <PreferencesProvider store={store}>{ui}</PreferencesProvider>
     </I18nextProvider>,
   );
+};
 
 describe("Statistikk screens", () => {
   test("Given squat records, when I open Statistikk, then I see heaviest lift and estimated 1RM, and tapping opens squat", async () => {
@@ -301,5 +302,74 @@ describe("Statistikk screens", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText("Beste est. 1RM: –")).toBeTruthy();
+  });
+
+  describe("weight unit on the exercise page (#127)", () => {
+    const bench: ExerciseRecord = {
+      ...squat,
+      heaviestKg: 120,
+      heaviestReps: 3,
+      bestE1rmKg: 121,
+    };
+
+    test("Given lbs selected, when I open the exercise from the list, then the page shows the same lbs numbers as the list row", async () => {
+      const list = await wrap(
+        <StatsScreen
+          records={[bench]}
+          onBack={jest.fn()}
+          onOpenExercise={jest.fn()}
+        />,
+        "lbs",
+      );
+      expect(
+        screen.getByText("Tyngste 264,6 lbs × 3 · 1RM ≈ 266,8 lbs"),
+      ).toBeTruthy();
+      await list.unmount();
+
+      await wrap(
+        <ExerciseStatsScreen
+          record={bench}
+          progress={progress}
+          onBack={jest.fn()}
+        />,
+        "lbs",
+      );
+      expect(screen.getByLabelText("Tyngste løft: 264,6 lbs × 3")).toBeTruthy();
+      expect(screen.getByLabelText("Beste est. 1RM: 266,8 lbs")).toBeTruthy();
+      expect(
+        screen.getByTestId("progress-chart").props.accessibilityLabel,
+      ).toMatch(/fra 257,3 til 266,8 pund$/);
+      expect(screen.queryByText(/kg/)).toBeNull();
+
+      const plot = screen.getByTestId("progress-chart-plot");
+      await act(async () =>
+        fireEvent(plot, "layout", {
+          nativeEvent: { layout: { width: 220, height: 180 } },
+        }),
+      );
+      await act(async () =>
+        fireEvent(plot, "responderGrant", { nativeEvent: { locationX: 205 } }),
+      );
+      expect(screen.getAllByText("266,8 lbs").length).toBeGreaterThanOrEqual(
+        2,
+      );
+    });
+
+    test("Given kg selected, when I open the exercise, then the page still shows kg as stored", async () => {
+      await wrap(
+        <ExerciseStatsScreen
+          record={bench}
+          progress={progress}
+          onBack={jest.fn()}
+        />,
+        "kg",
+      );
+      expect(screen.getByLabelText("Tyngste løft: 120 kg × 3")).toBeTruthy();
+      expect(screen.getByLabelText("Beste est. 1RM: 121 kg")).toBeTruthy();
+      expect(
+        screen.getByTestId("progress-chart").props.accessibilityLabel,
+      ).toMatch(/fra 116,7 til 121 kilo$/);
+      expect(screen.queryByText(/lbs/)).toBeNull();
+    });
   });
 });
