@@ -272,35 +272,52 @@ const ExerciseCard = memo(
       return () => registerCardFlusher(key, null);
     }, [registerCardFlusher, item.id]);
 
+    const collapseLabel = collapsed
+      ? t('active.expandExercise', { name: item.name })
+      : t('active.collapseExercise', { name: item.name });
+
     return (
       <Animated.View testID={`exercise-card-${item.id}`} layout={SET_LAYOUT_TRANSITION} style={styles.card}>
         <View style={styles.cardHeader}>
-          {/* The name opens the exercise page (#33); the chevron keeps collapsing, the handle keeps dragging. */}
-          <Pressable
-            testID={`exercise-name-${item.id}`}
-            onPress={onOpenExercise ? () => onOpenExercise(item.exerciseId) : toggleCollapsed}
-            accessibilityRole={onOpenExercise ? 'link' : 'button'}
-            accessibilityLabel={onOpenExercise ? t('active.openExercise', { name: item.name }) : undefined}
-            style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
-          >
-            <ExerciseArtwork {...item.artwork} size={40} />
-            <Text style={[styles.exerciseName, styles.flex]}>{item.name}</Text>
-          </Pressable>
-          <Pressable
-            testID={`exercise-toggle-${item.id}`}
-            onPress={toggleCollapsed}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: !collapsed }}
-            accessibilityLabel={
-              collapsed
-                ? t('active.expandExercise', { name: item.name })
-                : t('active.collapseExercise', { name: item.name })
-            }
-            style={({ pressed }) => [styles.collapseButton, pressed && styles.pressedSoft]}
-          >
-            <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
-          </Pressable>
+          {onOpenExercise ? (
+            <>
+              {/* The name opens the exercise page (#33); the chevron keeps collapsing, the handle keeps dragging. */}
+              <Pressable
+                testID={`exercise-name-${item.id}`}
+                onPress={() => onOpenExercise(item.exerciseId)}
+                accessibilityRole="link"
+                accessibilityLabel={t('active.openExercise', { name: item.name })}
+                style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
+              >
+                <ExerciseArtwork {...item.artwork} size={40} />
+                <Text style={[styles.exerciseName, styles.flex]}>{item.name}</Text>
+              </Pressable>
+              <Pressable
+                testID={`exercise-toggle-${item.id}`}
+                onPress={toggleCollapsed}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: !collapsed }}
+                accessibilityLabel={collapseLabel}
+                style={({ pressed }) => [styles.collapseButton, pressed && styles.pressedSoft]}
+              >
+                <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
+              </Pressable>
+            </>
+          ) : (
+            <Pressable
+              testID={`exercise-toggle-${item.id}`}
+              onPress={toggleCollapsed}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: !collapsed }}
+              accessibilityLabel={collapseLabel}
+              style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
+            >
+              <ExerciseArtwork {...item.artwork} size={40} />
+              <Text style={[styles.exerciseName, styles.flex]}>{item.name}</Text>
+              <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
+            </Pressable>
+          )}
           <Pressable
             accessibilityLabel={t('rest.pickerTitle')}
             onPress={() => onOpenRest(item.exerciseId, item.name)}
@@ -870,7 +887,8 @@ const createStyles = (colors: ThemeColors) =>
     card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     exerciseToggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    collapseButton: { paddingHorizontal: 6, paddingVertical: 8 },
+    // 28×32 plus hitSlop 10 on every side: a 48×52 dp touch target.
+    collapseButton: { minWidth: 28, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
     collapseChevron: { fontSize: 13, color: colors.textMuted, paddingHorizontal: 2 },
     restPill: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.md, backgroundColor: colors.neutral },
     restPillOn: { backgroundColor: colors.primarySoft },

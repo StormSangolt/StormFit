@@ -20,7 +20,8 @@
   "detail": {
     "back": "Tilbake",
     "notFound": "Fant ikke økten.",
-    "trainAgain": "Tren denne igjen"
+    "trainAgain": "Tren denne igjen",
+    "openExercise": "Åpne øvelsessiden for {{name}}"
   },
   "set": {
     "header": "Sett",

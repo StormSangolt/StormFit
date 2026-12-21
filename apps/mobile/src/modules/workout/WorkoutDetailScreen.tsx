@@ -26,7 +26,7 @@ interface Props {
   onRepeat?: (workoutId: string) => void;
   /** Opens a new routine prefilled from this workout (#95). */
   onSaveAsRoutine?: (workoutId: string) => void;
-  /** Opens the exercise page when the exercise name is tapped (#33). */
+  /** Opens the exercise page when the exercise name is tapped (#33); left out, the name is plain text. */
   onOpenExercise?: (exerciseId: string) => void;
 }
 
@@ -171,7 +171,7 @@ export function WorkoutDetailScreen({
                 onPress={() => onOpenExercise?.(exercise.exerciseId)}
                 accessibilityRole={onOpenExercise ? 'link' : undefined}
                 accessibilityLabel={
-                  onOpenExercise ? t('active.openExercise', { name: exercise.name }) : undefined
+                  onOpenExercise ? t('detail.openExercise', { name: exercise.name }) : undefined
                 }
                 style={({ pressed }) => [styles.exerciseHeader, pressed && styles.pressedSoft]}
               >

@@ -3,6 +3,7 @@ import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import { defaultNS, resources } from '@/i18n/resources';
+import { createPushGuard } from '@/lib/navigation';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
 import {
   ActiveWorkoutScreen,
@@ -132,6 +133,73 @@ describe('exercise page entry points (#33)', () => {
     expect(onChangeSet).toHaveBeenCalledWith('s1', expect.objectContaining({ weightKg: 85 }), undefined);
     expect(onOpenExercise).toHaveBeenCalledWith(BENCH);
     expect(onChangeSet.mock.invocationCallOrder[0]!).toBeLessThan(onOpenExercise.mock.invocationCallOrder[0]!);
+  });
+
+  test('Given a weight that cannot be saved, when I tap the exercise name, then the exercise page does not open and the typed value stays', async () => {
+    const onOpenExercise = jest.fn();
+    const onChangeSet = jest.fn(() => ({ ok: false as const, code: 'SP-WORKOUT-001' }));
+    await renderActive({ onOpenExercise, onChangeSet });
+
+    await fireEvent.changeText(screen.getByDisplayValue('80'), '85');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('exercise-name-we1'));
+    });
+
+    expect(onChangeSet).toHaveBeenCalled();
+    expect(onOpenExercise).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('85')).toBeTruthy();
+  });
+
+  test('Given the route wiring with the push guard, when I double-tap the exercise name, then the exercise page is pushed once', async () => {
+    const push = jest.fn();
+    // Same guard as safePush in app/workout/active.tsx, with a fixed clock: both taps land inside the cooldown.
+    const guard = createPushGuard(push, 350, () => 1_000);
+    await renderActive({
+      onOpenExercise: jest.fn((id: string) => guard.push({ pathname: '/exercise/[id]', params: { id } })),
+    });
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('exercise-name-we1'));
+      fireEvent.press(screen.getByTestId('exercise-name-we1'));
+    });
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith({ pathname: '/exercise/[id]', params: { id: BENCH } });
+  });
+
+  test('Given an exercise card without an exercise page link, when rendered, then the name is not a separate control and still collapses the sets', async () => {
+    const restTimer = createRestTimer({
+      now: () => new Date('2026-12-10T17:00:00.000Z'),
+      alarm: { schedule: jest.fn(), cancel: jest.fn() },
+    });
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+          <ActiveWorkoutScreen
+            workout={benchWorkout()}
+            previousSets={new Map()}
+            restTimer={restTimer}
+            restByExercise={{}}
+            onSetRest={() => ({ ok: true, value: undefined })}
+            onAddExercises={jest.fn()}
+            onMinimize={jest.fn()}
+            onChangeSet={jest.fn(() => ({ ok: true as const, value: undefined }))}
+            onAddSet={jest.fn()}
+            onDeleteSet={() => null}
+            onRestoreSet={jest.fn()}
+            onFinish={() => ({ ok: true, value: undefined })}
+            onMoveExercise={jest.fn()}
+            onDiscard={jest.fn()}
+          />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+
+    expect(screen.queryByTestId('exercise-name-we1')).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Skjul sett for Bench Press (Barbell)' }));
+    });
+    expect(screen.queryByTestId('exercise-body-we1')).toBeNull();
   });
 
   test('Given an exercise card that opens the exercise page by name, when I tap the chevron, then the sets collapse and the page does not open', async () => {

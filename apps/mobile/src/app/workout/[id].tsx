@@ -14,7 +14,9 @@ import { deleteWorkout, getWorkoutView, WORKOUT_ERRORS, WorkoutDetailScreen } fr
 const DETAIL_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
 
 export default function WorkoutDetailRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  // Opened from an exercise page: the names stay plain text, so exercise → workout → exercise cannot loop (#33).
+  const openedFromExercise = from === 'exercise';
   const { t } = useTranslation();
   const userId = useAuth().session?.user.id;
   const workout = useDbQuery(() => (id ? getWorkoutView(db, id) : null), [id], DETAIL_TABLES);
@@ -41,7 +43,11 @@ export default function WorkoutDetailRoute() {
       onRepeat={(workoutId) => {
         if (userId) startWorkoutAgainAndOpen(userId, workoutId);
       }}
-      onOpenExercise={(exerciseId) => safePush({ pathname: '/exercise/[id]', params: { id: exerciseId } })}
+      onOpenExercise={
+        openedFromExercise
+          ? undefined
+          : (exerciseId) => safePush({ pathname: '/exercise/[id]', params: { id: exerciseId } })
+      }
       onSaveAsRoutine={(workoutId) =>
         safePush({ pathname: '/routine/edit', params: { fromWorkoutId: workoutId } })
       }
