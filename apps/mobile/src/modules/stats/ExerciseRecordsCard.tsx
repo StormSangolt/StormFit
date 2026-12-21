@@ -1,49 +1,21 @@
 /** Records card on the exercise page: best set, estimated 1RM, best set volume and best session volume. */
-import { and, eq, isNotNull } from 'drizzle-orm';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { AppDb } from '@/db';
-import { exercises, workoutExercises, workouts } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
-import { getWorkoutViews } from '@/modules/workout';
 
-import { type ExerciseHistorySummary, summarizeExerciseHistory } from './exerciseStats';
-
-/**
- * All-time summary of one exercise from the user's finished workouts with it, read from local
- * SQLite (works offline). Null when the exercise has no ticked working sets yet, and for assisted
- * exercises, whose logged weight is help rather than load.
- */
-export function loadExerciseRecordsSummary(
-  db: AppDb,
-  userId: string,
-  exerciseId: string,
-): ExerciseHistorySummary | null {
-  const type = db.select({ type: exercises.type }).from(exercises).where(eq(exercises.id, exerciseId)).get()?.type;
-  if (type === 'bodyweight_assisted') return null;
-  const ids = db
-    .selectDistinct({ id: workouts.id })
-    .from(workouts)
-    .innerJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
-    .where(
-      and(eq(workouts.userId, userId), isNotNull(workouts.endedAt), eq(workoutExercises.exerciseId, exerciseId)),
-    )
-    .all()
-    .map((row) => row.id);
-  return ids.length > 0 ? summarizeExerciseHistory(getWorkoutViews(db, ids), exerciseId) : null;
-}
+import type { ExerciseRecordsSummary } from './exerciseRecords';
 
 interface Props {
-  summary: ExerciseHistorySummary | null;
+  summary: ExerciseRecordsSummary | null;
 }
 
 type RecordKey = 'bestSet' | 'e1rm' | 'bestSetVolume' | 'bestSessionVolume';
 
-/** Four record tiles; warmups never count (the rules live in `summarizeExerciseHistory`). */
+/** Four record tiles; warmups never count (the rules live in `loadExerciseRecordsSummary`). */
 export function ExerciseRecordsCard({ summary }: Props) {
   const { t, i18n } = useTranslation('stats');
   const { weightUnit } = usePreferences().preferences;

@@ -87,8 +87,10 @@ export {
   getExerciseProgress,
   getExerciseRecord,
   listExerciseRecords,
+  loadExerciseRecordsSummary,
   type ExerciseProgressPoint,
   type ExerciseRecord,
+  type ExerciseRecordsSummary,
 } from './exerciseRecords';
 export { ExerciseStatsScreen } from './ExerciseStatsScreen';
 export {
@@ -115,4 +117,4 @@ export {
   type TrendPoint,
   type TrendSeries,
 } from './trends';
-export { ExerciseRecordsCard, loadExerciseRecordsSummary } from './ExerciseRecordsCard';
+export { ExerciseRecordsCard } from './ExerciseRecordsCard';

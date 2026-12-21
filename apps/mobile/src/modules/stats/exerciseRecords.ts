@@ -8,7 +8,7 @@ import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, ne, sql } from '
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
 
-import { MAX_1RM_REPS } from './exerciseStats';
+import { type ExerciseHistorySummary, MAX_1RM_REPS } from './exerciseStats';
 
 /**
  * Epley in SQL, the same rule as `estimateOneRepMax`: null above `MAX_1RM_REPS` reps (MAX ignores
@@ -147,3 +147,83 @@ export function getExerciseProgress(db: AppDb, userId: string, exerciseId: strin
 
 /** Same rounding as `estimateOneRepMax` (0.1 kg). */
 const roundE1rm = (kg: number | string | null) => (kg === null ? null : Math.round(Number(kg) * 10) / 10);
+
+/** The four record tiles on the exercise page (#47), the same values as `summarizeExerciseHistory`. */
+export type ExerciseRecordsSummary = Pick<
+  ExerciseHistorySummary,
+  'bestSet' | 'bestE1rmKg' | 'bestSetVolumeKg' | 'bestSessionVolumeKg'
+>;
+
+/**
+ * Set volume in whole tenths of a kg, `Math.round(kg * reps * 10)` as in `summarizeExerciseHistory`
+ * (missing reps count as 0). Summing tenths as integers gives the same session volume as its
+ * running sum rounded to 0.1 kg after each set. `cast(x + 0.5)` equals `Math.round` for x >= 0;
+ * reps are never negative when logged.
+ */
+const volumeTenthsSql = sql<number>`case when ${sets.weightKg} > 0 then cast(${sets.weightKg} * coalesce(${sets.reps}, 0) * 10 + 0.5 as integer) else 0 end`;
+
+/**
+ * All-time records of one exercise from the user's finished workouts, counted in SQL for only this
+ * exercise (#124). Same rules as `summarizeExerciseHistory`: ticked non-warmup sets count, e1RM
+ * needs weight and 1–12 reps, and on a tie for best set the earliest workout keeps it. Null when
+ * the exercise has no ticked working set yet, and for assisted exercises, whose weight is help.
+ */
+export function loadExerciseRecordsSummary(
+  db: AppDb,
+  userId: string,
+  exerciseId: string,
+): ExerciseRecordsSummary | null {
+  const type = db.select({ type: exercises.type }).from(exercises).where(eq(exercises.id, exerciseId)).get()?.type;
+  if (type === undefined || type === 'bodyweight_assisted') return null;
+
+  const ticked = and(
+    eq(workoutExercises.exerciseId, exerciseId),
+    eq(workouts.userId, userId),
+    isNotNull(workouts.endedAt),
+    isNotNull(sets.completedAt),
+    ne(sets.setKind, 'warmup'),
+  );
+  const sessions = db
+    .select({
+      volumeTenths: sql<number>`sum(${volumeTenthsSql})`.as('session_volume_tenths'),
+      bestSetTenths: sql<number>`max(${volumeTenthsSql})`.as('best_set_volume_tenths'),
+      bestE1rm: sql<number | null>`max(case when ${sets.weightKg} > 0 and ${sets.reps} > 0 then ${e1rmSql} end)`.as(
+        'best_e1rm',
+      ),
+    })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .where(ticked)
+    .groupBy(workouts.id)
+    .as('sessions');
+  const totals = db
+    .select({
+      sessions: sql<number>`count(*)`,
+      bestSessionTenths: max(sessions.volumeTenths),
+      bestSetTenths: max(sessions.bestSetTenths),
+      bestE1rm: max(sessions.bestE1rm),
+    })
+    .from(sessions)
+    .get();
+  if (!totals || Number(totals.sessions) === 0) return null;
+
+  // Heaviest weight, then the most reps with it; on a full tie the earliest workout keeps the record.
+  const repsOrZero = sql<number>`coalesce(${sets.reps}, 0)`;
+  const best = db
+    .select({ weightKg: sets.weightKg, reps: repsOrZero, startedAt: workouts.startedAt })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .where(and(ticked, gt(sets.weightKg, 0)))
+    .orderBy(desc(sets.weightKg), desc(repsOrZero), asc(workouts.startedAt))
+    .limit(1)
+    .get();
+
+  return {
+    bestSet: best ? { weightKg: Number(best.weightKg), reps: Number(best.reps), date: best.startedAt } : null,
+    bestE1rmKg: roundE1rm(totals.bestE1rm),
+    bestSetVolumeKg: Math.max(0, Number(totals.bestSetTenths ?? 0)) / 10,
+    bestSessionVolumeKg: Math.max(0, Number(totals.bestSessionTenths ?? 0)) / 10,
+  };
+}
