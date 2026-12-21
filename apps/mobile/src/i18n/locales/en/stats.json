@@ -8,8 +8,27 @@
   "kg": "{{value}} kg",
   "row": {
     "heaviest": "Heaviest {{set}}",
-    "e1rm": "1RM ≈ {{value}} kg",
-    "a11y": "{{name}}: heaviest {{set}}, estimated 1RM {{value}} kilograms"
+    "set": "{{weight}} {{unit}} × {{reps}}",
+    "e1rm": "1RM ≈ {{value}} {{unit}}",
+    "a11y": "{{name}}: heaviest {{set}}, estimated 1RM {{value}} {{unitSpoken}}",
+    "unitSpoken": {
+      "kg": "kilograms",
+      "lbs": "pounds"
+    }
+  },
+  "list": {
+    "title": "Exercises",
+    "search": "Search exercises",
+    "sortLabel": "Sort exercises",
+    "sort": {
+      "recent": "Last trained",
+      "sessions": "Most sessions",
+      "e1rm": "Highest 1RM",
+      "name": "A–Z"
+    },
+    "muscleLabel": "Filter by muscle group",
+    "allMuscles": "All muscles",
+    "noMatches": "No exercises match the search or filter."
   },
   "exerciseRecords": {
     "bestSet": "Best set",

@@ -44,6 +44,8 @@ function workingSets(db: AppDb, userId: string, exerciseId?: string) {
 export interface ExerciseRecord {
   exerciseId: string;
   name: string;
+  /** First primary muscle of the exercise, for the muscle filter in the Øvelser list; null when none is set. */
+  primaryMuscle: string | null;
   /** Heaviest weight lifted, and the most reps done with it. */
   heaviestKg: number;
   heaviestReps: number;
@@ -81,6 +83,7 @@ function readRecords(db: AppDb, userId: string, exerciseId?: string): ExerciseRe
     .select({
       exerciseId: best.exerciseId,
       name: exercises.name,
+      primaryMuscles: exercises.primaryMuscles,
       heaviestKg: best.heaviestKg,
       heaviestReps: max(ws.reps),
       bestE1rmKg: best.bestE1rmKg,
@@ -96,6 +99,7 @@ function readRecords(db: AppDb, userId: string, exerciseId?: string): ExerciseRe
   return rows.map((r) => ({
     exerciseId: r.exerciseId,
     name: r.name,
+    primaryMuscle: r.primaryMuscles[0] ?? null,
     heaviestKg: Number(r.heaviestKg),
     heaviestReps: Number(r.heaviestReps),
     bestE1rmKg: round1(Number(r.bestE1rmKg)),

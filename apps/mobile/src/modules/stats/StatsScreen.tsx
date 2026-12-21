@@ -1,19 +1,20 @@
-/** Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; tapping opens that exercise. */
+/** Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; search, sort and muscle filter; tapping opens that exercise. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { EmptyState, SegmentedControl } from '@/lib/ui';
-import { kgToDisplayVolume } from '@/lib/weight';
+import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
 import type { WorkoutView } from '@/modules/workout';
 
 import { type BucketMetric, BUCKET_METRICS, bucketTotals } from './bucketTotals';
 import type { ExerciseRecord } from './exerciseRecords';
+import { type ExerciseRow, type ExerciseRowSortKey, filterExerciseRows, sortExerciseRows } from './exerciseRows';
 import { MuscleBalanceCard } from './MuscleBalanceCard';
 import { muscleBalance } from './muscleBalance';
 import { heatmapLevels } from './heatmap';
@@ -53,10 +54,23 @@ export function StatsScreen({
 }: Props) {
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
+  const { preferences } = usePreferences();
+  const unit = preferences.weightUnit;
   const styles = useMemo(() => createStyles(colors), [colors]);
   const number = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 1,
   });
+  const [query, setQuery] = useState('');
+  const [sortKey, setSortKey] = useState<ExerciseRowSortKey>('recent');
+  const [muscle, setMuscle] = useState<string | null>(null);
+  const muscleName = (m: string) => t(`muscle.${m as MuscleGroup}`, { ns: 'exercises' });
+  const visible = useMemo(() => visibleRecords(records ?? [], { query, muscle }, sortKey), [records, query, muscle, sortKey]);
+  // Only muscles the logged exercises have, so a chip never leads to an empty list.
+  const muscles = useMemo(
+    () => [...new Set((records ?? []).flatMap((r) => (r.primaryMuscle ? [r.primaryMuscle] : [])))],
+    [records],
+  );
+  const hasRecords = (records?.length ?? 0) > 0;
   // One period for the graph and the muscle balance.
   const [period, setPeriod] = useState<StatsPeriod>('3m');
   const [customRange, setCustomRange] = useState<PeriodRange | undefined>();
@@ -82,35 +96,78 @@ export function StatsScreen({
       </View>
       <FlatList
         testID="stats-exercises"
-        data={records ?? []}
+        data={visible}
         keyExtractor={(r) => r.exerciseId}
         contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListHeaderComponent={
-          earliestWorkout ? (
+          earliestWorkout || hasRecords ? (
             <View style={styles.sections}>
-              <View style={styles.periodBar}>
-                <PeriodPicker
-                  value={period}
+              {earliestWorkout ? (
+                <StatsSections
+                  period={period}
                   customRange={customRange}
-                  today={now}
-                  onChange={(next, picked) => {
+                  now={now}
+                  range={range}
+                  loadWorkouts={loadWorkouts}
+                  loadMuscleStats={loadMuscleStats}
+                  onChangePeriod={(next, picked) => {
                     setPeriod(next);
                     if (picked) setCustomRange(picked);
                   }}
                 />
-              </View>
-              {loadWorkouts ? <MainTrendSection loadWorkouts={loadWorkouts} range={range} /> : null}
-              {loadMuscleStats ? (
-                <>
-                  <MuscleBalanceSection loadMuscleStats={loadMuscleStats} range={range} compare={period !== 'all'} />
-                  <MuscleHeatmapSection loadMuscleStats={loadMuscleStats} now={now} />
-                </>
+              ) : null}
+              {hasRecords ? (
+                <View style={styles.listControls} testID="stats-exercise-controls">
+                  <Text style={styles.chartTitle} accessibilityRole="header">
+                    {t('list.title')}
+                  </Text>
+                  <TextInput
+                    testID="stats-exercise-search"
+                    style={styles.search}
+                    placeholder={t('list.search')}
+                    placeholderTextColor={colors.placeholder}
+                    accessibilityLabel={t('list.search')}
+                    value={query}
+                    onChangeText={setQuery}
+                    autoCorrect={false}
+                    autoCapitalize="none"
+                    clearButtonMode="while-editing"
+                    returnKeyType="search"
+                  />
+                  <ChipRow
+                    testID="stats-exercise-sort"
+                    label={t('list.sortLabel')}
+                    options={EXERCISE_SORT_KEYS.map((key) => ({ key, label: t(`list.sort.${key}`) }))}
+                    value={sortKey}
+                    onChange={(next) => setSortKey(next ?? 'recent')}
+                    styles={styles}
+                  />
+                  {muscles.length > 0 ? (
+                    <ChipRow
+                      testID="stats-exercise-muscle"
+                      label={t('list.muscleLabel')}
+                      allLabel={t('list.allMuscles')}
+                      options={muscles
+                        .map((key) => ({ key, label: muscleName(key) }))
+                        .sort((a, b) => a.label.localeCompare(b.label, i18n.language))}
+                      value={muscle}
+                      onChange={setMuscle}
+                      styles={styles}
+                    />
+                  ) : null}
+                </View>
               ) : null}
             </View>
           ) : undefined
         }
         ListEmptyComponent={
-          records === undefined ? undefined : (
+          records === undefined ? undefined : hasRecords ? (
+            <Text style={styles.sub} testID="stats-exercise-no-matches" accessibilityLiveRegion="polite">
+              {t('list.noMatches')}
+            </Text>
+          ) : (
             <View style={styles.emptyWrap}>
             <EmptyState
               testID="stats-empty-state"
@@ -125,11 +182,12 @@ export function StatsScreen({
           )
         }
         renderItem={({ item }) => {
-          const set = t('heaviestSet', {
-            kg: number.format(item.heaviestKg),
+          const set = t('row.set', {
+            weight: number.format(kgToDisplayWeight(item.heaviestKg, unit)),
+            unit,
             reps: item.heaviestReps,
           });
-          const e1rm = number.format(item.bestE1rmKg);
+          const e1rm = number.format(kgToDisplayWeight(item.bestE1rmKg, unit));
           return (
             <Pressable
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
@@ -139,6 +197,7 @@ export function StatsScreen({
                 name: item.name,
                 set,
                 value: e1rm,
+                unitSpoken: t(`row.unitSpoken.${unit}`),
               })}
             >
               <View style={styles.flex}>
@@ -146,7 +205,7 @@ export function StatsScreen({
                   {item.name}
                 </Text>
                 <Text style={styles.sub}>
-                  {t('row.heaviest', { set })} · {t('row.e1rm', { value: e1rm })}
+                  {t('row.heaviest', { set })} · {t('row.e1rm', { value: e1rm, unit })}
                 </Text>
               </View>
               <Text style={styles.chevron}>›</Text>
@@ -155,6 +214,116 @@ export function StatsScreen({
         }}
       />
     </SafeAreaView>
+  );
+}
+
+/** The period-bound sections above the exercise list: one period picker shared by the graph and the muscle balance. */
+function StatsSections({
+  period,
+  customRange,
+  now,
+  range,
+  loadWorkouts,
+  loadMuscleStats,
+  onChangePeriod,
+}: {
+  period: StatsPeriod;
+  customRange: PeriodRange | undefined;
+  now: Date;
+  range: ResolvedDateRange;
+  loadWorkouts?: (range: PeriodRange) => WorkoutView[];
+  loadMuscleStats?: (range: PeriodRange) => RangeMuscleStats;
+  onChangePeriod: (next: StatsPeriod, picked?: PeriodRange) => void;
+}) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  return (
+    <>
+      <View style={styles.periodBar}>
+        <PeriodPicker value={period} customRange={customRange} today={now} onChange={onChangePeriod} />
+      </View>
+      {loadWorkouts ? <MainTrendSection loadWorkouts={loadWorkouts} range={range} /> : null}
+      {loadMuscleStats ? (
+        <>
+          <MuscleBalanceSection loadMuscleStats={loadMuscleStats} range={range} compare={period !== 'all'} />
+          <MuscleHeatmapSection loadMuscleStats={loadMuscleStats} now={now} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+const EXERCISE_SORT_KEYS: readonly ExerciseRowSortKey[] = ['recent', 'sessions', 'e1rm', 'name'];
+
+function toExerciseRow(record: ExerciseRecord): ExerciseRow {
+  return {
+    exerciseId: record.exerciseId,
+    name: record.name,
+    primaryMuscle: record.primaryMuscle,
+    lastTrainedAt: record.lastPerformedAt,
+    sessionCount: record.workouts,
+    bestE1rmKg: record.bestE1rmKg,
+  };
+}
+
+/** The records to list: filtered by name and primary muscle, then sorted, using the shared row helpers. */
+function visibleRecords(
+  records: readonly ExerciseRecord[],
+  filter: { query: string; muscle: string | null },
+  sortKey: ExerciseRowSortKey,
+): ExerciseRecord[] {
+  const byId = new Map(records.map((r) => [r.exerciseId, r]));
+  return sortExerciseRows(filterExerciseRows(records.map(toExerciseRow), filter), sortKey).flatMap((row) => {
+    const record = byId.get(row.exerciseId);
+    return record ? [record] : [];
+  });
+}
+
+/** One row of chips in a horizontal scroll (not a virtualized list, so it nests safely in the FlatList header). */
+function ChipRow<K extends string>({
+  testID,
+  label,
+  allLabel,
+  options,
+  value,
+  onChange,
+  styles,
+}: {
+  testID: string;
+  label: string;
+  /** When set, a first chip clears the choice. */
+  allLabel?: string;
+  options: { key: K; label: string }[];
+  value: K | null;
+  onChange: (next: K | null) => void;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const chip = (key: string, text: string, active: boolean, onPress: () => void) => (
+    <Pressable
+      key={key}
+      testID={`${testID}-${key}`}
+      style={[styles.chip, active && styles.chipActive]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{text}</Text>
+    </Pressable>
+  );
+  return (
+    <ScrollView
+      testID={testID}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.chips}
+      accessibilityLabel={label}
+    >
+      {allLabel ? chip('all', allLabel, value === null, () => onChange(null)) : null}
+      {options.map((o) =>
+        chip(o.key, o.label, value === o.key, () => onChange(allLabel && value === o.key ? null : o.key)),
+      )}
+    </ScrollView>
   );
 }
 
@@ -412,6 +581,31 @@ const createStyles = (colors: ThemeColors) =>
     summary: { gap: 2 },
     contribution: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     periodBar: { flexDirection: 'row', justifyContent: 'flex-end' },
+    listControls: { gap: 10, marginTop: 4 },
+    search: {
+      paddingHorizontal: 14,
+      paddingVertical: 11,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      color: colors.text,
+      fontSize: 16,
+    },
+    chips: { gap: 8, alignItems: 'center' },
+    chip: {
+      height: 34,
+      paddingHorizontal: 12,
+      borderRadius: radius.pill,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 13, fontWeight: '600', color: colors.text },
+    chipTextActive: { color: colors.onPrimary, fontWeight: '700' },
     chartTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
     emptyWrap: {
       marginTop: 12,

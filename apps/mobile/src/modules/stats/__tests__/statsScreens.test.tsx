@@ -39,6 +39,7 @@ void i18n.use(initReactI18next).init({
 const squat: ExerciseRecord = {
   exerciseId: SQUAT,
   name: 'Squat (Barbell)',
+  primaryMuscle: 'quadriceps',
   heaviestKg: 110,
   heaviestReps: 3,
   bestE1rmKg: 121,

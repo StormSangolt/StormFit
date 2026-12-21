@@ -113,7 +113,7 @@ Types: ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, ExerciseAllTimeBest, 
 - `MuscleHeatmapCard.tsx` Card with the muscle map colored by how many sets each muscle got.
 - `PeriodPicker.tsx` Picker for the stats period: preset periods or a custom date range.
 - `ProgressChart.tsx` Line chart of one exercise's progress over a chart period, with the pure axis and period helpers it uses.
-- `StatsScreen.tsx` Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; tapping opens that exercise.
+- `StatsScreen.tsx` Stats overview screen: one row per exercise with heaviest set and best estimated 1RM; search, sort and muscle filter; t…
 - `TrendChart.tsx` Line or bar chart for a trend series (volume, sets, duration or workouts per time bucket).
 - `bucketTotals.ts` Pure totals per day, week, month or quarter for a metric over a date range.
 - `comparison.ts` Compares a finished workout with earlier sessions of the same exercises (previous session, all-time best, volume).
