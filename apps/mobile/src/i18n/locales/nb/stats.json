@@ -146,5 +146,21 @@
       "workouts": "Økter"
     },
     "minutes": "{{value}} min"
+  },
+  "latestRecords": {
+    "title": "Siste rekorder",
+    "weight": "{{value}} {{unit}}",
+    "set": "{{weight}} {{unit}} × {{reps}}",
+    "kind": {
+      "top_weight": "Tyngste",
+      "best_e1rm": "Est. 1RM",
+      "most_reps_at_weight": "Flest reps",
+      "best_session_volume": "Øktvolum"
+    },
+    "a11y": "Rekord i {{name}}: {{kind}} {{value}}, {{date}}"
+  },
+  "sparkline": {
+    "a11y": "Utvikling siste {{n}} økter: fra {{first}} til {{last}}",
+    "reps": "{{value}} reps"
   }
 }

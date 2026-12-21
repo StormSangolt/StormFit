@@ -14,6 +14,10 @@ import { formatDuration, type WorkoutView } from '@/modules/workout';
 
 import { type BucketMetric, BUCKET_METRICS, bucketTotals } from './bucketTotals';
 import type { ExerciseListEntry } from './exerciseRecords';
+import { type ExerciseTrendPoint, type Sparkline, sparklineFor } from './exerciseTrends';
+import type { LatestRecord } from './latestRecords';
+import { LatestRecordsStrip } from './LatestRecordsStrip';
+import { SparklineView } from './SparklineView';
 import {
   exerciseHeadline,
   type ExerciseRow,
@@ -34,6 +38,10 @@ import { useToday } from './useToday';
 interface Props {
   /** undefined while the first read is pending: no empty state is shown until then. */
   records: ExerciseListEntry[] | undefined;
+  /** Latest personal records (newest first) for the strip above the list; none hides the strip. */
+  latestRecords?: readonly LatestRecord[];
+  /** Best values per workout per exercise, read in one query, for each row's sparkline. */
+  trends?: ReadonlyMap<string, ExerciseTrendPoint[]>;
   /** Finished workouts started in a range, read locally; the main graph asks only for the chosen period. */
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
   /** Muscle set counts and the exercises behind them for a range, read locally (offline); feeds the muscle balance and the heatmap. */
@@ -53,6 +61,8 @@ interface Props {
 /** Statistikk: every exercise with a finished working set, with its best value and best estimated 1RM. Tap for the graph. */
 export function StatsScreen({
   records,
+  latestRecords,
+  trends,
   loadWorkouts,
   loadMuscleStats,
   earliestWorkout,
@@ -70,6 +80,18 @@ export function StatsScreen({
   const number = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 1,
   });
+  const sparkValue = (metric: Sparkline['metric'], v: number) =>
+    metric === 'reps'
+      ? t('sparkline.reps', { value: v })
+      : metric === 'duration'
+        ? formatDuration(v)
+        : `${number.format(kgToDisplayWeight(v, unit))} ${t(`row.unitSpoken.${unit}`)}`;
+  const sparklineA11y = ({ metric, values }: Sparkline) =>
+    t('sparkline.a11y', {
+      n: values.length,
+      first: sparkValue(metric, values[0]!),
+      last: sparkValue(metric, values[values.length - 1]!),
+    });
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<ExerciseRowSortKey>('recent');
   const [muscle, setMuscle] = useState<string | null>(null);
@@ -133,6 +155,7 @@ export function StatsScreen({
                   <Text style={styles.chartTitle} accessibilityRole="header">
                     {t('list.title')}
                   </Text>
+                  {latestRecords ? <LatestRecordsStrip records={latestRecords} onOpenExercise={onOpenExercise} /> : null}
                   <TextInput
                     testID="stats-exercise-search"
                     style={styles.search}
@@ -224,6 +247,7 @@ export function StatsScreen({
               : e1rm === null
                 ? t('row.a11yNoE1rm', { name: item.name, set })
                 : t('row.a11y', { name: item.name, set, value: e1rm, unitSpoken: t(`row.unitSpoken.${unit}`) });
+          const spark = sparklineFor(item, trends?.get(item.exerciseId));
           return (
             <Pressable
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
@@ -235,6 +259,7 @@ export function StatsScreen({
               }
               accessibilityRole="button"
               accessibilityLabel={a11y}
+              accessibilityValue={spark ? { text: sparklineA11y(spark) } : undefined}
             >
               <View style={styles.flex}>
                 <Text style={styles.name} numberOfLines={1}>
@@ -244,6 +269,7 @@ export function StatsScreen({
                   {`${summary} · ${e1rm === null ? t('row.noE1rm') : t('row.e1rm', { value: e1rm, unit })}`}
                 </Text>
               </View>
+              {spark ? <SparklineView values={spark.values} testID={`stats-sparkline-${item.exerciseId}`} /> : null}
               <Text style={styles.chevron}>›</Text>
             </Pressable>
           );

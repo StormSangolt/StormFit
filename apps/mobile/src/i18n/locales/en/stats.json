@@ -146,5 +146,21 @@
       "workouts": "Workouts"
     },
     "minutes": "{{value}} min"
+  },
+  "latestRecords": {
+    "title": "Latest records",
+    "weight": "{{value}} {{unit}}",
+    "set": "{{weight}} {{unit}} × {{reps}}",
+    "kind": {
+      "top_weight": "Heaviest",
+      "best_e1rm": "Est. 1RM",
+      "most_reps_at_weight": "Most reps",
+      "best_session_volume": "Session volume"
+    },
+    "a11y": "Record in {{name}}: {{kind}} {{value}}, {{date}}"
+  },
+  "sparkline": {
+    "a11y": "Trend over the last {{n}} workouts: from {{first}} to {{last}}",
+    "reps": "{{value}} reps"
   }
 }

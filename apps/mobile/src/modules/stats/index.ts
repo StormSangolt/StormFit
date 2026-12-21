@@ -121,3 +121,20 @@ export {
   type TrendSeries,
 } from './trends';
 export { ExerciseRecordsCard } from './ExerciseRecordsCard';
+export {
+  LATEST_RECORDS_LIMIT,
+  LATEST_RECORDS_WORKOUTS,
+  latestRecordsFromWorkouts,
+  loadLatestRecords,
+  type LatestRecord,
+} from './latestRecords';
+export {
+  loadExerciseTrends,
+  SPARKLINE_WORKOUTS,
+  sparklineFor,
+  type ExerciseTrendPoint,
+  type Sparkline,
+  type SparklineMetric,
+} from './exerciseTrends';
+export { LatestRecordsStrip } from './LatestRecordsStrip';
+export { sparklinePoints, SparklineView } from './SparklineView';
