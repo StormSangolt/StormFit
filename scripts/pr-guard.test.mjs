@@ -88,11 +88,13 @@ test('checkProblems uses the newest check run when a name appears more than once
   assert.deepEqual(checkProblems('docs', ['README.md'], rerun), []);
 });
 
-test('checkProblems needs CI OK and the app job for test-only changes', () => {
-  const app = run('Typecheck, lint, i18n, tests');
-  assert.deepEqual(checkProblems('tests', ['a.test.ts'], [run('CI OK'), app]), []);
-  assert.deepEqual(checkProblems('tests', ['a.test.ts'], [run('CI OK')]), ['app CI job has not passed']);
-  assert.deepEqual(checkProblems('tests', ['a.test.ts'], [run('CI OK', 'in_progress', null), app]), ['CI OK has not passed']);
+const APP_JOBS = ['Typecheck, lint, i18n', 'Tests (1/2)', 'Tests (2/2)'];
+
+test('checkProblems needs CI OK and every app job for test-only changes', () => {
+  const app = APP_JOBS.map((name) => run(name));
+  assert.deepEqual(checkProblems('tests', ['a.test.ts'], [run('CI OK'), ...app]), []);
+  assert.deepEqual(checkProblems('tests', ['a.test.ts'], [run('CI OK'), ...app.slice(0, 2)]), ['Tests (2/2) has not passed']);
+  assert.deepEqual(checkProblems('tests', ['a.test.ts'], [run('CI OK', 'in_progress', null), ...app]), ['CI OK has not passed']);
 });
 
 test('evaluatePrGuard accepts safe docs and test PRs only', () => {
@@ -105,7 +107,7 @@ test('evaluatePrGuard accepts safe docs and test PRs only', () => {
   const tests = evaluatePrGuard({
     paths: ['a.test.ts'],
     files: [{ filename: 'a.test.ts', patch: "+  test('x', () => {});" }],
-    checkRuns: [run('CI OK'), run('Typecheck, lint, i18n, tests')],
+    checkRuns: [run('CI OK'), ...APP_JOBS.map((name) => run(name))],
   });
   assert.deepEqual(tests, { kind: 'tests', ok: true, problems: [] });
 
