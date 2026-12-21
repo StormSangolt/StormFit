@@ -118,9 +118,12 @@ describe('Exercise page history (#46)', () => {
 
     const history = within(screen.getByTestId('exercise-detail-history'));
     expect(history.getByText('Historikk')).toBeTruthy();
-    const rows = history.getAllByTestId(/^exercise-history-/).map((row) => row.props.testID);
+    const rows = history.getAllByTestId(/^exercise-history-(?!pr-)/).map((row) => row.props.testID);
     expect(rows).toEqual([`exercise-history-${newer}`, `exercise-history-${older}`]);
-    expect(history.getByText('110 kg × 5')).toBeTruthy();
+    // 110 kg beat the earlier 100 kg, so it carries the PR tag (#117); the first session does not.
+    expect(history.getByTestId(`exercise-history-pr-${newer}-0`)).toBeTruthy();
+    expect(history.queryByTestId(`exercise-history-pr-${older}-0`)).toBeNull();
+    expect(history.getByText(/110 kg × 5/)).toBeTruthy();
     expect(history.getByText('100 kg × 5')).toBeTruthy();
     for (const hidden of [benchOnly, active, otherUser]) {
       expect(history.queryByTestId(`exercise-history-${hidden}`)).toBeNull();
@@ -158,5 +161,13 @@ describe('Exercise page history (#46)', () => {
 
     expect(all.length).toBeGreaterThan(1);
     expect(newest).toEqual([all[0]]);
+  });
+
+  test('Given 100 kg then 110 kg and a window of only the newest session, when the history is read, then 110 kg is still marked PR against the earlier 100 kg', async () => {
+    await seed();
+
+    const [newest] = loadExerciseHistory(mockDb, USER, SQUAT, 1);
+
+    expect(newest!.sets[0]!.isPr).toBe(true);
   });
 });

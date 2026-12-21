@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { db } from '@/db';
@@ -6,12 +6,13 @@ import type { SetKind } from '@/db/schema';
 import { useDbQuery } from '@/db/useDbQuery';
 import { useAuth } from '@/modules/auth';
 import { finishWorkoutAndUpdateRoutine, getRoutine, workoutChangesRoutine } from '@/modules/routines';
-import { loadWorkoutComparison, STATS_ERRORS } from '@/modules/stats';
+import { loadWorkoutComparison, personalRecordSetIds, STATS_ERRORS } from '@/modules/stats';
 import { attempt, ok, type Result } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
 import { safeBack, safePush } from '@/lib/navigation';
 import { repositoryDeps } from '@/lib/repositoryDeps';
 import { appRestTimer } from '@/wiring/appRestTimer';
+import { loadLivePrBaselines, prNoticeForTickedSet } from '@/wiring/livePersonalRecords';
 import { workoutRoutineSaver } from '@/wiring/saveWorkoutAsRoutine';
 import {
   ActiveWorkoutScreen,
@@ -34,6 +35,7 @@ import {
   WORKOUT_ERRORS,
   type DeletedSet,
   type FinishDetails,
+  type PrNoticeData,
   type SetValues,
   type WorkoutView,
 } from '@/modules/workout';
@@ -80,12 +82,28 @@ export default function ActiveWorkoutRoute() {
     [userId, exerciseKey],
     PREVIOUS_SETS_TABLES,
   );
+  // Each exercise's records from finished workouts (#30); the active workout is compared against them.
+  const prBaselines = useDbQuery(
+    () => loadLivePrBaselines(db, userId, workoutId, exerciseIds),
+    [userId, workoutId, exerciseKey],
+    PREVIOUS_SETS_TABLES,
+  );
+  // A string key keeps the Set's identity while the PR sets stay the same, so exercise cards do not re-render on every edit.
+  const prKey = useMemo(
+    () => (workout ? [...personalRecordSetIds(workout, prBaselines)].sort().join(',') : null),
+    [workout, prBaselines],
+  );
+  const prSetIds = useMemo(() => (prKey === null ? undefined : new Set(prKey ? prKey.split(',') : [])), [prKey]);
+  const [prNotice, setPrNotice] = useState<PrNoticeData | null>(null);
+  const dismissPrNotice = useCallback(() => setPrNotice(null), []);
 
   const workoutRef = useRef(workout);
   const restRef = useRef(restByExercise);
+  const prBaselinesRef = useRef(prBaselines);
   useEffect(() => {
     workoutRef.current = workout;
     restRef.current = restByExercise;
+    prBaselinesRef.current = prBaselines;
   });
 
   useEffect(() => {
@@ -141,8 +159,12 @@ export default function ActiveWorkoutRoute() {
     // Unticking the set that started the rest stops it; an older set leaves the running rest alone.
     if (completed === false) appRestTimer.stopIfFrom(setId);
     if (completed !== true) return result;
+    // A ticked working set that beats the exercise's best gets a short live notice (#30).
+    const current = workoutRef.current;
+    const notice = current ? prNoticeForTickedSet(current, prBaselinesRef.current, setId, values, new Date()) : null;
+    if (notice) setPrNotice(notice);
     // Ticking a set starts the rest, if the user turned it on for this exercise.
-    const exercise = workoutRef.current?.exercises.find((e) => e.sets.some((s) => s.id === setId));
+    const exercise = current?.exercises.find((e) => e.sets.some((s) => s.id === setId));
     const rest = exercise ? restSecondsFor(restRef.current[exercise.exerciseId]) : null;
     if (rest !== null) appRestTimer.start(rest, setId);
     return result;
@@ -254,6 +276,9 @@ export default function ActiveWorkoutRoute() {
       compareWorkout={compareWorkout}
       onDiscard={onDiscard}
       onMoveExercise={onMoveExercise}
+      prSetIds={prSetIds}
+      prNotice={prNotice}
+      onDismissPrNotice={dismissPrNotice}
     />
   );
 }

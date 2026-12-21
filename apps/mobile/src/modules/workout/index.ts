@@ -57,6 +57,7 @@ export { askStartOverActive } from './askStartOverActive';
 export { ResumeBubble } from './ResumeBubble';
 export { SetRow } from './SetRow';
 export { UndoBar, UNDO_MS } from './UndoBar';
+export { PrNotice, PR_NOTICE_MS, type PrNoticeData } from './PrNotice';
 export { createNotificationAlarm, notificationAlarm, type NotificationApi } from './restAlarm';
 export { formatRest, RestPicker } from './RestPicker';
 export { RestTimerBar } from './RestTimerBar';

@@ -93,7 +93,9 @@
   "history": {
     "empty": "No finished workouts with this exercise yet.",
     "set": "{{weight}} × {{reps}}",
-    "repsOnly": "{{reps}} reps"
+    "repsOnly": "{{reps}} reps",
+    "pr": "PR",
+    "prLabel": "{{set}}, personal record"
   },
   "trend": {
     "title": "Trend",

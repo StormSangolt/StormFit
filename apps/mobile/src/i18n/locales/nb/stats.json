@@ -93,7 +93,9 @@
   "history": {
     "empty": "Ingen fullførte økter med denne øvelsen ennå.",
     "set": "{{weight}} × {{reps}}",
-    "repsOnly": "{{reps}} reps"
+    "repsOnly": "{{reps}} reps",
+    "pr": "PR",
+    "prLabel": "{{set}}, personlig rekord"
   },
   "trend": {
     "title": "Utvikling",

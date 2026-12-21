@@ -46,7 +46,9 @@
     },
     "heavyWeightMessage": "Are you sure it is {{weight}}?",
     "heavyWeightConfirm": "Yes, save",
-    "heavyWeightCancel": "Edit weight"
+    "heavyWeightCancel": "Edit weight",
+    "pr": "PR",
+    "prLabel": "Personal record"
   },
   "field": {
     "weight": "kg",
@@ -157,5 +159,10 @@
     "decimal": "Decimal point",
     "stepUp": "Increase by {{step}}",
     "stepDown": "Decrease by {{step}}"
+  },
+  "pr": {
+    "notice": "New personal record! {{name}}: {{set}}",
+    "set": "{{weight}} × {{reps}}",
+    "noWeight": "–"
   }
 }
