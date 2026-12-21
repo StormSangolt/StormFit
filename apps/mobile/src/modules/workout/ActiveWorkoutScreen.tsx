@@ -290,14 +290,7 @@ const ExerciseCard = memo(
                 style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
               >
                 <ExerciseArtwork {...item.artwork} size={40} />
-                <Text
-                  style={[styles.exerciseName, styles.flex]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                >
-                  {item.name}
-                </Text>
+                <Text style={[styles.exerciseName, styles.flex]} numberOfLines={1}>{item.name}</Text>
               </Pressable>
               <Pressable
                 testID={`exercise-toggle-${item.id}`}
@@ -321,14 +314,7 @@ const ExerciseCard = memo(
               style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
             >
               <ExerciseArtwork {...item.artwork} size={40} />
-              <Text
-                style={[styles.exerciseName, styles.flex]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-              >
-                {item.name}
-              </Text>
+              <Text style={[styles.exerciseName, styles.flex]} numberOfLines={1}>{item.name}</Text>
               <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
             </Pressable>
           )}
