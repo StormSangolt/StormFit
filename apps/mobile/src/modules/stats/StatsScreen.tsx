@@ -255,18 +255,17 @@ const HEATMAP_PERIODS = ['7d', '30d', '3m'] as const;
 type HeatmapPeriod = (typeof HEATMAP_PERIODS)[number];
 const SUMMARY_SIZE = 3;
 
+function endOfToday(now: Date): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+}
+
 function heatmapRange(period: HeatmapPeriod, now: Date): PeriodRange {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
   if (period === '7d') from.setDate(from.getDate() - 6);
   else if (period === '30d') from.setDate(from.getDate() - 29);
-  else {
-    // Clamp so 31 May minus 3 months is 28 Feb, not 3 Mar.
-    const day = from.getDate();
-    from.setDate(1);
-    from.setMonth(from.getMonth() - 3);
-    from.setDate(Math.min(day, new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate()));
-  }
-  return { from, to: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999) };
+  // This month and the two previous full months, like «3 mnd» in the shared period picker.
+  else return { from: new Date(now.getFullYear(), now.getMonth() - 2, 1), to: endOfToday(now) };
+  return { from, to: endOfToday(now) };
 }
 
 /** Muscle heatmap with its own 7 days | 30 days | 3 months picker; tapping a muscle lists the exercises that trained it. */

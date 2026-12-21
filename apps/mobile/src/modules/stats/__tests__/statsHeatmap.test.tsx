@@ -83,24 +83,24 @@ describe('Statistikk heatmap (#43)', () => {
     expect(range.to).toEqual(new Date(2026, 11, 15, 23, 59, 59, 999));
   });
 
-  test('Given 3 mnd, when I pick it, then the loader is asked for three months back', async () => {
+  test('Given 3 mnd, when I pick it, then the loader is asked for this month and the two previous full months', async () => {
     const loader = jest.fn((_range: { from: Date; to: Date }) => STATS);
     await show(loader);
     loader.mockClear();
 
     await act(async () => fireEvent.press(screen.getByText('3 mnd')));
 
-    expect(loader.mock.calls[0]![0].from).toEqual(new Date(2026, 8, 15, 0, 0, 0, 0));
+    expect(loader.mock.calls[0]![0].from).toEqual(new Date(2026, 9, 1, 0, 0, 0, 0));
   });
 
-  test('Given 31 May, when I pick 3 mnd, then the period starts 28 Feb and not in March', async () => {
+  test('Given 31 May, when I pick 3 mnd, then the period starts 1 Mar', async () => {
     const loader = jest.fn((_range: { from: Date; to: Date }) => STATS);
     await show(loader, END_OF_MAY);
     loader.mockClear();
 
     await act(async () => fireEvent.press(screen.getByText('3 mnd')));
 
-    expect(loader.mock.calls[0]![0].from).toEqual(new Date(2026, 1, 28, 0, 0, 0, 0));
+    expect(loader.mock.calls[0]![0].from).toEqual(new Date(2026, 2, 1, 0, 0, 0, 0));
   });
 
   test('Given a selected muscle, when I change period, then the selection is cleared', async () => {
