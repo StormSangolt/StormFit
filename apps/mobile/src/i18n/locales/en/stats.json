@@ -1,8 +1,8 @@
 {
   "title": "Statistics",
   "back": "Back",
-  "emptyTitle": "No weighted lifts yet",
-  "empty": "When you finish workouts with weight and reps, your records show up here.",
+  "emptyTitle": "No exercises yet",
+  "empty": "When you finish workouts, your exercises and records show up here.",
   "emptyAction": "Start your first workout",
   "heaviestSet": "{{kg}} kg × {{reps}}",
   "kg": "{{value}} kg",
@@ -12,6 +12,16 @@
     "e1rm": "1RM ≈ {{value}} {{unit}}",
     "a11y": "{{name}}: heaviest {{set}}, estimated 1RM {{value}} {{unitSpoken}}",
     "a11yNoE1rm": "{{name}}: heaviest {{set}}",
+    "a11yOther": "{{name}}: {{summary}}",
+    "noE1rm": "1RM –",
+    "mostReps": "Most reps {{reps}}",
+    "longest": "Longest {{time}}",
+    "heaviestLoad": "Heaviest {{weight}} {{unit}}",
+    "longestDistance": "Longest distance {{value}} km",
+    "assist": "Least assistance {{set}}",
+    "unassisted": "No assistance × {{reps}}",
+    "workouts_one": "{{count}} workout",
+    "workouts_other": "{{count}} workouts",
     "unitSpoken": {
       "kg": "kilograms",
       "lbs": "pounds"
