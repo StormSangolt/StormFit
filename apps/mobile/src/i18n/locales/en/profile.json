@@ -130,6 +130,7 @@
     "deleteTitle": "Delete entry?",
     "deleteMessage": "The entry from {{date}} will be deleted.",
     "cancel": "Cancel",
-    "value": "{{value}} {{unit}}"
+    "value": "{{value}} {{unit}}",
+    "noValue": "–"
   }
 }

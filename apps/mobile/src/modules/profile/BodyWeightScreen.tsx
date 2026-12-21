@@ -70,7 +70,7 @@ export function BodyWeightScreen({ deps }: Props) {
   const errorText = (code: string, u: WeightUnit): string => {
     if (code === PROFILE_ERRORS.bodyWeightInvalid.code) {
       return t('bodyWeight.invalid', {
-        min: number.format(Math.ceil(kgToDisplayWeight(BODY_WEIGHT_MIN_KG, u))),
+        min: number.format(Math.ceil(kgToDisplayWeight(BODY_WEIGHT_MIN_KG, u) * 10) / 10),
         max: number.format(Math.floor(kgToDisplayWeight(BODY_WEIGHT_MAX_KG, u))),
         unit: u,
       });
@@ -162,19 +162,19 @@ export function BodyWeightScreen({ deps }: Props) {
         <MetricRow
           testID="body-weight-summary"
           items={[
-            { label: t('bodyWeight.latest'), value: summary.latest !== null ? show(summary.latest) : '–', accent: true },
+            { label: t('bodyWeight.latest'), value: summary.latest !== null ? show(summary.latest) : t('bodyWeight.noValue'), accent: true },
             {
               label: t('bodyWeight.change'),
               value:
                 summary.changeKg !== null
                   ? `${summary.changeKg > 0 ? '+' : ''}${show(summary.changeKg)}`
-                  : '–',
+                  : t('bodyWeight.noValue'),
             },
             { label: t('bodyWeight.entries'), value: String(entries.length) },
           ]}
         />
         <View testID="body-weight-chart">
-          <TrendChart points={points} formatValue={(v) => `${number.format(v)} ${unit}`} formatTick={(v) => number.format(v)} />
+          <TrendChart points={points} formatValue={(v) => t('bodyWeight.value', { value: number.format(v), unit })} formatTick={(v) => number.format(v)} />
         </View>
       </View>
 

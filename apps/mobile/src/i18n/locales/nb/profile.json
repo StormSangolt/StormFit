@@ -130,6 +130,7 @@
     "deleteTitle": "Slette måling?",
     "deleteMessage": "Målingen fra {{date}} slettes.",
     "cancel": "Avbryt",
-    "value": "{{value}} {{unit}}"
+    "value": "{{value}} {{unit}}",
+    "noValue": "–"
   }
 }

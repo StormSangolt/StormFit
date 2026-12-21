@@ -115,7 +115,7 @@ describe('Body weight log (#35)', () => {
       expect.arrayContaining(['78 kg', '80 kg']),
     );
     expect(screen.queryByTestId('trend-chart-empty')).toBeNull();
-    expect(screen.getByTestId('trend-chart')).toBeTruthy();
+    expect(screen.getByTestId('trend-chart').props.accessibilityLabel).toMatch(/med 2 punkter/);
   });
 
   test('Given an empty log, when I type a weight and press save, then the entry appears in the list', async () => {
@@ -208,4 +208,20 @@ describe('Body weight log (#35)', () => {
     await press('body-weight-save');
     expect(screen.getByTestId('body-weight-error')).toBeTruthy();
   });
+
+  test('Given two phones logged the same day and both rows arrived by sync, when reading, then the latest edit comes first every time', async () => {
+    const db = await createTestDb();
+    const day = new Date(2026, 11, 10, 12);
+    db.insert(bodyMeasurements)
+      .values([
+        { id: '00000000-0000-4000-8000-0000000000b1', userId: USER, measuredAt: day, weightKg: 80, updatedAt: new Date(2026, 11, 10, 8) },
+        { id: '00000000-0000-4000-8000-0000000000a1', userId: USER, measuredAt: day, weightKg: 79, updatedAt: new Date(2026, 11, 10, 20) },
+      ])
+      .run();
+
+    const list = listBodyWeights(db, USER);
+
+    expect(list.map((entry) => entry.weightKg)).toEqual([79, 80]);
+  });
 });
+

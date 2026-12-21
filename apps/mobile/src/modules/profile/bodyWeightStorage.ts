@@ -9,7 +9,11 @@ import { queueDelete, writeAndQueue } from '@/modules/sync';
 
 import { PROFILE_ERRORS } from './errors';
 
+// Two phones can log the same day offline; ties on measuredAt fall back to the latest edit, then id, so order is stable.
+const NEWEST_FIRST = [desc(bodyMeasurements.measuredAt), desc(bodyMeasurements.updatedAt), desc(bodyMeasurements.id)] as const;
+
 /** Lowest and highest body weight the app accepts (kg). The server allows up to 500 kg. */
+
 export const BODY_WEIGHT_MIN_KG = 20;
 export const BODY_WEIGHT_MAX_KG = 400;
 
@@ -51,7 +55,7 @@ export function listBodyWeights(db: AppDb, userId: string): BodyWeightRecord[] {
     .select({ id: bodyMeasurements.id, date: bodyMeasurements.measuredAt, weightKg: bodyMeasurements.weightKg })
     .from(bodyMeasurements)
     .where(and(eq(bodyMeasurements.userId, userId), isNotNull(bodyMeasurements.weightKg)))
-    .orderBy(desc(bodyMeasurements.measuredAt))
+    .orderBy(...NEWEST_FIRST)
     .all()
     .map((row) => ({ id: row.id, date: row.date, weightKg: row.weightKg! }));
 }
@@ -62,7 +66,7 @@ export function latestBodyWeight(db: AppDb, userId: string): BodyWeightRecord | 
     .select({ id: bodyMeasurements.id, date: bodyMeasurements.measuredAt, weightKg: bodyMeasurements.weightKg })
     .from(bodyMeasurements)
     .where(and(eq(bodyMeasurements.userId, userId), isNotNull(bodyMeasurements.weightKg)))
-    .orderBy(desc(bodyMeasurements.measuredAt))
+    .orderBy(...NEWEST_FIRST)
     .limit(1)
     .get();
   return row ? { id: row.id, date: row.date, weightKg: row.weightKg! } : null;
@@ -119,7 +123,7 @@ export function logBodyWeight(
           lte(bodyMeasurements.measuredAt, endOfDay(input.date)),
         ),
       )
-      .orderBy(desc(bodyMeasurements.measuredAt))
+      .orderBy(...NEWEST_FIRST)
       .limit(1)
       .get();
     const base = sameDay ?? emptyMeasurement(deps.newId(), userId, middayOf(input.date), now);
