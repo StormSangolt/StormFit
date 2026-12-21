@@ -187,25 +187,31 @@ export function StatsScreen({
             unit,
             reps: item.heaviestReps,
           });
-          const e1rm = number.format(kgToDisplayWeight(item.bestE1rmKg, unit));
+          // No e1RM when every set is above 12 reps (same rule as the exercise page, #125).
+          const e1rm = item.bestE1rmKg === null ? null : number.format(kgToDisplayWeight(item.bestE1rmKg, unit));
           return (
             <Pressable
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
               onPress={() => onOpenExercise(item.exerciseId)}
               accessibilityRole="button"
-              accessibilityLabel={t('row.a11y', {
-                name: item.name,
-                set,
-                value: e1rm,
-                unitSpoken: t(`row.unitSpoken.${unit}`),
-              })}
+              accessibilityLabel={
+                e1rm === null
+                  ? t('row.a11yNoE1rm', { name: item.name, set })
+                  : t('row.a11y', {
+                      name: item.name,
+                      set,
+                      value: e1rm,
+                      unitSpoken: t(`row.unitSpoken.${unit}`),
+                    })
+              }
             >
               <View style={styles.flex}>
                 <Text style={styles.name} numberOfLines={1}>
                   {item.name}
                 </Text>
                 <Text style={styles.sub}>
-                  {t('row.heaviest', { set })} · {t('row.e1rm', { value: e1rm, unit })}
+                  {t('row.heaviest', { set })}
+                  {e1rm === null ? null : ` · ${t('row.e1rm', { value: e1rm, unit })}`}
                 </Text>
               </View>
               <Text style={styles.chevron}>›</Text>

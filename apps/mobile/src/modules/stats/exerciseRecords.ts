@@ -8,8 +8,14 @@ import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, ne, sql } from '
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
 
-/** Epley in SQL; must match `estimateOneRepMax`. */
-const e1rmSql = sql<number>`case when ${sets.reps} = 1 then ${sets.weightKg} else ${sets.weightKg} * (1 + ${sets.reps} / 30.0) end`;
+import { MAX_1RM_REPS } from './exerciseStats';
+
+/**
+ * Epley in SQL, the same rule as `estimateOneRepMax`: null above `MAX_1RM_REPS` reps (MAX ignores
+ * nulls). Rounding happens in `roundE1rm` after MAX; rounding is monotonic, so rounding the max
+ * equals the max of the rounded values (#125).
+ */
+const e1rmSql = sql<number | null>`case when ${sets.reps} = 1 then ${sets.weightKg} when ${sets.reps} <= ${sql.raw(String(MAX_1RM_REPS))} then ${sets.weightKg} * (1 + ${sets.reps} / 30.0) else null end`;
 
 function workingSets(db: AppDb, userId: string, exerciseId?: string) {
   return db
@@ -49,8 +55,8 @@ export interface ExerciseRecord {
   /** Heaviest weight lifted, and the most reps done with it. */
   heaviestKg: number;
   heaviestReps: number;
-  /** Best estimated 1RM over all sets (Epley). */
-  bestE1rmKg: number;
+  /** Best estimated 1RM over all sets (Epley, `estimateOneRepMax`); null when every set is above 12 reps. */
+  bestE1rmKg: number | null;
   /** Number of finished workouts with the exercise. */
   workouts: number;
   lastPerformedAt: Date;
@@ -102,7 +108,7 @@ function readRecords(db: AppDb, userId: string, exerciseId?: string): ExerciseRe
     primaryMuscle: r.primaryMuscles[0] ?? null,
     heaviestKg: Number(r.heaviestKg),
     heaviestReps: Number(r.heaviestReps),
-    bestE1rmKg: round1(Number(r.bestE1rmKg)),
+    bestE1rmKg: roundE1rm(r.bestE1rmKg),
     workouts: Number(r.workouts),
     lastPerformedAt: new Date(Number(r.lastPerformedAt)),
   }));
@@ -113,8 +119,8 @@ export interface ExerciseProgressPoint {
   startedAt: Date;
   /** Heaviest weight in the workout. */
   heaviestKg: number;
-  /** Best estimated 1RM in the workout. */
-  bestE1rmKg: number;
+  /** Best estimated 1RM in the workout; null when every set is above 12 reps. */
+  bestE1rmKg: number | null;
 }
 
 /** One point per finished workout with the exercise, oldest first, for the graph. */
@@ -135,8 +141,9 @@ export function getExerciseProgress(db: AppDb, userId: string, exerciseId: strin
       workoutId: r.workoutId,
       startedAt: new Date(Number(r.startedAt)),
       heaviestKg: Number(r.heaviestKg),
-      bestE1rmKg: round1(Number(r.bestE1rmKg)),
+      bestE1rmKg: roundE1rm(r.bestE1rmKg),
     }));
 }
 
-const round1 = (kg: number) => Math.round(kg * 10) / 10;
+/** Same rounding as `estimateOneRepMax` (0.1 kg). */
+const roundE1rm = (kg: number | string | null) => (kg === null ? null : Math.round(Number(kg) * 10) / 10);

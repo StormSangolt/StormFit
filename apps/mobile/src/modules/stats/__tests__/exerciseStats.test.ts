@@ -1,6 +1,12 @@
 import type { AppDb } from '@/db';
 import { exercises, type SetKind } from '@/db/schema';
-import { estimateOneRepMax, getExerciseProgress, listExerciseRecords } from '@/modules/stats';
+import {
+  estimateOneRepMax,
+  getExerciseProgress,
+  listExerciseRecords,
+  loadExerciseRecordsSummary,
+  MAX_1RM_REPS,
+} from '@/modules/stats';
 import { type RepositoryDeps, saveWorkout } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
 
@@ -164,5 +170,36 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
         bestE1rmKg: 121,
       },
     ]);
+  });
+  test('Given squat 80 × 15 only, then neither the list, the graph nor the exercise page shows an e1RM (#125)', () => {
+    log(new Date(2026, 11, 1, 17, 0), { [SQUAT]: [{ kg: 80, reps: MAX_1RM_REPS + 3 }] });
+
+    expect(listExerciseRecords(db, USER)[0]!.bestE1rmKg).toBeNull();
+    expect(getExerciseProgress(db, USER, SQUAT)[0]!.bestE1rmKg).toBeNull();
+    expect(loadExerciseRecordsSummary(db, USER, SQUAT)!.bestE1rmKg).toBeNull();
+  });
+
+  test('Given the same sets, then the list and the exercise page show the same e1RM, with the 12-rep cap and rounding (#125)', () => {
+    log(new Date(2026, 11, 1, 17, 0), {
+      [SQUAT]: [
+        { kg: 80, reps: 15 }, // above the cap: 120 without it
+        { kg: 97.5, reps: 7 }, // 120.25 → 120.3
+        { kg: 101.25, reps: MAX_1RM_REPS }, // at the cap: 141.75 → 141.8
+      ],
+    });
+    log(new Date(2026, 11, 3, 17, 0), {
+      [SQUAT]: [
+        { kg: 110, reps: 20 },
+        { kg: 100, reps: 1 },
+      ],
+    });
+
+    const page = loadExerciseRecordsSummary(db, USER, SQUAT)!;
+    const list = listExerciseRecords(db, USER)[0]!;
+    expect(list.bestE1rmKg).toBe(page.bestE1rmKg);
+    expect(list.bestE1rmKg).toBe(estimateOneRepMax(101.25, 12));
+    expect(getExerciseProgress(db, USER, SQUAT).map((p) => p.bestE1rmKg)).toEqual(
+      [...page.sessions].sort((a, b) => a.date.getTime() - b.date.getTime()).map((s) => s.bestE1rmKg),
+    );
   });
 });

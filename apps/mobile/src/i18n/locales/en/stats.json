@@ -11,6 +11,7 @@
     "set": "{{weight}} {{unit}} × {{reps}}",
     "e1rm": "1RM ≈ {{value}} {{unit}}",
     "a11y": "{{name}}: heaviest {{set}}, estimated 1RM {{value}} {{unitSpoken}}",
+    "a11yNoE1rm": "{{name}}: heaviest {{set}}",
     "unitSpoken": {
       "kg": "kilograms",
       "lbs": "pounds"
@@ -57,6 +58,7 @@
   "chart": {
     "onePoint": "The graph appears once you have trained this exercise in two workouts.",
     "emptyPeriod": "Fewer than two workouts in the selected period.",
+    "fewE1rm": "Too few workouts with 12 reps or fewer for a 1RM graph in this period.",
     "tapHint": "Tap the graph to inspect a value",
     "a11y": "{{metric}} from {{from}} to {{to}}: from {{first}} to {{last}} kilograms"
   },
