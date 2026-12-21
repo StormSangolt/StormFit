@@ -22,7 +22,7 @@ import {
 interface Props {
   db: AppDb;
   userId?: string;
-  /** Exercise ids already in the current workout; shown with an «In workout» badge but still selectable (#27). */
+  /** Exercise ids already in the current workout; dimmed, shown with an «In workout» badge and not selectable (#146). */
   alreadyInWorkoutIds?: ReadonlySet<string>;
   /** Replace mode (#28): pick one exercise; similar ones (muscle, then equipment) come first and a tap confirms. */
   replacing?: ExerciseListItem;
@@ -224,15 +224,23 @@ function ExerciseRow({
 }) {
   const selected = selectedIndex >= 0;
   return (
-    <Pressable style={[styles.row, selected && styles.rowSelected]} onPress={onPress}>
-      <ExerciseArtwork
-        hevyTemplateId={item.hevyTemplateId}
-        primaryMuscles={item.primaryMuscles}
-        secondaryMuscles={item.secondaryMuscles}
-        equipment={item.equipment}
-        size={48}
-      />
-      <View style={styles.flex}>
+    <Pressable
+      testID={`exercise-row-${item.id}`}
+      style={[styles.row, selected && styles.rowSelected]}
+      onPress={onPress}
+      disabled={inWorkout}
+      accessibilityState={{ disabled: inWorkout, selected }}
+    >
+      <View style={inWorkout && styles.dimmed}>
+        <ExerciseArtwork
+          hevyTemplateId={item.hevyTemplateId}
+          primaryMuscles={item.primaryMuscles}
+          secondaryMuscles={item.secondaryMuscles}
+          equipment={item.equipment}
+          size={48}
+        />
+      </View>
+      <View style={[styles.flex, inWorkout && styles.dimmed]}>
         <Text style={styles.rowTitle}>{item.name}</Text>
         <Text style={styles.rowSub}>{item.primaryMuscles.map(muscleLabel).join(', ')}</Text>
       </View>
@@ -256,7 +264,7 @@ function ExerciseRow({
           <Text style={styles.infoIcon}>ⓘ</Text>
         </Pressable>
       ) : null}
-      {showCheck ? (
+      {showCheck && !inWorkout ? (
         <View style={[styles.check, selected && styles.checkOn]}>
           {selected ? <Text style={styles.checkText}>{selectedIndex + 1}</Text> : null}
         </View>
@@ -335,6 +343,7 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
       gap: 12,
     },
+    dimmed: { opacity: 0.5 },
     rowSelected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
     rowTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
     rowSub: { fontSize: 13, color: colors.textMuted, marginTop: 2 },

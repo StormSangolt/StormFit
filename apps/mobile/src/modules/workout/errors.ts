@@ -10,5 +10,6 @@ export const WORKOUT_ERRORS = {
   saveFailed: { code: 'SP-WORKOUT-006', meaning: 'Saving to the local database failed unexpectedly' },
   notSaved: { code: 'SP-WORKOUT-007', meaning: "The workout is not one of the user's saved workouts" },
   activeExists: { code: 'SP-WORKOUT-008', meaning: 'Another workout is already active' },
+  exerciseInWorkout: { code: 'SP-WORKOUT-010', meaning: 'The exercise is already in the workout' },
   lastSet: { code: 'SP-WORKOUT-009', meaning: "An exercise's only set cannot be deleted" },
 } as const satisfies Record<string, AppError>;

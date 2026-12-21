@@ -124,11 +124,15 @@ export function changeDraftNotes(draft: EditDraft, exerciseItemId: string, notes
 
 /** Appends exercises, each with one empty, unticked set to fill in. */
 export function addDraftExercises(draft: EditDraft, picked: readonly ExerciseInfo[], newId: () => string): EditDraft {
+  // An exercise is in a workout once (#146).
+  const seen = new Set(draft.exercises.map((e) => e.exerciseId));
+  const added = picked.filter((p) => !seen.has(p.exerciseId) && seen.add(p.exerciseId));
+  if (added.length === 0) return draft;
   return {
     ...draft,
     exercises: [
       ...draft.exercises,
-      ...picked.map((p) => ({ id: newId(), exerciseId: p.exerciseId, name: p.name, type: p.type, artwork: p.artwork, notes: null, sets: [emptySet(newId(), 0)] })),
+      ...added.map((p) => ({ id: newId(), exerciseId: p.exerciseId, name: p.name, type: p.type, artwork: p.artwork, notes: null, sets: [emptySet(newId(), 0)] })),
     ],
   };
 }

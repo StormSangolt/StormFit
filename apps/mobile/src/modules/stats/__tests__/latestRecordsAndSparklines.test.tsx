@@ -25,6 +25,7 @@ import {
   getWorkoutView,
   type RepositoryDeps,
   startEmptyWorkout,
+  startWorkoutFromPlan,
   updateSet,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
@@ -79,8 +80,13 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
 
   function logWorkoutBlocks(atIso: string, blocks: [string, SetEntry[]][]): string {
     clock = new Date(atIso);
-    const id = startEmptyWorkout(deps, USER);
-    addExercisesToWorkout(deps, USER, id, blocks.map(([exerciseId]) => exerciseId));
+    // From a plan: a routine can hold the same exercise twice, the exercise picker cannot (#146).
+    const started = startWorkoutFromPlan(deps, USER, {
+      routineId: null,
+      exercises: blocks.map(([exerciseId]) => ({ exerciseId, sets: 1 })),
+    });
+    if (!started.ok) throw new Error(started.code);
+    const id = started.value;
     getWorkoutView(db, id)!.exercises.forEach((exercise, i) => {
       for (const entry of blocks[i]![1]) updateSet(deps, addSet(deps, exercise.id), entry, true);
     });

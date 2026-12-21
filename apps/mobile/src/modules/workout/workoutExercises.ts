@@ -16,7 +16,8 @@ import { emptySet, writeSet, writeWorkoutExercise } from './writes';
 
 /**
  * Appends exercises to the user's active workout, in the given order, each with
- * one empty set and the note it had last time. Does nothing and fails with `notActive` if the workout is not
+ * one empty set and the note it had last time. Exercises already in the workout are skipped (#146).
+ * Does nothing and fails with `notActive` if the workout is not
  * this user's, or already finished (checked in the same transaction as the write).
  */
 export function addExercisesToWorkout(
@@ -34,6 +35,17 @@ export function addExercisesToWorkout(
       .get();
     if (!target) return fail(WORKOUT_ERRORS.notActive);
 
+    const present = new Set(
+      tx
+        .select({ exerciseId: workoutExercises.exerciseId })
+        .from(workoutExercises)
+        .where(eq(workoutExercises.workoutId, workoutId))
+        .all()
+        .map((e) => e.exerciseId),
+    );
+    const added = [...new Set(exerciseIds)].filter((id) => !present.has(id));
+    if (added.length === 0) return ok();
+
     const last = tx
       .select({ position: max(workoutExercises.position) })
       .from(workoutExercises)
@@ -42,8 +54,8 @@ export function addExercisesToWorkout(
     let position = last === null || last === undefined ? 0 : last + 1;
 
     // Each exercise starts with the note it had last time (#33).
-    const lastNotes = getLatestExerciseNotes(tx, userId, exerciseIds);
-    for (const exerciseId of exerciseIds) {
+    const lastNotes = getLatestExerciseNotes(tx, userId, added);
+    for (const exerciseId of added) {
       const id = deps.newId();
       writeWorkoutExercise(tx, deps, workoutId, { id, exerciseId, position: position++, notes: lastNotes.get(exerciseId) ?? null });
       writeSet(tx, deps, id, emptySet(deps.newId(), 0));
@@ -150,7 +162,7 @@ export function countSetsLostByReplace(db: AppDb, workoutExerciseId: string, new
  * Replaces an exercise in the user's active workout with another, on the same
  * place and with the same note (#28). Sets stay (values, ticks and all) when the
  * new exercise logs the same fields; otherwise they are removed and it starts
- * with one empty set. Everything lands in one transaction with its outbox rows.
+ * with one empty set. Fails if the new exercise is already in the workout (#146). Everything lands in one transaction with its outbox rows.
  */
 export function replaceExercise(
   deps: RepositoryDeps,
@@ -168,6 +180,12 @@ export function replaceExercise(
       .get();
     if (!owner) return fail(WORKOUT_ERRORS.exerciseNotFound);
     if (item.exerciseId === newExerciseId) return ok();
+    const alreadyThere = tx
+      .select({ id: workoutExercises.id })
+      .from(workoutExercises)
+      .where(and(eq(workoutExercises.workoutId, item.workoutId), eq(workoutExercises.exerciseId, newExerciseId)))
+      .get();
+    if (alreadyThere) return fail(WORKOUT_ERRORS.exerciseInWorkout);
 
     const oldType = tx.select({ type: exercises.type }).from(exercises).where(eq(exercises.id, item.exerciseId)).get();
     const next = tx.select({ type: exercises.type }).from(exercises).where(eq(exercises.id, newExerciseId)).get();

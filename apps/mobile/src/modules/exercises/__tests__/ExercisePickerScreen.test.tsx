@@ -128,7 +128,7 @@ describe('169 ExercisePickerScreen recent exercises', () => {
     expect(screen.getAllByText('Bench Press (Barbell)')).toHaveLength(1);
   });
 
-  test('Given a workout containing Squat (#27), when opening the exercise picker, then Squat is badged «I økten» and can still be selected', async () => {
+  test('Given a workout containing Squat (#27), when opening the exercise picker, then Squat is badged «I økten» and cannot be selected (#146)', async () => {
     const onConfirm = jest.fn();
     await render(
       wrap(
@@ -144,10 +144,11 @@ describe('169 ExercisePickerScreen recent exercises', () => {
     // Exactly Squat is badged «I økten» (not Bench or Deadlift).
     expect(screen.getAllByText('I økten')).toHaveLength(1);
 
-    // Squat can still be selected and confirmed.
+    // A tap on Squat selects nothing, so there is nothing to add.
     await fireEvent.press(screen.getByText('Squat (Barbell)'));
-    await fireEvent.press(screen.getByText('Legg til 1 øvelse'));
-    expect(onConfirm).toHaveBeenCalledWith([SQUAT_ID]);
+    expect(screen.queryByText('Legg til 1 øvelse')).toBeNull();
+    expect(screen.getByTestId(`exercise-row-${SQUAT_ID}`).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it('Given the picker is open, when I look at the equipment filter, then there is no cable chip that would always match 0 exercises', async () => {

@@ -48,14 +48,14 @@ describe('1.11e replace exercise', () => {
 
   it('Given a session with bench (barbell) at place 2, when I replace it with bench (dumbbell), then dumbbell bench is at place 2 and keeps its sets', () => {
     const id = startEmptyWorkout(deps, USER);
-    addExercisesToWorkout(deps, USER, id, [SQUAT, BENCH_BARBELL, SQUAT]);
+    addExercisesToWorkout(deps, USER, id, [SQUAT, BENCH_BARBELL, FLY_MACHINE]);
     const bench = getWorkoutView(db, id)!.exercises[1]!;
     updateSet(deps, bench.sets[0]!.id, { weightKg: 80, reps: 5 }, true);
 
     expect(replaceExercise(deps, USER, bench.id, BENCH_DUMBBELL)).toEqual({ ok: true, value: undefined });
 
     const view = getWorkoutView(db, id)!;
-    expect(view.exercises.map((e) => e.name)).toEqual(['Squat', 'Bench Press (Dumbbell)', 'Squat']);
+    expect(view.exercises.map((e) => e.name)).toEqual(['Squat', 'Bench Press (Dumbbell)', 'Chest Fly (Machine)']);
     expect(view.exercises[1]!.id).toBe(bench.id);
     expect(view.exercises[1]!.sets).toHaveLength(1);
     expect(view.exercises[1]!.sets[0]).toMatchObject({ weightKg: 80, reps: 5 });
@@ -81,6 +81,20 @@ describe('1.11e replace exercise', () => {
     expect(ops).toContain('delete workouts.sets');
     expect(ops).toContain('upsert workouts.workout_exercises');
     expect(ops).toContain('upsert workouts.sets');
+  });
+
+  it('Given bench and squat in the session, when I replace bench with squat, then it is refused and nothing is written (#146)', () => {
+    const id = startEmptyWorkout(deps, USER);
+    addExercisesToWorkout(deps, USER, id, [BENCH_BARBELL, SQUAT]);
+    const before = getWorkoutView(db, id)!;
+    db.delete(outbox).run();
+
+    expect(replaceExercise(deps, USER, before.exercises[0]!.id, SQUAT)).toEqual({
+      ok: false,
+      code: WORKOUT_ERRORS.exerciseInWorkout.code,
+    });
+    expect(getWorkoutView(db, id)).toEqual(before);
+    expect(db.select().from(outbox).all()).toHaveLength(0);
   });
 
   it('keeps the exercise note when replacing', () => {

@@ -38,6 +38,8 @@ const T0 = new Date('2026-12-10T17:00:00.000Z');
 const T1 = new Date('2026-12-10T18:00:00.000Z');
 const T2 = new Date('2026-12-11T09:00:00.000Z');
 const library = TEST_EXERCISES;
+/** A weight and reps exercise that is not in the saved workout. */
+const THIRD = library.find((e) => e.type === 'weight_reps' && e.uuid !== SQUAT && e.uuid !== BENCH)!.uuid;
 
 const i18n = createInstance();
 void i18n.use(initReactI18next).init({
@@ -265,7 +267,7 @@ describe('#23 edit a saved workout', () => {
   it('Given a saved workout, when I add an exercise with a set and a set to squat, then they are saved as done sets', () => {
     let draft = draftFromView(view());
     draft = addDraftSet(draft, draft.exercises[0]!.id, deps.newId(), clock);
-    draft = addDraftExercises(draft, getExerciseInfos(db, [BENCH]), deps.newId);
+    draft = addDraftExercises(draft, getExerciseInfos(db, [THIRD]), deps.newId);
     const added = draft.exercises[2]!;
     draft = changeDraftSet(draft, added.sets[0]!.id, { weightKg: 70, reps: 8 }, true, clock);
 
@@ -277,9 +279,14 @@ describe('#23 edit a saved workout', () => {
     expect(after.exercises[2]!.sets[0]).toMatchObject({ weightKg: 70, reps: 8, completedAt: T1 });
   });
 
+  it('Given bench in the saved workout, when I add bench again while editing, then the draft is unchanged (#146)', () => {
+    const draft = draftFromView(view());
+    expect(addDraftExercises(draft, getExerciseInfos(db, [BENCH]), deps.newId)).toBe(draft);
+  });
+
   it('Given an added set left empty or unticked, when I save, then it is left out like when finishing', () => {
     let draft = draftFromView(view());
-    draft = addDraftExercises(draft, getExerciseInfos(db, [BENCH]), deps.newId);
+    draft = addDraftExercises(draft, getExerciseInfos(db, [THIRD]), deps.newId);
     draft = changeDraftSet(draft, draft.exercises[0]!.sets[0]!.id, {}, false, clock);
 
     expect(saveWorkoutEdits(deps, USER, draft).ok).toBe(true);
