@@ -6,7 +6,12 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { safeBack, safePush } from '@/lib/navigation';
 import { useAuth } from '@/modules/auth';
 import { ExerciseDetailScreen, getExerciseListItem } from '@/modules/exercises';
-import { ExerciseHistoryList, loadExerciseHistory } from '@/modules/stats';
+import {
+  ExerciseHistoryList,
+  ExerciseRecordsCard,
+  loadExerciseHistory,
+  loadExerciseRecordsSummary,
+} from '@/modules/stats';
 
 const HISTORY_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
 
@@ -21,12 +26,18 @@ export default function ExerciseDetailRoute() {
     [id, userId, retryKey],
     HISTORY_TABLES,
   );
+  const records = useDbQuery(
+    () => (id && userId ? loadExerciseRecordsSummary(db, userId, id) : null),
+    [id, userId, retryKey],
+    HISTORY_TABLES,
+  );
 
   return (
     <ExerciseDetailScreen
       exercise={exercise}
       onBack={() => safeBack()}
       onRetry={() => setRetryKey((n) => n + 1)}
+      records={<ExerciseRecordsCard summary={records} />}
       history={
         <ExerciseHistoryList
           rows={history}

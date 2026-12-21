@@ -19,10 +19,12 @@ interface Props {
   onRetry?: () => void;
   /** The exercise's past sessions, composed by the route (stats depends on exercises, not the reverse). */
   history?: ReactNode;
+  /** The exercise's records card, composed by the route like `history`. */
+  records?: ReactNode;
 }
 
-/** One exercise: artwork, name, equipment, primary/secondary muscles and optional history. Offline data only. */
-export function ExerciseDetailScreen({ exercise, onBack, onRetry, history }: Props) {
+/** One exercise: artwork, name, equipment, primary/secondary muscles, optional records and history. Offline data only. */
+export function ExerciseDetailScreen({ exercise, onBack, onRetry, history, records }: Props) {
   const { t } = useTranslation('exercises');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -87,6 +89,15 @@ export function ExerciseDetailScreen({ exercise, onBack, onRetry, history }: Pro
               styles={styles}
             />
           </View>
+
+          {records !== undefined ? (
+            <View style={styles.section} testID="exercise-detail-records">
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                {t('detail.records')}
+              </Text>
+              {records}
+            </View>
+          ) : null}
 
           {history !== undefined ? (
             <View style={styles.section} testID="exercise-detail-history">
