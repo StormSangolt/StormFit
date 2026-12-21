@@ -52,10 +52,13 @@ export function exerciseHistory(
         sets.push({ weightKg: set.weightKg, reps: set.reps, isPr: canPr && check.kinds.length > 0 });
       }
     }
-    // Like loadExercisePrBaselines: a session with a weighted working set, or a bodyweight set
-    // without extra weight, gives the exercise history.
-    const counted = state.bestWeightKg !== null || state.bestRepsWithoutWeight !== null;
-    baseline = counted ? { ...state, hasHistory: true } : state;
+    // Like loadExercisePrBaselines: a session with a weighted working set gives weighted history, and one
+    // with a bodyweight set without extra weight gives unweighted history (each kind's first session has no PR).
+    baseline = {
+      ...state,
+      hasHistory: state.hasHistory || state.bestWeightKg !== null,
+      hasUnweightedHistory: state.hasUnweightedHistory || state.bestRepsWithoutWeight !== null,
+    };
 
     if (sets.length > 0) {
       rows.push({ workoutId: workout.id, date: workout.startedAt, sets });

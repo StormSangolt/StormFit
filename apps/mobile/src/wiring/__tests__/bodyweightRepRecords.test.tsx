@@ -27,6 +27,7 @@ const USER = '00000000-0000-4000-8000-000000000001';
 const PULL_UP = '00000000-0000-4000-8000-000000000101';
 const BENCH = '00000000-0000-4000-8000-000000000102';
 const PUSH_UP = '00000000-0000-4000-8000-000000000103';
+const ASSISTED_PULL_UP = '00000000-0000-4000-8000-000000000104';
 
 function i18nFor(lng: 'nb' | 'en') {
   const instance = createInstance();
@@ -84,6 +85,7 @@ describe('120 rep records for bodyweight exercises without extra weight', () => 
         { id: PULL_UP, name: 'Pull-ups', type: 'bodyweight_weighted' },
         { id: BENCH, name: 'Benkpress', type: 'weight_reps' },
         { id: PUSH_UP, name: 'Push-ups', type: 'reps_only' },
+        { id: ASSISTED_PULL_UP, name: 'Assisterte pull-ups', type: 'bodyweight_assisted' },
       ])
       .run();
   });
@@ -238,5 +240,50 @@ describe('120 rep records for bodyweight exercises without extra weight', () => 
     const { setId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', PULL_UP, { weightKg: 10, reps: 6 });
 
     expect(notice).toEqual({ setId, exerciseName: 'Pull-ups', weightKg: 10, reps: 6 });
+  });
+
+  test('Given best pull-ups at 0 kg is 8 reps, when I tick 10 reps with no weight, then 0 kg counts as without weight and it is a PR', () => {
+    logFinishedWorkout('2026-12-01T17:00:00.000Z', PULL_UP, [{ weightKg: 0, reps: 8 }]);
+
+    const { setId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', PULL_UP, { reps: 10 });
+
+    expect(notice).toEqual({ setId, exerciseName: 'Pull-ups', weightKg: null, reps: 10 });
+  });
+
+  test('Given only pull-ups without weight before, when my first weighted session has 10 kg × 5 and then 15 kg × 5, then no set gets a PR mark live or in history', () => {
+    logFinishedWorkout('2026-12-01T17:00:00.000Z', PULL_UP, [{ reps: 12 }]);
+    const { workoutId, workoutExerciseId } = startWith('2026-12-05T17:00:00.000Z', PULL_UP);
+    logSets(workoutExerciseId, [
+      { weightKg: 10, reps: 5 },
+      { weightKg: 15, reps: 5 },
+    ]);
+
+    const live = loadLivePrBaselines(db, USER, workoutId, [PULL_UP]);
+    expect(detectWorkoutPersonalRecords(getWorkoutView(db, workoutId)!, live)).toEqual([]);
+
+    finish(workoutId);
+    expect(historyFor(PULL_UP).flatMap((r) => r.sets.map((s) => s.isPr))).toEqual([false, false, false]);
+  });
+
+  test('Given only weighted pull-ups before, when my first session without weight has 8 and then 10 reps, then no set gets a PR mark live or in history', () => {
+    logFinishedWorkout('2026-12-01T17:00:00.000Z', PULL_UP, [{ weightKg: 10, reps: 5 }]);
+    const { workoutId, workoutExerciseId } = startWith('2026-12-05T17:00:00.000Z', PULL_UP);
+    logSets(workoutExerciseId, [{ reps: 8 }, { reps: 10 }]);
+
+    const live = loadLivePrBaselines(db, USER, workoutId, [PULL_UP]);
+    expect(detectWorkoutPersonalRecords(getWorkoutView(db, workoutId)!, live)).toEqual([]);
+
+    finish(workoutId);
+    expect(historyFor(PULL_UP).flatMap((r) => r.sets.map((s) => s.isPr))).toEqual([false, false, false]);
+  });
+
+  test('Given an assisted exercise with earlier sets without weight, when I tick more reps without weight, then it never gets a PR mark', () => {
+    logFinishedWorkout('2026-12-01T17:00:00.000Z', ASSISTED_PULL_UP, [{ reps: 6 }]);
+
+    const { workoutId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', ASSISTED_PULL_UP, { reps: 9 });
+
+    expect(notice).toBeNull();
+    finish(workoutId);
+    expect(historyFor(ASSISTED_PULL_UP).flatMap((r) => r.sets.map((s) => s.isPr))).toEqual([false, false]);
   });
 });
