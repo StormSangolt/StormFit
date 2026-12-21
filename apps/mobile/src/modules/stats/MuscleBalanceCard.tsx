@@ -223,20 +223,22 @@ export function MuscleBalanceCard({ current, previous, ratios }: Props) {
               </Svg>
               <Text style={styles.legendText}>{t('balance.legend.current')}</Text>
             </View>
-            <View style={styles.legendItem}>
-              <Svg width={18} height={8}>
-                <Line
-                  x1={0}
-                  y1={4}
-                  x2={18}
-                  y2={4}
-                  stroke={colors.textMuted}
-                  strokeWidth={1.5}
-                  strokeDasharray="4,3"
-                />
-              </Svg>
-              <Text style={styles.legendText}>{t('balance.legend.previous')}</Text>
-            </View>
+            {hasPrevious ? (
+              <View style={styles.legendItem}>
+                <Svg width={18} height={8}>
+                  <Line
+                    x1={0}
+                    y1={4}
+                    x2={18}
+                    y2={4}
+                    stroke={colors.textMuted}
+                    strokeWidth={1.5}
+                    strokeDasharray="4,3"
+                  />
+                </Svg>
+                <Text style={styles.legendText}>{t('balance.legend.previous')}</Text>
+              </View>
+            ) : null}
           </View>
           {renderRatioLine(
             'muscle-balance-upper-lower',

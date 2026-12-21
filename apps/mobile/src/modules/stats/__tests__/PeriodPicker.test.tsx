@@ -39,6 +39,8 @@ const tree = (ui: ReactElement) => (
 const TODAY = new Date(2026, 11, 16, 12, 0);
 
 describe('felles periodevelger (#54–#56)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   test('Given value and onChange, when I press the button, then a sheet with six periods opens and a choice calls onChange and closes the sheet', async () => {
     const onChange = jest.fn();
     await render(tree(<PeriodPicker value="3m" onChange={onChange} today={TODAY} />));

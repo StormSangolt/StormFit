@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
@@ -87,6 +87,10 @@ describe('Statistikk opens before it reads (#45)', () => {
     expect(screen.queryByTestId('stats-empty-state')).toBeNull();
     expect(screen.getByText('Bench Press (Barbell)')).toBeTruthy();
     expect(screen.getByTestId('stats-main-chart')).toBeTruthy();
+    // Bench press only: chest and triceps are push, so the push side is the whole split.
+    expect(screen.getByTestId('stats-muscle-balance')).toBeTruthy();
+    expect(screen.queryByTestId('muscle-balance-empty')).toBeNull();
+    expect(within(screen.getByTestId('muscle-balance-push-pull')).getByText('100 %')).toBeTruthy();
   });
 
   test('Given a user without workouts, when Statistikk opens, then the empty state appears once the first read is done', async () => {
