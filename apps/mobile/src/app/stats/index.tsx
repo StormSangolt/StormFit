@@ -47,11 +47,19 @@ export default function StatsRoute() {
     (range: { from: Date; to: Date }) => (userId ? loadMuscleCountsForRange(db, userId, range).counts : {}),
     [userId],
   );
+  const loadMuscleStats = useCallback(
+    (range: { from: Date; to: Date }) =>
+      userId
+        ? loadMuscleCountsForRange(db, userId, range)
+        : { counts: {}, normalized: {}, workingSets: 0, exercisesByMuscle: {} },
+    [userId],
+  );
   return (
     <StatsScreen
       records={records}
       loadWorkouts={loadWorkouts}
       loadMuscleCounts={loadMuscleCounts}
+      loadMuscleStats={loadMuscleStats}
       earliestWorkout={earliestWorkout}
       onBack={() => safeBack()}
       onOpenExercise={(exerciseId) => safePush({ pathname: '/stats/[exerciseId]', params: { exerciseId } })}

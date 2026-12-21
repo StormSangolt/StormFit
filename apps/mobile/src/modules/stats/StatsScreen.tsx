@@ -9,13 +9,16 @@ import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { EmptyState, SegmentedControl } from '@/lib/ui';
 import { kgToDisplayVolume } from '@/lib/weight';
+import type { MuscleGroup } from '@/modules/exercises';
 import type { WorkoutView } from '@/modules/workout';
 
 import { type BucketMetric, BUCKET_METRICS, bucketTotals } from './bucketTotals';
 import type { ExerciseRecord } from './exerciseRecords';
 import { MuscleBalanceCard } from './MuscleBalanceCard';
 import { muscleBalance } from './muscleBalance';
-import { BALANCE_REGIONS, type MuscleCounts } from './muscleCounts';
+import { heatmapLevels } from './heatmap';
+import { MuscleHeatmapCard } from './MuscleHeatmapCard';
+import { BALANCE_REGIONS, type MuscleCounts, type RangeMuscleStats, rankMuscleCounts } from './muscleCounts';
 import { PeriodPicker, type PeriodRange } from './PeriodPicker';
 import { previousDateRange, resolveDateRange, type ResolvedDateRange, type StatsPeriod } from './periods';
 import { TrendChart } from './TrendChart';
@@ -27,6 +30,8 @@ interface Props {
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
   /** Muscle set counts for finished workouts in a range, read locally (offline). */
   loadMuscleCounts?: (range: PeriodRange) => MuscleCounts;
+  /** Muscle set counts and the exercises behind them for a range, read locally (offline); feeds the heatmap. */
+  loadMuscleStats?: (range: PeriodRange) => RangeMuscleStats;
   /** When the first finished workout started; null or missing means no workouts, so no graph. */
   earliestWorkout?: Date | null;
   /** Clock override so tests get a fixed period. */
@@ -41,6 +46,7 @@ export function StatsScreen({
   records,
   loadWorkouts,
   loadMuscleCounts,
+  loadMuscleStats,
   earliestWorkout,
   today,
   onBack,
@@ -99,6 +105,7 @@ export function StatsScreen({
               {loadMuscleCounts ? (
                 <MuscleBalanceSection loadMuscleCounts={loadMuscleCounts} range={range} compare={period !== 'all'} />
               ) : null}
+              {loadMuscleStats ? <MuscleHeatmapSection loadMuscleStats={loadMuscleStats} now={now} /> : null}
             </View>
           ) : undefined
         }
@@ -244,6 +251,82 @@ function MuscleBalanceSection({
   );
 }
 
+const HEATMAP_PERIODS = ['7d', '30d', '3m'] as const;
+type HeatmapPeriod = (typeof HEATMAP_PERIODS)[number];
+const SUMMARY_SIZE = 3;
+
+function heatmapRange(period: HeatmapPeriod, now: Date): PeriodRange {
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  if (period === '7d') from.setDate(from.getDate() - 6);
+  else if (period === '30d') from.setDate(from.getDate() - 29);
+  else from.setMonth(from.getMonth() - 3);
+  return { from, to: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999) };
+}
+
+/** Muscle heatmap with its own 7 days | 30 days | 3 months picker; tapping a muscle lists the exercises that trained it. */
+function MuscleHeatmapSection({
+  loadMuscleStats,
+  now,
+}: {
+  loadMuscleStats: (range: PeriodRange) => RangeMuscleStats;
+  now: Date;
+}) {
+  const { t, i18n } = useTranslation('stats');
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const [period, setPeriod] = useState<HeatmapPeriod>('30d');
+  const [selected, setSelected] = useState<string | null>(null);
+  const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
+  const range = useMemo(() => heatmapRange(period, now), [period, now]);
+
+  const stats = useDbQuery(() => loadMuscleStats(range), [loadMuscleStats, range], TREND_TABLES_WITH_EXERCISES);
+  const levels = useMemo(() => heatmapLevels(stats.counts), [stats.counts]);
+  const ranked = useMemo(() => rankMuscleCounts(stats.counts), [stats.counts]);
+  const most = ranked.slice(0, SUMMARY_SIZE);
+  const least = ranked.length > SUMMARY_SIZE ? ranked.slice(-SUMMARY_SIZE).reverse() : [];
+  const muscleName = (muscle: string) => t(`muscle.${muscle as MuscleGroup}`, { ns: 'exercises' });
+  const summary = (items: { muscle: string }[]) => items.map((m) => muscleName(m.muscle)).join(', ');
+  const contributions = selected ? (stats.exercisesByMuscle[selected] ?? []) : [];
+
+  const options = HEATMAP_PERIODS.map((value) => ({ value, label: t(`heatmap.period.${value}`) }));
+
+  return (
+    <View style={styles.heatmapSection} testID="stats-heatmap">
+      <Text style={styles.chartTitle}>{t('heatmap.title')}</Text>
+      <SegmentedControl
+        testID="stats-heatmap-period"
+        options={options}
+        value={period}
+        onChange={(next) => {
+          setPeriod(next);
+          setSelected(null);
+        }}
+      />
+      <MuscleHeatmapCard levels={levels} onSelectMuscle={setSelected} />
+      {most.length > 0 ? (
+        <View style={styles.summary} testID="stats-heatmap-summary">
+          <Text style={styles.sub}>{t('heatmap.most', { muscles: summary(most) })}</Text>
+          {least.length > 0 ? <Text style={styles.sub}>{t('heatmap.least', { muscles: summary(least) })}</Text> : null}
+        </View>
+      ) : null}
+      {selected ? (
+        <View style={styles.chartCard} testID="stats-heatmap-exercises">
+          <Text style={styles.chartTitle}>{t('heatmap.exercisesFor', { muscle: muscleName(selected) })}</Text>
+          {contributions.length === 0 ? <Text style={styles.sub}>{t('heatmap.noExercises')}</Text> : null}
+          {contributions.map((c) => (
+            <View key={c.exerciseId} style={styles.contribution}>
+              <Text style={[styles.name, styles.flex]} numberOfLines={1}>
+                {c.name}
+              </Text>
+              <Text style={styles.sub}>{t('heatmap.sets', { value: number.format(c.effectiveSets) })}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function createStatsHeaderStyles(colors: ThemeColors) {
   return {
     header: {
@@ -305,6 +388,9 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
     },
     sections: { gap: 12, marginBottom: 8 },
+    heatmapSection: { gap: 10 },
+    summary: { gap: 2 },
+    contribution: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     periodBar: { flexDirection: 'row', justifyContent: 'flex-end' },
     chartTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
     emptyWrap: {

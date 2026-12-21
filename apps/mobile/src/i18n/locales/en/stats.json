@@ -54,7 +54,18 @@
   },
   "heatmap": {
     "noSets": "No sets in this period",
-    "footnote": "Primary = 1 · Secondary = 0.5 sets (excluding warm-up)"
+    "footnote": "Primary = 1 · Secondary = 0.5 sets (excluding warm-up)",
+    "title": "Muscle heatmap",
+    "period": {
+      "7d": "7 days",
+      "30d": "30 days",
+      "3m": "3 months"
+    },
+    "most": "Most trained: {{muscles}}",
+    "least": "Least trained: {{muscles}}",
+    "exercisesFor": "Exercises for {{muscle}}",
+    "noExercises": "No exercises trained this muscle in the period",
+    "sets": "{{value}} sets"
   },
   "balance": {
     "title": "Muscle balance",

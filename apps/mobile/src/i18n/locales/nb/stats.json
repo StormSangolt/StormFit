@@ -54,7 +54,18 @@
   },
   "heatmap": {
     "noSets": "Ingen sett i perioden",
-    "footnote": "Primær = 1 · Sekundær = 0,5 sett (uten oppvarming)"
+    "footnote": "Primær = 1 · Sekundær = 0,5 sett (uten oppvarming)",
+    "title": "Muskel-heatmap",
+    "period": {
+      "7d": "7 dager",
+      "30d": "30 dager",
+      "3m": "3 mnd"
+    },
+    "most": "Mest trent: {{muscles}}",
+    "least": "Lite trent: {{muscles}}",
+    "exercisesFor": "Øvelser for {{muscle}}",
+    "noExercises": "Ingen øvelser trente denne muskelen i perioden",
+    "sets": "{{value}} sett"
   },
   "balance": {
     "title": "Muskelbalanse",
