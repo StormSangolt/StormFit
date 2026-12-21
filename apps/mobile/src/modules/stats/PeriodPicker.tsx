@@ -2,7 +2,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
@@ -127,13 +127,9 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
       </Pressable>
       {open ? (
         <Modal transparent animationType="fade" visible onRequestClose={closeSheet}>
-          <KeyboardAvoidingView
-            style={styles.flex}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          >
-            <Pressable style={styles.backdrop} onPress={closeSheet}>
-              {/* Taps on the sheet itself must not close it, only dismiss the keyboard. */}
-              <Pressable style={styles.sheet} onPress={Keyboard.dismiss} testID="period-picker-sheet">
+          <Pressable style={styles.backdrop} onPress={closeSheet}>
+            {/* Taps on the sheet itself must not reach the backdrop and close it. */}
+            <Pressable style={styles.sheet} onPress={() => undefined} testID="period-picker-sheet">
               <Text style={styles.title}>{t('periodPicker.title')}</Text>
               <View style={styles.grid}>
                 {STATS_PERIODS.map((period) => (
@@ -190,7 +186,6 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
               ) : null}
               </Pressable>
             </Pressable>
-          </KeyboardAvoidingView>
         </Modal>
       ) : null}
     </>
@@ -297,7 +292,6 @@ const createStyles = (colors: ThemeColors) =>
     },
     buttonPressed: { backgroundColor: colors.surfaceMuted },
     buttonText: { fontSize: 14, fontWeight: '600', color: colors.text },
-    flex: { flex: 1 },
     backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end' },
     sheet: {
       backgroundColor: colors.surface,
@@ -341,9 +335,6 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1.5,
       borderColor: colors.border,
       backgroundColor: colors.background,
-      color: colors.text,
-      fontSize: 15,
-      fontVariant: ['tabular-nums'],
     },
     error: { fontSize: 13, fontWeight: '500', color: colors.danger },
     primary: {
