@@ -8,8 +8,27 @@
   "kg": "{{value}} kg",
   "row": {
     "heaviest": "Tyngste {{set}}",
-    "e1rm": "1RM ≈ {{value}} kg",
-    "a11y": "{{name}}: tyngste {{set}}, estimert 1RM {{value}} kilo"
+    "set": "{{weight}} {{unit}} × {{reps}}",
+    "e1rm": "1RM ≈ {{value}} {{unit}}",
+    "a11y": "{{name}}: tyngste {{set}}, estimert 1RM {{value}} {{unitSpoken}}",
+    "unitSpoken": {
+      "kg": "kilo",
+      "lbs": "pund"
+    }
+  },
+  "list": {
+    "title": "Øvelser",
+    "search": "Søk i øvelser",
+    "sortLabel": "Sorter øvelser",
+    "sort": {
+      "recent": "Sist trent",
+      "sessions": "Flest økter",
+      "e1rm": "Høyest 1RM",
+      "name": "A–Å"
+    },
+    "muscleLabel": "Filtrer på muskelgruppe",
+    "allMuscles": "Alle muskler",
+    "noMatches": "Ingen øvelser passer søket eller filteret."
   },
   "exerciseRecords": {
     "bestSet": "Beste sett",

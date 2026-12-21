@@ -30,7 +30,7 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
     deps = { db, now: () => NOW, newId: id };
     db.insert(exercises)
       .values([
-        { id: SQUAT, name: 'Squat (Barbell)', type: 'weight_reps' },
+        { id: SQUAT, name: 'Squat (Barbell)', type: 'weight_reps', primaryMuscles: ['quadriceps', 'glutes'] },
         { id: BENCH, name: 'Bench Press (Barbell)', type: 'weight_reps' },
         { id: ASSISTED, name: 'Assisted Pull Up', type: 'bodyweight_assisted' },
         { id: PLANK, name: 'Plank', type: 'duration' },
@@ -89,6 +89,7 @@ describe('Statistikk: records and progress per exercise (#57, #120)', () => {
       {
         exerciseId: SQUAT,
         name: 'Squat (Barbell)',
+        primaryMuscle: 'quadriceps',
         heaviestKg: 110,
         heaviestReps: 3,
         bestE1rmKg: 121, // 110 × (1 + 3/30)

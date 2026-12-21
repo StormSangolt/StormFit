@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
@@ -91,6 +91,18 @@ describe('Statistikk opens before it reads (#45)', () => {
     expect(screen.getByTestId('stats-muscle-balance')).toBeTruthy();
     expect(screen.queryByTestId('muscle-balance-empty')).toBeNull();
     expect(within(screen.getByTestId('muscle-balance-push-pull')).getByText('100 %')).toBeTruthy();
+  });
+
+  test('Given only the local database (flight mode), when I search and filter the exercise list, then it works from SQLite alone (#49)', async () => {
+    await seed(true);
+    await open();
+    await nextFrame();
+
+    await fireEvent.press(screen.getByText('Bryst'));
+    expect(screen.getByText('Bench Press (Barbell)')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Søk i øvelser'), 'squat');
+    expect(screen.queryByText('Bench Press (Barbell)')).toBeNull();
+    expect(screen.getByTestId('stats-exercise-no-matches')).toBeTruthy();
   });
 
   test('Given a user without workouts, when Statistikk opens, then the empty state appears once the first read is done', async () => {
