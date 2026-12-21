@@ -172,7 +172,7 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 - `FinishSummarySheet.tsx` Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button.
 - `IncompleteSetsSheet.tsx` Sheet from «Fullfør» listing unfinished sets so each can be filled, ticked or removed.
 - `NumberKeypad.tsx` Custom number keypad for weight, reps and duration in set rows.
-- `PrNotice.tsx` Short live notice in the active workout when a ticked set is a new personal record (#30).
+- `PrNotice.tsx` Celebratory live notice in the active workout when a ticked set is a new personal record (#30, #144).
 - `ReplaceLosesSetsDialog.tsx` Dialog that warns that replacing an exercise deletes its logged sets.
 - `RestPicker.tsx` Picker for one exercise's rest time: preset choices, step buttons or off.
 - `RestTimerBar.tsx` Bar with the running rest countdown and buttons to adjust or skip it.
@@ -192,6 +192,7 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 - `format.ts` Elapsed time as m:ss under an hour, h:mm:ss from an hour.
 - `keypad.ts` Pure keypad logic: applies a key press to a number string with the right decimal separator.
 - `leftOut.ts` Pure: exercises and sets left out when finishing, and the workout as it will be saved without them.
+- `prCelebration.ts` Pure animation timings, deterministic confetti specs and theme palette for the PR celebration (#144).
 - `reads.ts` Reading workouts: the active one, a whole workout, history and last time's sets.
 - `reorder.ts` Returns a copy of `items` with the item at `from` moved to `to`.
 - `restAlarm.ts` Local notification that fires when the rest time is over, also when the app is in the background.

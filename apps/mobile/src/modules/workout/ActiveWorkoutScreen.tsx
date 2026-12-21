@@ -757,11 +757,13 @@ export function ActiveWorkoutScreen({
             />
           </Animated.View>
           <DragOverlay drag={drag} />
+          {!showIncomplete && prNotice && onDismissPrNotice ? (
+            <View testID="pr-notice-overlay" style={styles.prOverlay} pointerEvents="none">
+              <PrNotice key={prNotice.setId} notice={prNotice} onDismiss={onDismissPrNotice} />
+            </View>
+          ) : null}
         </KeyboardAvoidingView>
         {!showIncomplete && undoBar}
-        {!showIncomplete && prNotice && onDismissPrNotice ? (
-          <PrNotice key={prNotice.setId} notice={prNotice} onDismiss={onDismissPrNotice} />
-        ) : null}
         <RestTimerBar timer={restTimer} />
         {showIncomplete && (
           <IncompleteSetsSheet
@@ -943,4 +945,13 @@ const createStyles = (colors: ThemeColors) =>
     },
     addText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
     pressedSoft: { opacity: 0.72, transform: [{ scale: 0.98 }] },
+    prOverlay: {
+      position: 'absolute',
+      top: 10,
+      left: 0,
+      right: 0,
+      zIndex: 30,
+      elevation: 12,
+      overflow: 'visible',
+    },
   });

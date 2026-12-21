@@ -40,8 +40,20 @@ jest.mock('react-native-reanimated', () => {
     FadeOut: makeLayoutAnim('FadeOut'),
     useSharedValue,
     useAnimatedStyle: (fn: () => object) => fn(),
-    withSpring: <T,>(v: T, _config?: unknown) => v,
+    useReducedMotion: jest.fn(() => false),
+    cancelAnimation: jest.fn(),
+    Easing: {
+      linear: (t: number) => t,
+      ease: (t: number) => t,
+      out: (fn: (t: number) => number) => fn,
+      in: (fn: (t: number) => number) => fn,
+      inOut: (fn: (t: number) => number) => fn,
+      cubic: (t: number) => t,
+      quad: (t: number) => t,
+    },
+    withSpring: jest.fn(<T,>(v: T, _config?: unknown) => v),
     withTiming: jest.fn(<T,>(v: T, _config?: unknown) => v),
+    withDelay: jest.fn(<T,>(_delayMs: number, v: T) => v),
     withSequence: jest.fn(<T,>(...values: T[]) => values[values.length - 1] as T),
   };
 });
@@ -55,8 +67,10 @@ jest.mock('react-native-worklets', () => ({
 }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
+  notificationAsync: jest.fn(() => Promise.resolve()),
   selectionAsync: jest.fn(),
   ImpactFeedbackStyle: { Medium: 'medium' },
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
 jest.mock('expo-blur', () => ({ BlurView: jest.requireActual('react-native').View }));
 
