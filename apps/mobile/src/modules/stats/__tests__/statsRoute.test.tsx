@@ -84,7 +84,33 @@ const open = () =>
     </I18nextProvider>,
   );
 
-const nextFrame = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, 30)));
+// Frames run only when a test asks for one, so «before the first frame» never depends on timing (#132).
+let frames = new Map<number, FrameRequestCallback>();
+let lastFrameId = 0;
+let frameSpies: jest.SpyInstance[] = [];
+
+beforeEach(() => {
+  frames = new Map();
+  frameSpies = [
+    jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.set(++lastFrameId, callback);
+      return lastFrameId;
+    }),
+    jest.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation((id) => {
+      if (typeof id === 'number') frames.delete(id);
+    }),
+  ];
+});
+
+afterEach(() => frameSpies.forEach((spy) => spy.mockRestore()));
+
+/** Runs the frames requested so far; frames they request wait for the next call. */
+const nextFrame = () =>
+  act(async () => {
+    const due = [...frames.values()];
+    frames.clear();
+    due.forEach((callback) => callback(0));
+  });
 
 describe('Statistikk opens before it reads (#45)', () => {
   test('Given a user with workouts, when Statistikk opens, then nothing is read or shown before the first frame, and never the empty state', async () => {
