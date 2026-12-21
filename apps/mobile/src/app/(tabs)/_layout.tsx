@@ -12,6 +12,7 @@ import { safePush } from '@/lib/navigation';
 import { OFFLINE_MODE, OFFLINE_USER_ID } from '@/lib/offlineMode';
 import { repositoryDeps } from '@/lib/repositoryDeps';
 import { appRestTimer } from '@/wiring/appRestTimer';
+import { useMoveStarterExercises } from '@/wiring/moveStarterExercises';
 import { supabase, supabaseRetryAfter } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { useAuth } from '@/modules/auth';
@@ -34,6 +35,8 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const userId = useAuth().session?.user.id;
+  // Before adoption and sync, so both see the exercises that replaced the starter list (#142).
+  useMoveStarterExercises(db, repositoryDeps, userId, OFFLINE_USER_ID);
   // Workouts saved by an offline build follow the account at its first sign-in.
   // Sync waits until adoption succeeds, so rows owned by the offline user are never pushed.
   const adoption = useAdoptLocalUser(db, OFFLINE_USER_ID, userId, !OFFLINE_MODE);

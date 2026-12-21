@@ -23,8 +23,8 @@ Types: AuthResult, StartupDeps
 
 Exercises module: the local exercise library (Hevy's exercise templates), search and filter.
 
-Exports: EXERCISES_ERRORS, seedExerciseLibrary, toLibraryExercise, CUSTOM_EXERCISE_NAME_MAX, CUSTOM_EXERCISE_NAME_MIN, EQUIPMENT_OPTIONS, MUSCLE_OPTIONS, validateCustomExercise, BUNDLED_EXERCISES, useExerciseLibrarySeed, customEquipmentTypes, equipmentTypes, muscleGroups, searchExercises, buildExercisePickerSections, DEFAULT_RECENT_EXERCISES_LIMIT, getRecentExerciseUsage, hasActiveExerciseFilter, rankRecentExercises, expandSearchTerm, matchMuscleQuery, normalizeSearchToken, searchMatchRank, ExercisePickerScreen, ExerciseDetailScreen, getExerciseListItem, sortBySimilarity, MuscleMap, ExerciseArtwork, EMPTY_EXERCISE_ARTWORK, exerciseArtworkColumns, toExerciseArtwork, withExerciseArtwork, EquipmentIcon, buildExerciseHighlights, buildMuscleHeatmap, MAP_MUSCLE_GROUPS, preferredBodySide  
-Types: HevyExerciseTemplate, CustomExerciseEquipment, CustomExerciseErrorCode, CustomExerciseInput, CustomExerciseValidation, CustomExerciseValue, Equipment, ExerciseFilter, ExerciseListItem, MuscleGroup, ExercisePickerFilter, ExercisePickerSection, ExerciseUsage, MuscleMapProps, ExerciseArtworkProps, ExerciseArtworkData, EquipmentIconProps, BodySide
+Exports: EXERCISES_ERRORS, seedExerciseLibrary, toLibraryExercise, CUSTOM_EXERCISE_NAME_MAX, CUSTOM_EXERCISE_NAME_MIN, EQUIPMENT_OPTIONS, MUSCLE_OPTIONS, validateCustomExercise, BUNDLED_EXERCISES, starterReplacements, useExerciseLibrarySeed, customEquipmentTypes, equipmentTypes, muscleGroups, searchExercises, buildExercisePickerSections, DEFAULT_RECENT_EXERCISES_LIMIT, getRecentExerciseUsage, hasActiveExerciseFilter, rankRecentExercises, expandSearchTerm, matchMuscleQuery, normalizeSearchToken, searchMatchRank, ExercisePickerScreen, ExerciseDetailScreen, getExerciseListItem, sortBySimilarity, MuscleMap, ExerciseArtwork, EMPTY_EXERCISE_ARTWORK, exerciseArtworkColumns, toExerciseArtwork, withExerciseArtwork, EquipmentIcon, buildExerciseHighlights, buildMuscleHeatmap, MAP_MUSCLE_GROUPS, preferredBodySide  
+Types: HevyExerciseTemplate, CustomExerciseEquipment, CustomExerciseErrorCode, CustomExerciseInput, CustomExerciseValidation, CustomExerciseValue, StarterReplacement, Equipment, ExerciseFilter, ExerciseListItem, MuscleGroup, ExercisePickerFilter, ExercisePickerSection, ExerciseUsage, MuscleMapProps, ExerciseArtworkProps, ExerciseArtworkData, EquipmentIconProps, BodySide
 
 - `EquipmentIcon.tsx` —
 - `ExerciseArtwork.tsx` —
@@ -42,6 +42,7 @@ Types: HevyExerciseTemplate, CustomExerciseEquipment, CustomExerciseErrorCode, C
 - `recent.ts` —
 - `search.ts` —
 - `similar.ts` —
+- `starterReplacements.ts` Which starter exercises have a Hevy exercise to take their place, once the Hevy list is seeded over the starter list.
 - `synonyms.ts` Pure Norwegian-to-English exercise synonym expansion and search relevance ranking (#156).
 - `useExerciseLibrary.ts` —
 
@@ -213,6 +214,7 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 
 - `appRestTimer.ts` —
 - `livePersonalRecords.ts` Personal records in the active workout (#30): stats' record rules handed to the workout screen.
+- `moveStarterExercises.ts` Moves what the user logged on starter exercises to the Hevy exercises that replaced them (#142).
 - `saveWorkoutAsRoutine.ts` —
 - `startRoutine.ts` —
 

@@ -9,6 +9,7 @@ import { eq, isNull, or } from 'drizzle-orm';
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { OFFLINE_USER_ID } from '@/lib/offlineMode';
+import { starterReplacements } from '@/modules/exercises';
 import { findWorkoutIds } from '@/modules/workout';
 
 import { importedWorkoutId } from '@/lib/importedIds';
@@ -24,10 +25,17 @@ function exerciseIdsByName(db: AppDb, userId: string): Map<string, string> {
     .where(or(isNull(exercises.ownerId), eq(exercises.ownerId, userId)))
     .all();
   const byName = new Map<string, string>();
+  const replacements = starterReplacements(db);
   // Library first, so a custom exercise with a library name does not take its place.
-  for (const r of [...rows.filter((r) => !r.isCustom), ...rows.filter((r) => r.isCustom)]) {
+  for (const r of [...rows.filter((r) => !r.isCustom && !replacements.has(r.id)), ...rows.filter((r) => r.isCustom)]) {
     const key = normalize(r.name);
     if (!byName.has(key)) byName.set(key, r.id);
+  }
+  // A starter name Hevy spells differently still finds the exercise that replaced it (#142).
+  for (const r of rows) {
+    const key = normalize(r.name);
+    const replacement = replacements.get(r.id);
+    if (replacement && !byName.has(key)) byName.set(key, replacement.id);
   }
   return byName;
 }

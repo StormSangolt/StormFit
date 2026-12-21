@@ -59,7 +59,7 @@ Dependency rules:
 Cross-module imports in non-test source (generated from the code; `npm run docs:arch`):
 
 <!-- BEGIN GENERATED:module-graph -->
-- `hevyImport` → `workout`
+- `hevyImport` → `exercises`, `workout`
 - `profile` → `auth`, `hevyImport`, `stats`, `sync`, `workout`
 - `routines` → `exercises`, `sync`, `workout`
 - `stats` → `exercises`, `workout`
@@ -79,7 +79,10 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
    session is enough to start, renewal runs in the background, and failures become a coded
    `ErrorView` instead of a hang.
 4. `Stack.Protected` shows tabs and modals when signed in, the sign-in screen when not.
-5. `TabsLayout` starts persistence wiring: `useAdoptLocalUser` (moves offline-mode data to the
+5. `TabsLayout` starts persistence wiring: `useMoveStarterExercises` (`wiring/`, once the Hevy list has
+   replaced the starter list: points the user's workouts, routines and rest times at the Hevy exercise
+   and queues the rows; replaced starter exercises stay in SQLite, hidden in the picker, so pull can
+   still store rows that name them, #142), `useAdoptLocalUser` (moves offline-mode data to the
    account at first sign-in), `useOutboxSync`, and the active-workout resume bubble.
 
 ### Reading (local only)

@@ -1,8 +1,9 @@
-import { and, type AnyColumn, asc, isNull, like, or, sql, type SQL } from 'drizzle-orm';
+import { and, type AnyColumn, asc, isNull, like, notInArray, or, sql, type SQL } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, type ExerciseRow } from '@/db/schema';
 
+import { starterReplacements } from './starterReplacements';
 import { expandSearchTerm, matchMuscleQuery, searchMatchRank } from './synonyms';
 
 /** Muscle groups as Hevy names them. Translated under `exercises:muscle.<key>`. */
@@ -70,6 +71,9 @@ const hasMuscle = (column: AnyColumn, muscle: string) =>
 
 export function searchExercises(db: AppDb, filter: ExerciseFilter = {}): ExerciseListItem[] {
   const conditions: SQL[] = [];
+  // A starter exercise the Hevy list has replaced would show up twice (#142).
+  const replaced = [...starterReplacements(db).keys()];
+  if (replaced.length > 0) conditions.push(notInArray(exercises.id, replaced));
   const expandedGroups: string[][] = [];
 
   for (const word of (filter.query ?? '').trim().split(/\s+/).filter(Boolean)) {
