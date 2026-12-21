@@ -69,20 +69,19 @@ describe('1.6 start an empty workout', () => {
     expect(getActiveWorkoutId(db, USER)).toBeNull();
   });
 
-  it('appends exercises after existing ones, in the picked order, and queues them for sync', () => {
+  it('Given squat in the workout, when I add bench twice and squat again, then only bench is added, once, and queued for sync (#146)', () => {
     const id = startEmptyWorkout(deps, USER);
     addExercisesToWorkout(deps, USER, id, [SQUAT]);
-    addExercisesToWorkout(deps, USER, id, [BENCH, SQUAT]);
+    addExercisesToWorkout(deps, USER, id, [BENCH, SQUAT, BENCH]);
 
     const view = getWorkoutView(db, id)!;
     expect(view.exercises.map((e) => [e.position, e.name])).toEqual([
       [0, 'Squat (Barbell)'],
       [1, 'Bench Press (Barbell)'],
-      [2, 'Squat (Barbell)'],
     ]);
     const entities = db.select({ entity: outbox.entity }).from(outbox).all().map((r) => r.entity);
-    expect(entities.filter((e) => e === 'workouts.workout_exercises')).toHaveLength(3);
-    expect(entities.filter((e) => e === 'workouts.sets')).toHaveLength(3);
+    expect(entities.filter((e) => e === 'workouts.workout_exercises')).toHaveLength(2);
+    expect(entities.filter((e) => e === 'workouts.sets')).toHaveLength(2);
   });
 });
 
