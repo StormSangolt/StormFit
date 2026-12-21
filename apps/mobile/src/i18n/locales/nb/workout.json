@@ -163,6 +163,7 @@
     "stepDown": "Reduser med {{step}}"
   },
   "pr": {
+    "title": "Ny personlig rekord",
     "notice": "Ny personlig rekord! {{name}}: {{set}}",
     "set": "{{weight}} × {{reps}}",
     "repsOnly": "{{reps}} reps",

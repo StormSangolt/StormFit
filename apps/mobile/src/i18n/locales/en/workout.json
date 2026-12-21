@@ -163,6 +163,7 @@
     "stepDown": "Decrease by {{step}}"
   },
   "pr": {
+    "title": "New personal record",
     "notice": "New personal record! {{name}}: {{set}}",
     "set": "{{weight}} × {{reps}}",
     "repsOnly": "{{reps}} reps",
