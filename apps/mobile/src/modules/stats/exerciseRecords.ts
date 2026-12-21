@@ -1,9 +1,10 @@
 /**
  * Records and progress per exercise, counted in SQL from local SQLite (works
- * offline, never reads every set into JS). Only ticked working sets in finished
- * workouts count; warmups never do (#120). Weight records need weight and reps.
+ * offline, never reads every set into JS). Only ticked sets in finished workouts
+ * count. Warmups count for records (#145), never for volume or the graph. Weight
+ * records need weight and reps.
  */
-import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, min, ne, sql } from 'drizzle-orm';
+import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, min, ne, or, sql } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { type ExerciseType, exercises, sets, workoutExercises, workouts } from '@/db/schema';
@@ -17,7 +18,8 @@ import { type ExerciseHistorySummary, MAX_1RM_REPS } from './exerciseStats';
  */
 export const e1rmSql = sql<number | null>`case when ${sets.reps} = 1 then ${sets.weightKg} when ${sets.reps} <= ${sql.raw(String(MAX_1RM_REPS))} then ${sets.weightKg} * (1 + ${sets.reps} / 30.0) else null end`;
 
-function workingSets(db: AppDb, userId: string, exerciseId?: string) {
+/** Ticked weighted sets. Records include warmups (#145); the graph does not. */
+function liftedSets(db: AppDb, userId: string, warmups: 'withWarmups' | 'withoutWarmups', exerciseId?: string) {
   return db
     .select({
       exerciseId: workoutExercises.exerciseId,
@@ -38,7 +40,7 @@ function workingSets(db: AppDb, userId: string, exerciseId?: string) {
         eq(workouts.userId, userId),
         isNotNull(workouts.endedAt),
         isNotNull(sets.completedAt),
-        ne(sets.setKind, 'warmup'),
+        warmups === 'withWarmups' ? undefined : ne(sets.setKind, 'warmup'),
         gt(sets.weightKg, 0),
         gt(sets.reps, 0),
         exerciseId === undefined ? undefined : eq(workoutExercises.exerciseId, exerciseId),
@@ -66,7 +68,7 @@ export function getExerciseRecord(db: AppDb, userId: string, exerciseId: string)
 }
 
 function readRecords(db: AppDb, userId: string, exerciseId?: string): ExerciseRecord[] {
-  const ws = workingSets(db, userId, exerciseId);
+  const ws = liftedSets(db, userId, 'withWarmups', exerciseId);
   const best = db
     .select({
       exerciseId: ws.exerciseId,
@@ -105,7 +107,7 @@ function readRecords(db: AppDb, userId: string, exerciseId?: string): ExerciseRe
   }));
 }
 
-/** One row of the Øvelser list (#126): every exercise with a ticked working set, whatever its type. */
+/** One row of the Øvelser list (#126): every exercise with a ticked set, whatever its type. */
 export interface ExerciseListEntry {
   exerciseId: string;
   name: string;
@@ -136,7 +138,10 @@ export interface ExerciseListEntry {
 const isAssisted = sql`${exercises.type} = 'bodyweight_assisted'`;
 const liftedSql = sql`not (${isAssisted}) and ${sets.weightKg} > 0 and ${sets.reps} > 0`;
 
-/** Ticked working sets of every exercise type in finished workouts, with the per-type values the list needs. */
+/**
+ * Ticked sets of every exercise type in finished workouts, with the per-type values the list needs.
+ * Warmups count (#145), except for assisted exercises, which have no records.
+ */
 function listedSets(db: AppDb, userId: string, alias: string) {
   return db
     .select({
@@ -165,13 +170,13 @@ function listedSets(db: AppDb, userId: string, alias: string) {
         eq(workouts.userId, userId),
         isNotNull(workouts.endedAt),
         isNotNull(sets.completedAt),
-        ne(sets.setKind, 'warmup'),
+        or(ne(sets.setKind, 'warmup'), ne(exercises.type, 'bodyweight_assisted')),
       ),
     )
     .as(alias);
 }
 
-/** Every exercise with a ticked working set in a finished workout, most recently trained first (#126). */
+/** Every exercise with a ticked set in a finished workout, most recently trained first (#126). */
 export function listExerciseRecords(db: AppDb, userId: string): ExerciseListEntry[] {
   const ls = listedSets(db, userId, 'ls');
   const best = db
@@ -253,9 +258,9 @@ export interface ExerciseProgressPoint {
   bestE1rmKg: number | null;
 }
 
-/** One point per finished workout with the exercise, oldest first, for the graph. */
+/** One point per finished workout with a working set of the exercise, oldest first, for the graph. */
 export function getExerciseProgress(db: AppDb, userId: string, exerciseId: string): ExerciseProgressPoint[] {
-  const ws = workingSets(db, userId, exerciseId);
+  const ws = liftedSets(db, userId, 'withoutWarmups', exerciseId);
   return db
     .select({
       workoutId: ws.workoutId,
@@ -288,15 +293,15 @@ export type ExerciseRecordsSummary = Pick<
  * Set volume in whole tenths of a kg, `Math.round(kg * reps * 10)` as in `summarizeExerciseHistory`
  * (missing reps count as 0). Summing tenths as integers gives the same session volume as its
  * running sum rounded to 0.1 kg after each set. `cast(x + 0.5)` equals `Math.round` for x >= 0;
- * reps are never negative when logged.
+ * reps are never negative when logged. Warmups never add volume.
  */
-const volumeTenthsSql = sql<number>`case when ${sets.weightKg} > 0 then cast(${sets.weightKg} * coalesce(${sets.reps}, 0) * 10 + 0.5 as integer) else 0 end`;
+const volumeTenthsSql = sql<number>`case when ${sets.setKind} <> 'warmup' and ${sets.weightKg} > 0 then cast(${sets.weightKg} * coalesce(${sets.reps}, 0) * 10 + 0.5 as integer) else 0 end`;
 
 /**
  * All-time records of one exercise from the user's finished workouts, counted in SQL for only this
- * exercise (#124). Same rules as `summarizeExerciseHistory`: ticked non-warmup sets count, e1RM
- * needs weight and 1–12 reps, and on a tie for best set the earliest workout keeps it. Null when
- * the exercise has no ticked working set yet, and for assisted exercises, whose weight is help.
+ * exercise (#124). Same rules as `summarizeExerciseHistory`: ticked sets count, warmups only for
+ * best set and e1RM (#145), e1RM needs weight and 1–12 reps, and on a tie for best set the earliest workout keeps it. Null when
+ * the exercise has no ticked set yet, and for assisted exercises, whose weight is help.
  */
 export function loadExerciseRecordsSummary(
   db: AppDb,
@@ -311,7 +316,6 @@ export function loadExerciseRecordsSummary(
     eq(workouts.userId, userId),
     isNotNull(workouts.endedAt),
     isNotNull(sets.completedAt),
-    ne(sets.setKind, 'warmup'),
   );
   const sessions = db
     .select({

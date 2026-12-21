@@ -11,6 +11,7 @@ import {
   estimateOneRepMax,
   type ExerciseRecordsSummary,
   getExerciseProgress,
+  getExerciseRecord,
   listExerciseRecords,
   loadExerciseRecordsSummary,
   MAX_1RM_REPS,
@@ -167,7 +168,7 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
     ]);
   });
 
-  test("Given warmups, unticked sets, active workouts and other users, then they never count as records", () => {
+  test("Given a warmup record, unticked sets, active workouts and other users, then only the warmup counts as a record, and the graph leaves it out (#145)", () => {
     log(new Date(2026, 11, 1, 17, 0), {
       [SQUAT]: [
         { kg: 100, reps: 5 },
@@ -187,8 +188,10 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
     );
 
     expect(listExerciseRecords(db, USER)).toMatchObject([
-      { heaviestKg: 100, heaviestReps: 5, workouts: 1 },
+      { heaviestKg: 150, heaviestReps: 1, bestE1rmKg: 150, workouts: 1 },
     ]);
+    expect(getExerciseRecord(db, USER, SQUAT)).toMatchObject({ heaviestKg: 150, heaviestReps: 1, bestE1rmKg: 150 });
+    expect(getExerciseProgress(db, USER, SQUAT)).toMatchObject([{ heaviestKg: 100, bestE1rmKg: 116.7 }]);
   });
 
   test("Given an assisted exercise, when I open Statistikk, then it is listed with the least help and its reps, never a lift or 1RM, since more help is weaker (#126)", () => {
@@ -285,7 +288,7 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
         heaviestReps: null,
         bestE1rmKg: null,
         mostReps: null,
-        longestDurationS: 90,
+        longestDurationS: 120,
         heaviestLoadKg: null,
         longestDistanceM: null,
         leastAssistKg: null,
@@ -341,9 +344,9 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
     expect(listExerciseRecords(db, USER)[0]!.heaviestLoadKg).toBeNull();
   });
 
-  test("Given only warmups, unticked sets or unfinished workouts, then nothing is listed", () => {
+  test("Given only assisted warmups, unticked sets or unfinished workouts, then nothing is listed", () => {
     log(new Date(2026, 11, 1, 17, 0), {
-      [PLANK]: [{ kg: null, reps: null, sec: 60, kind: "warmup" }],
+      [ASSISTED]: [{ kg: 20, reps: 8, kind: "warmup" }],
       [PULL_UP]: [{ kg: null, reps: 8, done: false }],
     });
     log(new Date(2026, 11, 2, 17, 0), { [PULL_UP]: [{ kg: null, reps: 8 }] }, { finished: false });
@@ -501,8 +504,9 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
       );
     }
     expect(loadExerciseRecordsSummary(db, USER, SQUAT)).toEqual({
-      bestSet: { weightKg: 110, reps: 3, date: new Date(2026, 11, 3, 17, 0) },
-      bestE1rmKg: 141.8,
+      // The 300 kg warmup is the record (#145); it adds nothing to the volumes.
+      bestSet: { weightKg: 300, reps: 1, date: new Date(2026, 11, 7, 17, 0) },
+      bestE1rmKg: 300,
       bestSetVolumeKg: 1397.5,
       bestSessionVolumeKg: 4900,
     });

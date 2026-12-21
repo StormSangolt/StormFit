@@ -27,6 +27,7 @@ import {
   startEmptyWorkout,
   startWorkoutFromPlan,
   updateSet,
+  updateSetKind,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
 
@@ -43,7 +44,7 @@ function sequentialIds(): () => string {
   return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 }
 
-type SetEntry = { weightKg?: number; reps?: number; durationS?: number };
+type SetEntry = { weightKg?: number; reps?: number; durationS?: number; kind?: 'warmup' };
 
 describe('Latest records and sparklines from local SQLite (#123)', () => {
   let db: AppDb;
@@ -71,7 +72,11 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
     const id = startEmptyWorkout(deps, USER);
     addExercisesToWorkout(deps, USER, id, Object.keys(blocks));
     for (const exercise of getWorkoutView(db, id)!.exercises) {
-      for (const entry of blocks[exercise.exerciseId]!) updateSet(deps, addSet(deps, exercise.id), entry, true);
+      for (const { kind, ...values } of blocks[exercise.exerciseId]!) {
+        const setId = addSet(deps, exercise.id);
+        if (kind) updateSetKind(deps, setId, kind);
+        updateSet(deps, setId, values, true);
+      }
     }
     clock = new Date(clock.getTime() + 45 * 60_000);
     expect(finishWorkout(deps, USER, id).ok).toBe(true);
@@ -219,6 +224,22 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
       [ids[2], BENCH, 'best_session_volume'],
       [ids[1], SQUAT, 'best_session_volume'],
     ]);
+  });
+
+  test('Given a warmup that beats the record, when loading the latest records, then it is listed, later sets are measured against it, and sparklines leave it out (#145)', () => {
+    const ids = [
+      logWorkout('2026-11-01T17:00:00.000Z', { [SQUAT]: [{ weightKg: 100, reps: 5 }] }),
+      logWorkout('2026-11-03T17:00:00.000Z', { [SQUAT]: [{ weightKg: 120, reps: 1, kind: 'warmup' }, { weightKg: 90, reps: 5 }] }),
+      logWorkout('2026-11-05T17:00:00.000Z', { [SQUAT]: [{ weightKg: 110, reps: 1 }] }),
+    ];
+
+    const latest = loadLatestRecords(db, USER);
+
+    expect(latest.map((r) => [r.workoutId, r.kind, r.value])).toEqual([[ids[1], 'top_weight', 120]]);
+    expect(latest.map(({ workoutId, exerciseId, kind, value }) => ({ workoutId, exerciseId, kind, value }))).toEqual(
+      naiveLatest(ids),
+    );
+    expect(loadExerciseTrends(db, USER).get(SQUAT)!.map((p) => p.liftKg)).toEqual([100, 90, 110]);
   });
 
   test('Given history older than the searched workouts, when loading the latest records, then a lift below an old best is no record', () => {

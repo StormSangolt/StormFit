@@ -45,7 +45,7 @@ function periodRange(period: RecordPeriod, today: Date): { from: Date | null; to
 
 /**
  * Pure: computes personal records for one exercise in a period from finished workouts.
- * Warmup, assisted and unticked sets never count. With no qualifying sets every field is null.
+ * Assisted and unticked sets never count; warmups count for all but session volume (#145). With no qualifying sets every field is null.
  * Weeks start on Monday, and periods end at the end of `today`.
  */
 export function recordsForPeriod(
@@ -77,7 +77,7 @@ export function recordsForPeriod(
       if (exercise.type === 'bodyweight_assisted') continue;
 
       for (const set of exercise.sets) {
-        if (set.completedAt === null || set.setKind === 'warmup') continue;
+        if (set.completedAt === null) continue;
         const weightKg = set.weightKg;
         if (weightKg === null || !Number.isFinite(weightKg) || weightKg <= 0) continue;
 
@@ -94,7 +94,7 @@ export function recordsForPeriod(
           mostRepsAtWeight = { weightKg, reps };
         }
 
-        sessionVolume += weightKg * reps;
+        if (set.setKind !== 'warmup') sessionVolume += weightKg * reps;
 
         const e1rm = estimateOneRepMax(weightKg, reps);
         if (e1rm !== null && (bestE1rmKg === null || e1rm > bestE1rmKg)) bestE1rmKg = e1rm;

@@ -89,7 +89,7 @@ describe('120 personal records detection', () => {
     expect(live.kinds).toEqual(['most_reps_at_weight', 'best_e1rm']);
   });
 
-  test('Given a warmup set heavier than prior working sets, when checking for PRs, then warmup sets never count as PRs', () => {
+  test('Given a warmup set that beats the record, when checking for PRs, then it is a PR and later sets are measured against it (#145)', () => {
     logFinishedWorkout(USER, '2026-12-01T17:00:00.000Z', SQUAT, [{ weightKg: 100, reps: 5 }]);
 
     const baselines = loadExercisePrBaselines(db, USER, [SQUAT]);
@@ -98,7 +98,34 @@ describe('120 personal records detection', () => {
       baselines.get(SQUAT),
     );
 
-    expect(warmupCheck.kinds).toEqual([]);
+    expect(warmupCheck.kinds).toEqual(['top_weight', 'best_e1rm']);
+    const later = detectSetPersonalRecords(
+      { setKind: 'normal', weightKg: 110, reps: 5, completedAt: new Date('2026-12-05T17:20:00.000Z') },
+      warmupCheck.nextBaseline,
+    );
+    expect(later.kinds).toEqual([]);
+  });
+
+  test('Given a warmup record in an earlier session, when loading baselines, then weight and e1RM include it but session volume does not (#145)', () => {
+    logFinishedWorkout(USER, '2026-12-01T17:00:00.000Z', SQUAT, [
+      { weightKg: 120, reps: 5, kind: 'warmup' },
+      { weightKg: 100, reps: 5 },
+    ]);
+
+    expect(loadExercisePrBaselines(db, USER, [SQUAT]).get(SQUAT)).toMatchObject({
+      hasHistory: true,
+      bestWeightKg: 120,
+      bestE1rmKg: 140,
+      bestSessionVolumeKg: 500,
+    });
+
+    // A big warmup on top of the same working volume is no volume record.
+    const nextId = logFinishedWorkout(USER, '2026-12-05T17:00:00.000Z', SQUAT, [
+      { weightKg: 60, reps: 10, kind: 'warmup' },
+      { weightKg: 100, reps: 5 },
+    ]);
+    const baselines = loadExercisePrBaselines(db, USER, [SQUAT], { excludeWorkoutId: nextId });
+    expect(detectWorkoutPersonalRecords(getWorkoutView(db, nextId)!, baselines)).toEqual([]);
   });
 
   test('Given another user has heavier workouts, when loading PR baselines for the current user, then other users’ sets are excluded', () => {

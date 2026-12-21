@@ -168,19 +168,25 @@ describe('30 personal records marked live and in history', () => {
     expect(screen.getByLabelText('105 kg × 3, personlig rekord')).toBeTruthy();
   });
 
-  test('Given best squat 100 × 5, when I tick a warmup set 110 × 5, then it gets no PR mark live or in history', () => {
-    logFinishedWorkout('2026-12-01T17:00:00.000Z', SQUAT, [{ weightKg: 100, reps: 5 }]);
+  test('Given best squat 100 × 5, when I tick a warmup set 110 × 5, then it gets a PR mark live and in history (#145)', () => {
+    logFinishedWorkout('2026-12-01T17:00:00.000Z', SQUAT, [
+      { weightKg: 60, reps: 5, kind: 'warmup' },
+      { weightKg: 100, reps: 5 },
+    ]);
 
-    const { workoutId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', SQUAT, {
+    const { workoutId, setId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', SQUAT, {
       weightKg: 110,
       reps: 5,
       kind: 'warmup',
     });
 
-    expect(notice).toBeNull();
+    expect(notice).toEqual({ setId, exerciseName: 'Knebøy', weightKg: 110, reps: 5 });
     finish(workoutId);
-    // Warmups are not listed in history at all; the earlier working set stays unmarked.
-    expect(historyFor(SQUAT).flatMap((r) => r.sets)).toEqual([{ weightKg: 100, reps: 5, isPr: false }]);
+    // Only a warmup that was a record is listed in history; the 60 kg one is not.
+    expect(historyFor(SQUAT).flatMap((r) => r.sets)).toEqual([
+      { weightKg: 110, reps: 5, isPr: true },
+      { weightKg: 100, reps: 5, isPr: false },
+    ]);
   });
 
   test('Given no earlier squat sessions, when I tick my very first squat set, then it gets no PR mark live or in history', () => {
@@ -189,6 +195,20 @@ describe('30 personal records marked live and in history', () => {
     expect(notice).toBeNull();
     finish(workoutId);
     expect(historyFor(SQUAT).flatMap((r) => r.sets)).toEqual([{ weightKg: 60, reps: 8, isPr: false }]);
+  });
+
+  test('Given an assisted exercise with earlier sessions, when I tick a warmup with more help, then it never gets a PR mark (#145)', () => {
+    logFinishedWorkout('2026-12-01T17:00:00.000Z', ASSISTED_DIP, [{ weightKg: 20, reps: 8 }]);
+
+    const { workoutId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', ASSISTED_DIP, {
+      weightKg: 30,
+      reps: 12,
+      kind: 'warmup',
+    });
+
+    expect(notice).toBeNull();
+    finish(workoutId);
+    expect(historyFor(ASSISTED_DIP).flatMap((r) => r.sets.map((s) => s.isPr))).toEqual([false]);
   });
 
   test('Given an assisted exercise with earlier sessions, when I tick a set with more help or more reps, then it never gets a PR mark', () => {

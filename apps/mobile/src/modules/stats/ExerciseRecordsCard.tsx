@@ -15,7 +15,7 @@ interface Props {
 
 type RecordKey = 'bestSet' | 'e1rm' | 'bestSetVolume' | 'bestSessionVolume';
 
-/** Four record tiles; warmups never count (the rules live in `loadExerciseRecordsSummary`). */
+/** Four record tiles; warmups count for all but volume (the rules live in `loadExerciseRecordsSummary`). */
 export function ExerciseRecordsCard({ summary }: Props) {
   const { t, i18n } = useTranslation('stats');
   const { weightUnit } = usePreferences().preferences;

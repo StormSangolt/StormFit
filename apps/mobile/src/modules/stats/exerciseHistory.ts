@@ -15,14 +15,14 @@ export interface ExerciseHistoryRow {
   workoutId: string;
   /** When the workout started. */
   date: Date;
-  /** Working sets (completed, non-warmup) of the exercise, in set order. */
+  /** Completed sets of the exercise in set order; a warmup only when it was a record (#145). */
   sets: ExerciseHistorySet[];
 }
 
 /**
  * Pure: previous workouts that contain `exerciseId`, newest first. Each row has the workout's
- * date and its completed, non-warmup sets (warmups and unticked sets are dropped). Workouts
- * without any working set for the exercise are left out.
+ * date and its completed, non-warmup sets (unticked sets are dropped, and warmups unless they
+ * were a record, #145). Workouts without any set left for the exercise are left out.
  *
  * Sets are marked `isPr` in one pass from oldest to newest against a running baseline that starts
  * at `priorBaseline` (the exercise's records before the oldest workout passed in; empty by default,
@@ -48,11 +48,12 @@ export function exerciseHistory(
       for (const set of exercise.sets) {
         const check = detectSetPersonalRecords(set, state, exercise.type);
         state = advancePrBaseline(state, set, exercise.type);
-        if (set.completedAt === null || set.setKind === 'warmup') continue;
-        sets.push({ weightKg: set.weightKg, reps: set.reps, isPr: canPr && check.kinds.length > 0 });
+        const isPr = canPr && check.kinds.length > 0;
+        if (set.completedAt === null || (set.setKind === 'warmup' && !isPr)) continue;
+        sets.push({ weightKg: set.weightKg, reps: set.reps, isPr });
       }
     }
-    // Like loadExercisePrBaselines: a session with a weighted working set gives weighted history, and one
+    // Like loadExercisePrBaselines: a session with a weighted set gives weighted history, and one
     // with a bodyweight set without extra weight gives unweighted history (each kind's first session has no PR).
     baseline = {
       ...state,

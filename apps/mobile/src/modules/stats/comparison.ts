@@ -17,6 +17,7 @@ export interface PreviousExerciseSession {
   workingSets: number;
 }
 
+/** Heaviest weight and e1RM count warmups (#145); session volume does not. */
 export interface ExerciseAllTimeBest {
   bestWeightKg: number | null;
   bestE1rmKg: number | null;
@@ -28,6 +29,12 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/** The larger value; null counts as no value. */
+function maxOf(a: number | null, b: number | null): number | null {
+  if (a === null) return b;
+  return b === null ? a : Math.max(a, b);
+}
+
 /** Pure: kg × reps for a set that contributes to volume, or null when weight/reps are not valid. */
 export function volumeContributionKg(weightKg: number | null, reps: number | null): number | null {
   if (weightKg === null || !Number.isFinite(weightKg) || weightKg <= 0) return null;
@@ -37,7 +44,8 @@ export function volumeContributionKg(weightKg: number | null, reps: number | nul
 
 /**
  * Pure: compares a finished (or ready-to-finish) workout against each exercise's immediately
- * preceding session and all-time bests. Warmup and unticked sets are excluded.
+ * preceding session and all-time bests. Unticked sets are excluded. Warmups can set a weight or
+ * e1RM record (#145), but never count in volume or in the comparison with the preceding session.
  */
 export function compareWorkoutWithHistory(
   workout: WorkoutView,
@@ -52,6 +60,9 @@ export function compareWorkoutWithHistory(
       topWeightKg: number | null;
       bestE1rmKg: number | null;
       workingSets: number;
+      /** Heaviest weight and best e1RM with warmups, for records only. */
+      recordWeightKg: number | null;
+      recordE1rmKg: number | null;
     }
   >();
 
@@ -59,12 +70,25 @@ export function compareWorkoutWithHistory(
     // Assisted exercises record the helping weight: more is weaker, so they are not compared.
     if (ex.type === 'bodyweight_assisted') continue;
     for (const s of ex.sets) {
-      if (s.completedAt === null || s.setKind === 'warmup') continue;
+      if (s.completedAt === null) continue;
       let entry = byExercise.get(ex.exerciseId);
       if (!entry) {
-        entry = { name: ex.name, volumeKg: 0, topWeightKg: null, bestE1rmKg: null, workingSets: 0 };
+        entry = {
+          name: ex.name,
+          volumeKg: 0,
+          topWeightKg: null,
+          bestE1rmKg: null,
+          workingSets: 0,
+          recordWeightKg: null,
+          recordE1rmKg: null,
+        };
         byExercise.set(ex.exerciseId, entry);
       }
+      if (s.weightKg !== null && Number.isFinite(s.weightKg) && s.weightKg > 0) {
+        entry.recordWeightKg = maxOf(entry.recordWeightKg, s.weightKg);
+        entry.recordE1rmKg = maxOf(entry.recordE1rmKg, s.reps !== null ? estimateOneRepMax(s.weightKg, s.reps) : null);
+      }
+      if (s.setKind === 'warmup') continue;
       entry.workingSets += 1;
 
       if (s.weightKg !== null && Number.isFinite(s.weightKg) && s.weightKg > 0) {
@@ -94,7 +118,9 @@ export function compareWorkoutWithHistory(
   for (const [exerciseId, current] of byExercise) {
     currentVolumeKg += current.volumeKg;
 
-    const prior = priorByExercise.get(exerciseId) ?? null;
+    // Only warmups in this workout: nothing to compare with last time, but they can still hold a record.
+    const onlyWarmups = current.workingSets === 0;
+    const prior = onlyWarmups ? null : (priorByExercise.get(exerciseId) ?? null);
     const best = allTimeBestByExercise.get(exerciseId) ?? null;
 
     const previousVolumeKg = prior ? prior.volumeKg : null;
@@ -109,17 +135,19 @@ export function compareWorkoutWithHistory(
     const isTopWeightPr =
       best !== null &&
       best.bestWeightKg !== null &&
-      current.topWeightKg !== null &&
-      current.topWeightKg > best.bestWeightKg;
+      current.recordWeightKg !== null &&
+      current.recordWeightKg > best.bestWeightKg;
 
     const isE1rmPr =
       best !== null &&
       best.bestE1rmKg !== null &&
-      current.bestE1rmKg !== null &&
-      current.bestE1rmKg > best.bestE1rmKg;
+      current.recordE1rmKg !== null &&
+      current.recordE1rmKg > best.bestE1rmKg;
 
     const isSessionVolumePr =
       best !== null && best.bestSessionVolumeKg > 0 && round2(current.volumeKg) > round2(best.bestSessionVolumeKg);
+
+    if (onlyWarmups && !isTopWeightPr && !isE1rmPr) continue;
 
     if (isTopWeightPr) prCount += 1;
     if (isE1rmPr) prCount += 1;
@@ -212,6 +240,7 @@ export function loadWorkoutComparison(db: AppDb, userId: string, workout: Workou
       workoutId: workouts.id,
       startedAt: workouts.startedAt,
       exerciseId: workoutExercises.exerciseId,
+      setKind: sets.setKind,
       weightKg: sets.weightKg,
       reps: sets.reps,
     })
@@ -226,7 +255,6 @@ export function loadWorkoutComparison(db: AppDb, userId: string, workout: Workou
         lt(workouts.startedAt, workout.startedAt),
         inArray(workoutExercises.exerciseId, exerciseIds),
         isNotNull(sets.completedAt),
-        ne(sets.setKind, 'warmup'),
       ),
     )
     .orderBy(desc(workouts.startedAt), desc(workouts.id))
@@ -237,6 +265,15 @@ export function loadWorkoutComparison(db: AppDb, userId: string, workout: Workou
   const allTimeBest = new Map<string, ExerciseAllTimeBest>();
 
   for (const row of rows) {
+    const best = allTimeBest.get(row.exerciseId) ?? { bestWeightKg: null, bestE1rmKg: null, bestSessionVolumeKg: 0 };
+    if (row.weightKg !== null && Number.isFinite(row.weightKg) && row.weightKg > 0) {
+      best.bestWeightKg = maxOf(best.bestWeightKg, row.weightKg);
+      best.bestE1rmKg = maxOf(best.bestE1rmKg, row.reps !== null ? estimateOneRepMax(row.weightKg, row.reps) : null);
+    }
+    allTimeBest.set(row.exerciseId, best);
+    // Volume and the preceding session count working sets only.
+    if (row.setKind === 'warmup') continue;
+
     let byWorkout = sessionsByExercise.get(row.exerciseId);
     if (!byWorkout) {
       byWorkout = new Map();
@@ -277,9 +314,7 @@ export function loadWorkoutComparison(db: AppDb, userId: string, workout: Workou
 
   for (const [exerciseId, byWorkout] of sessionsByExercise) {
     let latest: PreviousExerciseSession | null = null;
-    let bestWeightKg: number | null = null;
-    let bestE1rmKg: number | null = null;
-    let bestSessionVolumeKg = 0;
+    const best = allTimeBest.get(exerciseId)!;
 
     for (const session of byWorkout.values()) {
       if (
@@ -289,19 +324,10 @@ export function loadWorkoutComparison(db: AppDb, userId: string, workout: Workou
       ) {
         latest = session;
       }
-      if (session.topWeightKg !== null && (bestWeightKg === null || session.topWeightKg > bestWeightKg)) {
-        bestWeightKg = session.topWeightKg;
-      }
-      if (session.bestE1rmKg !== null && (bestE1rmKg === null || session.bestE1rmKg > bestE1rmKg)) {
-        bestE1rmKg = session.bestE1rmKg;
-      }
-      if (session.volumeKg > bestSessionVolumeKg) {
-        bestSessionVolumeKg = session.volumeKg;
-      }
+      best.bestSessionVolumeKg = Math.max(best.bestSessionVolumeKg, session.volumeKg);
     }
 
     if (latest) priorByExercise.set(exerciseId, latest);
-    allTimeBest.set(exerciseId, { bestWeightKg, bestE1rmKg, bestSessionVolumeKg });
   }
 
   return compareWorkoutWithHistory(workout, priorByExercise, allTimeBest);

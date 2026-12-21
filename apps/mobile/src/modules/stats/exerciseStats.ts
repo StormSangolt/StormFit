@@ -60,7 +60,8 @@ export interface ExerciseHistorySummary {
 /**
  * Computes full exercise statistics from finished workouts (100% offline):
  * best set, Epley e1RM (working sets <= 12 reps), best set/session volume,
- * rep-range distribution and per-session history with PR markers.
+ * rep-range distribution and per-session history with PR markers. Warmups count only for best set,
+ * e1RM and the session's PR mark (#145), and never for assisted exercises.
  */
 export function summarizeExerciseHistory(
   workouts: readonly WorkoutView[],
@@ -80,6 +81,7 @@ export function summarizeExerciseHistory(
   let hypertrophyCount = 0;
   let enduranceCount = 0;
   let runningPrScore = 0;
+  let hasSets = false;
 
   const allSessions: ExerciseSessionStats[] = [];
 
@@ -89,22 +91,40 @@ export function summarizeExerciseHistory(
     // Assisted exercises record the helping weight: more is weaker, so it does not add volume (#293).
     const countsVolume = matching[0]!.type !== 'bodyweight_assisted';
 
-    const working = matching.flatMap((e) => {
+    const counted = matching.flatMap((e) => {
       if (!name) name = e.name;
-      return e.sets.filter((s) => s.completedAt !== null && s.setKind !== 'warmup');
+      return e.sets.filter((s) => s.completedAt !== null && (s.setKind !== 'warmup' || countsVolume));
     });
-    if (working.length === 0) continue;
+    if (counted.length === 0) continue;
+    hasSets = true;
+    let sessionIsPr = false;
+
+    // A warmup can be the best set or e1RM, but adds no volume, reps or set count.
+    const recordSet = (weightKg: number | null, reps: number): boolean => {
+      if (weightKg === null || weightKg <= 0) return false;
+      if (!bestSet || weightKg > bestSet.weightKg || (weightKg === bestSet.weightKg && reps > bestSet.reps)) {
+        bestSet = { weightKg, reps, date: w.startedAt };
+      }
+      const e1rm = estimateOneRepMax(weightKg, reps);
+      if (e1rm === null) return false;
+      if (bestE1rmKg === null || e1rm > bestE1rmKg) bestE1rmKg = e1rm;
+      if (e1rm <= runningPrScore) return false;
+      runningPrScore = e1rm;
+      sessionIsPr = true;
+      return true;
+    };
 
     let sessionTopWeight: number | null = null;
     let sessionBestE1rm: number | null = null;
     let sessionVolume = 0;
     let sessionMaxReps = 0;
-    let sessionIsPr = false;
+    const setSummaries: ExerciseSessionStats['sets'] = [];
 
-    const setSummaries = working.map((s) => {
+    for (const s of counted) {
       const kg = s.weightKg ?? 0;
       const reps = s.reps ?? 0;
-      let setIsPr = false;
+      const setIsPr = recordSet(s.weightKg, reps);
+      if (s.setKind === 'warmup') continue;
 
       if (reps > 0) {
         if (reps <= 5) strengthCount += 1;
@@ -119,36 +139,22 @@ export function summarizeExerciseHistory(
         sessionVolume = Math.round((sessionVolume + setVol) * 10) / 10;
         if (setVol > bestSetVolumeKg) bestSetVolumeKg = setVol;
 
-        if (
-          !bestSet ||
-          s.weightKg > bestSet.weightKg ||
-          (s.weightKg === bestSet.weightKg && reps > bestSet.reps)
-        ) {
-          bestSet = { weightKg: s.weightKg, reps, date: w.startedAt };
-        }
-
         const e1rm = estimateOneRepMax(s.weightKg, reps);
-        if (e1rm !== null) {
-          if (sessionBestE1rm === null || e1rm > sessionBestE1rm) sessionBestE1rm = e1rm;
-          if (bestE1rmKg === null || e1rm > bestE1rmKg) bestE1rmKg = e1rm;
-          if (e1rm > runningPrScore) {
-            runningPrScore = e1rm;
-            setIsPr = true;
-            sessionIsPr = true;
-          }
-        }
+        if (e1rm !== null && (sessionBestE1rm === null || e1rm > sessionBestE1rm)) sessionBestE1rm = e1rm;
       }
 
-      return { weightKg: s.weightKg, reps: s.reps, isPr: setIsPr };
-    });
+      setSummaries.push({ weightKg: s.weightKg, reps: s.reps, isPr: setIsPr });
+    }
+    // Only warmups: they can hold a record, but it is not a session with working sets.
+    if (setSummaries.length === 0) continue;
 
     if (sessionVolume > bestSessionVolumeKg) bestSessionVolumeKg = sessionVolume;
-    totalWorkingSets += working.length;
+    totalWorkingSets += setSummaries.length;
 
     allSessions.push({
       workoutId: w.id,
       date: w.startedAt,
-      workingSets: working.length,
+      workingSets: setSummaries.length,
       topWeightKg: sessionTopWeight,
       bestE1rmKg: sessionBestE1rm,
       sessionVolumeKg: sessionVolume,
@@ -158,7 +164,7 @@ export function summarizeExerciseHistory(
     });
   }
 
-  if (allSessions.length === 0) return null;
+  if (!hasSets) return null;
 
   const repTotal = strengthCount + hypertrophyCount + enduranceCount;
   const strengthPct = repTotal > 0 ? Math.round((strengthCount / repTotal) * 100) : 0;
@@ -177,7 +183,7 @@ export function summarizeExerciseHistory(
     bestSetVolumeKg,
     bestSessionVolumeKg,
     totalSessions: allSessions.length,
-    avgSetsPerSession: Math.round((totalWorkingSets / allSessions.length) * 10) / 10,
+    avgSetsPerSession: allSessions.length > 0 ? Math.round((totalWorkingSets / allSessions.length) * 10) / 10 : 0,
     repDistribution: { strengthPct, hypertrophyPct, endurancePct },
     sessions: [...filteredSessions].reverse(),
   };
