@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
@@ -120,11 +120,22 @@ describe('exercise page entry points (#33)', () => {
     expect(screen.getByDisplayValue('80')).toBeTruthy();
   });
 
-  test('Given an exercise in the active workout, when the card is shown, then the name is on one line in the same size for every exercise (#141)', async () => {
+  test('Given an exercise in the active workout, when the card is shown, then the whole name can be read: it wraps in one size and is never cut (#155)', async () => {
     await renderActive({ onOpenExercise: jest.fn() });
     const name = screen.getByText('Bench Press (Barbell)');
-    expect(name.props.numberOfLines).toBe(1);
+    expect(name.props.numberOfLines).toBeUndefined();
     expect(name.props.adjustsFontSizeToFit).toBeUndefined();
+    // Nothing shares the name's line: the artwork is in the row below.
+    expect(within(screen.getByTestId('exercise-name-we1')).queryByTestId('exercise-artwork-we1')).toBeNull();
+  });
+
+  test('Given an exercise in the active workout, when I tap its artwork, then the exercise page opens (#155)', async () => {
+    const onOpenExercise = jest.fn();
+    await renderActive({ onOpenExercise });
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('exercise-artwork-we1'));
+    });
+    expect(onOpenExercise).toHaveBeenCalledWith(BENCH);
   });
 
   test('Given an uncommitted weight in a set field, when I tap the exercise name, then the weight is saved before the exercise page opens', async () => {
