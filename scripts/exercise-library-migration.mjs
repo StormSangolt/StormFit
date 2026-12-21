@@ -22,12 +22,18 @@ const TYPES = new Set([
 const text = (v) => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
 const arr = (xs) => `array[${xs.map(text).join(', ')}]::text[]`;
 
+// Hand-corrected equipment per Hevy template id (#138), shared with the app.
+const overrides = JSON.parse(
+  readFileSync(join(root, 'apps/mobile/src/modules/exercises/equipmentOverrides.json'), 'utf8'),
+);
+
 // Same mapping as toLibraryExercise in apps/mobile/src/modules/exercises/library.ts.
 const rows = list
   .filter((t) => TYPES.has(t.type))
   .map((t) => {
     const primary = t.primary_muscle_group ? [t.primary_muscle_group] : [];
-    const equipment = t.equipment && t.equipment !== 'none' ? t.equipment : null;
+    const raw = overrides[t.id] ?? t.equipment;
+    const equipment = raw && raw !== 'none' ? raw : null;
     return `  (${text(t.uuid)}, ${text(t.id)}, ${text(t.title)}, ${text(t.type)}, ${arr(primary)}, ${arr(t.secondary_muscle_groups ?? [])}, ${text(equipment)})`;
   });
 

@@ -3,6 +3,8 @@ import { eq, sql } from 'drizzle-orm';
 import type { AppDb } from '@/db';
 import { appMeta, exercises, exerciseTypes, type ExerciseType } from '@/db/schema';
 
+import equipmentOverrides from './equipmentOverrides.json';
+
 /** One entry in assets/data/starter-exercises.json or local assets/data/hevy-exercises.json (written by scripts/fetch-hevy-exercises.mjs). */
 export interface HevyExerciseTemplate {
   /** Our stable UUID, derived from the Hevy id. */
@@ -18,11 +20,27 @@ export interface HevyExerciseTemplate {
 
 export type NewLibraryExercise = typeof exercises.$inferInsert;
 
+/** Hevy template id -> equipment that replaces Hevy's value. */
+export type EquipmentOverrides = Readonly<Record<string, string>>;
+
+/**
+ * Hevy tags bar and dip-station bodyweight exercises (Pull Up, Chin Up, Dips,
+ * Muscle Up and their weighted variants) as `machine` (#138); these ids get the
+ * listed equipment instead. Assisted variants stay `machine` (assist machine).
+ * Holds template ids only, never Hevy rows. Also read by
+ * `scripts/exercise-library-migration.mjs` so the server library matches.
+ */
+export const EQUIPMENT_OVERRIDES: EquipmentOverrides = equipmentOverrides;
+
 const isExerciseType = (type: string): type is ExerciseType => (exerciseTypes as readonly string[]).includes(type);
 
 /** Maps a Hevy template to a local exercise row, or null if its type is unknown to us. */
-export function toLibraryExercise(t: HevyExerciseTemplate): NewLibraryExercise | null {
+export function toLibraryExercise(
+  t: HevyExerciseTemplate,
+  overrides: EquipmentOverrides = EQUIPMENT_OVERRIDES,
+): NewLibraryExercise | null {
   if (!isExerciseType(t.type)) return null;
+  const equipment = overrides[t.id] ?? t.equipment;
   return {
     id: t.uuid,
     hevyTemplateId: t.id,
@@ -30,7 +48,7 @@ export function toLibraryExercise(t: HevyExerciseTemplate): NewLibraryExercise |
     type: t.type,
     primaryMuscles: t.primary_muscle_group ? [t.primary_muscle_group] : [],
     secondaryMuscles: t.secondary_muscle_groups,
-    equipment: t.equipment && t.equipment !== 'none' ? t.equipment : null,
+    equipment: equipment && equipment !== 'none' ? equipment : null,
     isCustom: false,
     ownerId: null,
   };
@@ -40,9 +58,12 @@ export function toLibraryExercise(t: HevyExerciseTemplate): NewLibraryExercise |
 const CHUNK = 50;
 const HASH_KEY = 'exercise_library_hash';
 
-/** FNV-1a (32-bit) of the list's JSON: cheap, and changes when any field of any exercise changes. */
-export function libraryHash(templates: readonly HevyExerciseTemplate[]): string {
-  const text = JSON.stringify(templates);
+/** FNV-1a (32-bit) of the list's and overrides' JSON: cheap, and changes when any exercise field or override changes. */
+export function libraryHash(
+  templates: readonly HevyExerciseTemplate[],
+  overrides: EquipmentOverrides = EQUIPMENT_OVERRIDES,
+): string {
+  const text = JSON.stringify(templates) + JSON.stringify(overrides);
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);
@@ -54,15 +75,21 @@ export function libraryHash(templates: readonly HevyExerciseTemplate[]): string 
 /**
  * Upserts the bundled exercise list into the local library, keyed on each
  * exercise's stable UUID, so nothing is duplicated. Skipped when this exact
- * list (by content hash) is already seeded, so fixes to names or types reach
- * existing installs.
+ * list and overrides (by content hash) are already seeded, so fixes to names,
+ * types or equipment reach existing installs.
  */
-export function seedExerciseLibrary(db: AppDb, templates: readonly HevyExerciseTemplate[]): { seeded: number } {
-  const hash = libraryHash(templates);
+export function seedExerciseLibrary(
+  db: AppDb,
+  templates: readonly HevyExerciseTemplate[],
+  overrides: EquipmentOverrides = EQUIPMENT_OVERRIDES,
+): { seeded: number } {
+  const hash = libraryHash(templates, overrides);
   const seededHash = db.select({ value: appMeta.value }).from(appMeta).where(eq(appMeta.key, HASH_KEY)).get()?.value;
   if (seededHash === hash) return { seeded: 0 };
 
-  const rows = templates.map(toLibraryExercise).filter((r): r is NewLibraryExercise => r !== null);
+  const rows = templates
+    .map((t) => toLibraryExercise(t, overrides))
+    .filter((r): r is NewLibraryExercise => r !== null);
   db.transaction((tx) => {
     for (let i = 0; i < rows.length; i += CHUNK) {
       tx.insert(exercises)
