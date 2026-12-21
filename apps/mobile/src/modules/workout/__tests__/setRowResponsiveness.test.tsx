@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import { reuseUnchanged } from '@/db/useDbQuery';
 import { defaultNS, resources } from '@/i18n/resources';
@@ -225,5 +226,51 @@ describe('SetRow responsiveness', () => {
     expect(screen.getByDisplayValue('85')).toBeTruthy();
 
     renderSpy.mockRestore();
+  });
+});
+
+describe('SetRow fields inside a scrolling list (#148)', () => {
+  const renderRow = (onChange: jest.Mock) =>
+    render(
+      <I18nextProvider i18n={i18n}>
+        <SetRow
+          index={0}
+          set={SET}
+          fields={['weight', 'reps']}
+          required={['reps']}
+          previous={null}
+          canDelete={false}
+          onChange={onChange}
+          onDelete={jest.fn()}
+          onSubmitField={jest.fn()}
+        />
+      </I18nextProvider>,
+    );
+  let os: jest.ReplaceProperty<typeof Platform.OS> | undefined;
+  afterEach(() => os?.restore());
+
+  // The drag itself can only be checked on a phone; this guards the prop that lets the list take it.
+  test('Given Android, when a set row renders, then its fields leave drags to the list, select on focus and submit on Enter', async () => {
+    os = jest.replaceProperty(Platform, 'OS', 'android');
+    await renderRow(jest.fn(() => ok()));
+
+    const [weight, reps] = [screen.getByDisplayValue('80'), screen.getByDisplayValue('8')];
+    for (const input of [weight, reps]) {
+      expect(input.props.multiline).toBe(true);
+      expect(input.props.selectTextOnFocus).toBe(true);
+    }
+    expect(weight.props.submitBehavior).toBe('submit');
+    expect(reps.props.submitBehavior).toBe('blurAndSubmit');
+  });
+
+  test('Given a typed value that is not saved, when scrolling takes focus away, then it is saved', async () => {
+    os = jest.replaceProperty(Platform, 'OS', 'android');
+    const onChange = jest.fn(() => ok());
+    await renderRow(onChange);
+
+    await fireEvent.changeText(screen.getByDisplayValue('80'), '82,5');
+    await fireEvent(screen.getByDisplayValue('82,5'), 'endEditing');
+
+    expect(onChange).toHaveBeenCalledWith({ weightKg: 82.5, reps: 8 }, undefined);
   });
 });

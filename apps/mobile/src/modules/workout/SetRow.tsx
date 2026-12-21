@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, memo, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
@@ -367,6 +367,10 @@ export const SetRow = memo(function SetRow({
               returnKeyType={hasNext ? 'next' : 'done'}
               submitBehavior={hasNext && onSubmitField ? 'submit' : 'blurAndSubmit'}
               selectTextOnFocus
+              // Android: a centred single-line field counts as scrollable sideways, so React Native keeps the
+              // drag and the list cannot scroll (#148). Multiline fields wrap instead; `submitBehavior` still
+              // makes Enter submit, never add a line.
+              multiline={Platform.OS === 'android'}
               onFocus={onFocusInput}
               onChangeText={(text) => {
                 onFocusInput?.();
@@ -494,7 +498,7 @@ const styles = StyleSheet.create({
   },
   previousText: { width: '100%', fontSize: 11, fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] },
   previousPressed: { opacity: 0.6 },
-  input: { flex: 1, minHeight: 40, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, fontSize: 15, textAlign: 'center' },
+  input: { flex: 1, minHeight: 40, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, fontSize: 15, textAlign: 'center', textAlignVertical: 'center' },
   check: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   checkDisabled: { opacity: 0.35 },
   checkPressed: { transform: [{ scale: 0.92 }], opacity: 0.8 },
