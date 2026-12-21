@@ -95,6 +95,35 @@ describe('154 local workout comparison on finish', () => {
     expect(comparison.exercises.find((e) => e.exerciseId === BENCH)?.direction).toBe('same');
   });
 
+  test('Given a warmup that beats the record, when comparing locally, then it is a weight and e1RM record but volume counts working sets only (#145)', () => {
+    logWorkout(USER, '2026-12-01T17:00:00.000Z', [
+      { exerciseId: SQUAT, sets: [{ weightKg: 100, reps: 5 }] },
+      { exerciseId: BENCH, sets: [{ weightKg: 80, reps: 5 }] },
+    ]);
+    const latestId = logWorkout(USER, '2026-12-05T17:00:00.000Z', [
+      { exerciseId: SQUAT, sets: [{ weightKg: 110, reps: 5, kind: 'warmup' }, { weightKg: 100, reps: 5 }] },
+      { exerciseId: BENCH, sets: [{ weightKg: 40, reps: 5, kind: 'warmup' }] }, // only a light warmup: left out
+    ]);
+    const laterId = logWorkout(USER, '2026-12-08T17:00:00.000Z', [
+      { exerciseId: SQUAT, sets: [{ weightKg: 105, reps: 5 }] }, // below the warmup record
+    ]);
+
+    const latest = loadWorkoutComparison(db, USER, getWorkoutView(db, latestId)!);
+    expect(latest.exercises).toHaveLength(1);
+    expect(latest.exercises[0]).toMatchObject({
+      exerciseId: SQUAT,
+      currentVolumeKg: 500,
+      volumeDeltaKg: 0,
+      isTopWeightPr: true,
+      isE1rmPr: true,
+      isSessionVolumePr: false,
+    });
+    expect(latest.volumeDeltaKg).toBe(0);
+
+    const later = loadWorkoutComparison(db, USER, getWorkoutView(db, laterId)!);
+    expect(later.exercises[0]).toMatchObject({ previousTopWeightKg: 100, isTopWeightPr: false, isE1rmPr: false });
+  });
+
   test('Given a first-ever workout with no prior history and another user’s workouts in SQLite, when comparing locally, then other users’ workouts are ignored and no false PRs or deltas are shown', () => {
     logWorkout(OTHER_USER, '2026-12-01T17:00:00.000Z', [
       { exerciseId: SQUAT, sets: [{ weightKg: 60, reps: 5 }] },

@@ -9,9 +9,9 @@ export function canHavePersonalRecord(exerciseType: string): boolean {
 }
 
 /**
- * Pure: ids of the ticked working sets in `workout` that beat the exercise's baseline from earlier
+ * Pure: ids of the ticked sets (warmups included, #145) in `workout` that beat the exercise's baseline from earlier
  * finished workouts (heaviest weight, most reps at a weight, most reps without weight on a
- * bodyweight exercise or best estimated 1RM). Warmups, the
+ * bodyweight exercise or best estimated 1RM). The
  * first session of an exercise and assisted exercises give none.
  */
 export function personalRecordSetIds(

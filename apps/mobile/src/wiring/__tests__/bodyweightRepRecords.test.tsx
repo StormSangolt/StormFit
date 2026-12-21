@@ -186,18 +186,21 @@ describe('120 rep records for bodyweight exercises without extra weight', () => 
     expect(historyFor(PULL_UP).flatMap((r) => r.sets.map((s) => s.isPr))).toEqual([false, false]);
   });
 
-  test('Given best pull-ups without weight is 8 reps, when I tick a warmup set of 12 reps, then it gets no PR mark and does not raise the record', () => {
+  test('Given best pull-ups without weight is 8 reps, when I tick a warmup set of 12 reps, then it is a PR and raises the record (#145)', () => {
     logFinishedWorkout('2026-12-01T17:00:00.000Z', PULL_UP, [{ reps: 8 }]);
 
-    const { workoutId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', PULL_UP, {
+    const { workoutId, setId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', PULL_UP, {
       reps: 12,
       kind: 'warmup',
     });
 
-    expect(notice).toBeNull();
+    expect(notice?.setId).toBe(setId);
     finish(workoutId);
-    expect(loadExercisePrBaselines(db, USER, [PULL_UP]).get(PULL_UP)!.bestRepsWithoutWeight).toBe(8);
-    expect(historyFor(PULL_UP).flatMap((r) => r.sets)).toEqual([{ weightKg: null, reps: 8, isPr: false }]);
+    expect(loadExercisePrBaselines(db, USER, [PULL_UP]).get(PULL_UP)!.bestRepsWithoutWeight).toBe(12);
+    expect(historyFor(PULL_UP).flatMap((r) => r.sets)).toEqual([
+      { weightKg: null, reps: 12, isPr: true },
+      { weightKg: null, reps: 8, isPr: false },
+    ]);
   });
 
   test('Given an earlier session with 8 ticked reps and 15 unticked reps, when I tick 10 reps without weight, then only completed sets count and 10 is a PR', () => {

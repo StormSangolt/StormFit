@@ -93,7 +93,7 @@ describe('Period records (#333)', () => {
     expect(records.bestSessionVolumeKg).toBe(5 * 100 + 3 * 110 + 8 * 100);
   });
 
-  test('Given warmups, assisted exercises, unticked sets and unfinished workouts, when requesting records, then they do not count', () => {
+  test('Given a warmup record, assisted exercises, unticked sets and unfinished workouts, when requesting records, then only the warmup counts, and not in volume (#145)', () => {
     const workouts = [
       makeWorkout('w-mixed', new Date(2026, 11, 8, 17, 0), [
         { exerciseId: SQUAT, name: 'Knebøy', sets: [{ weightKg: 100, reps: 5 }] },
@@ -123,9 +123,9 @@ describe('Period records (#333)', () => {
     const records = recordsForPeriod(workouts, SQUAT, 'week', new Date(2026, 11, 9, 12, 0));
 
     expect(records).toEqual({
-      topWeightKg: 100,
+      topWeightKg: 200,
       mostRepsAtWeight: { weightKg: 100, reps: 5 },
-      bestE1rmKg: estimateOneRepMax(100, 5),
+      bestE1rmKg: 200,
       bestSessionVolumeKg: 500,
     });
 

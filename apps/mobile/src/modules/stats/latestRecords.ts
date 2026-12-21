@@ -104,7 +104,7 @@ function advanceBaselines(state: Map<string, ExercisePrBaseline>, workout: Worko
     if (done.has(id) || !canHavePersonalRecord(exercise.type)) continue;
     done.add(id);
     let next = state.get(id) ?? emptyPrBaseline(id);
-    // Session volume as loadExercisePrBaselines sums it: ticked weighted working sets with whole reps, 0.1 kg steps.
+    // Session volume as loadExercisePrBaselines sums it: ticked weighted working sets (no warmups) with whole reps, 0.1 kg steps.
     let volumeKg = 0;
     for (const block of workout.exercises.filter((e) => e.exerciseId === id)) {
       for (const set of block.sets) {
