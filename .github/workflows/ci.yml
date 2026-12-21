@@ -38,22 +38,34 @@ jobs:
             docs:
               - '**/*.md'
 
+  # The job names of `app` and `tests` are also used in scripts/pr-guard.mjs.
   app:
-    name: Typecheck, lint, i18n, tests
+    name: Typecheck, lint, i18n
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run i18n:check
-      - run: npm test
+      - run: npm run test:scripts
+
+  # Jest split in two halves that run at the same time; together they run every test.
+  tests:
+    name: Tests (${{ matrix.shard }}/2)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm run test --workspaces --if-present -- --shard=${{ matrix.shard }}/2
 
   docs:
     name: Docs check
@@ -111,7 +123,7 @@ jobs:
   # The one required check: green when every job that was needed passed (skipped jobs are fine).
   ci-ok:
     name: CI OK
-    needs: [changes, app, database, docs, public]
+    needs: [changes, app, tests, database, docs, public]
     if: always()
     runs-on: ubuntu-latest
     steps:

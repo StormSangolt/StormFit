@@ -5,6 +5,9 @@
 // Uses the REST API like pr-status.
 import { execFileSync } from 'node:child_process';
 
+/** App jobs in .github/workflows/ci.yml that a test-only PR must have passed. */
+const APP_JOBS = ['Typecheck, lint, i18n', 'Tests (1/2)', 'Tests (2/2)'];
+
 const REPO = process.env.GH_REPO || 'StormSangolt/StormFit';
 
 const DOC_FILES = new Set(['LICENSE', 'NOTICE']);
@@ -80,7 +83,9 @@ export function checkProblems(kind, paths, runs) {
       problems.push('Docs check has not passed');
     }
   } else if (kind === 'tests') {
-    if (!passed(latestRun(runs, 'Typecheck, lint, i18n, tests'))) problems.push('app CI job has not passed');
+    for (const job of APP_JOBS) {
+      if (!passed(latestRun(runs, job))) problems.push(`${job} has not passed`);
+    }
   }
   return problems;
 }
