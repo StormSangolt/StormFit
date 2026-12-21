@@ -303,7 +303,9 @@ function MuscleHeatmapSection({
 
   return (
     <View style={styles.heatmapSection} testID="stats-heatmap">
-      <Text style={styles.chartTitle}>{t('heatmap.title')}</Text>
+      <Text style={styles.chartTitle} accessibilityRole="header">
+        {t('heatmap.title')}
+      </Text>
       <SegmentedControl
         testID="stats-heatmap-period"
         options={options}
@@ -321,8 +323,10 @@ function MuscleHeatmapSection({
         </View>
       ) : null}
       {selected ? (
-        <View style={styles.chartCard} testID="stats-heatmap-exercises">
-          <Text style={styles.chartTitle}>{t('heatmap.exercisesFor', { muscle: muscleName(selected) })}</Text>
+        <View style={styles.chartCard} testID="stats-heatmap-exercises" accessibilityLiveRegion="polite">
+          <Text style={styles.chartTitle} accessibilityRole="header">
+            {t('heatmap.exercisesFor', { muscle: muscleName(selected) })}
+          </Text>
           {contributions.length === 0 ? <Text style={styles.sub}>{t('heatmap.noExercises')}</Text> : null}
           {contributions.map((c) => (
             <View key={c.exerciseId} style={styles.contribution}>
