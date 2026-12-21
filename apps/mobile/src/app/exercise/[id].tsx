@@ -18,7 +18,7 @@ export default function ExerciseDetailRoute() {
   // History is composed here: modules/stats imports modules/exercises, so the screen cannot import stats.
   const history = useDbQuery(
     () => (id && userId ? loadExerciseHistory(db, userId, id) : []),
-    [id, userId],
+    [id, userId, retryKey],
     HISTORY_TABLES,
   );
 

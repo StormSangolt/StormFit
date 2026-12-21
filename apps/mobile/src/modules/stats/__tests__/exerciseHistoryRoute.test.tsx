@@ -16,6 +16,7 @@ import {
   startEmptyWorkout,
   updateSet,
 } from '@/modules/workout';
+import { loadExerciseHistory } from '@/modules/stats';
 import { createTestDb } from '@/test/createTestDb';
 
 // The artwork is decorative and hidden from screen readers on purpose; queries must still see it.
@@ -147,5 +148,15 @@ describe('Exercise page history (#46)', () => {
     const history = within(screen.getByTestId('exercise-detail-history'));
     expect(history.getByText('Ingen fullførte økter med denne øvelsen ennå.')).toBeTruthy();
     expect(history.queryAllByTestId(/^exercise-history-/)).toHaveLength(0);
+  });
+
+  test('Given a long history, when the page reads it, then only the newest sessions up to the limit are loaded', async () => {
+    await seed();
+    const all = loadExerciseHistory(mockDb, USER, SQUAT);
+
+    const newest = loadExerciseHistory(mockDb, USER, SQUAT, 1);
+
+    expect(all.length).toBeGreaterThan(1);
+    expect(newest).toEqual([all[0]]);
   });
 });
