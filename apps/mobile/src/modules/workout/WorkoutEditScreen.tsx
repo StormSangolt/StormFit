@@ -2,13 +2,13 @@
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ok, type Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, confirm, DismissKeyboard } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import {
@@ -225,7 +225,8 @@ function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, on
           <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.danger} size={18} />
         </Pressable>
       </View>
-      <TextInput
+      <ClearableTextInput
+                clearWhileEditingOnly
         style={styles.noteInput}
         placeholder={t('notes.exercisePlaceholder')}
         placeholderTextColor={colors.placeholder}

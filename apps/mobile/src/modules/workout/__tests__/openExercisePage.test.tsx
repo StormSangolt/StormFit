@@ -120,6 +120,11 @@ describe('exercise page entry points (#33)', () => {
     expect(screen.getByDisplayValue('80')).toBeTruthy();
   });
 
+  test('Given an exercise in the active workout, when the card is shown, then the name is kept on one line (#141)', async () => {
+    await renderActive({ onOpenExercise: jest.fn() });
+    expect(screen.getByText('Bench Press (Barbell)').props.numberOfLines).toBe(1);
+  });
+
   test('Given an uncommitted weight in a set field, when I tap the exercise name, then the weight is saved before the exercise page opens', async () => {
     const onOpenExercise = jest.fn();
     const onChangeSet = jest.fn(() => ({ ok: true as const, value: undefined }));

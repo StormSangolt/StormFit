@@ -9,7 +9,7 @@ import type { SetKind } from '@/db/schema';
 import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, DismissKeyboard } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -290,7 +290,14 @@ const ExerciseCard = memo(
                 style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
               >
                 <ExerciseArtwork {...item.artwork} size={40} />
-                <Text style={[styles.exerciseName, styles.flex]}>{item.name}</Text>
+                <Text
+                  style={[styles.exerciseName, styles.flex]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                >
+                  {item.name}
+                </Text>
               </Pressable>
               <Pressable
                 testID={`exercise-toggle-${item.id}`}
@@ -314,10 +321,24 @@ const ExerciseCard = memo(
               style={({ pressed }) => [styles.exerciseToggle, pressed && styles.pressedSoft]}
             >
               <ExerciseArtwork {...item.artwork} size={40} />
-              <Text style={[styles.exerciseName, styles.flex]}>{item.name}</Text>
+              <Text
+                style={[styles.exerciseName, styles.flex]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+              >
+                {item.name}
+              </Text>
               <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
             </Pressable>
           )}
+          <DragHandle drag={drag} index={index}>
+            <View accessibilityLabel={t('reorder.handle')} style={styles.move}>
+              <Text style={styles.moveText}>≡</Text>
+            </View>
+          </DragHandle>
+        </View>
+        <View style={styles.cardActions}>
           <Pressable
             accessibilityLabel={t('rest.pickerTitle')}
             onPress={() => onOpenRest(item.exerciseId, item.name)}
@@ -342,11 +363,6 @@ const ExerciseCard = memo(
               <Text style={styles.restText}>{t('replace.short')}</Text>
             </Pressable>
           ) : null}
-          <DragHandle drag={drag} index={index}>
-            <View accessibilityLabel={t('reorder.handle')} style={styles.move}>
-              <Text style={styles.moveText}>≡</Text>
-            </View>
-          </DragHandle>
         </View>
         {!collapsed ? (
           <Animated.View
@@ -356,7 +372,8 @@ const ExerciseCard = memo(
             layout={SET_LAYOUT_TRANSITION}
           >
             {onChangeExerciseNotes ? (
-              <TextInput
+              <ClearableTextInput
+                clearWhileEditingOnly
                 style={styles.noteInput}
                 placeholder={t('notes.exercisePlaceholder')}
                 placeholderTextColor={colors.placeholder}
@@ -886,6 +903,8 @@ const createStyles = (colors: ThemeColors) =>
     empty: { textAlign: 'center', color: colors.textMuted, marginVertical: 24 },
     card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    // Lines up with the name: 40 dp artwork + 8 gap.
+    cardActions: { flexDirection: 'row', gap: 8, marginLeft: 48, marginTop: 4 },
     exerciseToggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
     // 28×32 plus hitSlop 10 on every side: a 48×52 dp touch target.
     collapseButton: { minWidth: 28, minHeight: 32, alignItems: 'center', justifyContent: 'center' },

@@ -1,13 +1,13 @@
 /** Stats overview screen: one row per logged exercise with its best value (heaviest set, reps, time or least help) and best estimated 1RM; search, sort and muscle filter; tapping opens that exercise. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { EmptyState, SegmentedControl } from '@/lib/ui';
+import { ClearableTextInput, EmptyState, SegmentedControl } from '@/lib/ui';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
 import { formatDuration, type WorkoutView } from '@/modules/workout';
@@ -156,7 +156,7 @@ export function StatsScreen({
                     {t('list.title')}
                   </Text>
                   {latestRecords ? <LatestRecordsStrip records={latestRecords} onOpenExercise={onOpenExercisePage ?? onOpenExercise} /> : null}
-                  <TextInput
+                  <ClearableTextInput
                     testID="stats-exercise-search"
                     style={styles.search}
                     placeholder={t('list.search')}
@@ -166,7 +166,6 @@ export function StatsScreen({
                     onChangeText={setQuery}
                     autoCorrect={false}
                     autoCapitalize="none"
-                    clearButtonMode="while-editing"
                     returnKeyType="search"
                   />
                   <ChipRow
