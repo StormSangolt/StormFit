@@ -1,16 +1,11 @@
 /** Pure trend series per day, week, month or quarter for a metric over a date range, with empty buckets filled. */
-import { summarizeWorkout, type WorkoutView } from "@/modules/workout";
+import { summarizeWorkout, type WorkoutView } from '@/modules/workout';
 
-import type { ResolvedDateRange, TimeBucket } from "./periods";
+import type { ResolvedDateRange, TimeBucket } from './periods';
 
-export type TrendMetric = "volume" | "sets" | "duration" | "workouts";
+export type TrendMetric = 'volume' | 'sets' | 'duration' | 'workouts';
 
-export const TREND_METRICS: readonly TrendMetric[] = [
-  "volume",
-  "sets",
-  "duration",
-  "workouts",
-];
+export const TREND_METRICS: readonly TrendMetric[] = ['volume', 'sets', 'duration', 'workouts'];
 
 export interface TrendPoint {
   key: string;
@@ -31,73 +26,40 @@ export interface TrendSeries {
 function isoWeekInfo(date: Date): { year: number; week: number; monday: Date } {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const day = d.getDay() || 7; // Mon=1..Sun=7
-  const monday = new Date(
-    d.getFullYear(),
-    d.getMonth(),
-    d.getDate() - (day - 1),
-  );
-  const thursday = new Date(
-    monday.getFullYear(),
-    monday.getMonth(),
-    monday.getDate() + 3,
-  );
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (day - 1));
+  const thursday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 3);
   const yearStart = new Date(thursday.getFullYear(), 0, 1);
-  const week = Math.ceil(
-    ((thursday.getTime() - yearStart.getTime()) / (24 * 60 * 60 * 1000) + 1) /
-      7,
-  );
+  const week = Math.ceil(((thursday.getTime() - yearStart.getTime()) / (24 * 60 * 60 * 1000) + 1) / 7);
   return { year: thursday.getFullYear(), week, monday };
 }
 
-function bucketKeyAndLabel(
-  date: Date,
-  bucket: TimeBucket,
-  locale: string,
-): { key: string; label: string } {
-  if (bucket === "day") {
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-    const label = new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "numeric",
-    })
-      .format(date)
-      .replace(/\.$/, "");
+function bucketKeyAndLabel(date: Date, bucket: TimeBucket, locale: string): { key: string; label: string } {
+  if (bucket === 'day') {
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const label = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' }).format(date).replace(/\.$/, '');
     return { key, label };
   }
-  if (bucket === "week") {
+  if (bucket === 'week') {
     const { year, week } = isoWeekInfo(date);
-    const prefix =
-      locale.startsWith("nb") || locale.startsWith("no") ? "U" : "W";
-    return {
-      key: `${year}-W${String(week).padStart(2, "0")}`,
-      label: `${prefix}${week}`,
-    };
+    const prefix = locale.startsWith('nb') || locale.startsWith('no') ? 'U' : 'W';
+    return { key: `${year}-W${String(week).padStart(2, '0')}`, label: `${prefix}${week}` };
   }
-  if (bucket === "month") {
+  if (bucket === 'month') {
     const y = date.getFullYear();
     const m = date.getMonth();
-    const short = new Intl.DateTimeFormat(locale, { month: "short" })
-      .format(new Date(y, m, 1))
-      .replace(/\.$/, "");
+    const short = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(y, m, 1)).replace(/\.$/, '');
     const label = short.charAt(0).toUpperCase() + short.slice(1);
-    return { key: `${y}-${String(m + 1).padStart(2, "0")}`, label };
+    return { key: `${y}-${String(m + 1).padStart(2, '0')}`, label };
   }
   const y = date.getFullYear();
   const q = Math.floor(date.getMonth() / 3) + 1;
   return { key: `${y}-Q${q}`, label: `Q${q} ${String(y).slice(-2)}` };
 }
 
-function enumerateBuckets(
-  range: ResolvedDateRange,
-  locale: string,
-): TrendPoint[] {
+function enumerateBuckets(range: ResolvedDateRange, locale: string): TrendPoint[] {
   const points: TrendPoint[] = [];
   const seen = new Set<string>();
-  const cursor = new Date(
-    range.from.getFullYear(),
-    range.from.getMonth(),
-    range.from.getDate(),
-  );
+  const cursor = new Date(range.from.getFullYear(), range.from.getMonth(), range.from.getDate());
   const endMs = range.to.getTime();
 
   while (cursor.getTime() <= endMs) {
@@ -106,10 +68,9 @@ function enumerateBuckets(
       seen.add(key);
       points.push({ key, label, value: 0 });
     }
-    if (range.bucket === "day") cursor.setDate(cursor.getDate() + 1);
-    else if (range.bucket === "week") cursor.setDate(cursor.getDate() + 7);
-    else if (range.bucket === "month")
-      cursor.setMonth(cursor.getMonth() + 1, 1);
+    if (range.bucket === 'day') cursor.setDate(cursor.getDate() + 1);
+    else if (range.bucket === 'week') cursor.setDate(cursor.getDate() + 7);
+    else if (range.bucket === 'month') cursor.setMonth(cursor.getMonth() + 1, 1);
     else cursor.setMonth(cursor.getMonth() + 3, 1);
   }
 
@@ -129,7 +90,7 @@ export function buildTrendSeries(
   workouts: readonly WorkoutView[],
   range: ResolvedDateRange,
   metric: TrendMetric,
-  locale = "nb",
+  locale = 'nb',
 ): TrendSeries {
   const points = enumerateBuckets(range, locale);
   const byKey = new Map(points.map((p) => [p.key, p]));
@@ -145,24 +106,23 @@ export function buildTrendSeries(
 
     const summary = summarizeWorkout(w, w.endedAt ?? w.startedAt);
     switch (metric) {
-      case "volume":
+      case 'volume':
         point.value = Math.round((point.value + summary.volumeKg) * 10) / 10;
         break;
-      case "sets":
+      case 'sets':
         point.value += summary.workingSets;
         break;
-      case "duration":
+      case 'duration':
         point.value += Math.round(summary.durationS / 60);
         break;
-      case "workouts":
+      case 'workouts':
         point.value += 1;
         break;
     }
   }
 
   const total = points.reduce((sum, p) => sum + p.value, 0);
-  const average =
-    points.length > 0 ? Math.round((total / points.length) * 10) / 10 : 0;
+  const average = points.length > 0 ? Math.round((total / points.length) * 10) / 10 : 0;
 
   let deltaPct: number | null = null;
   if (points.length >= 2) {

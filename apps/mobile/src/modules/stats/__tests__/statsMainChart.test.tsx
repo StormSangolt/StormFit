@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
@@ -129,8 +129,15 @@ describe('Statistikk hovedgraf (#45)', () => {
     store.set({ weightUnit: 'lbs' });
     await wrap(screenWith(workouts), store);
 
-    // 4 sets × 500 kg in November = 2000 kg = 4409,2 lbs, the top of the axis.
-    expect(screen.getAllByTestId('trend-chart-y-tick').some((n) => /4\s409,2 lbs/.test(String(n.props.children)))).toBe(true);
+    // 3 mnd = 12 week bars from Mon 28 Sep; the week of 9 Nov (index 6) holds 4 sets × 500 kg = 2000 kg = 4409,2 lbs.
+    const plot = screen.getByTestId('trend-chart-plot');
+    await act(async () => fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 300, height: 180 } } }));
+    expect(screen.getAllByTestId('trend-chart-bar')).toHaveLength(12);
+    await act(async () => fireEvent(plot, 'responderGrant', { nativeEvent: { locationX: 10 + (280 / 12) * 6.5 } }));
+
+    expect(within(screen.getByTestId('trend-chart-callout')).getByText(/4\s409,2 lbs/)).toBeTruthy();
+    // The axis top is a round number in lbs.
+    expect(screen.getAllByTestId('trend-chart-y-tick').some((n) => /5\s000 lbs/.test(String(n.props.children)))).toBe(true);
   });
 
   test('Given one-hour workouts, when I choose Tid, then the graph shows minutes', async () => {

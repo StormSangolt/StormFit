@@ -143,6 +143,19 @@ describe('56 bucket totals (#308)', () => {
     expect(days.slice(1, 27).every((day) => day.value === 0)).toBe(true);
   });
 
+  test('Given a day range across the October DST change, when bucketing per day, then every date appears exactly once', () => {
+    const range: ResolvedDateRange = {
+      from: new Date(2026, 9, 23, 0, 0, 0, 0),
+      to: new Date(2026, 9, 27, 23, 59, 59, 999),
+      bucket: 'day',
+    };
+
+    const days = bucketTotals([simpleWorkout('dst', new Date(2026, 9, 25, 18, 0))], range, 'workouts', 'nb');
+
+    expect(days.map((day) => day.key)).toEqual(['2026-10-23', '2026-10-24', '2026-10-25', '2026-10-26', '2026-10-27']);
+    expect(days.map((day) => day.value)).toEqual([0, 0, 1, 0, 0]);
+  });
+
   test('Given workouts outside the period, when summing, then they are not counted', () => {
     const workouts = [
       simpleWorkout('before', new Date(2026, 9, 31, 23, 59)),

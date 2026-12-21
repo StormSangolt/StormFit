@@ -1,17 +1,12 @@
 /** Pure totals per day, week, month or quarter for a metric over a date range. */
-import type { WorkoutView } from "@/modules/workout";
+import type { WorkoutView } from '@/modules/workout';
 
-import { volumeContributionKg } from "./comparison";
-import type { ResolvedDateRange, TimeBucket } from "./periods";
+import { volumeContributionKg } from './comparison';
+import type { ResolvedDateRange, TimeBucket } from './periods';
 
-export type BucketMetric = "volume" | "sets" | "duration" | "workouts";
+export type BucketMetric = 'volume' | 'sets' | 'duration' | 'workouts';
 
-export const BUCKET_METRICS: readonly BucketMetric[] = [
-  "volume",
-  "sets",
-  "duration",
-  "workouts",
-];
+export const BUCKET_METRICS: readonly BucketMetric[] = ['volume', 'sets', 'duration', 'workouts'];
 
 export interface BucketTotal {
   /** Stable bucket key, e.g. `2026-11-05`, `2026-W45`, `2026-11` or `2026-Q4`. */
@@ -29,64 +24,42 @@ function round2(value: number): number {
 function isoWeekInfo(date: Date): { year: number; week: number } {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const day = d.getDay() || 7; // Mon=1..Sun=7
-  const monday = new Date(
-    d.getFullYear(),
-    d.getMonth(),
-    d.getDate() - (day - 1),
-  );
-  const thursday = new Date(
-    monday.getFullYear(),
-    monday.getMonth(),
-    monday.getDate() + 3,
-  );
-  const thursdayUtc = Date.UTC(
-    thursday.getFullYear(),
-    thursday.getMonth(),
-    thursday.getDate(),
-  );
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (day - 1));
+  const thursday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 3);
+  const thursdayUtc = Date.UTC(thursday.getFullYear(), thursday.getMonth(), thursday.getDate());
   const yearStartUtc = Date.UTC(thursday.getFullYear(), 0, 1);
-  const week =
-    Math.floor((thursdayUtc - yearStartUtc) / (7 * 24 * 60 * 60 * 1000)) + 1;
+  const week = Math.floor((thursdayUtc - yearStartUtc) / (7 * 24 * 60 * 60 * 1000)) + 1;
   return { year: thursday.getFullYear(), week };
 }
 
-function bucketKeyAndLabel(
-  date: Date,
-  bucket: TimeBucket,
-  locale: string,
-): { key: string; label: string } {
-  if (bucket === "day") {
-    const y = date.getFullYear();
-    const m = date.getMonth();
-    const d = date.getDate();
-    const label = new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "numeric",
-    })
-      .format(date)
-      .replace(/\.$/, "");
-    return {
-      key: `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
-      label,
-    };
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** One formatter per locale: day labels are built for every bucket and every workout. */
+function dayFormatter(locale: string): Intl.DateTimeFormat {
+  let formatter = dayFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' });
+    dayFormatters.set(locale, formatter);
   }
-  if (bucket === "week") {
+  return formatter;
+}
+
+function bucketKeyAndLabel(date: Date, bucket: TimeBucket, locale: string): { key: string; label: string } {
+  if (bucket === 'day') {
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return { key, label: dayFormatter(locale).format(date).replace(/\.$/, '') };
+  }
+  if (bucket === 'week') {
     const { year, week } = isoWeekInfo(date);
-    const prefix =
-      locale.startsWith("nb") || locale.startsWith("no") ? "U" : "W";
-    return {
-      key: `${year}-W${String(week).padStart(2, "0")}`,
-      label: `${prefix}${week}`,
-    };
+    const prefix = locale.startsWith('nb') || locale.startsWith('no') ? 'U' : 'W';
+    return { key: `${year}-W${String(week).padStart(2, '0')}`, label: `${prefix}${week}` };
   }
-  if (bucket === "month") {
+  if (bucket === 'month') {
     const y = date.getFullYear();
     const m = date.getMonth();
-    const short = new Intl.DateTimeFormat(locale, { month: "short" })
-      .format(new Date(y, m, 1))
-      .replace(/\.$/, "");
+    const short = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(y, m, 1)).replace(/\.$/, '');
     const label = short.charAt(0).toUpperCase() + short.slice(1);
-    return { key: `${y}-${String(m + 1).padStart(2, "0")}`, label };
+    return { key: `${y}-${String(m + 1).padStart(2, '0')}`, label };
   }
   const y = date.getFullYear();
   const q = Math.floor(date.getMonth() / 3) + 1;
@@ -94,33 +67,26 @@ function bucketKeyAndLabel(
 }
 
 function bucketStart(date: Date, bucket: TimeBucket): Date {
-  if (bucket === "day")
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  if (bucket === "week") {
+  if (bucket === 'day') return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  if (bucket === 'week') {
     const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     const day = d.getDay() || 7; // Mon=1..Sun=7
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (day - 1));
   }
-  if (bucket === "month") {
+  if (bucket === 'month') {
     return new Date(date.getFullYear(), date.getMonth(), 1);
   }
   return new Date(date.getFullYear(), Math.floor(date.getMonth() / 3) * 3, 1);
 }
 
 function nextBucketStart(date: Date, bucket: TimeBucket): Date {
-  if (bucket === "day")
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
-  if (bucket === "week")
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 7);
-  if (bucket === "month")
-    return new Date(date.getFullYear(), date.getMonth() + 1, 1);
+  if (bucket === 'day') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  if (bucket === 'week') return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 7);
+  if (bucket === 'month') return new Date(date.getFullYear(), date.getMonth() + 1, 1);
   return new Date(date.getFullYear(), date.getMonth() + 3, 1);
 }
 
-function enumerateBuckets(
-  range: ResolvedDateRange,
-  locale: string,
-): BucketTotal[] {
+function enumerateBuckets(range: ResolvedDateRange, locale: string): BucketTotal[] {
   if (range.from.getTime() > range.to.getTime()) return [];
   const totals: BucketTotal[] = [];
   const endMs = range.to.getTime();
@@ -135,22 +101,18 @@ function enumerateBuckets(
 }
 
 function workoutValue(workout: WorkoutView, metric: BucketMetric): number {
-  if (metric === "workouts") return 1;
-  if (metric === "duration") {
+  if (metric === 'workouts') return 1;
+  if (metric === 'duration') {
     const end = workout.endedAt ?? workout.startedAt;
-    return Math.max(
-      0,
-      Math.round((end.getTime() - workout.startedAt.getTime()) / 1000),
-    );
+    return Math.max(0, Math.round((end.getTime() - workout.startedAt.getTime()) / 1000));
   }
 
   let total = 0;
   for (const exercise of workout.exercises) {
-    if (metric === "volume" && exercise.type === "bodyweight_assisted")
-      continue;
+    if (metric === 'volume' && exercise.type === 'bodyweight_assisted') continue;
     for (const set of exercise.sets) {
-      if (set.completedAt === null || set.setKind === "warmup") continue;
-      if (metric === "sets") {
+      if (set.completedAt === null || set.setKind === 'warmup') continue;
+      if (metric === 'sets') {
         total += 1;
       } else {
         const contribution = volumeContributionKg(set.weightKg, set.reps);
@@ -170,7 +132,7 @@ export function bucketTotals(
   workouts: readonly WorkoutView[],
   range: ResolvedDateRange,
   metric: BucketMetric,
-  locale = "nb",
+  locale = 'nb',
 ): BucketTotal[] {
   const totals = enumerateBuckets(range, locale);
   const byKey = new Map(totals.map((total) => [total.key, total]));
@@ -187,7 +149,7 @@ export function bucketTotals(
     bucket.value += workoutValue(workout, metric);
   }
 
-  if (metric === "volume") {
+  if (metric === 'volume') {
     for (const total of totals) total.value = round2(total.value);
   }
   return totals;
