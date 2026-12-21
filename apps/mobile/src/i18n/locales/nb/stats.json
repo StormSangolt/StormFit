@@ -11,6 +11,15 @@
     "e1rm": "1RM ≈ {{value}} kg",
     "a11y": "{{name}}: tyngste {{set}}, estimert 1RM {{value}} kilo"
   },
+  "exerciseRecords": {
+    "bestSet": "Beste sett",
+    "e1rm": "Estimert 1RM",
+    "bestSetVolume": "Beste sett-volum",
+    "bestSessionVolume": "Beste øktvolum",
+    "none": "–",
+    "set": "{{weight}} × {{reps}}",
+    "a11y": "{{label}}: {{value}}"
+  },
   "records": {
     "heaviest": "Tyngste løft",
     "e1rm": "Beste est. 1RM",

@@ -115,3 +115,4 @@ export {
   type TrendPoint,
   type TrendSeries,
 } from './trends';
+export { ExerciseRecordsCard, loadExerciseRecordsSummary } from './ExerciseRecordsCard';

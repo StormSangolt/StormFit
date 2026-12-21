@@ -11,6 +11,15 @@
     "e1rm": "1RM ≈ {{value}} kg",
     "a11y": "{{name}}: heaviest {{set}}, estimated 1RM {{value}} kilograms"
   },
+  "exerciseRecords": {
+    "bestSet": "Best set",
+    "e1rm": "Estimated 1RM",
+    "bestSetVolume": "Best set volume",
+    "bestSessionVolume": "Best session volume",
+    "none": "–",
+    "set": "{{weight}} × {{reps}}",
+    "a11y": "{{label}}: {{value}}"
+  },
   "records": {
     "heaviest": "Heaviest lift",
     "e1rm": "Best est. 1RM",
