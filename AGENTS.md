@@ -50,6 +50,7 @@ Blue theme (not indigo); compact, calm UI. History only on Profile. Notes follow
 ## PRs and merging
 - No AI attribution (Co-Authored-By, «Generated with», session links) in commits, PRs or issues. Commits and PRs are authored by the user.
 - Evidence: UI PRs include before/after screenshots (or why not); sync/db PRs include a short before/after test output.
+- A model never reviews its own change: work written by Opus is reviewed by Sonnet, and the other way round. The builder fixes the findings, so the reviewer stays independent.
 - Review findings are high (data loss or corruption, broken sync, security/RLS, acceptance criteria not met), medium or low. Fix every high; list medium and low in the PR description.
 - Docs-only PRs and test-only PRs (`npm run pr:guard -- <PR>` says `auto-merge ok`) may be merged when CI is green. Code PRs need the user's yes, collected per milestone after a phone test. Before each merge: rebase on `main` and wait for green CI. The only required check is `CI OK`.
 - Agents other than Claude do not touch sync, outbox, schema, migrations or auth (label `claude`): write it in the issue and stop.
