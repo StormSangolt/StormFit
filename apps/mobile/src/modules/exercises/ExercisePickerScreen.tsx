@@ -40,9 +40,9 @@ interface ListProps {
   /** Picked exercise ids, in order; each shows its number. */
   selected: readonly string[];
   onToggle: (exerciseId: string) => void;
-  /** An own exercise was just made with «Opprett øvelse» (#26). */
+  /** An own exercise was just made with «Ny øvelse» (#26). */
   onCreated: (exerciseId: string) => void;
-  /** Clock and ids for «Opprett øvelse»; tests pass fixed ones. */
+  /** Clock and ids for «Ny øvelse»; tests pass fixed ones. */
   createDeps?: Omit<CreateExerciseDeps, 'db'>;
   /** Hides the filter buttons to leave room for results; a chosen filter still applies. */
   hideFilters?: boolean;

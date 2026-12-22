@@ -2,7 +2,7 @@
 import { randomUUID } from 'expo-crypto';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
@@ -85,6 +85,11 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
   const muscles = MUSCLE_OPTIONS.map((key) => ({ key, label: t(`muscle.${key}`) }));
   const isCommonType = (COMMON_TYPES as readonly string[]).includes(type);
   const closeSheet = () => setSheet(null);
+  const openSheet = (next: 'type' | 'primary' | 'helpers') => {
+    // The keyboard from the name field would cover the sheet.
+    Keyboard.dismiss();
+    setSheet(next);
+  };
 
   return (
     <DismissKeyboard>
@@ -150,7 +155,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
                 { value: 'other', label: t('create.typeOther') },
               ]}
               value={isCommonType ? (type as (typeof COMMON_TYPES)[number]) : 'other'}
-              onChange={(value) => (value === 'other' ? setSheet('type') : setType(value))}
+              onChange={(value) => (value === 'other' ? openSheet('type') : setType(value))}
             />
             {isCommonType ? null : <Text style={styles.typeNote}>{t(`create.type.${type}`)}</Text>}
           </View>
@@ -166,7 +171,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
                 title={t('create.primaryMuscle')}
                 value={primary ? t(`muscle.${primary}`) : t('create.choose')}
                 chevron
-                onPress={() => setSheet('primary')}
+                onPress={() => openSheet('primary')}
               />
               <View style={styles.divider} />
               <ListRow
@@ -174,7 +179,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
                 title={t('create.secondaryMuscles')}
                 value={helpers.length > 0 ? helpers.map((m) => t(`muscle.${m}`)).join(', ') : t('create.choose')}
                 chevron
-                onPress={() => setSheet('helpers')}
+                onPress={() => openSheet('helpers')}
               />
             </View>
           </View>

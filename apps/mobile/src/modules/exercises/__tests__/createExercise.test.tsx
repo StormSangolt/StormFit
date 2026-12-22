@@ -174,6 +174,7 @@ describe('#26 create an exercise from the picker', () => {
       type: 'weight_reps',
       equipment: 'machine',
       primaryMuscle: 'quadriceps',
+      secondaryMuscles: ['glutes', 'hamstrings'],
     });
     if (!created.ok) throw new Error(created.code);
     const started = startEmptyWorkout(deps, USER);
@@ -191,6 +192,7 @@ describe('#26 create an exercise from the picker', () => {
 
     expect(pulled.ok).toBe(true);
     expect(phone.select().from(exercises).all()).toEqual(db.select().from(exercises).all());
+    expect(phone.select().from(exercises).all()).toMatchObject([{ secondaryMuscles: ['glutes', 'hamstrings'] }]);
     expect(getWorkoutView(phone, started)!.exercises.map((e) => e.exerciseId)).toEqual([created.value]);
   });
 });
