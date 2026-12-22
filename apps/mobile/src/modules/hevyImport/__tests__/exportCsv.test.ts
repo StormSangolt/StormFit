@@ -87,9 +87,11 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
       'reps',
       'distance_km',
       'duration_seconds',
+      'start_utc_offset',
+      'end_utc_offset',
     ]);
     expect(rows).toHaveLength(1 + 4 + 1 + 1);
-    expect(rows[1]).toEqual([
+    expect(rows[1]!.slice(0, 12)).toEqual([
       'Push A',
       '2026-12-01T17:30',
       '2026-12-01T18:35',
@@ -103,7 +105,7 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
       '',
       '',
     ]);
-    expect(rows[3]).toEqual([
+    expect(rows[3]!.slice(0, 12)).toEqual([
       'Push A',
       '2026-12-01T17:30',
       '2026-12-01T18:35',
@@ -117,7 +119,7 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
       '',
       '',
     ]);
-    expect(rows[5]).toEqual([
+    expect(rows[5]!.slice(0, 12)).toEqual([
       'Push A',
       '2026-12-01T17:30',
       '2026-12-01T18:35',
@@ -131,7 +133,7 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
       '1.5',
       '420',
     ]);
-    expect(rows[6]).toEqual(['Core', '2026-12-03T18:00', '2026-12-03T19:10', '', 'Plank', '', '0', 'normal', '', '', '', '60']);
+    expect(rows[6]!.slice(0, 12)).toEqual(['Core', '2026-12-03T18:00', '2026-12-03T19:10', '', 'Plank', '', '0', 'normal', '', '', '', '60']);
 
     const lbsRows = parseCsv(workoutsToCsv([pushA], 'lbs'));
     expect(lbsRows[0]![8]).toBe('weight_lbs');
@@ -210,5 +212,24 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
         })),
       })),
     );
+  });
+});
+
+describe('#167 the CSV export writes the time zone', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const offsets = () => parseCsv(workoutsToCsv([pushA])).map((row) => row.slice(-2))[1];
+
+  test('Given a zone with DST, when I export, then start and end each get their own UTC offset', () => {
+    // As in Norway when summer time ends between the start and the end.
+    jest.spyOn(Date.prototype, 'getTimezoneOffset').mockImplementation(function (this: Date) {
+      return this.getTime() === pushA.startedAt.getTime() ? -120 : -60;
+    });
+    expect(offsets()).toEqual(['+02:00', '+01:00']);
+  });
+
+  test('Given a zone west of UTC with a half hour, when I export, then the offset is negative with minutes', () => {
+    jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(210);
+    expect(offsets()).toEqual(['-03:30', '-03:30']);
   });
 });

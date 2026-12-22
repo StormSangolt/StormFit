@@ -3,7 +3,11 @@ import type { WorkoutView } from '@/modules/workout';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Local wall-clock time without a zone, e.g. «2026-12-01T17:30», which the Hevy reader parses time-zone independently. */
+/**
+ * Local wall-clock time without a zone, e.g. «2026-12-01T17:30». The zone goes
+ * in its own column, so this text (and the import id made from it) is the same
+ * with and without it.
+ */
 function formatTime(date: Date): string {
   const year = date.getFullYear();
   const month = pad(date.getMonth() + 1);
@@ -12,6 +16,13 @@ function formatTime(date: Date): string {
   const minutes = pad(date.getMinutes());
   const seconds = date.getSeconds();
   return `${year}-${month}-${day}T${hours}:${minutes}${seconds ? `:${pad(seconds)}` : ''}`;
+}
+
+/** The phone's UTC offset at `date` (it differs across DST), e.g. «+01:00». */
+function formatOffset(date: Date): string {
+  const minutes = -date.getTimezoneOffset();
+  const abs = Math.abs(minutes);
+  return `${minutes < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
 
 function numberText(value: number | null): string {
@@ -44,6 +55,8 @@ export function workoutsToCsv(workouts: readonly WorkoutView[], unit: WeightUnit
     'reps',
     'distance_km',
     'duration_seconds',
+    'start_utc_offset',
+    'end_utc_offset',
   ];
   const lines = [header.join(',')];
 
@@ -51,6 +64,8 @@ export function workoutsToCsv(workouts: readonly WorkoutView[], unit: WeightUnit
     const title = workout.title ?? '';
     const startTime = formatTime(workout.startedAt);
     const endTime = workout.endedAt ? formatTime(workout.endedAt) : '';
+    const startOffset = formatOffset(workout.startedAt);
+    const endOffset = workout.endedAt ? formatOffset(workout.endedAt) : '';
 
     for (const exercise of workout.exercises) {
       exercise.sets.forEach((set, setIndex) => {
@@ -70,6 +85,8 @@ export function workoutsToCsv(workouts: readonly WorkoutView[], unit: WeightUnit
           numberText(set.reps),
           set.distanceM === null ? '' : numberText(set.distanceM / 1000),
           numberText(set.durationS),
+          startOffset,
+          endOffset,
         ];
         lines.push(row.map(csvField).join(','));
       });

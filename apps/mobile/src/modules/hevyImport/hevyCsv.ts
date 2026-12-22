@@ -5,6 +5,7 @@
  * superset_id, exercise_notes, set_index, set_type, weight_kg (or weight_lbs),
  * reps, distance_km (or distance_miles), duration_seconds, rpe.
  * Times are the phone's local time without a zone, e.g. «26 Jan 2024, 09:13».
+ * StormFit's own export (exportCsv.ts) adds start_utc_offset and end_utc_offset.
  */
 import type { SetKind } from '@/db/schema';
 import { fail, ok, type Result } from '@/lib/result';
@@ -27,27 +28,48 @@ const MONTHS: Record<string, number> = {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** A time read from the file: as a Date in the phone's time zone, and as the wall-clock text it says. */
+/** A time read from the file: the instant, and the wall-clock text it says. */
 interface SourceTime {
   date: Date;
   /** E.g. «2026-12-01T17:30»: the same whatever the phone's time zone or Hevy's language. */
   wallClock: string;
 }
 
-/** Builds a local time and rejects dates that do not exist (e.g. 31 Feb). */
-function localTime(y: number, m: number, d: number, h: number, min: number, s = 0): SourceTime | null {
-  const date = new Date(y, m, d, h, min, s);
-  if (date.getFullYear() !== y || date.getMonth() !== m || date.getDate() !== d || h > 23 || min > 59 || s > 59) return null;
+/** Minutes east of UTC for «+01:00», or null if missing or unreadable. */
+function parseOffset(value: string | undefined): number | null {
+  const match = /^([+-])(\d{2}):?(\d{2})$/.exec((value ?? '').trim());
+  if (!match) return null;
+  return (match[1] === '-' ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3]));
+}
+
+/**
+ * Builds a time from a wall clock and rejects ones that do not exist (e.g. 31
+ * Feb). The wall clock is read at `offset` when the file gives one, otherwise
+ * in the phone's time zone.
+ */
+function localTime(offset: number | null, y: number, m: number, d: number, h: number, min: number, s = 0): SourceTime | null {
+  if (h > 23 || min > 59 || s > 59) return null;
+  let date: Date;
+  if (offset === null) {
+    date = new Date(y, m, d, h, min, s);
+    if (date.getFullYear() !== y || date.getMonth() !== m || date.getDate() !== d) return null;
+  } else {
+    // Checked in UTC: the time may fall in a DST gap of this phone's zone.
+    const utc = new Date(Date.UTC(y, m, d, h, min, s));
+    if (utc.getUTCFullYear() !== y || utc.getUTCMonth() !== m || utc.getUTCDate() !== d) return null;
+    date = new Date(utc.getTime() - offset * 60_000);
+  }
   return { date, wallClock: `${y}-${pad(m + 1)}-${pad(d)}T${pad(h)}:${pad(min)}${s ? `:${pad(s)}` : ''}` };
 }
 
-function parseSourceTime(value: string): SourceTime | null {
+function parseSourceTime(value: string, utcOffset?: string): SourceTime | null {
+  const offset = parseOffset(utcOffset);
   const text = value.trim();
   const hevy = /^(\d{1,2})\.? ([A-Za-zæøåÆØÅ]+)\.? (\d{4}),? (\d{1,2})[:.](\d{2})$/.exec(text);
   if (hevy) {
     const month = MONTHS[hevy[2]!.slice(0, 3).toLowerCase()];
     if (month === undefined) return null;
-    return localTime(Number(hevy[3]), month, Number(hevy[1]), Number(hevy[4]), Number(hevy[5]));
+    return localTime(offset, Number(hevy[3]), month, Number(hevy[1]), Number(hevy[4]), Number(hevy[5]));
   }
   const iso = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/.exec(text);
   if (iso) {
@@ -56,14 +78,14 @@ function parseSourceTime(value: string): SourceTime | null {
       const ms = Date.parse(text.replace(' ', 'T'));
       return Number.isNaN(ms) ? null : { date: new Date(ms), wallClock: new Date(ms).toISOString() };
     }
-    return localTime(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), Number(iso[4]), Number(iso[5]), Number(iso[6] ?? 0));
+    return localTime(offset, Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), Number(iso[4]), Number(iso[5]), Number(iso[6] ?? 0));
   }
   return null;
 }
 
 /** Parses Hevy's «26 Jan 2024, 09:13» (local time), or an ISO date. Null if unreadable. */
-export function parseHevyDate(value: string): Date | null {
-  return parseSourceTime(value)?.date ?? null;
+export function parseHevyDate(value: string, utcOffset?: string): Date | null {
+  return parseSourceTime(value, utcOffset)?.date ?? null;
 }
 
 function num(value: string | undefined): number | null {
@@ -127,10 +149,12 @@ export function parseHevyCsv(text: string): Result<HevyFile> {
     const title = (col(row, 'title') ?? '').trim();
     const start = col(row, 'start_time') ?? '';
     const end = col(row, 'end_time') ?? '';
-    const key = `${title}\u0000${start}\u0000${end}`;
+    const startOffset = col(row, 'start_utc_offset');
+    const endOffset = col(row, 'end_utc_offset');
+    const key = [title, start, end, startOffset, endOffset].join('\u0000');
 
     if (current?.key !== key) {
-      const startTime = parseSourceTime(start);
+      const startTime = parseSourceTime(start, startOffset);
       if (!startTime) {
         current = null;
         if (!badDates.has(key)) {
@@ -140,7 +164,7 @@ export function parseHevyCsv(text: string): Result<HevyFile> {
         continue;
       }
       const startedAt = startTime.date;
-      const endedAt = parseHevyDate(end);
+      const endedAt = parseHevyDate(end, endOffset);
       const characters = Array.from(title);
       const workout: HevyWorkout = {
         title: characters.slice(0, TITLE_MAX).join(''),
