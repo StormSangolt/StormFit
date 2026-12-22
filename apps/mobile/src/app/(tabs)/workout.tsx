@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,8 @@ import { startEmptyAndOpen, startRoutineAndOpen } from '@/wiring/startRoutine';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { useAuth } from '@/modules/auth';
 import {
+  addMissingRoutines,
+  deleteRoutines,
   listRoutines,
   ROUTINE_ERRORS,
   RoutineList,
@@ -20,7 +22,7 @@ import {
   type RoutineTemplateDay,
   templateToRoutineDraft,
 } from '@/modules/routines';
-import { getActiveWorkoutId } from '@/modules/workout';
+import { getActiveWorkoutId, UndoBar } from '@/modules/workout';
 import { PressableScale } from '@/lib/ui';
 
 export default function WorkoutTab() {
@@ -34,6 +36,7 @@ export default function WorkoutTab() {
 function WorkoutTabContent() {
   const { t } = useTranslation('workout');
   const { t: tc } = useTranslation();
+  const { t: tr } = useTranslation('routines');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const userId = useAuth().session?.user.id;
@@ -41,6 +44,9 @@ function WorkoutTabContent() {
 
   const activeId = useDbQuery(() => (userId ? getActiveWorkoutId(db, userId) : null), [userId]);
   const routines = useDbQuery(() => (userId ? listRoutines(db, userId) : []), [userId]);
+  // The routines the last «Legg til hele programmet» made, while «Angre» is shown.
+  const [addedIds, setAddedIds] = useState<string[] | null>(null);
+  const dismissAdded = useCallback(() => setAddedIds(null), []);
   const startEmpty = () => userId && startEmptyAndOpen(userId);
   const copyTemplate = (day: RoutineTemplateDay, name: string): boolean => {
     if (!userId) return false;
@@ -54,6 +60,35 @@ function WorkoutTabContent() {
       return false;
     }
     return true;
+  };
+
+  const addProgram = (days: { day: RoutineTemplateDay; name: string }[]): boolean => {
+    if (!userId) return false;
+    const result = attempt(
+      () =>
+        addMissingRoutines(
+          repositoryDeps,
+          userId,
+          days.map(({ day, name }) => templateToRoutineDraft(day, name)),
+        ),
+      ROUTINE_ERRORS.saveFailed,
+      { flow: 'routine', operation: 'addProgram' },
+    );
+    if (!result.ok) {
+      notify(tc('error.withCode', { code: result.code }));
+      return false;
+    }
+    if (result.value.length > 0) setAddedIds(result.value);
+    return true;
+  };
+  const undoAddProgram = () => {
+    if (!userId || !addedIds) return;
+    const result = attempt(() => deleteRoutines(repositoryDeps, userId, addedIds), ROUTINE_ERRORS.saveFailed, {
+      flow: 'routine',
+      operation: 'undoAddProgram',
+    });
+    if (!result.ok) notify(tc('error.withCode', { code: result.code }));
+    setAddedIds(null);
   };
 
   return (
@@ -101,8 +136,18 @@ function WorkoutTabContent() {
           onStart={(id) => userId && startRoutineAndOpen(userId, id)}
           onNew={() => safePush('/routine/edit')}
           onCopyTemplate={copyTemplate}
+          onAddProgram={addProgram}
         />
       </ScrollView>
+      {addedIds ? (
+        <UndoBar
+          key={addedIds[0]}
+          id={addedIds[0]!}
+          message={tr('templates.routinesAdded', { count: addedIds.length })}
+          onUndo={undoAddProgram}
+          onDismiss={dismissAdded}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

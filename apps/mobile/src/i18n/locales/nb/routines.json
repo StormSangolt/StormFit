@@ -42,6 +42,12 @@
     "copyNamed": "Kopier {{name}} til mine rutiner",
     "added": "Lagt til i mine rutiner ✓",
     "addedNamed": "{{name}} er allerede i mine rutiner",
+    "addProgram": "Legg til hele programmet",
+    "addProgramNamed": "Legg til hele programmet {{name}}",
+    "programAdded": "Programmet er lagt til ✓",
+    "programAddedNamed": "{{name}} er allerede lagt til",
+    "routinesAdded_one": "{{count}} rutine lagt til",
+    "routinesAdded_other": "{{count}} rutiner lagt til",
     "summary": "{{exercises}} øvelser · {{sets}} sett",
     "programs": {
       "pushPullLegs": "Push/Pull/Legs",

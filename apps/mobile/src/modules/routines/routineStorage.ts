@@ -14,6 +14,7 @@ import {
 
 import { routineDraftFromWorkout, validateRoutineDraft, workoutChangesRoutine, type RoutineDraft } from './draft';
 import { ROUTINE_ERRORS } from './errors';
+import { isTemplateDayAdded } from './templates';
 
 import type { RepositoryDeps } from '@/lib/deps';
 
@@ -151,6 +152,40 @@ export function saveRoutine(deps: RepositoryDeps, userId: string, draft: Routine
 }
 
 /**
+ * Adds the drafts whose name the user does not have yet (`isTemplateDayAdded`),
+ * in order, in one transaction: all of them or none. Running it again adds
+ * nothing. Returns the ids of the new routines.
+ */
+export function addMissingRoutines(deps: RepositoryDeps, userId: string, drafts: readonly RoutineDraft[]): Result<string[]> {
+  const start = deps.now().getTime();
+  try {
+    return deps.db.transaction((tx): Result<string[]> => {
+      const names = tx
+        .select({ name: routines.name })
+        .from(routines)
+        .where(eq(routines.ownerId, userId))
+        .all()
+        .map((r) => r.name);
+      const ids: string[] = [];
+      for (const draft of drafts) {
+        if (isTemplateDayAdded(names, draft.name)) continue;
+        // One millisecond apart: the list is ordered by creation time, so the days keep their order.
+        const createdAt = new Date(start + ids.length);
+        const saved = saveRoutineInTx(tx, { ...deps, now: () => createdAt }, userId, draft);
+        // Returning would commit the earlier days; only throwing rolls the transaction back.
+        if (!saved.ok) throw new CodedError({ code: saved.code, meaning: 'A routine in the program could not be saved' });
+        ids.push(saved.value);
+        names.push(draft.name);
+      }
+      return ok(ids);
+    });
+  } catch (error) {
+    if (error instanceof CodedError) return { ok: false, code: error.code };
+    throw error;
+  }
+}
+
+/**
  * Finishes the workout and updates the routine it was started from to the
  * workout's exercises, order and number of completed sets, in the same
  * transaction (#110). The routine's name is kept, and nothing is written to
@@ -205,23 +240,35 @@ export function finishWorkoutAndUpdateRoutine(
  * server cascades to its exercises).
  */
 export function deleteRoutine(deps: RepositoryDeps, userId: string, routineId: string): Result {
+  return deps.db.transaction((tx): Result => deleteRoutineInTx(tx, deps, userId, routineId));
+}
+
+/** Undo of `addMissingRoutines`: deletes the routines in one transaction. Already deleted ones are skipped. */
+export function deleteRoutines(deps: RepositoryDeps, userId: string, routineIds: readonly string[]): Result {
   return deps.db.transaction((tx): Result => {
-    if (!readOwnRoutine(tx, userId, routineId)) return fail(ROUTINE_ERRORS.notFound);
-    const itemIds = tx
-      .select({ id: routineExercises.id })
-      .from(routineExercises)
-      .where(eq(routineExercises.routineId, routineId))
-      .all()
-      .map((r) => r.id);
-    tx.delete(outbox)
-      .where(inArray(outbox.entityId, [routineId, ...itemIds]))
-      .run();
-    tx.delete(routines).where(eq(routines.id, routineId)).run(); // exercises cascade
-    // Workouts from it are kept, without the link (same transaction).
-    detachRoutineFromWorkouts(tx, deps, userId, routineId);
-    queueDelete(tx, deps, userId, 'workouts.routines', routineId);
+    for (const id of routineIds) {
+      if (readOwnRoutine(tx, userId, id)) deleteRoutineInTx(tx, deps, userId, id);
+    }
     return ok();
   });
+}
+
+function deleteRoutineInTx(tx: Tx, deps: RepositoryDeps, userId: string, routineId: string): Result {
+  if (!readOwnRoutine(tx, userId, routineId)) return fail(ROUTINE_ERRORS.notFound);
+  const itemIds = tx
+    .select({ id: routineExercises.id })
+    .from(routineExercises)
+    .where(eq(routineExercises.routineId, routineId))
+    .all()
+    .map((r) => r.id);
+  tx.delete(outbox)
+    .where(inArray(outbox.entityId, [routineId, ...itemIds]))
+    .run();
+  tx.delete(routines).where(eq(routines.id, routineId)).run(); // exercises cascade
+  // Workouts from it are kept, without the link (same transaction).
+  detachRoutineFromWorkouts(tx, deps, userId, routineId);
+  queueDelete(tx, deps, userId, 'workouts.routines', routineId);
+  return ok();
 }
 
 export interface ExerciseDetails {

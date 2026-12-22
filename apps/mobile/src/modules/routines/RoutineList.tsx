@@ -11,6 +11,7 @@ import {
   availableTemplates,
   isTemplateDayAdded,
   type RoutineTemplateDay,
+  type RoutineTemplateProgram,
   type TemplateDayId,
   templateExerciseName,
 } from './templates';
@@ -23,6 +24,8 @@ interface Props {
   onNew: () => void;
   /** Copies one ready-made template day into a new routine, named `name`. Return false if saving failed. */
   onCopyTemplate?: (day: RoutineTemplateDay, name: string) => boolean | void;
+  /** Adds every day of a program that is missing. Return false if saving failed. */
+  onAddProgram?: (days: { day: RoutineTemplateDay; name: string }[]) => boolean | void;
   /** Library the ready-made programs are looked up in; programs with a missing exercise are hidden. */
   templateLibrary?: readonly HevyExerciseTemplate[];
 }
@@ -34,6 +37,7 @@ export function RoutineList({
   onStart,
   onNew,
   onCopyTemplate,
+  onAddProgram,
   templateLibrary = BUNDLED_EXERCISES,
 }: Props) {
   const { t } = useTranslation('routines');
@@ -51,6 +55,15 @@ export function RoutineList({
     if (!onCopyTemplate || copyingRef.current.has(day.id) || isTemplateDayAdded(routineNames, name)) return;
     copyingRef.current.add(day.id);
     if (onCopyTemplate(day, name) === false) copyingRef.current.delete(day.id);
+  };
+
+  const handleAddProgram = (program: RoutineTemplateProgram) => {
+    const missing = program.days
+      .map((day) => ({ day, name: t(`templates.days.${day.id}`) }))
+      .filter(({ day, name }) => !copyingRef.current.has(day.id) && !isTemplateDayAdded(routineNames, name));
+    if (!onAddProgram || missing.length === 0) return;
+    missing.forEach(({ day }) => copyingRef.current.add(day.id));
+    if (onAddProgram(missing) === false) missing.forEach(({ day }) => copyingRef.current.delete(day.id));
   };
   return (
     <View style={styles.container}>
@@ -108,9 +121,35 @@ export function RoutineList({
       {onCopyTemplate && templates.length > 0 ? (
         <View style={styles.templates} testID="routine-templates">
           <Text style={styles.title}>{t('templates.title')}</Text>
-          {templates.map((program) => (
+          {templates.map((program) => {
+            const programName = t(`templates.programs.${program.id}`);
+            const allAdded = program.days.every((day) => isTemplateDayAdded(routineNames, t(`templates.days.${day.id}`)));
+            return (
             <View key={program.id} style={styles.programCard} testID={`routine-template-${program.id}`}>
-              <Text style={styles.programName}>{t(`templates.programs.${program.id}`)}</Text>
+              <Text style={styles.programName}>{programName}</Text>
+              {onAddProgram ? (
+                <Pressable
+                  testID={`routine-template-add-program-${program.id}`}
+                  style={({ pressed }) => [
+                    styles.copyButton,
+                    allAdded && styles.copyButtonAdded,
+                    pressed && !allAdded && styles.copyButtonPressed,
+                  ]}
+                  onPress={() => handleAddProgram(program)}
+                  disabled={allAdded}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: allAdded }}
+                  accessibilityLabel={
+                    allAdded
+                      ? t('templates.programAddedNamed', { name: programName })
+                      : t('templates.addProgramNamed', { name: programName })
+                  }
+                >
+                  <Text style={[styles.copyText, allAdded && styles.copyTextAdded]}>
+                    {allAdded ? t('templates.programAdded') : t('templates.addProgram')}
+                  </Text>
+                </Pressable>
+              ) : null}
               {program.days.map((day) => {
                 const dayName = t(`templates.days.${day.id}`);
                 const totalSets = day.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
@@ -152,7 +191,8 @@ export function RoutineList({
                 );
               })}
             </View>
-          ))}
+            );
+          })}
         </View>
       ) : null}
     </View>

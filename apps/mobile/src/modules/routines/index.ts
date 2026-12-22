@@ -31,7 +31,9 @@ export {
   type TemplateProgramId,
 } from './templates';
 export {
+  addMissingRoutines,
   deleteRoutine,
+  deleteRoutines,
   finishWorkoutAndUpdateRoutine,
   getExerciseDetails,
   type ExerciseDetails,

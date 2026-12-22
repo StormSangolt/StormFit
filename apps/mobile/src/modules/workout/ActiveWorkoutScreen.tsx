@@ -691,7 +691,7 @@ export function ActiveWorkoutScreen({
     <UndoBar
       key={undo.deleted.set.id}
       id={undo.deleted.set.id}
-      n={undo.n}
+      message={t('set.deleted', { n: undo.n })}
       onUndo={() => {
         onRestoreSet(undo.deleted);
         setUndo(null);
