@@ -84,7 +84,8 @@ export function useOutboxSync(
       try {
         do {
           again = false;
-          const result = await pushOutbox(db, remote, undefined, userId);
+          const result = await pushOutbox(db, remote, undefined, userId, () => !cancelled);
+          if (cancelled) return;
           if (result.failedCode) {
             log.warn('Sync stopped; will retry', {
               code: result.failedCode,
@@ -101,14 +102,15 @@ export function useOutboxSync(
               db,
               { fetchOwnData: remote.fetchOwnData, refreshSession: remote.refreshSession },
               userId,
-              { full: fullPull },
+              { full: fullPull, isActive: () => !cancelled },
             );
             if (pulled.ok) {
               lastPullAt = Date.now();
               fullPull = false;
-              if (!cancelled) afterPull?.(userId);
-              // A workout queued again by the pull (#242) goes up in this run.
-              if (pulled.value.requeued > 0) again = true;
+              if (cancelled) return;
+              afterPull?.(userId);
+              // A workout queued again by the pull (#242), or an old change it found the owner of, goes up in this run.
+              if (pulled.value.requeued > 0 || pulled.value.claimed > 0) again = true;
             } else {
               log.warn('Pull failed; will retry', {
                 code: pulled.code,
@@ -158,7 +160,7 @@ export function useOutboxSync(
     const appState = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       // Returning to the app after airplane mode/bad signal should retry network failures right away.
-      resetTransportFailedOutbox(db);
+      resetTransportFailedOutbox(db, userId);
       const pullDue = Date.now() - lastPullAt >= FOREGROUND_PULL_COOLDOWN_MS;
       void run(pullDue);
     });

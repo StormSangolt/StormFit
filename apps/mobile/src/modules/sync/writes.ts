@@ -1,4 +1,6 @@
 /** Write helpers: change a synced row in SQLite and queue it in the outbox in the same transaction. */
+import { eq } from 'drizzle-orm';
+
 import type { AppDb } from '@/db';
 
 import { ENTITIES, toRemoteRow, type SyncedEntity, type SyncedRow } from './entities';
@@ -27,10 +29,28 @@ export function upsertLocalRow<E extends SyncedEntity>(
     .run();
 }
 
+/**
+ * The user who owns a local row: its own owner field, or its parent's (a set
+ * belongs to the user of its workout). The parents must exist in SQLite.
+ */
+export function ownerOf(tx: Pick<Tx, 'select'>, entity: SyncedEntity, row: object): string {
+  let def = ENTITIES[entity];
+  let current = row as Record<string, unknown>;
+  while (!def.ownerField && def.parent) {
+    const parent = ENTITIES[def.parent.entity];
+    const found = tx.select().from(parent.table).where(eq(parent.idColumn, String(current[def.parent.field]))).get();
+    if (!found) throw new Error(`${entity} row without a parent in ${def.parent.entity}`);
+    current = found as Record<string, unknown>;
+    def = parent;
+  }
+  return String(current[def.ownerField!]);
+}
+
 /** Queues an upsert for a local row, with the payload built from the entity mapping. */
 export function queueUpsert<E extends SyncedEntity>(tx: Tx, deps: QueueDeps, entity: E, row: SyncedRow<E>): void {
   enqueue(tx, {
     id: deps.newId(),
+    userId: ownerOf(tx, entity, row),
     entity,
     entityId: String((row as unknown as { id: string }).id),
     op: 'upsert',
@@ -39,9 +59,9 @@ export function queueUpsert<E extends SyncedEntity>(tx: Tx, deps: QueueDeps, ent
   });
 }
 
-/** Queues a delete by entity and id. */
-export function queueDelete(tx: Tx, deps: QueueDeps, entity: SyncedEntity, entityId: string): void {
-  enqueue(tx, { id: deps.newId(), entity, entityId, op: 'delete', payload: { id: entityId }, createdAt: deps.now() });
+/** Queues a delete by entity and id, for the user who owned the row (the local row is usually gone already). */
+export function queueDelete(tx: Tx, deps: QueueDeps, userId: string, entity: SyncedEntity, entityId: string): void {
+  enqueue(tx, { id: deps.newId(), userId, entity, entityId, op: 'delete', payload: { id: entityId }, createdAt: deps.now() });
 }
 
 /**

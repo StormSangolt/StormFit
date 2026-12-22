@@ -100,7 +100,7 @@ describe('#176 sync errors are classified by HTTP status', () => {
       const server = fakeServer(() => ({ ok: false, message: 'nope', status }));
       server.failRefresh({ ok: false, message: 'Invalid Refresh Token', status: 400, retryAfter: null });
 
-      const result = await pushOutbox(db, server.remote, now);
+      const result = await pushOutbox(db, server.remote, now, USER);
 
       expect(server.calls).toHaveLength(1);
       expect(server.calls[0]!.ids).toHaveLength(2);
@@ -117,7 +117,7 @@ describe('#176 sync errors are classified by HTTP status', () => {
       call.op === 'upsert' && call.ids.includes(bad) ? { ok: false, message: 'violates check constraint', status: 400 } : undefined,
     );
 
-    const result = await pushOutbox(db, server.remote, now);
+    const result = await pushOutbox(db, server.remote, now, USER);
 
     expect(result.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
     expect(server.stored.has(good)).toBe(true);
@@ -137,7 +137,7 @@ describe('#176 sync errors are classified by HTTP status', () => {
       call.op === 'upsert' && call.ids.includes(bad) ? { ok: false, message: 'new row violates row-level security policy', status: 403 } : undefined,
     );
 
-    await pushOutbox(db, server.remote, now);
+    await pushOutbox(db, server.remote, now, USER);
 
     expect(server.refreshes()).toBe(0);
     expect(server.stored.has(good)).toBe(true);
@@ -154,7 +154,7 @@ describe('#176 sync errors are classified by HTTP status', () => {
       return { ok: true };
     };
 
-    const result = await pushOutbox(db, server.remote, now);
+    const result = await pushOutbox(db, server.remote, now, USER);
 
     expect(result.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
@@ -167,7 +167,7 @@ describe('#176 sync errors are classified by HTTP status', () => {
     logWorkout(0);
     const server = fakeServer(() => ({ ok: false, message: 'JWT expired', status: 401 }));
 
-    const result = await pushOutbox(db, server.remote, now);
+    const result = await pushOutbox(db, server.remote, now, USER);
 
     expect(server.refreshes()).toBe(1);
     expect(result.failedCode).toBe(SYNC_ERRORS.sessionExpired.code);
@@ -179,7 +179,7 @@ describe('#176 sync errors are classified by HTTP status', () => {
     const server = fakeServer(() => ({ ok: false, message: 'JWT expired', status: 401 }));
     server.failRefresh({ ok: false, message: 'Network request failed', status: null });
 
-    const result = await pushOutbox(db, server.remote, now);
+    const result = await pushOutbox(db, server.remote, now, USER);
 
     expect(result.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
   });
@@ -189,7 +189,7 @@ describe('#176 sync errors are classified by HTTP status', () => {
     const server = fakeServer(() => ({ ok: false, message: 'JWT expired', status: 401 }));
     server.failRefresh({ ok: false, message: 'HTTP 503', status: 503 });
 
-    const result = await pushOutbox(db, server.remote, now);
+    const result = await pushOutbox(db, server.remote, now, USER);
 
     expect(result.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
     expect(readOutbox(db).every((r) => r.attempts === 0 && r.lastError === null)).toBe(true);
@@ -204,7 +204,7 @@ describe('#176 sync errors are classified by HTTP status', () => {
       logWorkout(60);
       const server = fakeServer(() => ({ ok: false, message: 'busy', status }));
 
-      const result = await pushOutbox(db, server.remote, now);
+      const result = await pushOutbox(db, server.remote, now, USER);
 
       expect(server.calls).toHaveLength(1);
       expect(result.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
@@ -224,7 +224,7 @@ describe('#176 sync errors are classified by HTTP status', () => {
       return { ok: false, message: 'Service Unavailable', status: 503 };
     });
 
-    const result = await pushOutbox(db, server.remote, now);
+    const result = await pushOutbox(db, server.remote, now, USER);
 
     expect(result.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
     const secondRows = readOutbox(db).filter((r) => r.entityId === second);
@@ -241,12 +241,12 @@ describe('#176 sync errors are classified by HTTP status', () => {
       if (offline) return { ok: false, message: 'Network request failed', status: null };
       return call.ids.includes(bad) ? { ok: false, message: 'violates check constraint', status: 400 } : undefined;
     });
-    await pushOutbox(db, server.remote, now);
+    await pushOutbox(db, server.remote, now, USER);
     expect(problems().byEntity.get(bad)).toBe('failed');
 
     offline = true;
     clock = new Date(clock.getTime() + 60 * 60_000); // past backoff, so the row is sent again
-    await pushOutbox(db, server.remote, now);
+    await pushOutbox(db, server.remote, now, USER);
 
     expect(problems().notice).toEqual({ kind: 'failed', count: 1 });
     expect(readOutbox(db).find((r) => r.entityId === bad)!.lastError).toBe('REJECTED 400: violates check constraint');
@@ -262,11 +262,11 @@ describe('#176 sync errors are classified by HTTP status', () => {
       const server = fakeServer((call) =>
         refuseDeletes && call.op === 'remove' ? { ok: false, message: 'refused', status } : undefined,
       );
-      await pushOutbox(db, server.remote, now);
+      await pushOutbox(db, server.remote, now, USER);
       expect(deleteWorkout(deps, USER, id).ok).toBe(true);
       refuseDeletes = true;
 
-      await pushOutbox(db, server.remote, now);
+      await pushOutbox(db, server.remote, now, USER);
 
       const row = readOutbox(db).find((r) => r.op === 'delete')!;
       if (status === 400) expect(row.lastError).toBe('REJECTED 400: refused');

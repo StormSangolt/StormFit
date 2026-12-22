@@ -16,6 +16,7 @@ describe('sync queue order', () => {
 
   const change = (id: string, entity: string) => ({
     id,
+    userId: '00000000-0000-4000-8000-000000000001',
     entity,
     entityId: `${entity}-1`,
     op: 'upsert' as const,

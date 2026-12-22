@@ -136,7 +136,7 @@ function saveRoutineInTx(tx: Tx, deps: RepositoryDeps, userId: string, draft: Ro
   });
   for (const old of before.filter((x) => !kept.has(x))) {
     tx.delete(routineExercises).where(eq(routineExercises.id, old)).run();
-    queueDelete(tx, deps, 'workouts.routine_exercises', old);
+    queueDelete(tx, deps, userId, 'workouts.routine_exercises', old);
   }
   return ok(id);
 }
@@ -211,7 +211,7 @@ export function deleteRoutine(deps: RepositoryDeps, userId: string, routineId: s
     tx.delete(routines).where(eq(routines.id, routineId)).run(); // exercises cascade
     // Workouts from it are kept, without the link (same transaction).
     detachRoutineFromWorkouts(tx, deps, userId, routineId);
-    queueDelete(tx, deps, 'workouts.routines', routineId);
+    queueDelete(tx, deps, userId, 'workouts.routines', routineId);
     return ok();
   });
 }

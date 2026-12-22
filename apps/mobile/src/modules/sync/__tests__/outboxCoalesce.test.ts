@@ -37,6 +37,7 @@ describe('#172 one waiting version per row in the sync queue', () => {
   const queueSet = (reps: number, op: 'upsert' | 'delete' = 'upsert') =>
     enqueue(db, {
       id: `row-${++n}`,
+      userId: USER,
       entity: ENTITY,
       entityId: SET,
       op,
@@ -58,13 +59,13 @@ describe('#172 one waiting version per row in the sync queue', () => {
     const server = createFakeCloud({ foreignKeys: false });
     queueSet(5);
     server.failNextUpserts(1);
-    await pushOutbox(db, server.remote, now);
+    await pushOutbox(db, server.remote, now, USER);
     expect(readOutbox(db)[0]!.attempts).toBe(1);
 
     queueSet(6); // merged into the failed row, which is due again
-    await pushOutbox(db, server.remote, now);
+    await pushOutbox(db, server.remote, now, USER);
     clock = new Date(T0.getTime() + 60 * 60_000); // long after any backoff
-    await pushOutbox(db, server.remote, now);
+    await pushOutbox(db, server.remote, now, USER);
 
     expect(server.table(ENTITY).get(SET)).toEqual({ id: SET, reps: 6 });
     expect(server.sent.map((r) => r.reps)).toEqual([5, 6]);
@@ -81,6 +82,7 @@ describe('#172 one waiting version per row in the sync queue', () => {
       op: 'upsert' as const,
       payload: JSON.stringify({ id: SET, reps }),
       createdAt: T0,
+      userId: USER,
       attempts: nextRetryAt ? 1 : 0,
       lastError: nextRetryAt ? 'Service Unavailable' : null,
       nextRetryAt,
@@ -89,9 +91,9 @@ describe('#172 one waiting version per row in the sync queue', () => {
       .values([row('old', 1, 5, new Date(T0.getTime() + 15_000)), row('new', 2, 6, null)])
       .run();
 
-    await pushOutbox(db, server.remote, now);
+    await pushOutbox(db, server.remote, now, USER);
     clock = new Date(T0.getTime() + 60 * 60_000);
-    await pushOutbox(db, server.remote, now);
+    await pushOutbox(db, server.remote, now, USER);
 
     expect(server.table(ENTITY).get(SET)).toEqual({ id: SET, reps: 6 });
     expect(server.sent.map((r) => r.reps)).toEqual([6]);
@@ -111,7 +113,7 @@ describe('#172 one waiting version per row in the sync queue', () => {
     queueSet(5);
     server.whileSending(() => queueSet(6));
 
-    const result = await pushOutbox(db, server.remote, now);
+    const result = await pushOutbox(db, server.remote, now, USER);
 
     expect(server.table(ENTITY).get(SET)).toEqual({ id: SET, reps: 6 });
     expect(server.sent.map((r) => r.reps)).toEqual([5, 6]);

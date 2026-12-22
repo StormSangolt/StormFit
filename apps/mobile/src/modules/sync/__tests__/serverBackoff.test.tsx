@@ -75,7 +75,7 @@ function server(answer: () => RemoteResult) {
 async function renderSync(db: AppDb, remote: RemoteStore) {
   return renderHook(() => {
     useOutboxSync(db, remote, USER);
-    return useSyncStatus(db, true);
+    return useSyncStatus(db, USER);
   });
 }
 
@@ -138,16 +138,16 @@ describe('#235 sync pauses while the server is failing', () => {
   });
 
   test('Given push gets 503, then the round reports a server failure; with no answer it does not', async () => {
-    const down = await pushOutbox(db, server(() => ({ ok: false, message: 'down', status: 503, retryAfter: '30' })).remote);
+    const down = await pushOutbox(db, server(() => ({ ok: false, message: 'down', status: 503, retryAfter: '30' })).remote, undefined, USER);
     expect(down).toMatchObject({ failedCode: SYNC_ERRORS.pushFailed.code, server: { retryAfter: '30' } });
 
-    const offline = await pushOutbox(db, server(() => ({ ok: false, message: 'Network request failed', status: null })).remote);
+    const offline = await pushOutbox(db, server(() => ({ ok: false, message: 'Network request failed', status: null })).remote, undefined, USER);
     expect(offline.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
     expect(offline.server).toBeUndefined();
   });
 
   test('Given push still gets 401 after the session was renewed, then the round reports a server failure', async () => {
-    const result = await pushOutbox(db, server(() => ({ ok: false, message: 'JWT invalid', status: 401 })).remote);
+    const result = await pushOutbox(db, server(() => ({ ok: false, message: 'JWT invalid', status: 401 })).remote, undefined, USER);
     expect(result).toMatchObject({ failedCode: SYNC_ERRORS.sessionExpired.code, server: { retryAfter: null } });
     expect(readOutbox(db).every((r) => r.attempts === 0)).toBe(true);
   });

@@ -45,7 +45,7 @@ describe('exercises removed at finish (#301)', () => {
     updateSet(deps, squat!.sets[0]!.id, { weightKg: 100, reps: 5 }, true);
     addSet(deps, squat!.id);
     updateSet(deps, bench!.sets[0]!.id, { weightKg: 80, reps: 5 }, true);
-    await pushOutbox(db, server.remote, () => clock);
+    await pushOutbox(db, server.remote, () => clock, USER);
     expect(readOutbox(db)).toEqual([]);
     return getWorkoutView(db, workoutId)!;
   }
@@ -69,7 +69,7 @@ describe('exercises removed at finish (#301)', () => {
 
     clock = new Date(T0.getTime() + 60_000);
     expect(finishWorkout(deps, USER, workout.id, { removedExerciseIds: [bench!.id] }).ok).toBe(true);
-    await pushOutbox(db, server.remote, () => clock);
+    await pushOutbox(db, server.remote, () => clock, USER);
     expect(readOutbox(db)).toEqual([]);
 
     expect(serverIds('workouts.workout_exercises')).toEqual([squat!.id]);
@@ -90,7 +90,7 @@ describe('exercises removed at finish (#301)', () => {
     await pull();
     expect(getWorkoutView(db, workout.id)!.exercises.map((e) => e.exerciseId)).toEqual([SQUAT]);
 
-    await pushOutbox(db, server.remote, () => clock);
+    await pushOutbox(db, server.remote, () => clock, USER);
     expect(serverIds('workouts.workout_exercises')).not.toContain(bench.id);
   });
 

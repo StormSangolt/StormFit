@@ -80,7 +80,7 @@ export function readOwnActiveWorkout(tx: Tx, userId: string, workoutId: string) 
  * dropped, and one delete is queued in case parts were already synced (the
  * server cascades to its exercises and sets).
  */
-export function removeWorkout(tx: Tx, deps: RepositoryDeps, workoutId: string) {
+export function removeWorkout(tx: Tx, deps: RepositoryDeps, userId: string, workoutId: string) {
   const itemIds = tx
     .select({ id: workoutExercises.id })
     .from(workoutExercises)
@@ -101,5 +101,5 @@ export function removeWorkout(tx: Tx, deps: RepositoryDeps, workoutId: string) {
     .run();
   removePendingPublishes(tx, [workoutId]);
   tx.delete(workouts).where(eq(workouts.id, workoutId)).run(); // sets and exercises cascade
-  queueDelete(tx, deps, 'workouts.workouts', workoutId);
+  queueDelete(tx, deps, userId, 'workouts.workouts', workoutId);
 }

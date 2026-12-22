@@ -62,4 +62,4 @@ export {
 } from './status';
 export { useOutboxSync, type SyncRemote } from './useOutboxSync';
 export { queueWorkoutCompletedPublish, readPendingPublishes, removePendingPublishes } from './pendingPublishes';
-export { queueDelete, queueUpsert, writeAndQueue, type QueueDeps } from './writes';
+export { ownerOf, queueDelete, queueUpsert, writeAndQueue, type QueueDeps } from './writes';

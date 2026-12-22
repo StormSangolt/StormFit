@@ -74,10 +74,10 @@ export function prunePendingPublishes(db: AppDb): void {
   if (stale.length > 0) db.transaction((tx) => removePendingPublishes(tx, stale));
 }
 
-/** Pending publish ids owned by `userId` (or all pending ids when `userId` is omitted in tests). */
-export function readOwnPendingPublishes(db: AppDb, userId?: string): string[] {
+/** Pending publish ids owned by `userId`. */
+export function readOwnPendingPublishes(db: AppDb, userId: string): string[] {
   const current = readPendingPublishes(db);
-  if (current.length === 0 || !userId) return current;
+  if (current.length === 0) return current;
   const owned = new Set<string>();
   for (let i = 0; i < current.length; i += 500) {
     const chunk = current.slice(i, i + 500);

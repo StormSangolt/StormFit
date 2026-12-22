@@ -59,7 +59,7 @@ describe('#36 outbox retry and per-row isolation', () => {
     // Run 1 at T1: good workout succeeds, bad workout fails with attempts = 1 and 15 s backoff.
     const t1 = new Date(T0.getTime() + 120 * 60_000);
     clock = t1;
-    const first = await pushOutbox(db, server.remote, () => clock);
+    const first = await pushOutbox(db, server.remote, () => clock, USER);
 
     expect(first.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
     expect(server.table('workouts.workouts').has(goodWorkoutId)).toBe(true);
@@ -77,13 +77,13 @@ describe('#36 outbox retry and per-row isolation', () => {
     // Before backoff elapses (10 s later): failing row is NOT retried.
     const countBeforeWait = server.attemptsByEntityId.get(badWorkoutId) ?? 0;
     clock = new Date(t1.getTime() + BASE_RETRY_MS - 1_000);
-    await pushOutbox(db, server.remote, () => clock);
+    await pushOutbox(db, server.remote, () => clock, USER);
     expect(server.attemptsByEntityId.get(badWorkoutId)).toBe(countBeforeWait);
 
     // After first backoff elapses (15 s): retried and fails again -> attempts = 2, backoff doubles (30 s).
     const t2 = new Date(t1.getTime() + retryDelayMs(1));
     clock = t2;
-    await pushOutbox(db, server.remote, () => clock);
+    await pushOutbox(db, server.remote, () => clock, USER);
 
     const badAfterSecond = readOutbox(db).filter((r) => r.entityId === badWorkoutId);
     for (const row of badAfterSecond) {
@@ -96,7 +96,7 @@ describe('#36 outbox retry and per-row isolation', () => {
     // Once the server accepts the row after backoff, it syncs and empties the outbox.
     rejected.delete(badWorkoutId);
     clock = new Date(t2.getTime() + retryDelayMs(2));
-    const third = await pushOutbox(db, server.remote, () => clock);
+    const third = await pushOutbox(db, server.remote, () => clock, USER);
     expect(third.failedCode).toBeUndefined();
     expect(server.table('workouts.workouts').has(badWorkoutId)).toBe(true);
     expect(readOutbox(db)).toEqual([]);
@@ -108,13 +108,13 @@ describe('#36 outbox retry and per-row isolation', () => {
     const server = createFakeCloud({ rejectIds: rejected });
 
     clock = new Date(T0.getTime() + 60_000);
-    await pushOutbox(db, server.remote, () => clock);
+    await pushOutbox(db, server.remote, () => clock, USER);
     expect(readOutbox(db).some((r) => r.attempts === 1)).toBe(true);
 
     rejected.delete(badWorkoutId);
-    resetFailedOutbox(db);
+    resetFailedOutbox(db, USER);
     // Without advancing the clock, the row is now due immediately.
-    const retried = await pushOutbox(db, server.remote, () => clock);
+    const retried = await pushOutbox(db, server.remote, () => clock, USER);
     expect(retried.failedCode).toBeUndefined();
     expect(server.table('workouts.workouts').has(badWorkoutId)).toBe(true);
     expect(readOutbox(db)).toEqual([]);
@@ -126,11 +126,12 @@ describe('#36 outbox retry and per-row isolation', () => {
 
     clock = new Date(T0.getTime() + 60 * 60_000);
     // The server rejects serverBadId; netOnlyWorkout goes through but is then marked as an old app version would have.
-    await pushOutbox(db, createFakeCloud({ rejectIds: new Set([serverBadId]) }).remote, () => clock);
+    await pushOutbox(db, createFakeCloud({ rejectIds: new Set([serverBadId]) }).remote, () => clock, USER);
     const legacyRetryAt = new Date(clock.getTime() + 60_000);
     db.insert(outbox)
       .values({
         id: 'legacy',
+        userId: USER,
         seq: 1000,
         entity: 'workouts.workouts',
         entityId: netOnlyWorkout,
@@ -143,7 +144,7 @@ describe('#36 outbox retry and per-row isolation', () => {
       })
       .run();
 
-    resetTransportFailedOutbox(db);
+    resetTransportFailedOutbox(db, USER);
 
     const remaining = readOutbox(db);
     const serverRows = remaining.filter((r) => r.entityId === serverBadId);
@@ -162,7 +163,7 @@ describe('#36 outbox retry and per-row isolation', () => {
     db.delete(workouts).where(eq(workouts.id, deletedId)).run();
 
     const server = createFakeCloud();
-    const result = await pushOutbox(db, server.remote, () => clock);
+    const result = await pushOutbox(db, server.remote, () => clock, USER);
 
     expect(result.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);

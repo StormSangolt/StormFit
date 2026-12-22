@@ -7,7 +7,7 @@ import { fail, ok, type Result } from '@/lib/result';
 import { WORKOUT_ERRORS } from './errors';
 import { hasRequiredValues } from './setFields';
 import type { DeletedSet, RepositoryDeps, SetValues, Tx } from './types';
-import { queueDelete } from '@/modules/sync';
+import { ownerOf, queueDelete } from '@/modules/sync';
 
 import { emptySet, readSetRow, toWorkoutSet, writeSet } from './writes';
 
@@ -87,7 +87,7 @@ export function deleteSet(deps: RepositoryDeps, setId: string): Result<DeletedSe
     const siblings = tx.select({ id: sets.id }).from(sets).where(eq(sets.workoutExerciseId, row.workoutExerciseId)).all();
     if (siblings.length <= 1) return fail(WORKOUT_ERRORS.lastSet);
     tx.delete(sets).where(eq(sets.id, setId)).run();
-    queueDelete(tx, deps, 'workouts.sets', setId);
+    queueDelete(tx, deps, ownerOf(tx, 'workouts.sets', row), 'workouts.sets', setId);
 
     const rest = tx
       .select()

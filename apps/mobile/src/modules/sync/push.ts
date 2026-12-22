@@ -88,14 +88,14 @@ function pruneStaleUpserts(db: AppDb): void {
  */
 function collapseQueuedUpserts(db: AppDb): void {
   const rows = db
-    .select({ id: outbox.id, entity: outbox.entity, entityId: outbox.entityId, op: outbox.op })
+    .select({ id: outbox.id, userId: outbox.userId, entity: outbox.entity, entityId: outbox.entityId, op: outbox.op })
     .from(outbox)
     .orderBy(asc(outbox.seq))
     .all();
-  const open = new Map<string, string>(); // entity + id -> outbox row that holds its waiting upsert
+  const open = new Map<string, string>(); // user + entity + id -> outbox row that holds its waiting upsert
   const merges: { keep: string; drop: string }[] = [];
   for (const row of rows) {
-    const key = `${row.entity}:${row.entityId}`;
+    const key = `${row.userId ?? ''}:${row.entity}:${row.entityId}`;
     if (row.op === 'delete') {
       open.delete(key);
       continue;
@@ -232,13 +232,20 @@ function markRejected(db: AppDb, rows: OutboxRow[], status: number | null, messa
 /**
  * True when a workout still has unsent writes (upsert or delete) in the outbox,
  * so `publish_workouts_completed` must wait until its exercises and sets have
- * reached the server (#37).
+ * reached the server (#37). Only the user's own rows count: another user's
+ * unsent changes on this phone must not hold back the event.
  */
-function hasPendingWorkoutWrites(db: AppDb, workoutId: string): boolean {
+function hasPendingWorkoutWrites(db: AppDb, userId: string, workoutId: string): boolean {
   const pendingChildDelete = db
     .select({ id: outbox.id })
     .from(outbox)
-    .where(and(eq(outbox.op, 'delete'), inArray(outbox.entity, ['workouts.workout_exercises', 'workouts.sets'])))
+    .where(
+      and(
+        eq(outbox.userId, userId),
+        eq(outbox.op, 'delete'),
+        inArray(outbox.entity, ['workouts.workout_exercises', 'workouts.sets']),
+      ),
+    )
     .limit(1)
     .get();
   if (pendingChildDelete) return true;
@@ -262,7 +269,7 @@ function hasPendingWorkoutWrites(db: AppDb, workoutId: string): boolean {
     const pending = db
       .select({ id: outbox.id })
       .from(outbox)
-      .where(inArray(outbox.entityId, ids.slice(i, i + 500)))
+      .where(and(eq(outbox.userId, userId), inArray(outbox.entityId, ids.slice(i, i + 500))))
       .limit(1)
       .get();
     if (pending) return true;
@@ -277,7 +284,7 @@ async function sendBatch(remote: RemoteStore, batch: Batch) {
 }
 
 /**
- * Sends due outbox rows to the server, oldest first, and removes each row once
+ * Sends the user's due outbox rows to the server, oldest first, and removes each row once
  * the server has it. What happens on failure depends on the HTTP status (#176):
  * - The server rejected the rows (4xx, also 403 from RLS): a batch with several
  *   rows is retried one entity at a time, so one bad row does not block the
@@ -289,12 +296,17 @@ async function sendBatch(remote: RemoteStore, batch: Batch) {
  *   the round stops with `sessionExpired`; the rows stay untouched.
  * A stop caused by the server (not by missing network) sets `server`, so the
  * caller can pause before the next round (#235).
+ *
+ * `userId` must be the signed-in user: rows other users left on this phone stay
+ * queued until they sign in again. `isActive` is asked before every request, so
+ * a round that is still running after a sign-out sends nothing as the next user.
  */
 export async function pushOutbox(
   db: AppDb,
   remote: RemoteStore,
   now: () => Date = () => new Date(),
-  userId?: string,
+  userId: string,
+  isActive: () => boolean = () => true,
 ): Promise<PushResult> {
   pruneStaleUpserts(db);
   collapseQueuedUpserts(db);
@@ -344,11 +356,12 @@ export async function pushOutbox(
   };
 
   round: for (;;) {
-    const due = readDueOutbox(db, now(), WINDOW).filter((r) => !skipped.has(r.id));
+    const due = readDueOutbox(db, userId, now(), WINDOW).filter((r) => !skipped.has(r.id));
     const batches = planBatches(due);
     if (batches.length === 0) break;
 
     for (const batch of batches) {
+      if (!isActive()) return failureResult();
       if (rank(batch.entity) === SYNCED_ENTITIES.length) {
         markRejected(db, batch.rows, null, SYNC_ERRORS.unknownEntity.meaning, now());
         for (const r of batch.rows) skipped.add(r.id);
@@ -381,6 +394,7 @@ export async function pushOutbox(
 
       // Isolate the bad row(s): good rows in the same batch still go through.
       for (const groupRows of groups) {
+        if (!isActive()) return failureResult();
         const single = await sendBatch(remote, { entity: batch.entity, op: batch.op, rows: groupRows });
         if (single.ok) {
           pushed += removeSent(db, groupRows);
@@ -402,7 +416,8 @@ export async function pushOutbox(
   // Publish workout.completed.v1 for the signed-in user's finished workouts whose rows are all synced (#37).
   prunePendingPublishes(db);
   for (;;) {
-    const readyToPublish = readOwnPendingPublishes(db, userId).filter((id) => !hasPendingWorkoutWrites(db, id));
+    if (!isActive()) return failureResult();
+    const readyToPublish = readOwnPendingPublishes(db, userId).filter((id) => !hasPendingWorkoutWrites(db, userId, id));
     if (readyToPublish.length === 0) return failureResult();
     if (!remote.publishCompletedWorkouts) {
       db.transaction((tx) => removePendingPublishes(tx, readyToPublish));
@@ -428,6 +443,7 @@ export async function pushOutbox(
     // Isolate a rejected id so valid finished workouts still publish.
     let renewed = false;
     for (const id of readyToPublish) {
+      if (!isActive()) return failureResult();
       const single = await remote.publishCompletedWorkouts([id]);
       if (single.ok) {
         db.transaction((tx) => removePendingPublishes(tx, [id]));

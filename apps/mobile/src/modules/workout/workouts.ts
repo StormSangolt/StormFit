@@ -67,7 +67,7 @@ export function startWorkoutFromPlan(
       .all();
     if (active.length > 0 && !options.discardActive) return fail(WORKOUT_ERRORS.activeExists);
     // Discarding and starting happen together, so a failure leaves the active workout as it was.
-    for (const a of active) removeWorkout(tx, deps, a.id);
+    for (const a of active) removeWorkout(tx, deps, userId, a.id);
 
     const id = deps.newId();
     writeWorkout(tx, deps, {
@@ -168,12 +168,12 @@ export function finishWorkoutInTx(
     // A removed exercise loses all its sets, finished ones too; then it goes like an empty one.
     for (const r of own.filter((r) => r.completedAt === null || removed.has(item.id))) {
       tx.delete(sets).where(eq(sets.id, r.id)).run();
-      queueDelete(tx, deps, 'workouts.sets', r.id);
+      queueDelete(tx, deps, userId, 'workouts.sets', r.id);
     }
     const kept = removed.has(item.id) ? [] : own.filter((r) => r.completedAt !== null);
     if (kept.length === 0) {
       tx.delete(workoutExercises).where(eq(workoutExercises.id, item.id)).run();
-      queueDelete(tx, deps, 'workouts.workout_exercises', item.id);
+      queueDelete(tx, deps, userId, 'workouts.workout_exercises', item.id);
       continue;
     }
     if (item.position !== position) {
@@ -212,7 +212,7 @@ export function finishWorkout(
 export function discardWorkout(deps: RepositoryDeps, userId: string, workoutId: string): Result {
   return deps.db.transaction((tx): Result => {
     if (!readOwnActiveWorkout(tx, userId, workoutId)) return fail(WORKOUT_ERRORS.notActive);
-    removeWorkout(tx, deps, workoutId);
+    removeWorkout(tx, deps, userId, workoutId);
     return ok();
   });
 }
@@ -226,7 +226,7 @@ export function deleteWorkout(deps: RepositoryDeps, userId: string, workoutId: s
       .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId), isNotNull(workouts.endedAt)))
       .get();
     if (!saved) return fail(WORKOUT_ERRORS.notSaved);
-    removeWorkout(tx, deps, workoutId);
+    removeWorkout(tx, deps, userId, workoutId);
     return ok();
   });
 }
@@ -281,13 +281,13 @@ export function saveWorkoutEdits(deps: RepositoryDeps, userId: string, draft: Ed
       if (keptItemIds.has(item.id) || !openedItemIds.has(item.id)) continue;
       // Its sets go with it here and on the server (cascade); a set moved elsewhere is never the case.
       tx.delete(workoutExercises).where(eq(workoutExercises.id, item.id)).run();
-      queueDelete(tx, deps, 'workouts.workout_exercises', item.id);
+      queueDelete(tx, deps, userId, 'workouts.workout_exercises', item.id);
     }
     const goneItemIds = new Set(oldItems.filter((i) => !keptItemIds.has(i.id) && openedItemIds.has(i.id)).map((i) => i.id));
     for (const row of oldSets) {
       if (keptSetIds.has(row.id) || goneItemIds.has(row.workoutExerciseId) || !openedSetIds.has(row.id)) continue;
       tx.delete(sets).where(eq(sets.id, row.id)).run();
-      queueDelete(tx, deps, 'workouts.sets', row.id);
+      queueDelete(tx, deps, userId, 'workouts.sets', row.id);
     }
 
     const oldItemById = new Map(oldItems.map((i) => [i.id, i]));

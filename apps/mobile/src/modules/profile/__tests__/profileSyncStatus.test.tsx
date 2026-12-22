@@ -112,7 +112,7 @@ describe('Quiet sync status in Profile', () => {
     expect(screen.queryByTestId('profile-sync-status')).toBeNull();
     expect(screen.queryByText('Venter')).toBeNull();
 
-    await pushOutbox(db, okRemote, () => T0);
+    await pushOutbox(db, okRemote, () => T0, USER);
     await act(async () => notifySyncStatus());
 
     expect(readOutbox(db)).toHaveLength(0);
@@ -132,7 +132,7 @@ describe('Quiet sync status in Profile', () => {
     expect(screen.getByText('Venter')).toBeTruthy();
 
     // Once it syncs, the notice and badge go away.
-    await pushOutbox(db, okRemote, () => clock);
+    await pushOutbox(db, okRemote, () => clock, USER);
     await act(async () => notifySyncStatus());
     expect(screen.queryByTestId('profile-sync-status')).toBeNull();
     expect(screen.queryByText('Venter')).toBeNull();
@@ -142,7 +142,7 @@ describe('Quiet sync status in Profile', () => {
     logOfflineWorkout();
     await renderProfile().result;
 
-    await pushOutbox(db, failingRemote, () => T0);
+    await pushOutbox(db, failingRemote, () => T0, USER);
     await act(async () => notifySyncStatus());
 
     expect(screen.getByText(/Synk feilet/)).toBeTruthy();
@@ -152,7 +152,7 @@ describe('Quiet sync status in Profile', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Prøv igjen' }));
     expect(readOutbox(db).every((r) => r.nextRetryAt === null)).toBe(true);
 
-    await pushOutbox(db, okRemote, () => T0);
+    await pushOutbox(db, okRemote, () => T0, USER);
     await act(async () => notifySyncStatus());
     expect(screen.queryByTestId('profile-sync-status')).toBeNull();
     expect(screen.queryByText('Feilet')).toBeNull();
@@ -162,7 +162,7 @@ describe('Quiet sync status in Profile', () => {
     logOfflineWorkout();
     await renderProfile().result;
 
-    await pushOutbox(db, offlineRemote, () => T0);
+    await pushOutbox(db, offlineRemote, () => T0, USER);
     await act(async () => notifySyncStatus());
 
     expect(readOutbox(db).length).toBeGreaterThan(0);
@@ -176,7 +176,7 @@ describe('Quiet sync status in Profile', () => {
     let renders = 0;
     const { ui, result } = renderProfile(true, () => void renders++);
     await result;
-    await pushOutbox(db, failingRemote, () => T0);
+    await pushOutbox(db, failingRemote, () => T0, USER);
 
     // Logging a set writes the set and the outbox, then the change feed and the sync round notify the screen.
     logOfflineWorkout();

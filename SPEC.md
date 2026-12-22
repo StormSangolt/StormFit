@@ -153,9 +153,10 @@ UUID-er genereres på klienten, slik at synk er idempotent og offline-opprettede
 - Passord og innlogging håndteres av Supabase Auth; appen lagrer aldri passord selv.
 
 ## Synk (offline-først)
-- Alle skrivinger går til SQLite først, pluss en rad i `outbox`.
+- Alle skrivinger går til SQLite først, pluss en rad i `outbox` med brukeren som gjorde endringen.
+- Usendte endringer sendes bare når brukeren som gjorde dem er logget inn. Logger en annen inn på samme telefon, blir de liggende til eieren er tilbake, og den andre ser ingen synkvarsler om dem.
 - Sync-modulen pusher outbox når enheten er på nett (upsert på UUID), og puller feed og profil når den er online.
-- Konflikter: siste skriving vinner per rad. Det holder fordi én bruker eier sine egne økter.
+- Konflikter: en rad med usendte lokale endringer beholdes og sendes. Ellers vinner serverens versjon, uansett tidsstempel, så alle enheter ender likt. Serveren har den skrivingen som kom frem sist; det holder fordi én bruker eier sine egne økter.
 
 ## Faser
 Hver fase er brutt ned i små oppgaver med akseptkriterier i [TASKS.md](TASKS.md).

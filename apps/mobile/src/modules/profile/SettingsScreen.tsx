@@ -39,7 +39,7 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
   const userId = session?.user.id;
   const { preferences, setPreferences } = usePreferences();
   const { colors } = useTheme();
-  const sync = useSyncStatus(deps.db, !offline && Boolean(userId), deps.now);
+  const sync = useSyncStatus(deps.db, offline ? undefined : userId, deps.now);
   const notice = sync.notice;
 
   const themeOptions = THEME_MODES.map((mode: ThemeMode) => ({

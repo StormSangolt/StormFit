@@ -57,7 +57,7 @@ describe('#178 incremental pull', () => {
     const cloud = stampingCloud();
     const a = await phone(T0);
     a.logWorkout();
-    await pushOutbox(a.db, cloud.remote);
+    await pushOutbox(a.db, cloud.remote, undefined, USER);
     const fresh = await phone(T0);
     let phoneNow = 0;
     const pull = () => pullOwnData(fresh.db, cloud.remote, USER, { now: () => phoneNow });
@@ -77,7 +77,7 @@ describe('#178 incremental pull', () => {
     const cloud = stampingCloud();
     const a = await phone(T0);
     a.logWorkout();
-    await pushOutbox(a.db, cloud.remote);
+    await pushOutbox(a.db, cloud.remote, undefined, USER);
     let phoneNow = 0;
     const pull = () => pullOwnData(a.db, cloud.remote, USER, { now: () => phoneNow });
     await pull();
@@ -88,7 +88,7 @@ describe('#178 incremental pull', () => {
     cloud.tick(10 * MIN);
     const b = await phone(new Date('2001-01-01T12:00:00.000Z'));
     const fromB = b.logWorkout();
-    await pushOutbox(b.db, cloud.remote);
+    await pushOutbox(b.db, cloud.remote, undefined, USER);
     cloud.tick(MIN);
     await pull();
 
@@ -103,14 +103,14 @@ describe('#178 incremental pull', () => {
     const a = await phone(T0);
     const fresh = await phone(T0);
     a.logWorkout();
-    await pushOutbox(a.db, cloud.remote);
+    await pushOutbox(a.db, cloud.remote, undefined, USER);
     await pullOwnData(fresh.db, cloud.remote, USER);
 
     // A slow transaction stamped a minute earlier than the newest row commits only now.
     const late = await phone(T0);
     const lateId = late.logWorkout();
     cloud.tick(-MIN);
-    await pushOutbox(late.db, cloud.remote);
+    await pushOutbox(late.db, cloud.remote, undefined, USER);
     cloud.tick(2 * MIN);
     await pullOwnData(fresh.db, cloud.remote, USER);
 
@@ -121,7 +121,7 @@ describe('#178 incremental pull', () => {
     const cloud = stampingCloud();
     const a = await phone(T0);
     a.logWorkout();
-    await pushOutbox(a.db, cloud.remote);
+    await pushOutbox(a.db, cloud.remote, undefined, USER);
     await pullOwnData(a.db, cloud.remote, USER);
     cloud.tick(PULL_OVERLAP_MS + MIN);
 
@@ -134,7 +134,7 @@ describe('#178 incremental pull', () => {
     const cloud = stampingCloud();
     const a = await phone(T0);
     const id = a.logWorkout();
-    await pushOutbox(a.db, cloud.remote);
+    await pushOutbox(a.db, cloud.remote, undefined, USER);
     const unknown = '00000000-0000-4000-8000-00000000eeee';
     for (const row of cloud.tables.get('workouts.workout_exercises')!.values()) row.exercise_id = unknown;
     const fresh = await phone(T0);

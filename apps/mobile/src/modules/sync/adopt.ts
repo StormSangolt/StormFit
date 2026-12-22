@@ -216,6 +216,8 @@ export function adoptLocalUser(db: AppDb, fromUserId: string, toUserId: string):
         .run();
     }
 
+    // Deletes name no owner in the payload, so the queue's own user column moves too.
+    tx.update(outbox).set({ userId: toUserId }).where(eq(outbox.userId, fromUserId)).run();
     for (const row of tx.select({ id: outbox.id, payload: outbox.payload }).from(outbox).all()) {
       const payload = JSON.parse(row.payload) as Record<string, unknown>;
       const owned = OWNER_FIELDS.filter((f) => payload[f] === fromUserId);

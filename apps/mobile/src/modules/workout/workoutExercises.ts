@@ -194,7 +194,7 @@ export function replaceExercise(
     if (dropsSets(oldType?.type, next.type)) {
       const old = tx.select({ id: sets.id }).from(sets).where(eq(sets.workoutExerciseId, item.id)).all();
       tx.delete(sets).where(eq(sets.workoutExerciseId, item.id)).run();
-      for (const s of old) queueDelete(tx, deps, 'workouts.sets', s.id);
+      for (const s of old) queueDelete(tx, deps, userId, 'workouts.sets', s.id);
       writeSet(tx, deps, item.id, emptySet(deps.newId(), 0));
     }
     writeWorkoutExercise(tx, deps, item.workoutId, {
