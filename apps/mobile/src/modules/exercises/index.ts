@@ -39,7 +39,7 @@ export {
   type ExerciseUsage,
 } from './recent';
 export { expandSearchTerm, matchMuscleQuery, normalizeSearchToken, searchMatchRank } from './synonyms';
-export { ExercisePickerScreen } from './ExercisePickerScreen';
+export { ExercisePickerList, ExercisePickerScreen } from './ExercisePickerScreen';
 export { ExerciseDetailScreen } from './ExerciseDetailScreen';
 export { getExerciseListItem, sortBySimilarity } from './similar';
 export { MuscleMap, type MuscleMapProps } from './MuscleMap';

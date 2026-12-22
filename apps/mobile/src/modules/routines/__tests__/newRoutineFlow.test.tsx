@@ -1,13 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { Keyboard } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { exercises, workoutExercises, workouts } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { ok } from '@/lib/result';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
-import { getExerciseDetails, RoutineEditorScreen } from '@/modules/routines';
+import { getExerciseDetails, RoutineEditorScreen, type RoutineView } from '@/modules/routines';
 import { createTestDb } from '@/test/createTestDb';
 
 const USER = '00000000-0000-4000-8000-000000000001';
@@ -72,15 +73,13 @@ describe('New routine editor and multi-select exercise picker (M4b)', () => {
       .run();
   });
 
-  test('Given a new routine editor, when opening the exercise picker, then search, recent section, filters and multi-select work together and add all selected exercises', async () => {
-    const onSave = jest.fn(() => ok('r-new'));
+  async function renderEditor(onSave: (draft: unknown) => ReturnType<typeof ok<string>>, routine: RoutineView | null = null) {
     const store = createPreferencesStore(memoryStore());
-
     await render(
       <I18nextProvider i18n={i18n}>
         <PreferencesProvider store={store}>
           <RoutineEditorScreen
-            routine={null}
+            routine={routine}
             db={db}
             userId={USER}
             exerciseDetails={(ids) => getExerciseDetails(db, ids)}
@@ -91,23 +90,29 @@ describe('New routine editor and multi-select exercise picker (M4b)', () => {
       </I18nextProvider>,
     );
 
-    await fireEvent.changeText(screen.getByPlaceholderText('Navn, f.eks. Push'), 'Helkropp');
-    await fireEvent.press(screen.getByTestId('routine-add-exercises'));
+  }
 
-    // Picker shows search, recent section, and muscle/equipment filter chips.
+  test('Given a new routine, then search, recent section and filters are on the screen without an extra tap', async () => {
+    await renderEditor(() => ok('r-new'));
+
     expect(screen.getByPlaceholderText('Søk etter øvelse')).toBeTruthy();
     expect(screen.getByText('Nylig brukt')).toBeTruthy();
     expect(screen.getByText('Alle muskler')).toBeTruthy();
     expect(screen.getByText('Alt utstyr')).toBeTruthy();
+    expect(screen.queryByTestId('routine-add-exercises')).toBeNull();
+  });
 
-    // Select multiple exercises at once.
-    await fireEvent.press(screen.getAllByText('Squat (Barbell)')[0]!);
-    await fireEvent.press(screen.getAllByText('Bench Press (Barbell)')[0]!);
-    await fireEvent.press(screen.getByText('Legg til 2 øvelser'));
+  test('Given a new routine, when tapping exercises, then they are added in order and name, exercises and save stay together', async () => {
+    const onSave = jest.fn(() => ok('r-new'));
+    await renderEditor(onSave);
 
-    // Both exercises appear in the editor and save cleanly.
-    expect(screen.getByText('Squat (Barbell)')).toBeTruthy();
-    expect(screen.getByText('Bench Press (Barbell)')).toBeTruthy();
+    await fireEvent.changeText(screen.getByPlaceholderText('Navn, f.eks. Push'), 'Helkropp');
+    await fireEvent.press(screen.getByTestId(`exercise-row-${SQUAT}`));
+    await fireEvent.press(screen.getByTestId(`exercise-row-${BENCH}`));
+
+    expect(screen.getByLabelText('Fjern Squat (Barbell)')).toBeTruthy();
+    expect(screen.getByLabelText('Fjern Bench Press (Barbell)')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Søk etter øvelse')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('Lagre'));
     expect(onSave).toHaveBeenCalledWith(
@@ -119,5 +124,42 @@ describe('New routine editor and multi-select exercise picker (M4b)', () => {
         ],
       }),
     );
+  });
+
+  test('Given the keyboard is open on a new routine, then the filters give room to the results and chosen exercises stay', async () => {
+    const listeners = new Map<string, () => void>();
+    const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+      listeners.set(event, listener as () => void);
+      return { remove: jest.fn() } as unknown as ReturnType<typeof Keyboard.addListener>;
+    });
+    await renderEditor(() => ok('r-new'));
+    await fireEvent.press(screen.getByTestId(`exercise-row-${BENCH}`));
+
+    await act(async () => listeners.get('keyboardDidShow')!());
+
+    expect(screen.queryByText('Alle muskler')).toBeNull();
+    expect(screen.getByLabelText('Fjern Bench Press (Barbell)')).toBeTruthy();
+    expect(screen.getByText('Lagre')).toBeTruthy();
+    spy.mockRestore();
+  });
+
+  test('Given a chosen exercise in a new routine, when tapping it again, then it is removed', async () => {
+    await renderEditor(() => ok('r-new'));
+
+    await fireEvent.press(screen.getByTestId(`exercise-row-${BENCH}`));
+    await fireEvent.press(screen.getByTestId(`exercise-row-${BENCH}`));
+
+    expect(screen.queryByLabelText('Fjern Bench Press (Barbell)')).toBeNull();
+  });
+
+  test('Given an existing routine, then the picker opens from the button as before', async () => {
+    await renderEditor(() => ok('r1'), { id: 'r1', name: 'Push', exercises: [] } as unknown as RoutineView);
+
+    expect(screen.queryByPlaceholderText('Søk etter øvelse')).toBeNull();
+    await fireEvent.press(screen.getByTestId('routine-add-exercises'));
+    await fireEvent.press(screen.getByTestId(`exercise-row-${BENCH}`));
+    await fireEvent.press(screen.getByText('Legg til 1 øvelse'));
+
+    expect(screen.getByLabelText('Fjern Bench Press (Barbell)')).toBeTruthy();
   });
 });
