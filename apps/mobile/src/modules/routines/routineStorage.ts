@@ -2,7 +2,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, outbox, routineExercises, routines, type ExerciseType } from '@/db/schema';
-import { fail, ok, type Result } from '@/lib/result';
+import { CodedError, fail, ok, type Result } from '@/lib/result';
 import { exerciseArtworkColumns, withExerciseArtwork, type ExerciseArtworkData } from '@/modules/exercises';
 import { queueDelete, writeAndQueue } from '@/modules/sync';
 import {
@@ -155,6 +155,7 @@ export function saveRoutine(deps: RepositoryDeps, userId: string, draft: Routine
  * workout's exercises, order and number of completed sets, in the same
  * transaction (#110). The routine's name is kept, and nothing is written to
  * the routine when the workout has no completed sets or already matches it.
+ * If the routine cannot be saved, nothing is: the workout stays active.
  */
 export function finishWorkoutAndUpdateRoutine(
   deps: RepositoryDeps,
@@ -166,28 +167,35 @@ export function finishWorkoutAndUpdateRoutine(
   // Exercises removed at finish do not go into the routine either.
   const removed = new Set(details?.removedExerciseIds ?? []);
   const workout = full && { ...full, exercises: full.exercises.filter((e) => !removed.has(e.id)) };
-  return deps.db.transaction((tx): Result => {
-    const finished = finishWorkoutInTx(tx, deps, userId, workoutId, details);
-    if (!finished.ok) return finished;
-    if (!workout || workout.userId !== userId || !workout.routineId) return finished;
+  try {
+    return deps.db.transaction((tx): Result => {
+      const finished = finishWorkoutInTx(tx, deps, userId, workoutId, details);
+      if (!finished.ok) return finished;
+      if (!workout || workout.userId !== userId || !workout.routineId) return finished;
 
-    const routine = readRoutine(tx, userId, workout.routineId);
-    if (!routine || !workoutChangesRoutine(routine, workout)) return finished;
+      const routine = readRoutine(tx, userId, workout.routineId);
+      if (!routine || !workoutChangesRoutine(routine, workout)) return finished;
 
-    // Keep the row ids of exercises that stay, so only those that changed move in the outbox.
-    const idsByExercise = new Map<string, string[]>();
-    for (const e of routine.exercises) {
-      const ids = idsByExercise.get(e.exerciseId);
-      if (ids) ids.push(e.id);
-      else idsByExercise.set(e.exerciseId, [e.id]);
-    }
-    const exercises = routineDraftFromWorkout(workout).exercises.map((e) => {
-      const id = idsByExercise.get(e.exerciseId)?.shift();
-      return id ? { ...e, id } : e;
+      // Keep the row ids of exercises that stay, so only those that changed move in the outbox.
+      const idsByExercise = new Map<string, string[]>();
+      for (const e of routine.exercises) {
+        const ids = idsByExercise.get(e.exerciseId);
+        if (ids) ids.push(e.id);
+        else idsByExercise.set(e.exerciseId, [e.id]);
+      }
+      const exercises = routineDraftFromWorkout(workout).exercises.map((e) => {
+        const id = idsByExercise.get(e.exerciseId)?.shift();
+        return id ? { ...e, id } : e;
+      });
+      const saved = saveRoutineInTx(tx, deps, userId, { id: routine.id, name: routine.name, exercises });
+      // Returning would commit the finished workout; only throwing rolls the transaction back.
+      if (!saved.ok) throw new CodedError({ code: saved.code, meaning: 'The routine could not be saved when finishing' });
+      return finished;
     });
-    const saved = saveRoutineInTx(tx, deps, userId, { id: routine.id, name: routine.name, exercises });
-    return saved.ok ? finished : saved;
-  });
+  } catch (error) {
+    if (error instanceof CodedError) return { ok: false, code: error.code };
+    throw error;
+  }
 }
 
 /**

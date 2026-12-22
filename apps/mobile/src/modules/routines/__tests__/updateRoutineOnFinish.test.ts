@@ -1,9 +1,12 @@
+import { eq } from 'drizzle-orm';
+
 import type { AppDb } from '@/db';
-import { exercises } from '@/db/schema';
-import { readOutbox } from '@/modules/sync';
+import { exercises, routines } from '@/db/schema';
+import { readOutbox, readPendingPublishes } from '@/modules/sync';
 import {
   finishWorkoutAndUpdateRoutine,
   getRoutine,
+  ROUTINE_ERRORS,
   routineDraftFromWorkout,
   saveRoutine,
   startRoutine,
@@ -187,6 +190,31 @@ describe('1.x update the routine when finishing a changed workout (#110)', () =>
 
     expect(getActiveWorkoutId(db, USER)).toBe(workout.id);
     expect(getRoutine(db, USER, routineId)!.exercises.map((e) => [e.exerciseId, e.targetSets])).toEqual([[SQUAT, 2]]);
+  });
+
+  it('Given the routine cannot be saved, when I finish and update, then everything is rolled back and the code is returned (#68)', () => {
+    const routineId = save('Push', [[SQUAT, 2]]);
+    const workout = start(routineId);
+    expect(addExercisesToWorkout(deps, USER, workout.id, [ROW]).ok).toBe(true);
+    const view = getWorkoutView(db, workout.id)!;
+    tick(view.exercises[0]!.sets[0]!.id); // squat's second set is unticked, so finishing would delete it
+    tick(view.exercises[1]!.sets[0]!.id);
+    // A blank name, as a pull could bring from the server.
+    db.update(routines).set({ name: '  ' }).where(eq(routines.id, routineId)).run();
+    const workoutBefore = getWorkoutView(db, workout.id);
+    const routineBefore = getRoutine(db, USER, routineId);
+    const outboxBefore = readOutbox(db);
+
+    expect(finishWorkoutAndUpdateRoutine(deps, USER, workout.id, { title: 'Push done' })).toEqual({
+      ok: false,
+      code: ROUTINE_ERRORS.nameMissing.code,
+    });
+
+    expect(getActiveWorkoutId(db, USER)).toBe(workout.id);
+    expect(getWorkoutView(db, workout.id)).toEqual(workoutBefore);
+    expect(getRoutine(db, USER, routineId)).toEqual(routineBefore);
+    expect(readOutbox(db)).toEqual(outboxBefore);
+    expect(readPendingPublishes(db)).toEqual([]);
   });
 
   it('Given a workout, when I make a routine draft, then its title is suggested and only ticked sets are kept', () => {
