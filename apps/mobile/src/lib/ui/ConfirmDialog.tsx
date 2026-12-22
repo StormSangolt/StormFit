@@ -54,8 +54,8 @@ export function ConfirmDialog({
     testID: 'confirm-dialog-confirm',
     label: confirmLabel,
     onPress: onConfirm,
-    background: destructive ? colors.dangerSoft : colors.primary,
-    color: destructive ? colors.danger : colors.onPrimary,
+    background: destructive ? colors.danger : colors.primary,
+    color: destructive ? colors.surface : colors.onPrimary,
   };
   const alternativeButton = alternativeLabel
     ? {
@@ -219,15 +219,15 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
     },
     button: {
-      minHeight: 46,
-      paddingVertical: 12,
+      minHeight: 52,
+      paddingVertical: 14,
       paddingHorizontal: 14,
       borderRadius: radius.md,
       alignItems: 'center',
       justifyContent: 'center',
     },
     buttonText: {
-      fontSize: 15,
+      fontSize: 16,
       fontWeight: '700',
       textAlign: 'center',
     },

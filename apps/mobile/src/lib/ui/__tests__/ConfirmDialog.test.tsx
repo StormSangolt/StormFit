@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { choose, confirm, ConfirmDialog, ConfirmDialogHost } from '@/lib/ui';
 
@@ -116,5 +117,28 @@ describe('ConfirmDialog (#322)', () => {
     }
     expect(picks).toEqual(['confirm', 'alternative', 'cancel', 'cancel']);
     expect(screen.queryByTestId('confirm-dialog')).toBeNull();
+  });
+
+  it('Given a destructive dialog, when shown, then both buttons are at least 48 dp high and equally wide, and the dangerous one is filled (#77)', async () => {
+    await render(
+      <ConfirmDialog
+        title="Slette økten?"
+        message="Økten fjernes permanent."
+        confirmLabel="Slett økt"
+        cancelLabel="Avbryt"
+        destructive
+        onConfirm={jest.fn()}
+        onCancel={jest.fn()}
+      />,
+    );
+
+    const cancel = StyleSheet.flatten(screen.getByTestId('confirm-dialog-cancel').props.style);
+    const danger = StyleSheet.flatten(screen.getByTestId('confirm-dialog-confirm').props.style);
+    for (const style of [cancel, danger]) {
+      expect(style.minHeight).toBeGreaterThanOrEqual(48);
+      expect(style.flex).toBe(1);
+    }
+    expect(danger.backgroundColor).toBe('#B42318');
+    expect(cancel.backgroundColor).not.toBe(danger.backgroundColor);
   });
 });
