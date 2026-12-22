@@ -11,6 +11,13 @@ export const outbox = sqliteTable(
   {
     id: text('id').primaryKey(),
     /**
+     * The user who made the change. Only that user's session may send it: sent as
+     * someone else, a delete hits 0 rows and an upsert is refused by RLS. Null only
+     * for rows queued before this column whose owner could not be found; pull claims
+     * them for the user whose server data has the row.
+     */
+    userId: text('user_id'),
+    /**
      * Queue order: increases with every row queued (`enqueue` in the sync
      * module). Unique, so rows queued in the same millisecond still have a
      * fixed order. Sync reads rows by `seq` (`readOutbox`), never by `created_at`.

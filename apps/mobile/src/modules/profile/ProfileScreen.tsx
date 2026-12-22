@@ -60,7 +60,7 @@ export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
   );
   const { preferences } = usePreferences();
   const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
-  const sync = useSyncStatus(deps.db, !offline && Boolean(userId), deps.now);
+  const sync = useSyncStatus(deps.db, offline ? undefined : userId, deps.now);
   const notice = sync.notice;
 
   const currentWeek = overview.week;

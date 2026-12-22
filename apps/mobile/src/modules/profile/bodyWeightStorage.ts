@@ -144,7 +144,7 @@ export function deleteBodyWeight(deps: RepositoryDeps, userId: string, id: strin
     if (!own) return fail(PROFILE_ERRORS.bodyWeightNotFound);
     tx.delete(outbox).where(eq(outbox.entityId, id)).run();
     tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, id)).run();
-    queueDelete(tx, deps, 'workouts.body_measurements', id);
+    queueDelete(tx, deps, userId, 'workouts.body_measurements', id);
     return ok();
   });
 }

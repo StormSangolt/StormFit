@@ -143,7 +143,7 @@ Types: ExerciseHeadline, ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, Exe
 
 Sync module: the outbox queue, and pushing it to Supabase with idempotent upserts while the user is signed in.
 
-Exports: SYNC_ERRORS, enqueue, readDueOutbox, readOutbox, resetFailedOutbox, rejectionError, resetTransportFailedOutbox, adoptLocalUser, useAdoptLocalUser, ENTITIES, fromRemoteRow, isSyncedEntity, remoteColumn, SYNCED_ENTITIES, toRemoteRow, BASE_RETRY_MS, MAX_RETRY_MS, planBatches, pushOutbox, retryDelayMs, PULL_OVERLAP_MS, pullOwnData, supabaseRemote, HEALTHY, nextServerHealth, parseRetryAfter, SERVER_FAILING_NOTICE_MS, SERVER_MAX_BACKOFF_MS, serverBackoffMs, notifySyncStatus, requestSyncNow, STALE_AFTER_MS, summarizeSyncProblems, useSyncStatus, workoutSyncProblem, useOutboxSync, queueWorkoutCompletedPublish, readPendingPublishes, removePendingPublishes, queueDelete, queueUpsert, writeAndQueue  
+Exports: SYNC_ERRORS, enqueue, readDueOutbox, readOutbox, resetFailedOutbox, rejectionError, resetTransportFailedOutbox, adoptLocalUser, useAdoptLocalUser, ENTITIES, fromRemoteRow, isSyncedEntity, remoteColumn, SYNCED_ENTITIES, toRemoteRow, BASE_RETRY_MS, MAX_RETRY_MS, planBatches, pushOutbox, retryDelayMs, PULL_OVERLAP_MS, pullOwnData, supabaseRemote, HEALTHY, nextServerHealth, parseRetryAfter, SERVER_FAILING_NOTICE_MS, SERVER_MAX_BACKOFF_MS, serverBackoffMs, notifySyncStatus, requestSyncNow, STALE_AFTER_MS, summarizeSyncProblems, useSyncStatus, workoutSyncProblem, useOutboxSync, queueWorkoutCompletedPublish, readPendingPublishes, removePendingPublishes, ownerOf, queueDelete, queueUpsert, writeAndQueue  
 Types: NewOutboxRow, OutboxRow, QueuedChange, AdoptResult, AdoptState, EntityDefinition, EntityField, SyncedEntity, SyncedRow, PushResult, RemoteFailure, RemoteResult, RemoteStore, PullFailure, PullOutcome, PullResult, PullSource, RemoteSnapshot, RoundOutcome, ServerHealth, SyncProblem, SyncRemote, QueueDeps
 
 - `adopt.ts` Moves data logged offline as the local user over to the signed-in account; exact copies already there are dropped, edit…
@@ -151,7 +151,7 @@ Types: NewOutboxRow, OutboxRow, QueuedChange, AdoptResult, AdoptState, EntityDef
 - `errors.ts` Error codes for the sync module (SP-SYNC-NNN).
 - `outbox.ts` The outbox queue: enqueue changes, read due rows, and classify server errors as retry or rejected.
 - `pendingPublishes.ts` Finished workouts waiting to publish `workout.completed.v1` once their rows have synced, kept in app_meta.
-- `pull.ts` Pulls server changes since the last cursor into SQLite; rows with unsent local changes are kept, otherwise the newest `…
+- `pull.ts` Pulls server changes since the last cursor into SQLite; rows with unsent local changes are kept, otherwise the server's…
 - `push.ts` Sends outbox rows to the server in order, in batches, with backoff on failure.
 - `remote.ts` The Supabase implementation of the push and pull remote (chunked upserts, paged reads).
 - `serverHealth.ts` How sync waits while the server is failing (#235).

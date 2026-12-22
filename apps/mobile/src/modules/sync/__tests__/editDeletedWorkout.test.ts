@@ -32,10 +32,10 @@ async function phone(prefix: string, clock: () => Date): Promise<RepositoryDeps>
 
 /** One sync round like useOutboxSync: push, pull, and push again when the pull queued something. */
 async function sync(deps: RepositoryDeps, server: ReturnType<typeof createFakeCloud>) {
-  await pushOutbox(deps.db, server.remote, deps.now);
+  await pushOutbox(deps.db, server.remote, deps.now, USER);
   const pulled = await pullOwnData(deps.db, server.remote, USER, { full: true, now: () => deps.now().getTime(), newId: deps.newId });
   if (!pulled.ok) throw new Error(pulled.code);
-  if (pulled.value.requeued > 0) await pushOutbox(deps.db, server.remote, deps.now);
+  if (pulled.value.requeued > 0) await pushOutbox(deps.db, server.remote, deps.now, USER);
 }
 
 describe('#242 a workout edited on one phone and deleted on another', () => {

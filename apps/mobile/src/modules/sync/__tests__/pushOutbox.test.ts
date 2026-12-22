@@ -55,7 +55,7 @@ describe('#35 push outbox when online', () => {
     server.setOffline(true);
     const ids = [logWorkout(0), logWorkout(90), logWorkout(180)];
 
-    const offline = await pushOutbox(db, server.remote, () => clock);
+    const offline = await pushOutbox(db, server.remote, () => clock, USER);
     expect(offline).toEqual({ pushed: 0, failedCode: SYNC_ERRORS.pushFailed.code, status: null, offline: true });
     expect(readOutbox(db).length).toBeGreaterThan(0);
     // A network error is not a rejection: the rows are left as they were.
@@ -63,7 +63,7 @@ describe('#35 push outbox when online', () => {
 
     server.setOffline(false);
     clock = new Date(clock.getTime() + 60_000);
-    const online = await pushOutbox(db, server.remote, () => clock);
+    const online = await pushOutbox(db, server.remote, () => clock, USER);
 
     expect(online.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
@@ -77,10 +77,10 @@ describe('#35 push outbox when online', () => {
     const id = logWorkout(0);
     server.loseNextReply();
 
-    const first = await pushOutbox(db, server.remote, () => clock);
+    const first = await pushOutbox(db, server.remote, () => clock, USER);
     expect(first.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
     clock = new Date(clock.getTime() + 60_000);
-    const second = await pushOutbox(db, server.remote, () => clock);
+    const second = await pushOutbox(db, server.remote, () => clock, USER);
 
     expect(second.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
@@ -92,12 +92,12 @@ describe('#35 push outbox when online', () => {
   test('Given a workout that was synced and then deleted, when sync runs, then it is gone from the server', async () => {
     const server = createFakeCloud();
     const id = logWorkout(0);
-    await pushOutbox(db, server.remote);
+    await pushOutbox(db, server.remote, undefined, USER);
     expect(server.table('workouts.workouts').has(id)).toBe(true);
 
     const deleted = deleteWorkout(deps, USER, id);
     expect(deleted.ok).toBe(true);
-    await pushOutbox(db, server.remote);
+    await pushOutbox(db, server.remote, undefined, USER);
 
     expect(server.table('workouts.workouts').size).toBe(0);
     expect(server.table('workouts.sets').size).toBe(0);

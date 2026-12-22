@@ -3,17 +3,12 @@ import { migrate } from 'drizzle-orm/sql-js/migrator';
 import initSqlJs from 'sql.js';
 
 import * as schema from '@/db/schema';
+import { migrationsBefore } from '@/test/migrationsBefore';
 
 // The app tsconfig has no Node types; type only what this test uses (as in lib/__tests__/result.test.ts).
-const { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = jest.requireActual('node:fs') as {
-  cpSync: (from: string, to: string, options: { recursive: boolean }) => void;
-  mkdtempSync: (prefix: string) => string;
-  readFileSync: (path: string, encoding: 'utf8') => string;
+const { rmSync } = jest.requireActual('node:fs') as {
   rmSync: (path: string, options: { recursive: boolean; force: boolean }) => void;
-  writeFileSync: (path: string, data: string) => void;
 };
-const { tmpdir } = jest.requireActual('node:os') as { tmpdir: () => string };
-const { join } = jest.requireActual('node:path') as { join: (...parts: string[]) => string };
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const EXERCISE = 'f0000000-0000-4000-8000-000000000001';
@@ -23,19 +18,6 @@ const SET = '00000000-0000-4000-8000-0000000000c1';
 const ROUTINE = '00000000-0000-4000-8000-0000000000d1';
 const OUTBOX = '00000000-0000-4000-8000-0000000000e1';
 const T = 1_797_000_000_000;
-
-/** A copy of the app's migrations that stops before `tag` (the app version before it). */
-function migrationsBefore(tag: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'drizzle-before-'));
-  cpSync('drizzle', dir, { recursive: true });
-  const journalPath = join(dir, 'meta', '_journal.json');
-  const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] };
-  const cut = journal.entries.findIndex((e) => e.tag === tag);
-  expect(cut).toBeGreaterThan(0);
-  journal.entries = journal.entries.slice(0, cut);
-  writeFileSync(journalPath, JSON.stringify(journal));
-  return dir;
-}
 
 describe('upgrading the local database to body_measurements (#136)', () => {
   it('Given a phone on the previous version with a logged workout, a routine and unsynced changes, when the app updates, then all of it is kept and body_measurements exists', async () => {
@@ -63,13 +45,14 @@ describe('upgrading the local database to body_measurements (#136)', () => {
       sqlite.run(
         `INSERT INTO outbox (id, entity, entity_id, op, payload, created_at) VALUES ('${OUTBOX}', 'workouts.sets', '${SET}', 'upsert', '{"id":"${SET}"}', ${T})`,
       );
+      const outboxColumns = 'id, seq, entity, entity_id, op, payload, created_at, attempts, last_error, next_retry_at';
       const snapshot = () =>
-        ['workouts', 'workout_exercises', 'sets', 'routines', 'outbox'].map(
-          (table) => sqlite.exec(`SELECT * FROM ${table} ORDER BY id`)[0]?.values ?? [],
+        [['workouts'], ['workout_exercises'], ['sets'], ['routines'], ['outbox', outboxColumns]].map(
+          ([table, columns = '*']) => sqlite.exec(`SELECT ${columns} FROM ${table} ORDER BY id`)[0]?.values ?? [],
         );
       const beforeUpgrade = snapshot();
 
-      // New app version: the real migrations folder, so only 0011 runs.
+      // New app version: the real migrations folder, so 0011 and later run.
       migrate(db, { migrationsFolder: 'drizzle' });
 
       expect(snapshot()).toEqual(beforeUpgrade);

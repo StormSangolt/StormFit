@@ -64,7 +64,7 @@ describe('#38 pull own workouts to a fresh install', () => {
         updated_at: T0.toISOString(),
       },
     ]);
-    await pushOutbox(phone1, cloud.remote, () => T1);
+    await pushOutbox(phone1, cloud.remote, () => T1, USER);
 
     // Phone 2 is a brand-new install with an empty database (only bundled exercises seeded).
     const phone2: AppDb = await createTestDb();
@@ -109,7 +109,7 @@ describe('#38 pull own workouts to a fresh install', () => {
     const setId = getWorkoutView(db, started.value)!.exercises[0]!.sets[0]!.id;
     updateSet(deps, setId, { weightKg: 80, reps: 5 }, true);
     finishWorkout(deps, USER, started.value);
-    await pushOutbox(db, cloud.remote, () => clock);
+    await pushOutbox(db, cloud.remote, () => clock, USER);
 
     // Edit locally while offline (leaves a pending row in outbox).
     clock = T1;
@@ -131,7 +131,7 @@ describe('#38 pull own workouts to a fresh install', () => {
     const setId = getWorkoutView(phone1, started.value)!.exercises[0]!.sets[0]!.id;
     updateSet(deps1, setId, { weightKg: 100, reps: 5 }, true);
     finishWorkout(deps1, USER, started.value);
-    await pushOutbox(phone1, cloud.remote, () => T0);
+    await pushOutbox(phone1, cloud.remote, () => T0, USER);
 
     const phone2 = await createTestDb();
     seedExerciseLibrary(phone2, library);
@@ -161,7 +161,7 @@ describe('#173 pull deletes only what the server marked as deleted', () => {
     const setId = getWorkoutView(phone1, started.value)!.exercises[0]!.sets[0]!.id;
     updateSet(deps1, setId, { weightKg: 100, reps: 5 }, true);
     finishWorkout(deps1, USER, started.value);
-    await pushOutbox(phone1, cloud.remote, () => T0);
+    await pushOutbox(phone1, cloud.remote, () => T0, USER);
     await cloud.remote.upsert('workouts.routines', [
       { id: ROUTINE, owner_id: USER, name: 'Push A', created_at: T0.toISOString(), updated_at: T0.toISOString() },
     ]);

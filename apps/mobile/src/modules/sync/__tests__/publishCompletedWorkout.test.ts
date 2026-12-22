@@ -66,7 +66,7 @@ describe('#37 publish workout.completed.v1 after syncing a finished workout', ()
     const server = createFakeCloud();
     const workoutId = finishOfflineWorkout();
 
-    const first = await pushOutbox(db, server.remoteFor(USER), () => clock);
+    const first = await pushOutbox(db, server.remoteFor(USER), () => clock, USER);
     expect(first.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
     expect(server.publishedWorkouts).toHaveLength(1);
@@ -76,7 +76,7 @@ describe('#37 publish workout.completed.v1 after syncing a finished workout', ()
 
     // Syncing / publishing the same workout a second time produces no duplicate event.
     db.transaction((tx) => queueWorkoutCompletedPublish(tx, workoutId));
-    const second = await pushOutbox(db, server.remoteFor(USER), () => clock);
+    const second = await pushOutbox(db, server.remoteFor(USER), () => clock, USER);
     expect(second.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
     expect(readPendingPublishes(db)).toEqual([]);
@@ -89,7 +89,7 @@ describe('#37 publish workout.completed.v1 after syncing a finished workout', ()
     const workoutId = finishOfflineWorkout();
     server.failNextPublish(null, 'Network request failed');
 
-    const failed = await pushOutbox(db, server.remoteFor(USER), () => clock);
+    const failed = await pushOutbox(db, server.remoteFor(USER), () => clock, USER);
     expect(failed.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
     expect(failed.offline).toBe(true);
     expect(server.publishedWorkouts).toEqual([]);
@@ -97,7 +97,7 @@ describe('#37 publish workout.completed.v1 after syncing a finished workout', ()
     expect(readPendingPublishes(db)).toEqual([workoutId]);
 
     clock = new Date(clock.getTime() + 60_000);
-    const retried = await pushOutbox(db, server.remoteFor(USER), () => clock);
+    const retried = await pushOutbox(db, server.remoteFor(USER), () => clock, USER);
     expect(retried.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
     expect(readPendingPublishes(db)).toEqual([]);
@@ -112,7 +112,7 @@ describe('#37 publish workout.completed.v1 after syncing a finished workout', ()
     const badSetId = getWorkoutView(db, workoutId)!.exercises[0]!.sets[0]!.id;
     rejectIds.add(badSetId);
 
-    const first = await pushOutbox(db, server.remoteFor(USER), () => clock);
+    const first = await pushOutbox(db, server.remoteFor(USER), () => clock, USER);
     expect(first.failedCode).toBe(SYNC_ERRORS.pushFailed.code);
     expect(server.publishedWorkouts).toEqual([]);
     // Publish stayed queued in pending publishes without polluting the outbox.
@@ -121,7 +121,7 @@ describe('#37 publish workout.completed.v1 after syncing a finished workout', ()
     // Once the set succeeds, publish runs in the next round with both sets stored.
     rejectIds.delete(badSetId);
     clock = new Date(clock.getTime() + 60_000);
-    const second = await pushOutbox(db, server.remoteFor(USER), () => clock);
+    const second = await pushOutbox(db, server.remoteFor(USER), () => clock, USER);
     expect(second.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
     expect(readPendingPublishes(db)).toEqual([]);
@@ -150,7 +150,7 @@ describe('#37 publish workout.completed.v1 after syncing a finished workout', ()
     const edited = saveWorkoutEdits(deps, USER, draft);
     expect(edited.ok).toBe(true);
 
-    const result = await pushOutbox(db, server.remoteFor(USER), () => clock);
+    const result = await pushOutbox(db, server.remoteFor(USER), () => clock, USER);
     expect(result.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
     expect(server.publishedWorkouts).toHaveLength(1);
@@ -162,7 +162,7 @@ describe('#37 publish workout.completed.v1 after syncing a finished workout', ()
     const workoutId = finishOfflineWorkout();
     expect(deleteWorkout(deps, USER, workoutId).ok).toBe(true);
 
-    const result = await pushOutbox(db, server.remoteFor(USER), () => clock);
+    const result = await pushOutbox(db, server.remoteFor(USER), () => clock, USER);
     expect(result.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
     expect(server.publishCalls).toEqual([]);

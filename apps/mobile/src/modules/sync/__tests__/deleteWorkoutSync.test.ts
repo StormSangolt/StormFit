@@ -38,7 +38,7 @@ describe('#41 delete a synced workout', () => {
       updateSet(deps, s.id, { weightKg: 100, reps: 5 }, true);
     }
     finishWorkout(deps, USER, started.value);
-    await pushOutbox(db, server.remote);
+    await pushOutbox(db, server.remote, undefined, USER);
     expect(server.table('workouts.workouts').has(started.value)).toBe(true);
     expect(server.table('workouts.sets').size).toBe(2);
 
@@ -47,7 +47,7 @@ describe('#41 delete a synced workout', () => {
     expect(getWorkoutView(db, started.value)).toBeNull();
     expect(listFinishedWorkoutIds(db, USER)).toEqual([]);
 
-    const pushed = await pushOutbox(db, server.remote);
+    const pushed = await pushOutbox(db, server.remote, undefined, USER);
     expect(pushed.failedCode).toBeUndefined();
     expect(server.table('workouts.workouts').size).toBe(0);
     expect(server.table('workouts.workout_exercises').size).toBe(0);

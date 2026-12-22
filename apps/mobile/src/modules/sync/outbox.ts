@@ -9,6 +9,8 @@ type Writer = Pick<AppDb, 'select' | 'insert' | 'update'>;
 
 export interface QueuedChange {
   id: string;
+  /** The user who made the change; only their session sends it. */
+  userId: string;
   entity: string;
   entityId: string;
   op: 'upsert' | 'delete';
@@ -28,10 +30,22 @@ export interface QueuedChange {
  */
 export function enqueue(tx: Writer, change: QueuedChange): void {
   if (change.op === 'upsert') {
+    // An old change to this row that names no user is this user's too. Give it to them now, so
+    // it is sent before this one: a delete claimed later by pull would remove the new row.
+    tx.update(outbox)
+      .set({ userId: change.userId })
+      .where(and(eq(outbox.entity, change.entity), eq(outbox.entityId, change.entityId), isNull(outbox.userId)))
+      .run();
     const latest = tx
       .select({ id: outbox.id, op: outbox.op })
       .from(outbox)
-      .where(and(eq(outbox.entity, change.entity), eq(outbox.entityId, change.entityId)))
+      .where(
+        and(
+          eq(outbox.entity, change.entity),
+          eq(outbox.entityId, change.entityId),
+          eq(outbox.userId, change.userId),
+        ),
+      )
       .orderBy(desc(outbox.seq))
       .get();
     if (latest?.op === 'upsert') {
@@ -49,8 +63,8 @@ export function enqueue(tx: Writer, change: QueuedChange): void {
 }
 
 /**
- * The queue in the order sync must send it (oldest first, by `seq`). The one
- * way to read the outbox, for the sync job and for tests.
+ * The whole queue, every user's changes, in the order sync sends it (oldest
+ * first, by `seq`). Sync itself reads one user's rows with `readDueOutbox`.
  */
 export function readOutbox(db: Pick<AppDb, 'select'>, limit?: number): OutboxRow[] {
   const query = db.select().from(outbox).orderBy(asc(outbox.seq));
@@ -58,14 +72,14 @@ export function readOutbox(db: Pick<AppDb, 'select'>, limit?: number): OutboxRow
 }
 
 /**
- * Queued rows that are ready to send at `now`: never failed (`nextRetryAt` null)
+ * The user's queued rows that are ready to send at `now`: never failed (`nextRetryAt` null)
  * or their backoff window has elapsed.
  */
-export function readDueOutbox(db: Pick<AppDb, 'select'>, now: Date, limit?: number): OutboxRow[] {
+export function readDueOutbox(db: Pick<AppDb, 'select'>, userId: string, now: Date, limit?: number): OutboxRow[] {
   const query = db
     .select()
     .from(outbox)
-    .where(or(isNull(outbox.nextRetryAt), lte(outbox.nextRetryAt, now)))
+    .where(and(eq(outbox.userId, userId), or(isNull(outbox.nextRetryAt), lte(outbox.nextRetryAt, now))))
     .orderBy(asc(outbox.seq));
   return limit === undefined ? query.all() : query.limit(limit).all();
 }
@@ -102,21 +116,24 @@ export function isRejectionError(lastError: string | null): boolean {
   return lastError !== null && REJECTED_PREFIX.test(lastError);
 }
 
-/** Clears backoff on failed rows so a manual retry tries them right away. */
-export function resetFailedOutbox(db: Pick<AppDb, 'update'>): void {
-  db.update(outbox).set({ nextRetryAt: null }).where(gt(outbox.attempts, 0)).run();
+/** Clears backoff on the user's failed rows so a manual retry tries them right away. */
+export function resetFailedOutbox(db: Pick<AppDb, 'update'>, userId: string): void {
+  db.update(outbox)
+    .set({ nextRetryAt: null })
+    .where(and(eq(outbox.userId, userId), gt(outbox.attempts, 0)))
+    .run();
 }
 
 /**
- * Clears backoff on failed rows the server did not reject, e.g. when the app
+ * Clears backoff on the user's failed rows the server did not reject, e.g. when the app
  * returns to the foreground. Push no longer marks network failures, so these
  * are rows marked by an older version of the app.
  */
-export function resetTransportFailedOutbox(db: Pick<AppDb, 'select' | 'update'>): void {
+export function resetTransportFailedOutbox(db: Pick<AppDb, 'select' | 'update'>, userId: string): void {
   const rows = db
     .select({ id: outbox.id, lastError: outbox.lastError })
     .from(outbox)
-    .where(gt(outbox.attempts, 0))
+    .where(and(eq(outbox.userId, userId), gt(outbox.attempts, 0)))
     .all();
   const ids = rows.filter((r) => !isRejectionError(r.lastError)).map((r) => r.id);
   for (let i = 0; i < ids.length; i += 500) {

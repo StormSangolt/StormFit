@@ -1,5 +1,5 @@
 /** Sync status for the UI: stale, rejected and failing rows, per workout card and app-wide. */
-import { and, countDistinct, gt, isNotNull, lte, or } from 'drizzle-orm';
+import { and, countDistinct, eq, gt, isNotNull, lte, or } from 'drizzle-orm';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { AppDb } from '@/db';
@@ -100,25 +100,28 @@ export function workoutSyncProblem(
 }
 
 /**
- * Reads only rows that may be problems: old enough to be stale, or with an
+ * Reads only the user's rows that may be problems: old enough to be stale, or with an
  * error. Normally none, so this stays cheap however long the queue gets.
  */
-export function readOutboxProblems(db: Pick<AppDb, 'select'>, now: Date): OutboxProblemRow[] {
+export function readOutboxProblems(db: Pick<AppDb, 'select'>, userId: string, now: Date): OutboxProblemRow[] {
   return db
     .select({ entityId: outbox.entityId, attempts: outbox.attempts, lastError: outbox.lastError, createdAt: outbox.createdAt })
     .from(outbox)
     .where(
-      or(
-        lte(outbox.createdAt, new Date(now.getTime() - STALE_AFTER_MS)),
-        and(gt(outbox.attempts, 0), isNotNull(outbox.lastError)),
+      and(
+        eq(outbox.userId, userId),
+        or(
+          lte(outbox.createdAt, new Date(now.getTime() - STALE_AFTER_MS)),
+          and(gt(outbox.attempts, 0), isNotNull(outbox.lastError)),
+        ),
       ),
     )
     .all();
 }
 
-/** Changed rows waiting in the queue (a set edited five times is one). */
-function countWaiting(db: Pick<AppDb, 'select'>): number {
-  return db.select({ n: countDistinct(outbox.entityId) }).from(outbox).get()?.n ?? 0;
+/** The user's changed rows waiting in the queue (a set edited five times is one). */
+function countWaiting(db: Pick<AppDb, 'select'>, userId: string): number {
+  return db.select({ n: countDistinct(outbox.entityId) }).from(outbox).where(eq(outbox.userId, userId)).get()?.n ?? 0;
 }
 
 /** When the server started failing (ms), kept by `useOutboxSync`; null while it answers fine. */
@@ -132,8 +135,8 @@ export function setServerFailingSince(since: number | null): void {
 }
 
 /** Rows to show as failed because the server has been failing for over an hour, else 0. */
-export function serverFailingCount(db: Pick<AppDb, 'select'>, now: Date): number {
-  return isServerFailing({ failingSince: serverFailingSince }, now.getTime()) ? countWaiting(db) : 0;
+export function serverFailingCount(db: Pick<AppDb, 'select'>, userId: string, now: Date): number {
+  return isServerFailing({ failingSince: serverFailingSince }, now.getTime()) ? countWaiting(db, userId) : 0;
 }
 
 const statusListeners = new Set<() => void>();
@@ -156,15 +159,16 @@ export function subscribeSyncTrigger(listener: () => void): () => void {
   return () => void triggerListeners.delete(listener);
 }
 
-/** Resets backoff on failed outbox rows (when `db` is provided) and requests an immediate sync run. */
-export function requestSyncNow(db?: Pick<AppDb, 'update'>): void {
-  if (db) resetFailedOutbox(db);
+/** Resets backoff on the user's failed outbox rows and requests an immediate sync run. */
+export function requestSyncNow(db: Pick<AppDb, 'update'>, userId: string): void {
+  resetFailedOutbox(db, userId);
   for (const listener of [...triggerListeners]) listener();
   notifySyncStatus();
 }
 
 /**
- * Sync problems for the UI. Refreshes after local writes and after each sync
+ * Sync problems for the UI, for the signed-in user's own changes (`userId`
+ * undefined: signed out or offline build, nothing is shown). Refreshes after local writes and after each sync
  * round. The hook has no timer of its own: a change becomes stale on time
  * because `useOutboxSync` runs, and notifies, every minute while the app is open.
  * While the screen is hidden (`PauseWhenHidden`) it reads nothing and
@@ -172,16 +176,16 @@ export function requestSyncNow(db?: Pick<AppDb, 'update'>): void {
  */
 export function useSyncStatus(
   db: AppDb,
-  enabled: boolean,
+  userId: string | undefined,
   now: () => Date = () => new Date(),
 ): SyncProblems & { retry: () => void } {
   const paused = useContext(DbQueryPausedContext);
   // Hidden on mount: nothing is read until the screen shows.
   const needsRefresh = useRef(paused);
   const read = () => {
-    if (!enabled) return NO_PROBLEMS;
+    if (!userId) return NO_PROBLEMS;
     const at = now();
-    return summarizeSyncProblems(readOutboxProblems(db, at), at, serverFailingCount(db, at));
+    return summarizeSyncProblems(readOutboxProblems(db, userId, at), at, serverFailingCount(db, userId, at));
   };
   const [problems, setProblems] = useState(() => (paused ? NO_PROBLEMS : read()));
   const readRef = useRef(read);
@@ -201,17 +205,17 @@ export function useSyncStatus(
       needsRefresh.current = false;
       setProblems(keepIfSame(readRef.current()));
     };
-    // The initial state already read once; re-read only when `db` or `enabled` changes.
+    // The initial state already read once; re-read only when `db` or `userId` changes.
     if (firstRun.current) firstRun.current = false;
     else refresh();
-    if (!enabled) return;
+    if (!userId) return;
     const unsubDb = dbChanges().subscribe(refresh);
     const unsubSync = subscribeSyncStatus(refresh);
     return () => {
       unsubDb();
       unsubSync();
     };
-  }, [db, enabled]);
+  }, [db, userId]);
 
   useEffect(() => {
     if (paused || !needsRefresh.current) return;
@@ -220,9 +224,9 @@ export function useSyncStatus(
   }, [paused]);
 
   const retry = useCallback(() => {
-    if (!enabled) return;
-    requestSyncNow(db);
-  }, [db, enabled]);
+    if (!userId) return;
+    requestSyncNow(db, userId);
+  }, [db, userId]);
 
   return useMemo(() => ({ ...problems, retry }), [problems, retry]);
 }

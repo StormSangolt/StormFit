@@ -86,7 +86,7 @@ describe('#136 body_measurements offline write, push, pull, tombstones and adopt
       writeAndQueue(tx, deps1, 'workouts.body_measurements', dec10);
     });
 
-    const pushed = await pushOutbox(phone1, cloud.remoteFor(USER), () => T1);
+    const pushed = await pushOutbox(phone1, cloud.remoteFor(USER), () => T1, USER);
     expect(pushed).toEqual({ pushed: 2 });
     expect(readOutbox(phone1)).toEqual([]);
 
@@ -99,7 +99,7 @@ describe('#136 body_measurements offline write, push, pull, tombstones and adopt
     const pulled = await pullOwnData(phone2, cloud.remoteFor(USER), USER, { now: () => T2.getTime() });
     expect(pulled).toEqual({
       ok: true,
-      value: { routines: 0, workouts: 0, sets: 0, bodyMeasurements: 2, requeued: 0 },
+      value: { routines: 0, workouts: 0, sets: 0, bodyMeasurements: 2, requeued: 0, claimed: 0 },
     });
     expect(readOutbox(phone2)).toEqual([]);
 
@@ -115,17 +115,17 @@ describe('#136 body_measurements offline write, push, pull, tombstones and adopt
 
     const row = makeMeasurement({ id: M1, measuredAt: T0, weightKg: 80, updatedAt: T0 });
     phone1.transaction((tx) => writeAndQueue(tx, deps1, 'workouts.body_measurements', row));
-    await pushOutbox(phone1, cloud.remoteFor(USER), () => T0);
+    await pushOutbox(phone1, cloud.remoteFor(USER), () => T0, USER);
     await pullOwnData(phone2, cloud.remoteFor(USER), USER, { now: () => T0.getTime() });
     expect(listMeasurements(phone2, USER)).toHaveLength(1);
 
     // Phone 1 deletes M1 and pushes the delete -> server writes a body_measurement tombstone.
     phone1.transaction((tx) => {
       tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, M1)).run();
-      queueDelete(tx, { now: () => T1, newId: deps1.newId }, 'workouts.body_measurements', M1);
+      queueDelete(tx, { now: () => T1, newId: deps1.newId }, USER, 'workouts.body_measurements', M1);
     });
     cloud.tick(60_000);
-    await pushOutbox(phone1, cloud.remoteFor(USER), () => T1);
+    await pushOutbox(phone1, cloud.remoteFor(USER), () => T1, USER);
     expect(cloud.tombstones.get(M1)).toMatchObject({ entity_id: M1, kind: 'body_measurement', user_id: USER });
 
     // Incremental pull on phone 2 receives the tombstone and deletes M1 locally.
@@ -143,16 +143,16 @@ describe('#136 body_measurements offline write, push, pull, tombstones and adopt
 
     const row = makeMeasurement({ id: M1, measuredAt: T0, weightKg: 80, updatedAt: T0 });
     phone1.transaction((tx) => writeAndQueue(tx, deps1, 'workouts.body_measurements', row));
-    await pushOutbox(phone1, cloud.remoteFor(USER), () => T0);
+    await pushOutbox(phone1, cloud.remoteFor(USER), () => T0, USER);
     await pullOwnData(phone2, cloud.remoteFor(USER), USER, { now: () => T0.getTime() });
 
     // Phone 1 deletes M1 on the server and pulls so it holds an incremental cursor.
     phone1.transaction((tx) => {
       tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, M1)).run();
-      queueDelete(tx, { now: () => T1, newId: deps1.newId }, 'workouts.body_measurements', M1);
+      queueDelete(tx, { now: () => T1, newId: deps1.newId }, USER, 'workouts.body_measurements', M1);
     });
     cloud.tick(60_000);
-    await pushOutbox(phone1, cloud.remoteFor(USER), () => T1);
+    await pushOutbox(phone1, cloud.remoteFor(USER), () => T1, USER);
     await pullOwnData(phone1, cloud.remoteFor(USER), USER, { now: () => T1.getTime() });
 
     // Phone 2 edits M1 offline (pending in outbox) before pulling the tombstone.
@@ -164,7 +164,7 @@ describe('#136 body_measurements offline write, push, pull, tombstones and adopt
 
     // Pushing phone 2's edit restores the row and clears the server tombstone.
     cloud.tick(60_000);
-    const pushed = await pushOutbox(phone2, cloud.remoteFor(USER), () => T2);
+    const pushed = await pushOutbox(phone2, cloud.remoteFor(USER), () => T2, USER);
     expect(pushed).toEqual({ pushed: 1 });
     expect(cloud.tombstones.has(M1)).toBe(false);
 
@@ -173,7 +173,7 @@ describe('#136 body_measurements offline write, push, pull, tombstones and adopt
     expect(listMeasurements(phone1, USER)).toEqual([edited]);
   });
 
-  test('Given body measurements exist locally with no pending edit, when pull sees an older remote row, then local newer row wins', async () => {
+  test('Given body measurements exist locally with no pending edit, when pull sees an older remote row, then the server row wins', async () => {
     const cloud = createFakeCloud({ tombstones: true });
     const db = await createTestDb();
     const newer = makeMeasurement({ id: M1, measuredAt: T0, weightKg: 78.5, updatedAt: T2 });
@@ -184,8 +184,8 @@ describe('#136 body_measurements offline write, push, pull, tombstones and adopt
     ]);
 
     const pulled = await pullOwnData(db, cloud.remoteFor(USER), USER);
-    expect(pulled.ok && pulled.value.bodyMeasurements).toBe(0);
-    expect(listMeasurements(db, USER)[0]?.weightKg).toBe(78.5);
+    expect(pulled.ok && pulled.value.bodyMeasurements).toBe(1);
+    expect(listMeasurements(db, USER)[0]?.weightKg).toBe(80);
   });
 
   test('Given body measurements saved in offline mode, when the user signs in, then adoptLocalUser moves them and sync pushes them under the account', async () => {
@@ -199,7 +199,7 @@ describe('#136 body_measurements offline write, push, pull, tombstones and adopt
     expect(listMeasurements(db, ACCOUNT)).toEqual([{ ...row, userId: ACCOUNT }]);
 
     const cloud = createFakeCloud({ tombstones: true });
-    const result = await pushOutbox(db, cloud.remoteFor(ACCOUNT), () => T1);
+    const result = await pushOutbox(db, cloud.remoteFor(ACCOUNT), () => T1, ACCOUNT);
     expect(result).toEqual({ pushed: 1 });
     expect(cloud.table('workouts.body_measurements').get(M1)?.user_id).toBe(ACCOUNT);
   });

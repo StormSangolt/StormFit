@@ -80,7 +80,7 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
    `ErrorView` instead of a hang.
 4. `Stack.Protected` shows tabs and modals when signed in, the sign-in screen when not.
 5. `TabsLayout` starts persistence wiring: `useAdoptLocalUser` (moves offline-mode data to the
-   account at first sign-in), `useOutboxSync`, and the active-workout resume bubble.
+   account at first sign-in, queued changes included), `useOutboxSync`, and the active-workout resume bubble.
 
 ### Reading (local only)
 
@@ -98,6 +98,8 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
    (`sync/writes.ts`), which upserts the row and queues its outbox upsert via `enqueue`
    (`sync/outbox.ts`). `enqueue` merges a new upsert into an already waiting upsert for the
    same entity and id (keeping its queue position), and `seq` gives the queue a fixed order.
+   Every queue row has the `user_id` of the user who made the change: upserts take it from the row
+   or its parent (`ownerOf`), deletes are told it by the caller.
 3. The outbox payload is the remote (Postgres) row shape: snake_case, ISO dates, built from
    the local row by `toRemoteRow` using the entity description in `sync/entities.ts`.
 4. Local writes never wait for the network. Logging works with no signal and no session.
@@ -107,13 +109,19 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
 - `sync/useOutboxSync.ts` runs on start, 3 s after local writes, on foreground, every 60 s, and
   on an explicit «Sync now» / «Retry».
 - `sync/push.ts` `pushOutbox`: drops stale upserts (local row gone), collapses waiting upserts
-  (#172), reads due rows by `nextRetryAt`, and `planBatches` sends upserts grouped per table,
+  (#172), reads the signed-in user's due rows by `nextRetryAt`, and `planBatches` sends upserts grouped per table,
   parents first in `SYNCED_ENTITIES` order (`sync/entities.ts`); deletes keep queue order. Sent rows
   are removed only if their payload did not change meanwhile. After the outbox drains, `pushOutbox`
   flushes the signed-in user's `pending_completed_publishes` in `app_meta` (queued by
   `finishWorkout` and on workout resurrection in `pull.ts` #242) through the
   `workouts.publish_workouts_completed` RPC once all queued writes for that workout, its exercises
   and its sets have succeeded (#37).
+- Only the user who made a change sends it. Another user's rows stay queued on the phone, are not
+  counted in sync status and do not hold back `workout.completed.v1`. A round still running at
+  sign-out stops before its next request, so nothing goes out with the next user's session.
+- Rows queued before `user_id` existed got their user in local migration `0012`. A delete whose user
+  could not be found has `user_id` null and is not sent; pull claims it for the user whose server
+  data still has the row, and `enqueue` for the user who writes the same row again. The migration also clears the pull cursors, so every user pulls everything once.
 - HTTP handling: rejected rows (4xx, including RLS 403) are isolated and backed off; 401 renews
   the session once and signs out locally only if the server refuses the renewal; offline,
   408, 429 and 5xx leave rows untouched and pause automatic rounds (`sync/serverHealth.ts`).
@@ -129,8 +137,13 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   overlap window before it is settled (`PullCursor` in `pull.ts`).
 - Merge rules in one transaction:
   - only the signed-in user's rows;
-  - rows with pending local outbox changes are never overwritten;
-  - otherwise the newer `updated_at` wins per row;
+  - rows with pending local outbox changes are never overwritten; the queue is read in the merge
+    transaction, so a change made while the request was under way counts;
+  - a row that was queued when the request started but sent before the merge is left alone and the
+    cursor stays, since the answer may be older than what was sent;
+  - otherwise the server's version wins, whatever `updated_at` says. The server keeps the write that
+    reached it last, so phones agree on every row the server has. Exercises and sets deleted on
+    another phone have no tombstone and still stay here (#64);
   - a row merely missing from the response is kept; deletions apply only from
     `workouts.tombstones`;
   - an active workout is never deleted remotely;

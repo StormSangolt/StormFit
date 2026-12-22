@@ -1,4 +1,4 @@
-/** Pulls server changes since the last cursor into SQLite; rows with unsent local changes are kept, otherwise the newest `updated_at` wins. */
+/** Pulls server changes since the last cursor into SQLite; rows with unsent local changes are kept, otherwise the server's version wins. */
 import { randomUUID } from 'expo-crypto';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 
@@ -61,6 +61,8 @@ export interface PullResult {
   bodyMeasurements: number;
   /** Workouts deleted on another phone but edited here, queued again so they come back (#242). Push them now. */
   requeued: number;
+  /** Changes queued before the outbox knew its user, now known to be this user's. Push them now. */
+  claimed: number;
 }
 
 /** How far back an incremental pull reaches before the newest change already seen. */
@@ -122,15 +124,19 @@ function newestServerTime(data: RemoteSnapshot, incremental: boolean): number | 
   return newest;
 }
 
-function isNewerOrSame(remoteUpdatedAt: Date, localUpdatedAt: Date | undefined): boolean {
-  return localUpdatedAt === undefined || remoteUpdatedAt.getTime() >= localUpdatedAt.getTime();
-}
-
 /**
  * Fetches the signed-in user's routines, workouts, workout exercises, sets and
  * body measurements from the server and merges them into local SQLite without queueing outbox
- * rows. Rows with pending local changes in `outbox` are never overwritten;
- * otherwise last write (`updated_at`) wins per row.
+ * rows. Rows with pending local changes in `outbox` are never overwritten.
+ * Every other row takes the server's version, also when the local `updated_at`
+ * is newer: the server keeps the write that reached it last, so following it is
+ * the only way phones agree on the rows it has.
+ *
+ * The queue is read again in the merge transaction, so a change made while the
+ * request was under way is protected too. A row that was queued when the request
+ * started but has been sent since may be older in the answer: it is left alone,
+ * and the cursor stays so the next pull brings it. `isActive` false after the
+ * request (signed out meanwhile) drops the answer.
  *
  * Local rows are deleted only when the server has a tombstone for them. A row
  * that is merely missing from the response (empty project, RLS filter, paging
@@ -150,10 +156,12 @@ export async function pullOwnData(
     full = false,
     now = Date.now,
     newId = randomUUID,
-  }: { full?: boolean; now?: () => number; newId?: () => string } = {},
+    isActive = () => true,
+  }: { full?: boolean; now?: () => number; newId?: () => string; isActive?: () => boolean } = {},
 ): Promise<PullOutcome> {
   const cursor = full ? null : readPullCursor(db, userId);
   const since = cursor === null ? null : new Date(cursor.settled ? cursor.at : cursor.at - PULL_OVERLAP_MS).toISOString();
+  const queuedAtStart = new Set(db.select({ entityId: outbox.entityId }).from(outbox).all().map((r) => r.entityId));
   let fetched = await source.fetchOwnData(userId, since);
   if (!fetched.ok && fetched.status === 401 && source.refreshSession) {
     // Same as push: renew once and fetch again. A refused renewal signs out in the remote.
@@ -173,52 +181,40 @@ export async function pullOwnData(
   }
 
   const data = fetched.data;
-  const counts: PullResult = { routines: 0, workouts: 0, sets: 0, bodyMeasurements: 0, requeued: 0 };
+  const counts: PullResult = { routines: 0, workouts: 0, sets: 0, bodyMeasurements: 0, requeued: 0, claimed: 0 };
+  if (!isActive()) return { ok: true, value: counts };
 
   db.transaction((tx) => {
     let incomplete = false;
-    const pendingIds = new Set(tx.select({ entityId: outbox.entityId }).from(outbox).all().map((r) => r.entityId));
+    const queued = tx.select({ id: outbox.id, entityId: outbox.entityId, userId: outbox.userId }).from(outbox).all();
+    const pendingIds = new Set(queued.map((r) => r.entityId));
+    const unowned = queued.filter((r) => r.userId === null);
     const knownExercises = new Set(tx.select({ id: exercises.id }).from(exercises).all().map((r) => r.id));
 
-    const localRoutines = new Map(
-      tx.select({ id: routines.id, updatedAt: routines.updatedAt }).from(routines).where(eq(routines.ownerId, userId)).all().map((r) => [r.id, r.updatedAt]),
-    );
-    const localRoutineExercises = new Map(
-      tx.select({ id: routineExercises.id, updatedAt: routineExercises.updatedAt }).from(routineExercises).all().map((r) => [r.id, r.updatedAt]),
+    const localRoutines = new Set(
+      tx.select({ id: routines.id }).from(routines).where(eq(routines.ownerId, userId)).all().map((r) => r.id),
     );
     const localWorkouts = new Map(
-      tx.select({ id: workouts.id, updatedAt: workouts.updatedAt, endedAt: workouts.endedAt }).from(workouts).where(eq(workouts.userId, userId)).all().map((r) => [r.id, r]),
+      tx.select({ id: workouts.id, endedAt: workouts.endedAt }).from(workouts).where(eq(workouts.userId, userId)).all().map((r) => [r.id, r]),
     );
     const localWorkoutExercises = new Map(
-      tx.select({ id: workoutExercises.id, workoutId: workoutExercises.workoutId, updatedAt: workoutExercises.updatedAt }).from(workoutExercises).all().map((r) => [r.id, r]),
+      tx.select({ id: workoutExercises.id, workoutId: workoutExercises.workoutId }).from(workoutExercises).all().map((r) => [r.id, r]),
     );
     const localSets = new Map(
-      tx.select({ id: sets.id, workoutExerciseId: sets.workoutExerciseId, updatedAt: sets.updatedAt }).from(sets).all().map((r) => [r.id, r]),
+      tx.select({ id: sets.id, workoutExerciseId: sets.workoutExerciseId }).from(sets).all().map((r) => [r.id, r]),
     );
-    const localBodyMeasurements = new Map(
-      tx
-        .select({ id: bodyMeasurements.id, updatedAt: bodyMeasurements.updatedAt })
-        .from(bodyMeasurements)
-        .where(eq(bodyMeasurements.userId, userId))
-        .all()
-        .map((r) => [r.id, r.updatedAt]),
+    const localBodyMeasurements = new Set(
+      tx.select({ id: bodyMeasurements.id }).from(bodyMeasurements).where(eq(bodyMeasurements.userId, userId)).all().map((r) => r.id),
     );
 
-    const localUpdatedAt: Record<SyncedEntity, Map<string, Date>> = {
-      'workouts.routines': localRoutines,
-      'workouts.routine_exercises': localRoutineExercises,
-      'workouts.workouts': new Map([...localWorkouts].map(([id, w]) => [id, w.updatedAt])),
-      'workouts.workout_exercises': new Map([...localWorkoutExercises].map(([id, we]) => [id, we.updatedAt])),
-      'workouts.sets': new Map([...localSets].map(([id, s]) => [id, s.updatedAt])),
-      'workouts.body_measurements': localBodyMeasurements,
-    };
+    /** Rows stored here, so a child is applied only under a parent that exists. */
     const presentIds: Record<SyncedEntity, Set<string>> = {
-      'workouts.routines': new Set(localRoutines.keys()),
-      'workouts.routine_exercises': new Set(localRoutineExercises.keys()),
+      'workouts.routines': new Set(localRoutines),
+      'workouts.routine_exercises': new Set(),
       'workouts.workouts': new Set(localWorkouts.keys()),
       'workouts.workout_exercises': new Set(localWorkoutExercises.keys()),
-      'workouts.sets': new Set(localSets.keys()),
-      'workouts.body_measurements': new Set(localBodyMeasurements.keys()),
+      'workouts.sets': new Set(),
+      'workouts.body_measurements': new Set(),
     };
     const remoteIds: Record<SyncedEntity, Set<string>> = {
       'workouts.routines': new Set(),
@@ -241,11 +237,22 @@ export async function pullOwnData(
           continue;
         }
         remoteIds[entity].add(row.id);
-        if (pendingIds.has(row.id) || !isNewerOrSame(row.updatedAt, localUpdatedAt[entity].get(row.id))) continue;
+        if (pendingIds.has(row.id)) continue;
+        if (queuedAtStart.has(row.id)) {
+          incomplete = true; // Sent while this answer was on its way, so the answer may be older: pull it again.
+          continue;
+        }
         upsertLocalRow(tx, entity, row);
         presentIds[entity].add(row.id);
         if (def.countKey) counts[def.countKey]++;
       }
+    }
+
+    // Changes from before the outbox knew its user: the server shows the row is this user's.
+    for (const r of unowned) {
+      if (!SYNCED_ENTITIES.some((entity) => remoteIds[entity].has(r.entityId))) continue;
+      tx.update(outbox).set({ userId }).where(eq(outbox.id, r.id)).run();
+      counts.claimed++;
     }
 
     const tombstoned = { workout: new Set<string>(), routine: new Set<string>(), body_measurement: new Set<string>() };
@@ -283,7 +290,7 @@ export async function pullOwnData(
     }
 
     // Same for routines.
-    for (const routineId of localRoutines.keys()) {
+    for (const routineId of localRoutines) {
       if (!tombstoned.routine.has(routineId) || remoteIds['workouts.routines'].has(routineId) || pendingIds.has(routineId)) continue;
       const hasPendingChild = tx
         .select({ id: routineExercises.id })
@@ -295,7 +302,7 @@ export async function pullOwnData(
     }
 
     // Same for body measurements: delete locally unless pending in outbox or re-present in snapshot.
-    for (const measurementId of localBodyMeasurements.keys()) {
+    for (const measurementId of localBodyMeasurements) {
       if (
         !tombstoned.body_measurement.has(measurementId) ||
         remoteIds['workouts.body_measurements'].has(measurementId) ||

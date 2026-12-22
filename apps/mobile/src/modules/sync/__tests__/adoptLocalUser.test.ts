@@ -57,7 +57,7 @@ describe('first sign-in after using an offline build', () => {
     expect(listRoutines(db, ACCOUNT).map((r) => r.name)).toEqual(['Push']);
 
     const server = createFakeCloud();
-    const result = await pushOutbox(db, server.remoteFor(ACCOUNT));
+    const result = await pushOutbox(db, server.remoteFor(ACCOUNT), undefined, ACCOUNT);
     expect(result.failedCode).toBeUndefined();
     expect(readOutbox(db)).toEqual([]);
     expect(server.table('workouts.workouts').get(workoutId)?.user_id).toBe(ACCOUNT);
