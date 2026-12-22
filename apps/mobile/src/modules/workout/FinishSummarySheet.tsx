@@ -2,11 +2,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, DismissKeyboard, DragSheet, PressableScale, ShakeView } from '@/lib/ui';
 import { formatVolume, type WeightUnit } from '@/lib/weight';
 
 import { formatElapsed } from './format';
@@ -48,6 +49,7 @@ export function FinishSummarySheet({
   const [notes, setNotes] = useState(workout.notes ?? '');
   const [savingRoutine, setSavingRoutine] = useState(false);
   const [routineName, setRoutineName] = useState('');
+  const [shakeKey, setShakeKey] = useState(0);
   const [routineError, setRoutineError] = useState<string | null>(null);
   const [savedRoutineName, setSavedRoutineName] = useState<string | null>(alreadySavedName);
   const comparison = useMemo(() => compare?.(workout) ?? null, [compare, workout]);
@@ -68,11 +70,13 @@ export function FinishSummarySheet({
     const trimmed = routineName.trim();
     if (!trimmed) {
       setRoutineError(t('error.nameMissing', { ns: 'routines' }));
+      setShakeKey((key) => key + 1);
       return;
     }
     const result = onSaveAsRoutine(workout, trimmed);
     if (!result.ok) {
       setRoutineError(t('error.withCode', { ns: 'common', code: result.code }));
+      setShakeKey((key) => key + 1);
       return;
     }
     setRoutineError(null);
@@ -87,12 +91,13 @@ export function FinishSummarySheet({
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onBack}>
+      <GestureHandlerRootView style={styles.root}>
       <KeyboardAvoidingView
         style={styles.backdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <Pressable style={StyleSheet.absoluteFill} onPress={onBack} accessibilityLabel={t('finish.back')} />
-        <View style={styles.sheet} testID="finish-summary">
+        <DragSheet onDismiss={onBack} style={styles.sheet} testID="finish-summary">
           <DismissKeyboard style={styles.sheetContent}>
             <Text style={styles.title}>{t('finish.summaryTitle')}</Text>
             <View style={styles.statsRow}>
@@ -186,7 +191,11 @@ export function FinishSummarySheet({
                     onSubmitEditing={submitSaveRoutine}
                     autoFocus
                   />
-                  {routineError ? <Text style={styles.routineError}>{routineError}</Text> : null}
+                  {routineError ? (
+                    <ShakeView shakeKey={shakeKey}>
+                      <Text style={styles.routineError}>{routineError}</Text>
+                    </ShakeView>
+                  ) : null}
                   <View style={styles.routineFormActions}>
                     <Pressable
                       testID="save-routine-cancel"
@@ -238,17 +247,18 @@ export function FinishSummarySheet({
               >
                 <Text style={styles.secondaryText}>{t('finish.back')}</Text>
               </Pressable>
-              <Pressable
+              <PressableScale
                 style={({ pressed }) => [styles.button, styles.primary, pressed && styles.primaryPressed]}
                 onPress={() => onSave({ title, notes })}
                 accessibilityRole="button"
               >
                 <Text style={styles.primaryText}>{t('finish.button')}</Text>
-              </Pressable>
+              </PressableScale>
             </View>
           </DismissKeyboard>
-        </View>
+        </DragSheet>
       </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -388,6 +398,7 @@ const createStyles = (colors: ThemeColors) =>
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
+  root: { flex: 1 },
   routineError: { color: colors.danger, fontSize: 13, fontWeight: '600' },
   routineSavedBanner: {
     minHeight: 44,

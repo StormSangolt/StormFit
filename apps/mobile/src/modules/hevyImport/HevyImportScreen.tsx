@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { attempt, ok, type Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import type { RepositoryDeps } from '@/modules/workout';
+import { ShakeView } from '@/lib/ui';
 
 import { HEVY_IMPORT_ERRORS } from './errors';
 import { parseHevyCsv } from './hevyCsv';
@@ -86,6 +87,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
     setState({ step: 'preview', name, ...preview.value });
   };
 
+  const [shakeKey, setShakeKey] = useState(0);
   const [importing, setImporting] = useState(false);
   // A large export takes a few seconds: show the spinner first, then write.
   const runImport = (file: HevyFile) => {
@@ -95,6 +97,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
       setImporting(false);
       if (!result.ok) {
         setError(t('error', { code: result.code }));
+        setShakeKey((key) => key + 1);
         return;
       }
       setState({ step: 'done', plan: result.value });
@@ -141,9 +144,11 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
         <Text style={styles.title}>{t('title')}</Text>
         <View style={styles.card}>
           {error ? (
-            <Text style={styles.error} accessibilityRole="alert">
-              {error}
-            </Text>
+            <ShakeView shakeKey={shakeKey}>
+              <Text style={styles.error} accessibilityRole="alert">
+                {error}
+              </Text>
+            </ShakeView>
           ) : null}
 
           {state.step === 'choose' || state.step === 'reading' ? (

@@ -1,16 +1,15 @@
 /** One set row in a workout: the fields for the exercise type, previous values, kind and done tick. */
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
-import { type ComponentRef, memo, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
 import { usePreferences } from '@/lib/preferences';
 import { useTheme } from '@/lib/theme';
-import { useShake } from '@/lib/ui';
+import { PressableScale, ShakeView } from '@/lib/ui';
 import { kgToDisplayWeight } from '@/lib/weight';
 
 import type { NumberKeypadProps } from './NumberKeypad';
@@ -410,7 +409,7 @@ export const SetRow = memo(function SetRow({
         const showHeavyBadge = field === 'weight' && pendingHeavyWeight !== null;
         const usesKeypad = onKeypad !== undefined && KEYPAD_STEP[field] !== undefined;
         return (
-          <ShakeWrap key={field} shakeKey={shakeKeys[field] ?? 0} style={styles.inputWrap}>
+          <ShakeView key={field} shakeKey={shakeKeys[field] ?? 0} style={styles.inputWrap}>
             <TextInput
               ref={(el) => {
                 inputsRef.current[i] = el;
@@ -466,10 +465,10 @@ export const SetRow = memo(function SetRow({
                 <Text style={[styles.heavyBadgeText, { color: colors.surface }]}>!</Text>
               </Pressable>
             ) : null}
-          </ShakeWrap>
+          </ShakeView>
         );
       })}
-      <Pressable
+      <PressableScale
         style={({ pressed }) => [
           styles.check,
           { backgroundColor: done ? colors.success : colors.neutral },
@@ -480,7 +479,7 @@ export const SetRow = memo(function SetRow({
         hitSlop={8}
       >
         <Text style={[styles.checkText, { color: done ? colors.onPrimary : colors.neutralText }]}>✓</Text>
-      </Pressable>
+      </PressableScale>
     </View>
       {pendingHeavyWeight && heavyWarningOpen ? (
         <View testID="set-heavy-weight-warning" style={[styles.heavyWarning, { backgroundColor: colors.warningSoft }]}>
@@ -528,25 +527,6 @@ export const SetRow = memo(function SetRow({
   );
 });
 
-function ShakeWrap({
-  shakeKey,
-  style,
-  children,
-}: {
-  shakeKey: number;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  const { style: shakeStyle, shake } = useShake();
-  const previousKey = useRef(shakeKey);
-  useEffect(() => {
-    if (previousKey.current === shakeKey) return;
-    previousKey.current = shakeKey;
-    shake();
-  }, [shakeKey, shake]);
-  return <Animated.View style={[style, shakeStyle]}>{children}</Animated.View>;
-}
-
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 2, borderRadius: 8 },
   index: { width: 38, minHeight: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
@@ -568,7 +548,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, minHeight: 40, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, fontSize: 15, textAlign: 'center', textAlignVertical: 'center' },
   check: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   checkDisabled: { opacity: 0.35 },
-  checkPressed: { transform: [{ scale: 0.92 }], opacity: 0.8 },
+  checkPressed: { opacity: 0.8 },
   checkText: { fontSize: 18, fontWeight: '700' },
   remove: { width: 20, alignItems: 'center' },
   removePressed: { opacity: 0.5, transform: [{ scale: 0.9 }] },

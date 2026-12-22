@@ -3,8 +3,11 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 
 import { type ThemeColors, useTheme } from '@/lib/theme';
+import { PressableScale, useDragRelease } from '@/lib/ui';
 
 import { confirmDiscardWorkout } from './confirmDiscard';
 import { ElapsedClock } from './ElapsedClock';
@@ -48,9 +51,13 @@ export function ResumeBubble({ startedAt, restTimer, onPress, onDiscard }: Props
     return () => clearInterval(id);
   }, [restState, restTimer]);
 
+  // Drag it up to open the workout, as the sheet it opens comes from below.
+  const drag = useDragRelease({ direction: -1, threshold: 24, follow: false, onRelease: onPress });
+
   return (
-    <View style={styles.bubble}>
-      <Pressable
+    <GestureDetector gesture={drag.gesture}>
+    <Animated.View testID="resume-bubble" style={[styles.bubble, drag.style]}>
+      <PressableScale
         style={({ pressed }) => [styles.resume, pressed && styles.pressed]}
         onPress={onPress}
         accessibilityRole="button"
@@ -65,7 +72,7 @@ export function ResumeBubble({ startedAt, restTimer, onPress, onDiscard }: Props
           <ElapsedClock from={startedAt} style={styles.clock} />
         </View>
         <SymbolView name={{ ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' }} tintColor={colors.onPrimary} size={24} />
-      </Pressable>
+      </PressableScale>
       <Pressable
         style={({ pressed }) => [styles.trash, pressed && styles.pressed]}
         onPress={() => confirmDiscardWorkout(t, onDiscard)}
@@ -75,7 +82,8 @@ export function ResumeBubble({ startedAt, restTimer, onPress, onDiscard }: Props
       >
         <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.onPrimary} size={22} />
       </Pressable>
-    </View>
+    </Animated.View>
+    </GestureDetector>
   );
 }
 

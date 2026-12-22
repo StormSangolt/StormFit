@@ -3,13 +3,14 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ok, type Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, confirm, DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import {
@@ -211,7 +212,7 @@ function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, on
   const numbers = setNumbers(item.sets);
 
   return (
-    <View style={styles.card}>
+    <Animated.View style={styles.card} layout={LIST_LAYOUT} exiting={LIST_EXITING}>
       <View style={styles.cardHeader}>
         <ExerciseArtwork {...item.artwork} size={40} />
         <Text style={[styles.exerciseName, styles.flex]}>{item.name}</Text>
@@ -245,8 +246,8 @@ function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, on
         <Text style={[styles.head, styles.headCheck]}>✓</Text>
       </View>
       {item.sets.map((set, i) => (
+        <Animated.View key={set.id} entering={LIST_ENTERING} exiting={LIST_EXITING} layout={LIST_LAYOUT}>
         <SetRow
-          key={set.id}
           index={i}
           displayNumber={numbers[i]}
           set={set}
@@ -258,11 +259,12 @@ function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, on
           onDelete={() => onDeleteSet(set.id)}
           registerFlush={(flush) => registerFlush(set.id, flush)}
         />
+        </Animated.View>
       ))}
       <Pressable style={({ pressed }) => [styles.addSet, pressed && styles.pressedSoft]} onPress={onAddSet}>
         <Text style={styles.addSetText}>{t('set.add')}</Text>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 

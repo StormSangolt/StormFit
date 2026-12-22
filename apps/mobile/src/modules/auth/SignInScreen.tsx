@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, type TextInp
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard } from '@/lib/ui';
+import { DismissKeyboard, ShakeView } from '@/lib/ui';
 import { type AuthResult, resendSignUpCode, signIn, signUp, verifySignUpCode } from './actions';
 import { AUTH_ERRORS } from './errors';
 import {
@@ -37,6 +37,7 @@ export function SignInScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AuthErrorKey | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -59,8 +60,10 @@ export function SignInScreen() {
     } finally {
       setBusy(false);
     }
-    if (!result.ok) setError(result.error);
-    else if (result.needsCode) onCode?.();
+    if (!result.ok) {
+      setError(result.error);
+      setShakeKey((key) => key + 1);
+    } else if (result.needsCode) onCode?.();
   }
 
   function submit() {
@@ -72,6 +75,7 @@ export function SignInScreen() {
           : validateCode(code);
     if (invalid) {
       setError(invalid);
+      setShakeKey((key) => key + 1);
       return;
     }
     if (mode === 'signIn') void run(() => signIn(email, password));
@@ -95,7 +99,7 @@ export function SignInScreen() {
     <DismissKeyboard>
       <SafeAreaView style={styles.container}>
         <Text style={styles.title}>{title}</Text>
-        <View style={styles.card}>
+        <ShakeView shakeKey={shakeKey} style={styles.card}>
           {mode === 'code' ? (
             <>
               <Text style={styles.hint}>{t('codeSent', { email: normalizeEmail(email) })}</Text>
@@ -228,7 +232,7 @@ export function SignInScreen() {
               <Text style={styles.link}>{mode === 'signIn' ? t('switchToSignUp') : t('switchToSignIn')}</Text>
             </Pressable>
           )}
-        </View>
+        </ShakeView>
       </SafeAreaView>
     </DismissKeyboard>
   );

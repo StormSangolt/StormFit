@@ -3,8 +3,10 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { DragSheet, ShakeView } from '@/lib/ui';
 
 import { resolveDateRange, STATS_PERIODS, type StatsPeriod } from './periods';
 
@@ -69,6 +71,7 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
   const [fromText, setFromText] = useState(initialCustom.from);
   const [toText, setToText] = useState(initialCustom.to);
   const [error, setError] = useState<CustomError | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
 
   const label = t(`periodPicker.options.${value}`);
   const selected = showCustom ? 'custom' : value;
@@ -105,6 +108,7 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
     if (!from || !to) return;
     if (from.getTime() > to.getTime()) {
       setError('invalidRange');
+      setShakeKey((key) => key + 1);
       return;
     }
     const resolved = resolveDateRange('custom', today, { customFrom: from, customTo: to });
@@ -127,9 +131,10 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
       </Pressable>
       {open ? (
         <Modal transparent animationType="fade" visible onRequestClose={closeSheet}>
-          <Pressable style={styles.backdrop} onPress={closeSheet}>
-            {/* Taps on the sheet itself must not reach the backdrop and close it. */}
-            <Pressable style={styles.sheet} onPress={() => undefined} testID="period-picker-sheet">
+          <GestureHandlerRootView style={styles.root}>
+          <View style={styles.backdrop}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
+            <DragSheet onDismiss={closeSheet} style={styles.sheet} testID="period-picker-sheet">
               <Text style={styles.title}>{t('periodPicker.title')}</Text>
               <View style={styles.grid}>
                 {STATS_PERIODS.map((period) => (
@@ -170,9 +175,11 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
                     />
                   </View>
                   {error ? (
-                    <Text testID="period-picker-error" style={styles.error} accessibilityRole="alert">
-                      {t('periodPicker.invalidRange')}
-                    </Text>
+                    <ShakeView shakeKey={shakeKey}>
+                      <Text testID="period-picker-error" style={styles.error} accessibilityRole="alert">
+                        {t('periodPicker.invalidRange')}
+                      </Text>
+                    </ShakeView>
                   ) : null}
                   <Pressable
                     testID="period-picker-apply"
@@ -184,8 +191,9 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
                   </Pressable>
                 </View>
               ) : null}
-              </Pressable>
-            </Pressable>
+            </DragSheet>
+          </View>
+          </GestureHandlerRootView>
         </Modal>
       ) : null}
     </>
@@ -292,6 +300,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     buttonPressed: { backgroundColor: colors.surfaceMuted },
     buttonText: { fontSize: 14, fontWeight: '600', color: colors.text },
+    root: { flex: 1 },
     backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end' },
     sheet: {
       backgroundColor: colors.surface,
@@ -300,6 +309,7 @@ const createStyles = (colors: ThemeColors) =>
       borderTopWidth: 1,
       borderColor: colors.border,
       padding: spacing.screen,
+      paddingTop: 0, // the drag handle gives the space
       paddingBottom: 26,
       gap: 8,
     },

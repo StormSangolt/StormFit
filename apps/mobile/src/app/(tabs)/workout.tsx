@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PauseWhenHidden } from '@/db/PauseWhenHidden';
@@ -21,6 +21,7 @@ import {
   templateToRoutineDraft,
 } from '@/modules/routines';
 import { getActiveWorkoutId } from '@/modules/workout';
+import { PressableScale } from '@/lib/ui';
 
 export default function WorkoutTab() {
   return (
@@ -65,33 +66,33 @@ function WorkoutTabContent() {
         {activeId ? (
           <View style={styles.activePanel}>
             <View style={styles.row}>
-              <Pressable
+              <PressableScale
                 style={({ pressed }) => [styles.button, styles.flex, pressed && styles.buttonPressed]}
                 {...navPressProps('/workout/active')}
                 accessibilityRole="button"
               >
                 <Text style={styles.buttonText}>{t('resume')}</Text>
-              </Pressable>
-              <Pressable
+              </PressableScale>
+              <PressableScale
                 style={({ pressed }) => [styles.secondary, pressed && styles.secondaryPressed]}
                 onPress={startEmpty}
                 accessibilityRole="button"
               >
                 <Text style={styles.secondaryText}>{t('startNewEmpty')}</Text>
-              </Pressable>
+              </PressableScale>
             </View>
           </View>
         ) : (
           <View style={styles.startPanel}>
             <Text style={styles.startPrompt}>{t('trainingHomePrompt')}</Text>
-            <Pressable
+            <PressableScale
               style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
               onPress={startEmpty}
               accessibilityRole="button"
             >
               <Text style={styles.buttonText}>{t('startEmpty')}</Text>
               <Text style={styles.buttonArrow}>→</Text>
-            </Pressable>
+            </PressableScale>
           </View>
         )}
         <RoutineList

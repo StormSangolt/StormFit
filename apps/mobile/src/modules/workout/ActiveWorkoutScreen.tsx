@@ -2,7 +2,7 @@
 import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { SetKind } from '@/db/schema';
@@ -10,7 +10,7 @@ import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, confirm, DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PressableScale } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -37,10 +37,6 @@ type TextInputHandle = ComponentRef<typeof TextInput>;
 
 const EMPTY_PREVIOUS: SetValues[] = [];
 const NO_PR_SETS: ReadonlySet<string> = new Set();
-const SET_LAYOUT_DURATION_MS = 200;
-const SET_LAYOUT_TRANSITION = LinearTransition.duration(SET_LAYOUT_DURATION_MS);
-const SET_ENTERING = FadeIn.duration(SET_LAYOUT_DURATION_MS);
-const SET_EXITING = FadeOut.duration(SET_LAYOUT_DURATION_MS);
 
 /** Applies a just-committed set edit to an in-memory WorkoutView so finish checks see flushed changes immediately. */
 function applySetChange(
@@ -280,7 +276,7 @@ const ExerciseCard = memo(
       : t('active.collapseExercise', { name: item.name });
 
     return (
-      <Animated.View testID={`exercise-card-${item.id}`} layout={SET_LAYOUT_TRANSITION} style={styles.card}>
+      <Animated.View testID={`exercise-card-${item.id}`} layout={LIST_LAYOUT} style={styles.card}>
         {/* The name has the whole line and wraps when it must, so it is never cut (#155). */}
         {onOpenExercise ? (
           // Name and artwork open the exercise page (#33); the chevron collapses, the handle drags.
@@ -367,9 +363,9 @@ const ExerciseCard = memo(
         {!collapsed ? (
           <Animated.View
             testID={`exercise-body-${item.id}`}
-            entering={SET_ENTERING}
-            exiting={SET_EXITING}
-            layout={SET_LAYOUT_TRANSITION}
+            entering={LIST_ENTERING}
+            exiting={LIST_EXITING}
+            layout={LIST_LAYOUT}
           >
             {onChangeExerciseNotes ? (
               <ClearableTextInput
@@ -404,9 +400,9 @@ const ExerciseCard = memo(
               <Animated.View
                 key={set.id}
                 testID={`set-row-anim-${set.id}`}
-                entering={SET_ENTERING}
-                exiting={SET_EXITING}
-                layout={SET_LAYOUT_TRANSITION}
+                entering={LIST_ENTERING}
+                exiting={LIST_EXITING}
+                layout={LIST_LAYOUT}
               >
                 <BoundSetRow
                   exerciseIndex={index}
@@ -431,13 +427,13 @@ const ExerciseCard = memo(
                 />
               </Animated.View>
             ))}
-            <Animated.View layout={SET_LAYOUT_TRANSITION}>
-              <Pressable
+            <Animated.View layout={LIST_LAYOUT}>
+              <PressableScale
                 style={({ pressed }) => [styles.addSet, pressed && styles.pressedSoft]}
                 onPress={() => onAddSet(item.id)}
               >
                 <Text style={styles.addSetText}>{t('set.add')}</Text>
-              </Pressable>
+              </PressableScale>
             </Animated.View>
           </Animated.View>
         ) : null}
@@ -746,7 +742,7 @@ export function ActiveWorkoutScreen({
             <Text style={[styles.link, { color: themeColors.primary }]}>{t('minimize')}</Text>
           </Pressable>
           <ElapsedClock from={workout.startedAt} style={[styles.clock, { color: themeColors.text }]} />
-          <Pressable
+          <PressableScale
             style={({ pressed }) => [
               styles.finish,
               { backgroundColor: pressed ? themeColors.primaryPressed : themeColors.primary },
@@ -754,7 +750,7 @@ export function ActiveWorkoutScreen({
             onPress={confirmFinish}
           >
             <Text style={[styles.finishText, { color: themeColors.onPrimary }]}>{t('finish.button')}</Text>
-          </Pressable>
+          </PressableScale>
         </View>
 
         <View
@@ -787,7 +783,7 @@ export function ActiveWorkoutScreen({
               contentContainerStyle={styles.list}
               data={workout.exercises}
               keyExtractor={(e) => e.id}
-              itemLayoutAnimation={SET_LAYOUT_TRANSITION}
+              itemLayoutAnimation={LIST_LAYOUT}
               ListEmptyComponent={<Text style={styles.empty}>{t('active.empty')}</Text>}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
@@ -821,7 +817,7 @@ export function ActiveWorkoutScreen({
                 />
               )}
               ListFooterComponent={
-                <Animated.View layout={SET_LAYOUT_TRANSITION} style={styles.footer}>
+                <Animated.View layout={LIST_LAYOUT} style={styles.footer}>
                   <Pressable
                     style={({ pressed }) => [styles.addButton, pressed && styles.pressedSoft]}
                     onPress={addExercises}
