@@ -48,9 +48,9 @@ describe('123 exercise detail page', () => {
     expect(screen.getAllByTestId('muscle-map').length).toBeGreaterThan(0);
     expect(screen.getByText('Bench Press (Barbell)')).toBeTruthy();
     expect(screen.getByText('Utstyr: Stang')).toBeTruthy();
-    expect(screen.getByText('Primære muskler')).toBeTruthy();
+    expect(screen.getByText('Hovedmuskler')).toBeTruthy();
     expect(screen.getByText('Bryst')).toBeTruthy();
-    expect(screen.getByText('Sekundære muskler')).toBeTruthy();
+    expect(screen.getByText('Hjelpemuskler')).toBeTruthy();
     expect(screen.getByText('Triceps')).toBeTruthy();
     expect(screen.getByText('Skuldre')).toBeTruthy();
   });

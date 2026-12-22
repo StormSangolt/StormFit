@@ -113,16 +113,19 @@ describe('169 ExercisePickerScreen recent exercises', () => {
     await fireEvent.changeText(screen.getByPlaceholderText('Søk etter øvelse'), '');
     expect(screen.getByText('Nylig brukt')).toBeTruthy();
 
-    await fireEvent.press(screen.getAllByText('Lår (forside)')[0]!);
+    await fireEvent.press(screen.getByText('Muskel'));
+    await fireEvent.press(screen.getByTestId('option-quadriceps'));
+    expect(screen.getByRole('button', { name: 'Muskel: Lår (forside)', selected: true })).toBeTruthy();
     expect(screen.queryByText('Nylig brukt')).toBeNull();
     expect(screen.getAllByText('Squat (Barbell)')).toHaveLength(1);
     expect(screen.queryByText('Bench Press (Barbell)')).toBeNull();
 
     // Clear muscle filter -> recent section returns; filter by equipment -> recent section hides again.
-    await fireEvent.press(screen.getByText('Alle muskler'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Fjern filteret Lår (forside)' }));
     expect(screen.getByText('Nylig brukt')).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('Stang'));
+    await fireEvent.press(screen.getByText('Utstyr'));
+    await fireEvent.press(screen.getByTestId('option-barbell'));
     expect(screen.queryByText('Nylig brukt')).toBeNull();
     expect(screen.getAllByText('Squat (Barbell)')).toHaveLength(1);
     expect(screen.getAllByText('Bench Press (Barbell)')).toHaveLength(1);
@@ -151,9 +154,29 @@ describe('169 ExercisePickerScreen recent exercises', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('Given the list, when I pick two exercises and open ⓘ on a third, then the order is kept and ⓘ picks nothing (#225)', async () => {
+    const onConfirm = jest.fn();
+    const onShowExercise = jest.fn();
+    await render(
+      wrap(
+        <ExercisePickerScreen db={db} userId={USER_ID} onShowExercise={onShowExercise} onConfirm={onConfirm} onCancel={jest.fn()} />,
+      ),
+    );
+
+    expect(screen.getByText('Lår (forside) · Stang')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId(`exercise-row-${SQUAT_ID}`));
+    await fireEvent.press(screen.getByTestId(`exercise-row-${BENCH_ID}`));
+    await fireEvent.press(screen.getByTestId(`exercise-info-${DEADLIFT_ID}`));
+    expect(onShowExercise).toHaveBeenCalledWith(DEADLIFT_ID);
+
+    await fireEvent.press(screen.getByText('Legg til 2 øvelser'));
+    expect(onConfirm).toHaveBeenCalledWith([SQUAT_ID, BENCH_ID]);
+  });
+
   it('Given the picker is open, when I look at the equipment filter, then «Kabel» and «Slynge (TRX)» are there (#78)', async () => {
     await render(wrap(<ExercisePickerScreen db={db} userId={USER_ID} onConfirm={jest.fn()} onCancel={jest.fn()} />));
 
+    await fireEvent.press(screen.getByText('Utstyr'));
     expect(screen.getByText('Kabel')).toBeTruthy();
     expect(screen.getByText('Slynge (TRX)')).toBeTruthy();
   });

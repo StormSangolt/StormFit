@@ -28,7 +28,7 @@ export function createCustomExercise(
       .map((r) => r.name);
     const valid = validateCustomExercise(input, names);
     if (!valid.ok) return valid;
-    const { name, type, primaryMuscle, equipment } = valid.value;
+    const { name, type, primaryMuscle, secondaryMuscles, equipment } = valid.value;
     const id = deps.newId();
     writeAndQueue(tx, deps, 'workouts.exercises', {
       id,
@@ -38,7 +38,7 @@ export function createCustomExercise(
       name,
       type,
       primaryMuscles: primaryMuscle ? [primaryMuscle] : [],
-      secondaryMuscles: [],
+      secondaryMuscles,
       equipment,
       imageUrls: [],
       defaultRestSec: 90,

@@ -10,7 +10,6 @@ export {
   EQUIPMENT_OPTIONS,
   MUSCLE_OPTIONS,
   validateCustomExercise,
-  type CustomExerciseEquipment,
   type CustomExerciseErrorCode,
   type CustomExerciseInput,
   type CustomExerciseValidation,

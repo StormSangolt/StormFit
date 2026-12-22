@@ -7,7 +7,8 @@ import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { createCustomExercise, ExercisePickerScreen, searchExercises } from '@/modules/exercises';
 import { pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
-import { addExercisesToWorkout, getWorkoutView, startEmptyWorkout } from '@/modules/workout';
+import { loadMuscleCountsForRange } from '@/modules/stats';
+import { addExercisesToWorkout, finishWorkout, getWorkoutView, startEmptyWorkout, updateSet } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
 import { createFakeCloud } from '@/test/fakeCloud';
 
@@ -51,7 +52,7 @@ describe('#26 create an exercise from the picker', () => {
     );
 
     await fireEvent.changeText(screen.getByPlaceholderText('Søk etter øvelse'), 'Belt Squat');
-    await fireEvent.press(screen.getByText('+ Opprett øvelse'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
     await fireEvent.press(screen.getByText('Opprett'));
 
     const [added] = getWorkoutView(db, started)!.exercises;
@@ -59,6 +60,94 @@ describe('#26 create an exercise from the picker', () => {
     expect(searchExercises(db, { query: 'belt', userId: USER })).toMatchObject([
       { name: 'Belt Squat', type: 'weight_reps' },
     ]);
+  });
+
+  it('Given a search without hits, when I tap «Opprett «…»», then the form opens with the name filled in (#225)', async () => {
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <ExercisePickerScreen db={db} userId={USER} createDeps={deps} onConfirm={jest.fn()} onCancel={jest.fn()} />
+      </I18nextProvider>,
+    );
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Søk etter øvelse'), ' Belt squat ');
+    expect(screen.getByText('Fant ikke «Belt squat»')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Opprett «Belt squat»'));
+
+    expect(screen.getByLabelText('Navn på øvelsen').props.value).toBe('Belt squat');
+  });
+
+  it('Given a filter hides every hit, when I clear the filters, then the exercise is shown instead of creating it again (#225)', async () => {
+    createCustomExercise(deps, USER, { name: 'Belt Squat', type: 'weight_reps', primaryMuscle: 'quadriceps' });
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <ExercisePickerScreen db={db} userId={USER} createDeps={deps} onConfirm={jest.fn()} onCancel={jest.fn()} />
+      </I18nextProvider>,
+    );
+
+    await fireEvent.press(screen.getByText('Muskel'));
+    await fireEvent.press(screen.getByTestId('option-chest'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Søk etter øvelse'), 'belt');
+    expect(screen.queryByText('Belt Squat')).toBeNull();
+    await fireEvent.press(screen.getByText('Fjern filtrene'));
+
+    expect(screen.getByText('Belt Squat')).toBeTruthy();
+  });
+
+  it('Given the form, when I choose equipment, what to log, a main muscle and helper muscles, then all of it is saved (#225)', async () => {
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <ExercisePickerScreen db={db} userId={USER} createDeps={deps} onConfirm={jest.fn()} onCancel={jest.fn()} />
+      </I18nextProvider>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
+    await fireEvent.changeText(screen.getByLabelText('Navn på øvelsen'), 'Belt Squat');
+
+    expect(screen.queryByText('Vektskive')).toBeNull();
+    await fireEvent.press(screen.getByText('Flere'));
+    await fireEvent.press(screen.getByText('Vektskive'));
+    // «Annet» is both the last equipment tile and the last segment.
+    await fireEvent.press(screen.getByRole('radio', { name: 'Annet' }));
+    await fireEvent.press(screen.getByTestId('option-short_distance_weight'));
+
+    // Helper first, then the same muscle as main muscle: it is moved, not counted twice.
+    await fireEvent.press(screen.getByTestId('create-helper-muscles'));
+    for (const muscle of ['quadriceps', 'glutes', 'hamstrings']) {
+      await fireEvent.press(screen.getByTestId(`option-${muscle}`));
+    }
+    await fireEvent.press(screen.getByText('Ferdig'));
+    await fireEvent.press(screen.getByTestId('create-primary-muscle'));
+    await fireEvent.press(screen.getByTestId('option-quadriceps'));
+    expect(screen.getByText('Sete, Lår (bakside)')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Opprett'));
+
+    expect(db.select().from(exercises).all()).toMatchObject([
+      {
+        name: 'Belt Squat',
+        type: 'short_distance_weight',
+        equipment: 'plate',
+        primaryMuscles: ['quadriceps'],
+        secondaryMuscles: ['glutes', 'hamstrings'],
+      },
+    ]);
+  });
+
+  it('Given my own exercise with helper muscles, when I log a set, then stats count 1 for the main muscle and 0.5 for each helper muscle (#225)', () => {
+    const created = createCustomExercise(deps, USER, {
+      name: 'Belt Squat',
+      type: 'weight_reps',
+      primaryMuscle: 'quadriceps',
+      secondaryMuscles: ['glutes', 'hamstrings'],
+    });
+    if (!created.ok) throw new Error(created.code);
+    const started = startEmptyWorkout(deps, USER);
+    addExercisesToWorkout(deps, USER, started, [created.value]);
+    const [set] = getWorkoutView(db, started)!.exercises[0]!.sets;
+    updateSet(deps, set!.id, { weightKg: 100, reps: 5 }, true);
+    finishWorkout(deps, USER, started);
+
+    const { counts } = loadMuscleCountsForRange(db, USER, { from: T0, to: T0 });
+
+    expect(counts).toEqual({ quadriceps: 1, glutes: 0.5, hamstrings: 0.5 });
   });
 
   it('Given my own exercise with equipment, when I filter on that equipment, then it is shown', () => {

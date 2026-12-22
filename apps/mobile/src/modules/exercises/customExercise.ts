@@ -1,29 +1,21 @@
 import { exerciseTypes, type ExerciseType } from '@/db/schema';
 
-import { muscleGroups, type MuscleGroup } from './search';
+import { type Equipment, equipmentTypes, muscleGroups, type MuscleGroup } from './search';
 
 export const CUSTOM_EXERCISE_NAME_MIN = 2;
 export const CUSTOM_EXERCISE_NAME_MAX = 60;
 
 /** Equipment choices for a custom exercise (translated under `exercises:equipment.<value>`). */
-export const EQUIPMENT_OPTIONS = [
-  'barbell',
-  'dumbbell',
-  'cable',
-  'machine',
-  'resistance_band',
-  'none',
-  'other',
-] as const;
-export type CustomExerciseEquipment = (typeof EQUIPMENT_OPTIONS)[number];
+export const EQUIPMENT_OPTIONS: readonly Equipment[] = equipmentTypes;
 
-/** Primary muscle choices for a custom exercise (translated under `exercises:muscle.<value>`). */
+/** Main and helper muscle choices for a custom exercise (translated under `exercises:muscle.<value>`). */
 export const MUSCLE_OPTIONS: readonly MuscleGroup[] = muscleGroups;
 
 export interface CustomExerciseInput {
   name: string;
   type: string;
   primaryMuscle?: string | null;
+  secondaryMuscles?: readonly string[];
   equipment?: string | null;
 }
 
@@ -31,6 +23,7 @@ export interface CustomExerciseValue {
   name: string;
   type: ExerciseType;
   primaryMuscle: string | null;
+  secondaryMuscles: string[];
   equipment: string | null;
 }
 
@@ -68,6 +61,8 @@ export function validateCustomExercise(
   }
 
   const primaryMuscle = input.primaryMuscle?.trim() || null;
+  // A muscle counts once per set: as the main muscle when it is chosen as both (#225).
+  const secondaryMuscles = [...new Set(input.secondaryMuscles ?? [])].filter((m) => m !== primaryMuscle);
   const rawEquipment = input.equipment?.trim() || null;
   // Bodyweight (`none`) is stored as null in the exercises table so `isNull(equipment)` filters match.
   const equipment = rawEquipment === 'none' ? null : rawEquipment;
@@ -78,6 +73,7 @@ export function validateCustomExercise(
       name,
       type: input.type as ExerciseType,
       primaryMuscle,
+      secondaryMuscles,
       equipment,
     },
   };

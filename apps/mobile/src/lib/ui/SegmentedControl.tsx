@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { radius, useTheme } from '@/lib/theme';
+import { radius, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -11,11 +11,13 @@ interface Props<T extends string> {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** 44 px high with larger text, for forms (#225). */
+  large?: boolean;
   testID?: string;
 }
 
 /** Shared segmented control used across Settings, Calendar and Statistics screens. */
-export function SegmentedControl<T extends string>({ options, value, onChange, testID }: Props<T>) {
+export function SegmentedControl<T extends string>({ options, value, onChange, large = false, testID }: Props<T>) {
   const { colors } = useTheme();
 
   return (
@@ -30,6 +32,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, t
             onPress={() => onChange(option.value)}
             style={({ pressed }) => [
               styles.item,
+              large && styles.itemLarge,
               selected && [styles.itemSelected, { backgroundColor: colors.surface, shadowColor: colors.shadow }],
               pressed && styles.pressed,
             ]}
@@ -40,6 +43,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, t
               minimumFontScale={0.85}
               style={[
                 styles.label,
+                large && typography.label,
                 { color: selected ? colors.text : colors.textMuted },
                 selected && styles.labelSelected,
               ]}
@@ -69,6 +73,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  itemLarge: { minHeight: TOUCH_TARGET, paddingHorizontal: 2 },
   itemSelected: {
         shadowOpacity: 0.08,
     shadowRadius: 3,

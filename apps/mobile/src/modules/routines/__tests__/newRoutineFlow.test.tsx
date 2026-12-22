@@ -99,8 +99,8 @@ describe('New routine editor and multi-select exercise picker (M4b)', () => {
 
     expect(screen.getByPlaceholderText('Søk etter øvelse')).toBeTruthy();
     expect(screen.getByText('Nylig brukt')).toBeTruthy();
-    expect(screen.getByText('Alle muskler')).toBeTruthy();
-    expect(screen.getByText('Alt utstyr')).toBeTruthy();
+    expect(screen.getByText('Muskel')).toBeTruthy();
+    expect(screen.getByText('Utstyr')).toBeTruthy();
     expect(screen.queryByTestId('routine-add-exercises')).toBeNull();
   });
 
@@ -139,7 +139,8 @@ describe('New routine editor and multi-select exercise picker (M4b)', () => {
 
     await act(async () => listeners.get('keyboardDidShow')!());
 
-    expect(screen.queryByText('Alle muskler')).toBeNull();
+    expect(screen.queryByText('Muskel')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ny øvelse' })).toBeTruthy();
     expect(screen.getByLabelText('Fjern Bench Press (Barbell)')).toBeTruthy();
     expect(screen.getByText('Lagre')).toBeTruthy();
     spy.mockRestore();
@@ -157,8 +158,8 @@ describe('New routine editor and multi-select exercise picker (M4b)', () => {
   test('Given an exercise is missing in a new routine, when creating it from the picker, then it is added and shown in the list (#26)', async () => {
     await renderEditor(() => ok('r-new'));
 
-    await fireEvent.press(screen.getByText('+ Opprett øvelse'));
-    await fireEvent.changeText(screen.getByPlaceholderText('Navn'), 'Belt Squat');
+    await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
+    await fireEvent.changeText(screen.getByPlaceholderText('Navn på øvelsen'), 'Belt Squat');
     await fireEvent.press(screen.getByText('Opprett'));
 
     const created = db.select().from(exercises).all().find((e) => e.name === 'Belt Squat')!;

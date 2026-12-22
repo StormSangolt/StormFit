@@ -46,7 +46,7 @@ events.
 | `sync` | Outbox queue, push, pull, remote (PostgREST), server health, sync status. |
 | `workout` | Active and saved workouts, sets, rest timer, finish/edit/delete. Finish drops unfinished sets and the exercises removed in the incomplete-sets sheet (outbox deletes in the same transaction). |
 | `routines` | Routine list/editor, start routine. |
-| `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker, own exercises («Opprett øvelse», `createCustomExercise` via `writeAndQueue`, #26). |
+| `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker, own exercises («Ny øvelse», `createCustomExercise` via `writeAndQueue`, #26). |
 | `profile` | Profile, history, calendar, settings, language, body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
 | `hevyImport` | Import workouts or body measurements from a Hevy CSV. |
