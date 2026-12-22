@@ -1,0 +1,7 @@
+"date","weight_kg","fat_percent","neck_cm","shoulder_cm","chest_cm","left_bicep_cm","right_bicep_cm","left_forearm_cm","right_forearm_cm","abdomen_cm","waist_cm","hips_cm","left_thigh_cm","right_thigh_cm","left_calf_cm","right_calf_cm"
+"1 Dec 2026, 07:30",80.123,15.5,,,100,,,,,,82,,,,,
+"3 Dec 2026, 07:30",79.5,,,,,,,,,,0,,,,,
+"3 Dec 2026, 21:00",80.4,,38,,,,,,,,,,,,,
+"5 Dec 2026, 07:30",,,,,,,,,,,,,,,,
+"6 Dec 2026, 07:30",-5,,,,,,,,,,81,,,,,
+"not a date",80,,,,,,,,,,,,,,,

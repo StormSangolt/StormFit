@@ -1,11 +1,11 @@
 {
   "title": "Importer fra Hevy",
-  "intro": "Velg CSV-filen du eksporterte fra Hevy (Profil → Innstillinger → Eksporter og importer data → Eksporter økter). Du ser hva som blir importert før noe lagres.",
+  "intro": "Velg CSV-filen du eksporterte fra Hevy (Profil → Innstillinger → Eksporter og importer data → Eksporter økter). Du ser hva som blir importert før noe lagres. Du kan også velge filen med kroppsmål (measurements.csv).",
   "choose": "Velg fil",
   "chooseOther": "Velg en annen fil",
   "cancel": "Avbryt",
   "close": "Ferdig",
-  "notHevy": "Filen ser ikke ut som en økt-eksport fra Hevy ({{code}}).",
+  "notHevy": "Filen ser ikke ut som en eksport fra Hevy ({{code}}).",
   "error": "Noe gikk galt ({{code}}). Ingenting ble lagret dobbelt, så du kan prøve igjen.",
   "import_one": "Importer {{count}} økt",
   "import_other": "Importer {{count}} økter",
@@ -40,5 +40,27 @@
     "linked": "Kobles til {{name}}",
     "search": "Søk i øvelser",
     "none": "Ingen treff som passer til settene i filen"
+  },
+  "measurements": {
+    "import_one": "Importer {{count}} dag med kroppsmål",
+    "import_other": "Importer {{count}} dager med kroppsmål",
+    "added_one": "{{count}} ny dag med kroppsmål",
+    "added_other": "{{count}} nye dager med kroppsmål",
+    "done_one": "Importerte {{count}} ny dag med kroppsmål",
+    "done_other": "Importerte {{count}} nye dager med kroppsmål",
+    "filled_one": "{{count}} dag har mål fra før. Bare tomme felt fylles ut.",
+    "filled_other": "{{count}} dager har mål fra før. Bare tomme felt fylles ut.",
+    "already_one": "{{count}} dag fra filen finnes allerede og hoppes over.",
+    "already_other": "{{count}} dager fra filen finnes allerede og hoppes over.",
+    "badDates_one": "{{count}} rad med en dato som ikke kunne leses",
+    "badDates_other": "{{count}} rader med en dato som ikke kunne leses",
+    "emptyRows_one": "{{count}} rad uten mål",
+    "emptyRows_other": "{{count}} rader uten mål",
+    "invalidValues_one": "{{count}} mål med negativt eller for stort tall",
+    "invalidValues_other": "{{count}} mål med negative eller for store tall",
+    "mergedRows_one": "{{count}} rad slått sammen med en annen fra samme dag (første verdi gjelder)",
+    "mergedRows_other": "{{count}} rader slått sammen med andre fra samme dag (første verdi gjelder)",
+    "futureDays_one": "{{count}} dag fram i tid",
+    "futureDays_other": "{{count}} dager fram i tid"
   }
 }
