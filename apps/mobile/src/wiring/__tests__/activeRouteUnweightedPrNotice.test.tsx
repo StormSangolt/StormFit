@@ -168,7 +168,7 @@ describe('137 live PR notice for reps without weight in the active workout route
     await tick();
 
     expect(prMarks()).toHaveLength(1);
-    expect(screen.getByText('Ny personlig rekord! Pull-ups: 10 reps')).toBeTruthy();
+    expect(screen.getByText('Flest reps! Pull-ups: 10 reps')).toBeTruthy();
   });
 
   test('Given an earlier chin-up set of 8 reps with the extra-weight field empty, when I tick 10 reps with the weight field still empty, then the notice shows «… 10 reps»', async () => {
@@ -180,7 +180,7 @@ describe('137 live PR notice for reps without weight in the active workout route
     await tick();
 
     expect(prMarks()).toHaveLength(1);
-    expect(screen.getByText('Ny personlig rekord! Chin-ups: 10 reps')).toBeTruthy();
+    expect(screen.getByText('Flest reps! Chin-ups: 10 reps')).toBeTruthy();
   });
 
   test("Given pull-ups 8 reps last time, when I tick the set with last time's 8 reps and then correct it to 10 reps, then the PR mark and the notice «… 10 reps» both show", async () => {
@@ -194,7 +194,7 @@ describe('137 live PR notice for reps without weight in the active workout route
     await typeInto(screen.getByDisplayValue('8'), '10');
 
     expect(prMarks()).toHaveLength(1);
-    expect(screen.getByText('Ny personlig rekord! Pull-ups: 10 reps')).toBeTruthy();
+    expect(screen.getByText('Flest reps! Pull-ups: 10 reps')).toBeTruthy();
   });
 
   test('Given a ticked pull-up set that already is a record, when I correct it to more reps, then no second notice is made', async () => {

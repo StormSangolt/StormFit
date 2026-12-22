@@ -42,6 +42,10 @@ export interface PrNoticeData {
   exerciseName: string;
   weightKg: number | null;
   reps: number | null;
+  /** Which record the set is; without it the notice only says «new personal record». */
+  kind?: 'top_weight' | 'most_reps_at_weight' | 'most_reps_without_weight' | 'best_e1rm';
+  /** The new estimated 1RM, for `best_e1rm`. */
+  e1rmKg?: number;
 }
 
 interface Props {
@@ -155,7 +159,15 @@ export function PrNotice({ notice, onDismiss, ms = PR_NOTICE_MS }: Props) {
   if (notice.reps !== null) {
     detail = extraKg !== null ? t('pr.set', { weight, reps: notice.reps }) : t('pr.repsOnly', { reps: notice.reps });
   }
-  const message = t('pr.notice', { name: notice.exerciseName, set: detail });
+  let title = t('pr.title');
+  if (notice.kind === 'top_weight') title = t('pr.topWeight');
+  else if (notice.kind === 'most_reps_at_weight') title = t('pr.repsAtWeight', { weight });
+  else if (notice.kind === 'most_reps_without_weight') title = t('pr.mostReps');
+  else if (notice.kind === 'best_e1rm' && notice.e1rmKg !== undefined) {
+    const e1rm = `${number.format(kgToDisplayWeight(notice.e1rmKg, weightUnit))} ${weightUnit}`;
+    title = t('pr.bestE1rm', { weight: e1rm });
+  }
+  const message = t('pr.notice', { title, name: notice.exerciseName, set: detail });
 
   const cardScale = useSharedValue(reducedMotion ? 1 : 0.84);
   const cardTranslateY = useSharedValue(reducedMotion ? 0 : -22);
@@ -308,7 +320,7 @@ export function PrNotice({ notice, onDismiss, ms = PR_NOTICE_MS }: Props) {
             <Text style={styles.tagText}>{t('set.pr')}</Text>
           </View>
           <Text style={styles.eyebrow} numberOfLines={1} ellipsizeMode="tail">
-            {t('pr.title')}
+            {title}
           </Text>
         </View>
         <Text testID="pr-notice-exercise" style={styles.exerciseName} numberOfLines={1} ellipsizeMode="tail">

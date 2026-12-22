@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
@@ -181,6 +181,31 @@ describe('#80 the suggestion in the weight field', () => {
     expect(input.props.value).toBe('80');
     await fireEvent(input, 'endEditing');
     expect(onChange).toHaveBeenLastCalledWith({ weightKg: 80, reps: null }, undefined);
+  });
+
+  it('is replaced by the next keypad digit when the field was emptied and tapped again', async () => {
+    const onKeypad = jest.fn();
+    await render(
+      <SetRow
+        index={0}
+        set={set}
+        fields={['weight', 'reps']}
+        required={['weight', 'reps']}
+        previous={null}
+        suggestedKg={60}
+        onKeypad={onKeypad}
+        onChange={() => ({ ok: true as const, value: undefined })}
+        canDelete={false}
+        onDelete={jest.fn()}
+      />,
+    );
+    const input = screen.getByTestId('set-input-s1-weight');
+    const keypad = () => onKeypad.mock.calls.filter((call) => call[1] !== null).at(-1)![1];
+    await fireEvent(input, 'focus');
+    await act(async () => keypad().onChange(''));
+    await fireEvent(input, 'press');
+
+    expect(keypad()).toMatchObject({ value: '60', fresh: true });
   });
 
   it('is not taken when focus arrives without a tap', async () => {
