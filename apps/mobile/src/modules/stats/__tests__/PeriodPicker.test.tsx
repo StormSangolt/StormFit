@@ -142,4 +142,17 @@ describe('felles periodevelger (#54–#56)', () => {
       to: new Date(2026, 11, 16, 23, 59, 59, 999),
     });
   });
+
+  test('Given Android, when I open the end date, then days before the start and after today cannot be chosen (#109)', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const open = jest.mocked(DateTimePickerAndroid.open);
+    open.mockClear();
+    await render(tree(<PeriodPicker value="3m" onChange={jest.fn()} today={TODAY} />));
+    await fireEvent.press(screen.getByTestId('period-picker-button'));
+    await fireEvent.press(screen.getByTestId('period-picker-option-custom'));
+
+    await fireEvent.press(screen.getByTestId('period-picker-to'));
+    expect(open.mock.calls[0]![0].minimumDate).toEqual(new Date(2026, 9, 1));
+    expect(open.mock.calls[0]![0].maximumDate).toEqual(TODAY);
+  });
 });
