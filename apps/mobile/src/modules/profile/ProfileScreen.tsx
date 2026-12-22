@@ -25,7 +25,7 @@ import { ProfileWeekCard } from './ProfileWeekCard';
 import { useLocalDayKey } from './useLocalDayKey';
 
 const NO_HISTORY: ProfileHistory = { finishedCount: 0, workouts: [], hasMore: false };
-const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets'] as const;
+const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets', 'body_measurements'] as const;
 const BODY_MEASUREMENT_TABLES = ['body_measurements'] as const;
 
 interface ProfileScreenProps {

@@ -18,9 +18,16 @@ export function isAssisted(type: ExerciseType): boolean {
   return type === 'bodyweight_assisted';
 }
 
-/** Sets of assisted exercises count as sets but add no volume (#293). */
-export function addsVolume(type: ExerciseType): boolean {
-  return !isAssisted(type);
+/**
+ * The weight a set moves, for volume and estimated 1RM (#59): body weight + extra weight on bodyweight
+ * exercises, body weight − help on assisted ones (never below 0), otherwise the logged weight.
+ * Without a known body weight the extra weight counts alone and assisted sets have no load (#293).
+ * «Heaviest weight» and «most reps at a weight» use the logged weight, never this.
+ */
+export function loadKg(type: ExerciseType | undefined, weightKg: number | null, bodyWeightKg: number | null | undefined): number | null {
+  if (type === 'bodyweight_assisted') return bodyWeightKg == null ? null : Math.max(0, bodyWeightKg - (weightKg ?? 0));
+  if (type === 'bodyweight_weighted' && bodyWeightKg != null) return bodyWeightKg + Math.max(0, weightKg ?? 0);
+  return weightKg;
 }
 
 /** Sets behind the records and best values: ticked, warmups included (#145) except for assisted exercises. */
@@ -37,8 +44,36 @@ export const workingSetSql = and(isNotNull(sets.completedAt), ne(sets.setKind, '
 /** `isRecordSet` as a condition; needs `exercises` joined. */
 export const recordSetSql = and(isNotNull(sets.completedAt), or(ne(sets.setKind, 'warmup'), not(assistedSql)));
 
-/** kg × reps summed over the joined sets, 0 without any. Needs `exercises` joined and `workingSetSql` as a condition. */
-export const volumeSumSql = sql<number>`coalesce(sum(case when ${assistedSql} then 0 else ${sets.weightKg} * ${sets.reps} end), 0)`;
+/** Weights the user logged; two phones can log the same day, so ties fall back to the latest edit, then id. */
+const loggedWeights = `select bm.weight_kg from body_measurements bm
+  where bm.user_id = "workouts"."user_id" and bm.weight_kg is not null`;
+
+/** Start of the local day after the workout started, in epoch ms. */
+const nextLocalDay = `cast(strftime('%s', "workouts"."started_at" / 1000, 'unixepoch', 'localtime', 'start of day', '+1 day', 'utc') as integer) * 1000`;
+
+/**
+ * Body weight (kg) for a workout (#59): the last one logged on or before its local day, else the first
+ * one after it, null without any. Needs `workouts` in the query. Raw names, because Drizzle drops the
+ * table name in single-table queries and the subquery would then compare its own columns.
+ */
+export const bodyWeightSql = sql<number | null>`${sql.raw(`coalesce(
+  (${loggedWeights} and bm.measured_at < ${nextLocalDay} order by bm.measured_at desc, bm.updated_at desc, bm.id desc limit 1),
+  (${loggedWeights} and bm.measured_at >= ${nextLocalDay} order by bm.measured_at asc, bm.updated_at desc, bm.id desc limit 1)
+)`)}`;
+
+/** `bodyWeightSql`, looked up only for exercises where it counts. Needs `workouts` and `exercises` joined. */
+export const setBodyWeightSql = sql<
+  number | null
+>`case when ${exercises.type} in ('bodyweight_weighted', 'bodyweight_assisted') then ${bodyWeightSql} end`;
+
+/** `loadKg` for the joined set. Needs `workouts` and `exercises` joined. */
+export const loadSql = sql<number | null>`case ${exercises.type}
+  when 'bodyweight_assisted' then max(${bodyWeightSql} - coalesce(${sets.weightKg}, 0), 0)
+  when 'bodyweight_weighted' then coalesce(${bodyWeightSql} + max(coalesce(${sets.weightKg}, 0), 0), ${sets.weightKg})
+  else ${sets.weightKg} end`;
+
+/** Load × reps summed over the joined sets, 0 without any. Needs `workouts` and `exercises` joined and `workingSetSql` as a condition. */
+export const volumeSumSql = sql<number>`coalesce(sum(${loadSql} * ${sets.reps}), 0)`;
 
 /** The number shown on each set: 1, 2, 3 … for all but warmups, which get 0 and do not advance the count. */
 export function setNumbers(list: readonly { setKind: SetKind }[]): number[] {

@@ -6,7 +6,7 @@ import { safeBack } from '@/lib/navigation';
 import { useAuth } from '@/modules/auth';
 import { ExerciseStatsScreen, getExerciseProgress, getExerciseRecord } from '@/modules/stats';
 
-const STATS_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
+const STATS_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises', 'body_measurements'] as const;
 
 export default function ExerciseStatsRoute() {
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();

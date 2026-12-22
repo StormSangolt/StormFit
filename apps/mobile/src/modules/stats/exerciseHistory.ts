@@ -46,8 +46,8 @@ export function exerciseHistory(
       if (exercise.exerciseId !== exerciseId) continue;
       const canPr = canHavePersonalRecord(exercise.type);
       for (const set of exercise.sets) {
-        const check = detectSetPersonalRecords(set, state, exercise.type);
-        state = advancePrBaseline(state, set, exercise.type);
+        const check = detectSetPersonalRecords(set, state, exercise.type, workout.bodyWeightKg);
+        state = advancePrBaseline(state, set, exercise.type, workout.bodyWeightKg);
         const isPr = canPr && check.kinds.length > 0;
         if (set.completedAt === null || (set.setKind === 'warmup' && !isPr)) continue;
         sets.push({ weightKg: set.weightKg, reps: set.reps, isPr });
@@ -59,6 +59,7 @@ export function exerciseHistory(
       ...state,
       hasHistory: state.hasHistory || state.bestWeightKg !== null,
       hasUnweightedHistory: state.hasUnweightedHistory || state.bestRepsWithoutWeight !== null,
+      hasE1rmHistory: state.hasE1rmHistory || state.bestE1rmKg !== null,
     };
 
     if (sets.length > 0) {

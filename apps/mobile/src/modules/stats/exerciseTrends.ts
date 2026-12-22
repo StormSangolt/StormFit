@@ -8,7 +8,7 @@ import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
 import { isAssisted, workingSetSql } from '@/lib/setRules';
 
-import { e1rmSql, type ExerciseListEntry, liftedSql, roundE1rm } from './exerciseRecords';
+import { e1rmSql, type ExerciseListEntry, liftedSql, loadedSql, roundE1rm } from './exerciseRecords';
 import { exerciseHeadline } from './exerciseRows';
 
 /** Newest workouts per exercise in a sparkline. */
@@ -45,7 +45,7 @@ export function loadExerciseTrends(
     .select({
       exerciseId: workoutExercises.exerciseId,
       startedAt: startedAt.as('trend_started_at'),
-      e1rmKg: sql<number | null>`max(case when ${liftedSql} then ${e1rmSql} end)`.as('trend_e1rm'),
+      e1rmKg: sql<number | null>`max(case when ${loadedSql} then ${e1rmSql} end)`.as('trend_e1rm'),
       liftKg: sql<number | null>`max(case when ${liftedSql} then ${sets.weightKg} end)`.as('trend_lift'),
       reps: sql<number | null>`max(case when ${sets.reps} > 0 then ${sets.reps} end)`.as('trend_reps'),
       durationS: sql<number | null>`max(case when ${sets.durationS} > 0 then ${sets.durationS} end)`.as(

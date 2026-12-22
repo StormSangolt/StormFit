@@ -1,5 +1,5 @@
 /** Pure personal records within a period (week, month, year or all time). */
-import { isAssisted, isWorkingSet } from '@/lib/setRules';
+import { isAssisted, isWorkingSet, loadKg } from '@/lib/setRules';
 import type { WorkoutView } from '@/modules/workout';
 
 import { estimateOneRepMax } from './exerciseStats';
@@ -78,25 +78,28 @@ export function recordsForPeriod(
 
       for (const set of exercise.sets) {
         if (set.completedAt === null) continue;
-        const weightKg = set.weightKg;
-        if (weightKg === null || !Number.isFinite(weightKg) || weightKg <= 0) continue;
+        const weightKg = set.weightKg !== null && Number.isFinite(set.weightKg) && set.weightKg > 0 ? set.weightKg : null;
 
-        if (topWeightKg === null || weightKg > topWeightKg) topWeightKg = weightKg;
+        if (weightKg !== null && (topWeightKg === null || weightKg > topWeightKg)) topWeightKg = weightKg;
 
         const reps = set.reps !== null && Number.isInteger(set.reps) && set.reps > 0 ? set.reps : null;
         if (reps === null) continue;
 
         if (
-          mostRepsAtWeight === null ||
-          reps > mostRepsAtWeight.reps ||
-          (reps === mostRepsAtWeight.reps && weightKg > mostRepsAtWeight.weightKg)
+          weightKg !== null &&
+          (mostRepsAtWeight === null ||
+            reps > mostRepsAtWeight.reps ||
+            (reps === mostRepsAtWeight.reps && weightKg > mostRepsAtWeight.weightKg))
         ) {
           mostRepsAtWeight = { weightKg, reps };
         }
 
-        if (isWorkingSet(set)) sessionVolume += weightKg * reps;
+        // Volume and 1RM count body weight on bodyweight exercises (#59).
+        const load = loadKg(exercise.type, weightKg, workout.bodyWeightKg);
+        if (load === null) continue;
+        if (isWorkingSet(set)) sessionVolume += load * reps;
 
-        const e1rm = estimateOneRepMax(weightKg, reps);
+        const e1rm = estimateOneRepMax(load, reps);
         if (e1rm !== null && (bestE1rmKg === null || e1rm > bestE1rmKg)) bestE1rmKg = e1rm;
       }
     }

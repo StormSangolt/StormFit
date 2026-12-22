@@ -6,7 +6,7 @@ import { and, desc, eq, isNotNull } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { workouts } from '@/db/schema';
-import { isWorkingSet } from '@/lib/setRules';
+import { isWorkingSet, loadKg } from '@/lib/setRules';
 import { getWorkoutViews, type WorkoutView } from '@/modules/workout';
 
 import { canHavePersonalRecord } from './prMarks';
@@ -105,16 +105,17 @@ function advanceBaselines(state: Map<string, ExercisePrBaseline>, workout: Worko
     if (done.has(id) || !canHavePersonalRecord(exercise.type)) continue;
     done.add(id);
     let next = state.get(id) ?? emptyPrBaseline(id);
-    // Session volume as loadExercisePrBaselines sums it: ticked weighted working sets (no warmups) with whole reps, 0.1 kg steps.
+    // Session volume as loadExercisePrBaselines sums it: ticked working sets (no warmups) with a load and whole reps, 0.1 kg steps.
     let volumeKg = 0;
     for (const block of workout.exercises.filter((e) => e.exerciseId === id)) {
       for (const set of block.sets) {
-        next = advancePrBaseline(next, set, block.type);
-        const { weightKg, reps } = set;
+        next = advancePrBaseline(next, set, block.type, workout.bodyWeightKg);
+        const { reps } = set;
+        const load = loadKg(block.type, set.weightKg, workout.bodyWeightKg);
         if (!isWorkingSet(set)) continue;
-        if (weightKg === null || !Number.isFinite(weightKg) || weightKg <= 0) continue;
+        if (load === null || !Number.isFinite(load) || load <= 0) continue;
         if (reps === null || !Number.isInteger(reps) || reps <= 0) continue;
-        volumeKg = Math.round((volumeKg + weightKg * reps) * 10) / 10;
+        volumeKg = Math.round((volumeKg + load * reps) * 10) / 10;
       }
     }
     state.set(id, {
@@ -122,6 +123,7 @@ function advanceBaselines(state: Map<string, ExercisePrBaseline>, workout: Worko
       // The same first-session rules as loadExercisePrBaselines: history of each kind once a set of it exists.
       hasHistory: next.bestWeightKg !== null,
       hasUnweightedHistory: next.bestRepsWithoutWeight !== null,
+      hasE1rmHistory: next.bestE1rmKg !== null,
       bestSessionVolumeKg: Math.max(next.bestSessionVolumeKg, volumeKg),
     });
   }

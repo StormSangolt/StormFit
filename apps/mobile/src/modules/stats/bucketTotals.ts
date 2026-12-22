@@ -1,5 +1,5 @@
 /** Pure totals per day, week, month or quarter for a metric over a date range. */
-import { addsVolume, isWorkingSet } from '@/lib/setRules';
+import { isWorkingSet, loadKg } from '@/lib/setRules';
 import type { WorkoutView } from '@/modules/workout';
 
 import { volumeContributionKg } from './comparison';
@@ -110,13 +110,12 @@ function workoutValue(workout: WorkoutView, metric: BucketMetric): number {
 
   let total = 0;
   for (const exercise of workout.exercises) {
-    if (metric === 'volume' && !addsVolume(exercise.type)) continue;
     for (const set of exercise.sets) {
       if (!isWorkingSet(set)) continue;
       if (metric === 'sets') {
         total += 1;
       } else {
-        const contribution = volumeContributionKg(set.weightKg, set.reps);
+        const contribution = volumeContributionKg(loadKg(exercise.type, set.weightKg, workout.bodyWeightKg), set.reps);
         if (contribution !== null) total += contribution;
       }
     }
@@ -127,7 +126,7 @@ function workoutValue(workout: WorkoutView, metric: BucketMetric): number {
 /**
  * Pure: sums finished workouts per bucket (day/week/month/quarter from `range.bucket`) for the
  * requested metric. Empty buckets are kept with value 0, weeks start on Monday, and workouts
- * outside `range` are ignored. Volume excludes warmup and assisted sets.
+ * outside `range` are ignored. Volume excludes warmups and counts body weight (`loadKg`, #59).
  */
 export function bucketTotals(
   workouts: readonly WorkoutView[],

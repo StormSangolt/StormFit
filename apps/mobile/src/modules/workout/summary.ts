@@ -1,5 +1,5 @@
 /** Pure workout summary for the finish flow: duration, ticked, working and unfinished sets, and volume. */
-import { addsVolume, isWorkingSet } from '@/lib/setRules';
+import { isWorkingSet, loadKg } from '@/lib/setRules';
 
 import type { WorkoutView } from './storage';
 
@@ -10,7 +10,7 @@ export interface WorkoutSummary {
   /** Ticked working sets (excluding warmup sets, #150 / #152). */
   workingSets: number;
   incompleteSets: number;
-  /** Sum of kg × reps over completed non-warmup sets (#150), excluding assisted exercises (#293). */
+  /** Sum of load × reps over completed non-warmup sets (#150); the load includes body weight (`loadKg`, #59). */
   volumeKg: number;
 }
 
@@ -20,7 +20,6 @@ export function summarizeWorkout(w: WorkoutView, now: Date): WorkoutSummary {
   let incompleteSets = 0;
   let volumeKg = 0;
   for (const e of w.exercises) {
-    const countsVolume = addsVolume(e.type);
     for (const s of e.sets) {
       if (s.completedAt === null) {
         incompleteSets++;
@@ -29,7 +28,8 @@ export function summarizeWorkout(w: WorkoutView, now: Date): WorkoutSummary {
       completedSets++;
       if (!isWorkingSet(s)) continue;
       workingSets++;
-      if (countsVolume && s.weightKg !== null && s.reps !== null) volumeKg += s.weightKg * s.reps;
+      const load = loadKg(e.type, s.weightKg, w.bodyWeightKg);
+      if (load !== null && s.reps !== null) volumeKg += load * s.reps;
     }
   }
   const end = w.endedAt ?? now;

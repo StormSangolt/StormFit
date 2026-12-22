@@ -12,6 +12,7 @@ import {
   computeYAxisTicks,
   type ExerciseListEntry,
   type ExerciseRecord,
+  ExerciseRecordsCard,
   ExerciseStatsScreen,
   filterByChartPeriod,
   findNearestPointIndex,
@@ -47,6 +48,7 @@ const squat: ExerciseRecord = {
   heaviestKg: 110,
   heaviestReps: 3,
   bestE1rmKg: 121,
+  e1rmBodyWeightKg: null,
   workouts: 2,
   lastPerformedAt: new Date(2026, 11, 3, 17, 0),
 };
@@ -155,6 +157,36 @@ describe("Statistikk screens", () => {
     );
     expect(screen.queryByTestId("progress-chart")).toBeNull();
     expect(screen.getByText(/to økter/)).toBeTruthy();
+  });
+
+  test("Given a 1RM with body weight in it, then the screens show what the number consists of (#59)", async () => {
+    const pullUp = { ...squat, name: "Pull Up", heaviestKg: 10, heaviestReps: 5, bestE1rmKg: 102.7, e1rmBodyWeightKg: 78 };
+    const view = await wrap(
+      <ExerciseStatsScreen
+        record={pullUp}
+        progress={[
+          { ...progress[0]!, heaviestKg: null, bestE1rmKg: 101 },
+          { ...progress[1]!, heaviestKg: 10, bestE1rmKg: 102.7 },
+        ]}
+        onBack={jest.fn()}
+      />,
+    );
+    expect(screen.getByTestId("stats-body-weight")).toHaveTextContent(
+      /1RM 102,7 kg = 78 kg kroppsvekt \+ 24,7 kg/,
+    );
+    // A workout with body weight alone has no heaviest weight to plot.
+    await act(async () => fireEvent.press(screen.getByText("Tyngste vekt")));
+    expect(screen.queryByTestId("progress-chart")).toBeNull();
+    expect(screen.getByText(/For få økter med ekstravekt/)).toBeTruthy();
+
+    await view.unmount();
+    const summary = { bestSet: null, bestSetVolumeKg: 780, bestSessionVolumeKg: 780 };
+    const card = await wrap(<ExerciseRecordsCard summary={{ ...summary, bestE1rmKg: 104, e1rmBodyWeightKg: 78 }} />);
+    expect(screen.getByTestId("exercise-record-body-weight")).toHaveTextContent(/= 78 kg kroppsvekt \+ 26 kg/);
+
+    await card.unmount();
+    await wrap(<ExerciseRecordsCard summary={{ ...summary, bestE1rmKg: 104, e1rmBodyWeightKg: null }} />);
+    expect(screen.queryByTestId("exercise-record-body-weight")).toBeNull();
   });
 
   test("the graph puts the oldest point left, the newest right and the highest value at the top", () => {

@@ -1,7 +1,7 @@
 import { and, count, eq } from 'drizzle-orm';
 
 import { exercises, type ExerciseType, type SetKind, sets, workoutExercises, workouts } from '@/db/schema';
-import { addsVolume, isRecordSet, isWorkingSet, recordSetSql, setNumbers, volumeSumSql, workingSetSql } from '@/lib/setRules';
+import { isRecordSet, isWorkingSet, loadKg, recordSetSql, setNumbers, volumeSumSql, workingSetSql } from '@/lib/setRules';
 import { createTestDb } from '@/test/createTestDb';
 
 const WORKOUT = '00000000-0000-4000-8000-000000000001';
@@ -37,11 +37,12 @@ describe('shared set rules', () => {
       .from(sets)
       .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
       .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+      .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
       .where(and(eq(workoutExercises.workoutId, WORKOUT), workingSetSql))
       .get();
 
     const working = CASES.filter(isWorkingSet);
-    const volumeKg = working.reduce((sum, s) => sum + (addsVolume(s.type) ? (s.weightKg ?? 0) * (s.reps ?? 0) : 0), 0);
+    const volumeKg = working.reduce((sum, s) => sum + (loadKg(s.type, s.weightKg, null) ?? 0) * (s.reps ?? 0), 0);
     expect({ workingSets: working.length, volumeKg }).toEqual({ workingSets: 5, volumeKg: 1500 });
     expect(inSql).toEqual({ workingSets: 5, volumeKg: 1500 });
 

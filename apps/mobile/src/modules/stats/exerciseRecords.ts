@@ -4,29 +4,36 @@
  * count. Warmups count for records (#145), never for volume or the graph. Weight
  * records need weight and reps.
  */
-import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, min, not, sql } from 'drizzle-orm';
+import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, min, sql } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { type ExerciseType, exercises, sets, workoutExercises, workouts } from '@/db/schema';
-import { assistedSql, isAssisted, recordSetSql, workingSetSql } from '@/lib/setRules';
+import { assistedSql, isAssisted, loadSql, recordSetSql, setBodyWeightSql, workingSetSql } from '@/lib/setRules';
 
 import { type ExerciseHistorySummary, MAX_1RM_REPS } from './exerciseStats';
 
 /**
  * Epley in SQL, the same rule as `estimateOneRepMax`: null above `MAX_1RM_REPS` reps (MAX ignores
  * nulls). Rounding happens in `roundE1rm` after MAX; rounding is monotonic, so rounding the max
- * equals the max of the rounded values (#125).
+ * equals the max of the rounded values (#125). The weight is the set's total load, body weight
+ * included (#59); needs `workouts` and `exercises` joined.
  */
-export const e1rmSql = sql<number | null>`case when ${sets.reps} = 1 then ${sets.weightKg} when ${sets.reps} <= ${sql.raw(String(MAX_1RM_REPS))} then ${sets.weightKg} * (1 + ${sets.reps} / 30.0) else null end`;
+export const e1rmSql = sql<number | null>`case when ${sets.reps} = 1 then ${loadSql} when ${sets.reps} <= ${sql.raw(String(MAX_1RM_REPS))} then ${loadSql} * (1 + ${sets.reps} / 30.0) else null end`;
 
-/** Ticked weighted sets. Records include warmups (#145); the graph does not. */
+/** A lift: weight and reps on an exercise that is not assisted. Needs `exercises` joined. */
+export const liftedSql = sql`not (${assistedSql}) and ${sets.weightKg} > 0 and ${sets.reps} > 0`;
+
+/** Like `liftedSql`, but body weight is a load too (#59): the sets with an e1RM. Needs `workouts` and `exercises` joined. */
+export const loadedSql = sql`not (${assistedSql}) and ${sets.reps} > 0 and ${loadSql} > 0`;
+
+/** Ticked sets with a load (`loadSql`); `weightKg` is the logged weight, null without any. Records include warmups (#145); the graph does not. */
 function liftedSets(db: AppDb, userId: string, warmups: 'withWarmups' | 'withoutWarmups', exerciseId?: string) {
   return db
     .select({
       exerciseId: workoutExercises.exerciseId,
       workoutId: workouts.id,
       startedAt: workouts.startedAt,
-      weightKg: sets.weightKg,
+      weightKg: sql<number | null>`case when ${sets.weightKg} > 0 then ${sets.weightKg} end`.as('ws_weight_kg'),
       reps: sets.reps,
       e1rm: e1rmSql.as('e1rm'),
     })
@@ -36,12 +43,10 @@ function liftedSets(db: AppDb, userId: string, warmups: 'withWarmups' | 'without
     .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
     .where(
       and(
-        not(assistedSql),
         eq(workouts.userId, userId),
         isNotNull(workouts.endedAt),
         warmups === 'withWarmups' ? recordSetSql : workingSetSql,
-        gt(sets.weightKg, 0),
-        gt(sets.reps, 0),
+        loadedSql,
         exerciseId === undefined ? undefined : eq(workoutExercises.exerciseId, exerciseId),
       ),
     )
@@ -56,6 +61,8 @@ export interface ExerciseRecord {
   heaviestReps: number;
   /** Best estimated 1RM over all sets (Epley, `estimateOneRepMax`); null when every set is above 12 reps. */
   bestE1rmKg: number | null;
+  /** Body weight counted in `bestE1rmKg` (#59); null when none is. */
+  e1rmBodyWeightKg: number | null;
   /** Number of finished workouts with the exercise. */
   workouts: number;
   lastPerformedAt: Date;
@@ -63,10 +70,35 @@ export interface ExerciseRecord {
 
 /** The records of one exercise, or null when it has no weighted lifts. */
 export function getExerciseRecord(db: AppDb, userId: string, exerciseId: string): ExerciseRecord | null {
-  return readRecords(db, userId, exerciseId)[0] ?? null;
+  const record = readRecords(db, userId, exerciseId)[0];
+  return record ? { ...record, e1rmBodyWeightKg: readE1rmBodyWeight(db, userId, exerciseId) } : null;
 }
 
-function readRecords(db: AppDb, userId: string, exerciseId?: string): ExerciseRecord[] {
+/** The body weight in the exercise's best estimated 1RM (#59), so the UI can show what the number consists of. */
+function readE1rmBodyWeight(db: AppDb, userId: string, exerciseId: string): number | null {
+  const row = db
+    .select({ bodyWeightKg: setBodyWeightSql })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .where(
+      and(
+        eq(workoutExercises.exerciseId, exerciseId),
+        eq(workouts.userId, userId),
+        isNotNull(workouts.endedAt),
+        recordSetSql,
+        loadedSql,
+        sql`${e1rmSql} is not null`,
+      ),
+    )
+    .orderBy(desc(e1rmSql), asc(workouts.startedAt))
+    .limit(1)
+    .get();
+  return row?.bodyWeightKg ?? null;
+}
+
+function readRecords(db: AppDb, userId: string, exerciseId: string): Omit<ExerciseRecord, 'e1rmBodyWeightKg'>[] {
   const ws = liftedSets(db, userId, 'withWarmups', exerciseId);
   const best = db
     .select({
@@ -134,9 +166,6 @@ export interface ExerciseListEntry {
   lastPerformedAt: Date;
 }
 
-/** A lift: weight and reps on an exercise that is not assisted. Needs `exercises` joined. */
-export const liftedSql = sql`not (${assistedSql}) and ${sets.weightKg} > 0 and ${sets.reps} > 0`;
-
 /**
  * Ticked sets of every exercise type in finished workouts, with the per-type values the list needs.
  * Warmups count (#145), except for assisted exercises, which have no records.
@@ -155,7 +184,7 @@ function listedSets(db: AppDb, userId: string, alias: string) {
       ),
       // Assisted exercises record the helping weight: more is weaker, so it is never a lift or an e1RM.
       liftKg: sql<number | null>`case when ${liftedSql} then ${sets.weightKg} end`.as(`${alias}_lift_kg`),
-      e1rm: sql<number | null>`case when ${liftedSql} then ${e1rmSql} end`.as(`${alias}_e1rm`),
+      e1rm: sql<number | null>`case when ${loadedSql} then ${e1rmSql} end`.as(`${alias}_e1rm`),
       assistKg: sql<number | null>`case when ${assistedSql} and ${sets.reps} > 0 then max(coalesce(${sets.weightKg}, 0), 0) end`.as(
         `${alias}_assist_kg`,
       ),
@@ -250,8 +279,8 @@ const numberOrNull = (value: number | string | null | undefined) =>
 export interface ExerciseProgressPoint {
   workoutId: string;
   startedAt: Date;
-  /** Heaviest weight in the workout. */
-  heaviestKg: number;
+  /** Heaviest logged weight in the workout; null when every set was body weight only. */
+  heaviestKg: number | null;
   /** Best estimated 1RM in the workout; null when every set is above 12 reps. */
   bestE1rmKg: number | null;
 }
@@ -273,7 +302,7 @@ export function getExerciseProgress(db: AppDb, userId: string, exerciseId: strin
     .map((r) => ({
       workoutId: r.workoutId,
       startedAt: new Date(Number(r.startedAt)),
-      heaviestKg: Number(r.heaviestKg),
+      heaviestKg: numberOrNull(r.heaviestKg),
       bestE1rmKg: roundE1rm(r.bestE1rmKg),
     }));
 }
@@ -285,7 +314,8 @@ export const roundE1rm = (kg: number | string | null) => (kg === null ? null : M
 export type ExerciseRecordsSummary = Pick<
   ExerciseHistorySummary,
   'bestSet' | 'bestE1rmKg' | 'bestSetVolumeKg' | 'bestSessionVolumeKg'
->;
+> &
+  Pick<ExerciseRecord, 'e1rmBodyWeightKg'>;
 
 /**
  * Set volume in whole tenths of a kg, `Math.round(kg * reps * 10)` as in `summarizeExerciseHistory`
@@ -293,7 +323,7 @@ export type ExerciseRecordsSummary = Pick<
  * running sum rounded to 0.1 kg after each set. `cast(x + 0.5)` equals `Math.round` for x >= 0;
  * reps are never negative when logged. Warmups never add volume.
  */
-const volumeTenthsSql = sql<number>`case when ${sets.setKind} <> 'warmup' and ${sets.weightKg} > 0 then cast(${sets.weightKg} * coalesce(${sets.reps}, 0) * 10 + 0.5 as integer) else 0 end`;
+const volumeTenthsSql = sql<number>`case when ${sets.setKind} <> 'warmup' and ${loadSql} > 0 then cast(${loadSql} * coalesce(${sets.reps}, 0) * 10 + 0.5 as integer) else 0 end`;
 
 /**
  * All-time records of one exercise from the user's finished workouts, counted in SQL for only this
@@ -319,13 +349,14 @@ export function loadExerciseRecordsSummary(
     .select({
       volumeTenths: sql<number>`sum(${volumeTenthsSql})`.as('session_volume_tenths'),
       bestSetTenths: sql<number>`max(${volumeTenthsSql})`.as('best_set_volume_tenths'),
-      bestE1rm: sql<number | null>`max(case when ${sets.weightKg} > 0 and ${sets.reps} > 0 then ${e1rmSql} end)`.as(
+      bestE1rm: sql<number | null>`max(case when ${loadedSql} then ${e1rmSql} end)`.as(
         'best_e1rm',
       ),
     })
     .from(sets)
     .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
     .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
     .where(ticked)
     .groupBy(workouts.id)
     .as('sessions');
@@ -355,6 +386,7 @@ export function loadExerciseRecordsSummary(
   return {
     bestSet: best ? { weightKg: Number(best.weightKg), reps: Number(best.reps), date: best.startedAt } : null,
     bestE1rmKg: roundE1rm(totals.bestE1rm),
+    e1rmBodyWeightKg: readE1rmBodyWeight(db, userId, exerciseId),
     bestSetVolumeKg: Math.max(0, Number(totals.bestSetTenths ?? 0)) / 10,
     bestSessionVolumeKg: Math.max(0, Number(totals.bestSessionTenths ?? 0)) / 10,
   };
