@@ -320,6 +320,7 @@ export async function pullOwnData(
     // a workout queued again below does not bring back a set that was removed.
     const removed = removeTombstonedChildren(tx, {
       userId,
+      restoredExercises: restoredAfterTombstone(data),
       tombstoned,
       remoteIds,
       pendingIds,
@@ -474,6 +475,19 @@ function requeueWorkout(
 }
 
 /**
+ * Workout exercises the server stored after their tombstone was written. The tables are read
+ * one by one, so an answer can also hold an exercise that was deleted while it was being read.
+ */
+function restoredAfterTombstone(data: RemoteSnapshot): Set<string> {
+  const deletedAt = new Map(data.tombstones.map((t) => [String(t.entity_id), Date.parse(String(t.deleted_at))]));
+  const restored = data.workoutExercises.filter((row) => {
+    const at = deletedAt.get(String(row.id));
+    return at !== undefined && Date.parse(String(row.server_updated_at)) > at;
+  });
+  return new Set(restored.map((row) => String(row.id)));
+}
+
+/**
  * Deletes exercises and sets the server has a tombstone for (#64). Kept:
  * - rows with unsent changes, which come back when they are pushed. A workout exercise
  *   that was edited here, or has an edited set, is queued again with all its sets: the
@@ -489,6 +503,8 @@ function removeTombstonedChildren(
   tx: Tx,
   ctx: {
     userId: string;
+    /** Workout exercises put back on the server after they were deleted. */
+    restoredExercises: Set<string>;
     tombstoned: Record<TombstoneKind, Set<string>>;
     remoteIds: Record<SyncedEntity, Set<string>>;
     pendingIds: Set<string>;
@@ -496,7 +512,7 @@ function removeTombstonedChildren(
     deps: { newId: () => string; now: () => Date };
   },
 ): { requeued: number; deferred: boolean } {
-  const { userId, tombstoned, remoteIds, pendingIds, queuedAtStart, deps } = ctx;
+  const { userId, restoredExercises, tombstoned, remoteIds, pendingIds, queuedAtStart, deps } = ctx;
   let requeued = 0;
   let deferred = false;
 
@@ -538,6 +554,8 @@ function removeTombstonedChildren(
     if (!own) continue;
     const ownSets = tx.select().from(sets).where(eq(sets.workoutExerciseId, id)).all();
     if (remoteIds['workouts.workout_exercises'].has(id)) {
+      // Older than its tombstone: read just before it was deleted. The next pull has only the tombstone.
+      if (!restoredExercises.has(id)) continue;
       const missing = ownSets.filter(
         (s) => !remoteIds['workouts.sets'].has(s.id) && !tombstoned.set.has(s.id) && !pendingIds.has(s.id),
       );

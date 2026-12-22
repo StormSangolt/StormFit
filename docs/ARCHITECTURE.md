@@ -159,7 +159,7 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
     in the same sync round (#242). Same for a deleted workout exercise that has unsent changes, or
     a set with unsent changes: the exercise is queued again with all its sets (#64).
     Push runs before pull, so the exercise may already be back without its sets: a workout exercise
-    in the same answer as its tombstone gets the sets missing on the server queued;
+    stored on the server after its tombstone gets the sets missing on the server queued;
   - a routine deleted on another phone → its workouts here lose `routine_id`, in SQLite and in
     their waiting outbox upserts, which are due again and pushed in the same sync round (#65). A
     routine with its own change waiting keeps its workouts, since push brings it back;

@@ -201,6 +201,29 @@ describe('#64 exercises and sets deleted on another phone', () => {
     expect(view(a, id)).toEqual(view(b, id));
   });
 
+  test('Given A deletes an exercise while B is reading the tables one by one, when B pulls, then nothing is queued and the next pull removes it', async () => {
+    const id = await finishedOnBoth();
+    const exercise = view(a, id).exercises[1]!;
+    const before = await cloud.remoteFor(USER).fetchOwnData(USER);
+    if (!before.ok) throw new Error(before.message);
+    edit(a, id, (d) => removeDraftExercise(d, exercise.id));
+    await sync(a);
+
+    // Exercises were read before the delete, sets and tombstones after it.
+    const pulled = await pull(b, {
+      async fetchOwnData(userId, since) {
+        const after = await cloud.remoteFor(USER).fetchOwnData(userId, since);
+        return after.ok ? { ok: true, data: { ...after.data, workoutExercises: before.data.workoutExercises } } : after;
+      },
+    });
+    expect(pulled.requeued).toBe(0);
+    expect(readOutbox(b.db)).toEqual([]);
+
+    await sync(b);
+    expect(view(b, id).exercises.map((e) => e.id)).not.toContain(exercise.id);
+    expect(cloud.table('workouts.workout_exercises').has(exercise.id)).toBe(false);
+  });
+
   test('Given B sent its edit of a deleted set while a pull was under way, when the older answer merges, then the set is kept', async () => {
     const id = await finishedOnBoth();
     const exercise = view(a, id).exercises[0]!;
