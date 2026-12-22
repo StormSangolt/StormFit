@@ -39,8 +39,16 @@ function pullOutcome(code: string, status: number | null, retryAfter: string | n
  * While the server is failing (408, 429, 5xx, or 401 after renewal), automatic
  * rounds pause: `Retry-After` when sent, else 1, 2, 4 … 15 min. «Synk nå» /
  * «Prøv igjen» ignores the pause (#235).
+ *
+ * `afterPull` runs right after each successful pull, when local rows are as new as the server's.
+ * What it writes is pushed like any other local write. Pass a stable function.
  */
-export function useOutboxSync(db: AppDb, remote: SyncRemote | null, userId: string | undefined) {
+export function useOutboxSync(
+  db: AppDb,
+  remote: SyncRemote | null,
+  userId: string | undefined,
+  afterPull?: (userId: string) => void,
+) {
   useEffect(() => {
     if (!remote || !userId) return;
     let running = false;
@@ -98,6 +106,7 @@ export function useOutboxSync(db: AppDb, remote: SyncRemote | null, userId: stri
             if (pulled.ok) {
               lastPullAt = Date.now();
               fullPull = false;
+              if (!cancelled) afterPull?.(userId);
               // A workout queued again by the pull (#242) goes up in this run.
               if (pulled.value.requeued > 0) again = true;
             } else {
@@ -170,5 +179,5 @@ export function useOutboxSync(db: AppDb, remote: SyncRemote | null, userId: stri
       unsubscribe();
       unsubscribeTrigger();
     };
-  }, [db, remote, userId]);
+  }, [db, remote, userId, afterPull]);
 }

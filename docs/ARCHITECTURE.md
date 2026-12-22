@@ -79,10 +79,7 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
    session is enough to start, renewal runs in the background, and failures become a coded
    `ErrorView` instead of a hang.
 4. `Stack.Protected` shows tabs and modals when signed in, the sign-in screen when not.
-5. `TabsLayout` starts persistence wiring: `useMoveStarterExercises` (`wiring/`, once the Hevy list has
-   replaced the starter list: points the user's workouts, routines and rest times at the Hevy exercise
-   and queues the rows; replaced starter exercises stay in SQLite, hidden in the picker, so pull can
-   still store rows that name them, #142), `useAdoptLocalUser` (moves offline-mode data to the
+5. `TabsLayout` starts persistence wiring: `useAdoptLocalUser` (moves offline-mode data to the
    account at first sign-in), `useOutboxSync`, and the active-workout resume bubble.
 
 ### Reading (local only)
@@ -140,6 +137,12 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   - deleted on another phone but edited here → the whole workout is queued again and push runs
     in the same sync round (#242);
   - an incomplete pull (unknown exercise) is retried next time.
+- After each successful pull, `useOutboxSync` calls `afterPull`. The app uses it for
+  `wiring/moveStarterExercises.ts` (#142): once the Hevy list has replaced the starter list, finished
+  workouts, routines and rest times are pointed at the Hevy exercise and the rows are queued. It must
+  not run before a pull, since whole stale rows would overwrite another phone's edits. Replaced starter
+  exercises stay in SQLite, hidden in the picker, so pull can store rows that still name them. Offline
+  builds never pull and move at start.
 
 ### Auth
 

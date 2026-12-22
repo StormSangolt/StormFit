@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react-native';
+import { renderHook, waitFor } from '@testing-library/react-native';
 import { eq } from 'drizzle-orm';
 
 import starterExercises from '@/assets/data/starter-exercises.json';
@@ -7,10 +7,11 @@ import { exerciseRest, exercises, sets, workoutExercises } from '@/db/schema';
 import { type HevyExerciseTemplate, searchExercises, seedExerciseLibrary, starterReplacements } from '@/modules/exercises';
 import { planHevyImport } from '@/modules/hevyImport';
 import { getRoutine, saveRoutine } from '@/modules/routines';
-import { adoptLocalUser, pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
+import { pullOwnData, pushOutbox, readOutbox, useOutboxSync, writeAndQueue } from '@/modules/sync';
 import {
   addExercisesToWorkout,
   addSet,
+  deleteWorkout,
   finishWorkout,
   getWorkoutView,
   type RepositoryDeps,
@@ -21,7 +22,7 @@ import {
 import { createFakeCloud } from '@/test/fakeCloud';
 import { createTestDb } from '@/test/createTestDb';
 
-import { moveStarterExercises, useMoveStarterExercises } from '../moveStarterExercises';
+import { moveStarterExercises, tryMoveStarterExercises, useMoveStarterExercisesOffline } from '../moveStarterExercises';
 
 const USER = '00000000-0000-4000-8000-0000000000aa';
 const OTHER_USER = '00000000-0000-4000-8000-0000000000bb';
@@ -108,7 +109,7 @@ describe('starter exercises replaced by the Hevy list (#142)', () => {
     const setsBefore = db.select().from(sets).all();
     seedExerciseLibrary(db, FULL);
 
-    expect(moveStarterExercises(db, deps, [USER])).toEqual({ workoutExercises: 2, routineExercises: 1, restTimes: 1 });
+    expect(moveStarterExercises(db, deps, USER)).toEqual({ workoutExercises: 2, routineExercises: 1, restTimes: 1 });
 
     const view = getWorkoutView(db, workoutId)!;
     expect(view.exercises.map((e) => [e.exerciseId, e.notes])).toEqual([
@@ -120,7 +121,7 @@ describe('starter exercises replaced by the Hevy list (#142)', () => {
     expect(db.select().from(exerciseRest).all()).toMatchObject([{ exerciseId: fullId('Bench Press (Barbell)'), restSec: 120 }]);
     // A second run finds nothing, and queues nothing.
     const queued = readOutbox(db);
-    expect(moveStarterExercises(db, deps, [USER])).toEqual({ workoutExercises: 0, routineExercises: 0, restTimes: 0 });
+    expect(moveStarterExercises(db, deps, USER)).toEqual({ workoutExercises: 0, routineExercises: 0, restTimes: 0 });
     expect(readOutbox(db)).toEqual(queued);
   });
 
@@ -131,7 +132,7 @@ describe('starter exercises replaced by the Hevy list (#142)', () => {
     setExerciseRest(deps, USER, pullUp, 90);
     seedExerciseLibrary(db, FULL);
 
-    moveStarterExercises(db, deps, [USER]);
+    moveStarterExercises(db, deps, USER);
 
     expect(exerciseIds(plain)).toEqual([fullId('Pull Up')]);
     expect(exerciseIds(weighted)).toEqual([fullId('Pull Up (Weighted)')]);
@@ -147,7 +148,7 @@ describe('starter exercises replaced by the Hevy list (#142)', () => {
     setExerciseRest(deps, USER, from, 60);
     setExerciseRest(deps, USER, to, 180);
 
-    moveStarterExercises(db, deps, [USER]);
+    moveStarterExercises(db, deps, USER);
 
     expect(db.select().from(exerciseRest).all()).toMatchObject([{ exerciseId: to, restSec: 180 }]);
   });
@@ -157,60 +158,144 @@ describe('starter exercises replaced by the Hevy list (#142)', () => {
     const other = log(OTHER_USER, [[squat, { weightKg: 60, reps: 5 }]]);
     seedExerciseLibrary(db, FULL);
 
-    moveStarterExercises(db, deps, [USER]);
+    moveStarterExercises(db, deps, USER);
 
     expect(exerciseIds(other)).toEqual([squat]);
   });
 
-  test('Given a workout already on the server, when it is moved offline and synced, then the server gets the new exercise and a pull does not bring the old one back', async () => {
-    const cloud = createFakeCloud({ foreignKeys: true, serverUpdatedAt: true });
-    const workoutId = log(USER, [[starterId('Bench Press (Barbell)'), { weightKg: 100, reps: 5 }]]);
-    await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
-    expect(readOutbox(db)).toEqual([]);
+  test('Given an active workout on a starter pull-up, when moving, then it keeps its fields and rest time until it is finished', () => {
+    const pullUp = starterId('Pull Up');
+    const id = startEmptyWorkout(deps, USER);
+    addExercisesToWorkout(deps, USER, id, [pullUp]);
+    setExerciseRest(deps, USER, pullUp, 90);
     seedExerciseLibrary(db, FULL);
 
-    clock = new Date('2026-12-21T17:00:00.000Z');
-    moveStarterExercises(db, deps, [USER]);
-    // Pulled before the push: the queued change is kept.
-    await pullOwnData(db, cloud.remoteFor(USER), USER, { full: true });
-    expect(exerciseIds(workoutId)).toEqual([fullId('Bench Press (Barbell)')]);
+    moveStarterExercises(db, deps, USER);
+    expect(getWorkoutView(db, id)!.exercises[0]).toMatchObject({ exerciseId: pullUp, type: 'bodyweight_weighted' });
+    expect(db.select().from(exerciseRest).all()).toMatchObject([{ exerciseId: pullUp, restSec: 90 }]);
 
-    await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
-    await pullOwnData(db, cloud.remoteFor(USER), USER, { full: true });
-
-    expect(readOutbox(db)).toEqual([]);
-    expect([...cloud.table('workouts.workout_exercises').values()].map((r) => r.exercise_id)).toEqual([
-      fullId('Bench Press (Barbell)'),
-    ]);
-    expect(exerciseIds(workoutId)).toEqual([fullId('Bench Press (Barbell)')]);
+    updateSet(deps, addSet(deps, getWorkoutView(db, id)!.exercises[0]!.id), { weightKg: 10, reps: 5 }, true);
+    expect(finishWorkout(deps, USER, id).ok).toBe(true);
+    moveStarterExercises(db, deps, USER);
+    expect(exerciseIds(id)).toEqual([fullId('Pull Up (Weighted)')]);
+    expect(db.select().from(exerciseRest).all().map((r) => r.exerciseId)).not.toContain(pullUp);
   });
 
-  test('Given the server still has a row on a starter exercise, when a new phone with both lists pulls it, then it is stored and moved at the next start', async () => {
-    const cloud = createFakeCloud({ foreignKeys: true, serverUpdatedAt: true });
-    const workoutId = log(USER, [[starterId('Push Up'), { reps: 10 }]]);
-    await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
+  describe('synced through the app hook', () => {
+    const newCloud = () => createFakeCloud({ foreignKeys: true, serverUpdatedAt: true, cascade: true, tombstones: true });
+    type Cloud = ReturnType<typeof newCloud>;
 
-    db = await createTestDb();
-    deps = { ...deps, db };
-    seedExerciseLibrary(db, STARTER);
-    seedExerciseLibrary(db, FULL);
-    await pullOwnData(db, cloud.remoteFor(USER), USER);
-    expect(exerciseIds(workoutId)).toEqual([starterId('Push Up')]);
+    /** One app start on a phone: sync runs with the move after its pull, until the outbox is empty. */
+    async function startApp(phone: AppDb, cloud: Cloud) {
+      const phoneDeps = { ...deps, db: phone };
+      const remote = cloud.remoteFor(USER);
+      const move = jest.fn((userId: string) => tryMoveStarterExercises(phone, phoneDeps, userId));
+      const hook = await renderHook(() => useOutboxSync(phone, remote, USER, move));
+      await waitFor(() => expect(move).toHaveBeenCalled());
+      await hook.unmount();
+      await pushOutbox(phone, remote, undefined, USER);
+      expect(readOutbox(phone)).toEqual([]);
+    }
 
-    moveStarterExercises(db, deps, [USER]);
-    expect(exerciseIds(workoutId)).toEqual([fullId('Push Up')]);
+    /** A second phone that has pulled everything so far. */
+    async function secondPhone(cloud: Cloud): Promise<AppDb> {
+      const phone = await createTestDb();
+      seedExerciseLibrary(phone, STARTER);
+      await pullOwnData(phone, cloud.remoteFor(USER), USER);
+      return phone;
+    }
+
+    const serverExercises = (cloud: Cloud) => [...cloud.table('workouts.workout_exercises').values()];
+
+    test('Given a workout already on the server, when the app starts, then the server and the phone both get the new exercise and a full pull keeps it', async () => {
+      const cloud = newCloud();
+      const workoutId = log(USER, [[starterId('Bench Press (Barbell)'), { weightKg: 100, reps: 5 }]]);
+      await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
+      seedExerciseLibrary(db, FULL);
+
+      await startApp(db, cloud);
+      await pullOwnData(db, cloud.remoteFor(USER), USER, { full: true });
+
+      expect(serverExercises(cloud).map((r) => r.exercise_id)).toEqual([fullId('Bench Press (Barbell)')]);
+      expect(exerciseIds(workoutId)).toEqual([fullId('Bench Press (Barbell)')]);
+    });
+
+    test('Given another phone edited the note, when a phone that is behind starts, then the note survives the move', async () => {
+      const cloud = newCloud();
+      const workoutId = log(USER, [[starterId('Bench Press (Barbell)'), { weightKg: 100, reps: 5 }]]);
+      await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
+      const behind = await secondPhone(cloud);
+      clock = new Date('2026-12-05T17:00:00.000Z');
+      const row = db.select().from(workoutExercises).where(eq(workoutExercises.workoutId, workoutId)).get()!;
+      db.transaction((tx) =>
+        writeAndQueue(tx, deps, 'workouts.workout_exercises', { ...row, notes: 'Smalt grep', updatedAt: clock }),
+      );
+      await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
+
+      seedExerciseLibrary(behind, FULL);
+      clock = new Date('2026-12-21T17:00:00.000Z');
+      await startApp(behind, cloud);
+
+      expect(serverExercises(cloud)).toMatchObject([{ exercise_id: fullId('Bench Press (Barbell)'), notes: 'Smalt grep' }]);
+    });
+
+    test('Given another phone deleted the workout, when a phone that is behind starts, then the workout stays deleted', async () => {
+      const cloud = newCloud();
+      const workoutId = log(USER, [[starterId('Bench Press (Barbell)'), { weightKg: 100, reps: 5 }]]);
+      await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
+      const behind = await secondPhone(cloud);
+      deleteWorkout(deps, USER, workoutId);
+      await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
+
+      seedExerciseLibrary(behind, FULL);
+      await startApp(behind, cloud);
+
+      expect(cloud.table('workouts.workouts').size).toBe(0);
+      expect(getWorkoutView(behind, workoutId)).toBeNull();
+    });
+
+    test('Given a new phone and rows on starter exercises on the server, when it starts, then they are pulled and moved in the same start', async () => {
+      const cloud = newCloud();
+      const workoutId = log(USER, [[starterId('Push Up'), { reps: 10 }]]);
+      await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
+
+      db = await createTestDb();
+      seedExerciseLibrary(db, STARTER);
+      seedExerciseLibrary(db, FULL);
+      await startApp(db, cloud);
+
+      expect(exerciseIds(workoutId)).toEqual([fullId('Push Up')]);
+    });
+
+    test('Given no network, when the app starts, then nothing is moved or queued', async () => {
+      const cloud = newCloud();
+      const workoutId = log(USER, [[starterId('Push Up'), { reps: 10 }]]);
+      await pushOutbox(db, cloud.remoteFor(USER), undefined, USER);
+      seedExerciseLibrary(db, FULL);
+      cloud.setOffline(true);
+      const move = jest.fn();
+      const remote = cloud.remoteFor(USER);
+      const fetchOwnData = jest.fn(remote.fetchOwnData);
+
+      const hook = await renderHook(() => useOutboxSync(db, { ...remote, fetchOwnData }, USER, move));
+      await waitFor(() => expect(fetchOwnData).toHaveBeenCalled());
+      await hook.unmount();
+
+      expect(move).not.toHaveBeenCalled();
+      expect(exerciseIds(workoutId)).toEqual([starterId('Push Up')]);
+    });
   });
 
-  test('Given workouts from offline mode, when the hook runs before adoption, then they are moved too and adoption sends the new exercise', async () => {
-    const workoutId = log(OFFLINE_USER, [[starterId('Crunch'), { reps: 20 }]]);
+  test('Given an offline build, when it starts, then its own workouts are moved; a signed-in build waits for a pull', async () => {
+    const offline = log(OFFLINE_USER, [[starterId('Crunch'), { reps: 20 }]]);
+    const account = log(USER, [[starterId('Crunch'), { reps: 20 }]]);
     seedExerciseLibrary(db, FULL);
 
-    await renderHook(() => useMoveStarterExercises(db, deps, USER, OFFLINE_USER));
-    adoptLocalUser(db, OFFLINE_USER, USER);
+    await renderHook(() => useMoveStarterExercisesOffline(db, deps, OFFLINE_USER, true));
+    await renderHook(() => useMoveStarterExercisesOffline(db, deps, USER, false));
 
-    expect(exerciseIds(workoutId)).toEqual([fullId('Crunch')]);
-    const queued = readOutbox(db).filter((r) => r.entity === 'workouts.workout_exercises');
-    expect(queued.map((r) => (JSON.parse(r.payload) as { exercise_id: string }).exercise_id)).toEqual([fullId('Crunch')]);
+    expect(exerciseIds(offline)).toEqual([fullId('Crunch')]);
+    expect(exerciseIds(account)).toEqual([starterId('Crunch')]);
   });
 
   test('Given a Hevy file that names a replaced exercise, when it is planned, then it uses the Hevy exercise', () => {
