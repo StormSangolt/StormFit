@@ -478,6 +478,10 @@ function requeueWorkout(
  * - rows with unsent changes, which come back when they are pushed. A workout exercise
  *   that was edited here, or has an edited set, is queued again with all its sets: the
  *   server deleted those too, and would refuse the set without its exercise;
+ * - a workout exercise that is back on the server. Push runs before pull, so an edit of
+ *   only the exercise puts it back without the sets that were deleted with it. The server
+ *   keeps its tombstone, and the sets missing there are queued. Sets back on the server are
+ *   newer than the tombstone, so an answer with the tombstone has them too;
  * - rows under an active workout, and rows sent while the answer was on its way.
  *   Those are `deferred`: the same tombstones must be pulled again.
  */
@@ -525,7 +529,6 @@ function removeTombstonedChildren(
   }
 
   for (const id of tombstoned.workout_exercise) {
-    if (remoteIds['workouts.workout_exercises'].has(id)) continue;
     const own = tx
       .select({ row: workoutExercises, endedAt: workouts.endedAt })
       .from(workoutExercises)
@@ -534,6 +537,16 @@ function removeTombstonedChildren(
       .get();
     if (!own) continue;
     const ownSets = tx.select().from(sets).where(eq(sets.workoutExerciseId, id)).all();
+    if (remoteIds['workouts.workout_exercises'].has(id)) {
+      const missing = ownSets.filter(
+        (s) => !remoteIds['workouts.sets'].has(s.id) && !tombstoned.set.has(s.id) && !pendingIds.has(s.id),
+      );
+      const unsent = missing.filter((s) => !queuedAtStart.has(s.id));
+      if (unsent.length < missing.length) deferred = true;
+      for (const s of unsent) queueUpsert(tx, deps, 'workouts.sets', s);
+      if (unsent.length > 0) requeued++;
+      continue;
+    }
     const ids = [id, ...ownSets.map((s) => s.id)];
     if (ids.some((x) => pendingIds.has(x))) {
       queueUpsert(tx, deps, 'workouts.workout_exercises', own.row);

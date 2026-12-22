@@ -178,6 +178,29 @@ describe('#64 exercises and sets deleted on another phone', () => {
     expect(view(a, id)).toEqual(view(b, id));
   });
 
+  test.each([
+    ['notes', (d: ReturnType<typeof draftFromView>) => ({ ...d, exercises: d.exercises.map((e, i) => (i === 1 ? { ...e, notes: 'from B' } : e)) })],
+    ['position', (d: ReturnType<typeof draftFromView>) => removeDraftExercise(d, d.exercises[0]!.id)],
+  ])('Given B changed only the %s of an exercise A deleted, when both sync, then its sets are on the server and both phones', async (_what, change) => {
+    const id = await finishedOnBoth();
+    const exercise = view(a, id).exercises[1]!;
+    edit(a, id, (d) => removeDraftExercise(d, exercise.id));
+    await sync(a);
+    edit(b, id, change);
+
+    await sync(b);
+    await sync(a);
+    expect([...cloud.table('workouts.sets').values()].filter((s) => s.workout_exercise_id === exercise.id)).toHaveLength(2);
+    expect(view(a, id).exercises.find((e) => e.id === exercise.id)?.sets).toHaveLength(2);
+    expect(view(a, id)).toEqual(view(b, id));
+
+    // The tombstone stays on the server; it must not queue or delete anything again.
+    expect((await pull(b)).requeued).toBe(0);
+    await sync(a);
+    expect(readOutbox(a.db)).toEqual([]);
+    expect(view(a, id)).toEqual(view(b, id));
+  });
+
   test('Given B sent its edit of a deleted set while a pull was under way, when the older answer merges, then the set is kept', async () => {
     const id = await finishedOnBoth();
     const exercise = view(a, id).exercises[0]!;

@@ -67,9 +67,10 @@ insert into workouts.workout_exercises (id, workout_id, exercise_id, position) v
   ('00000000-0000-4000-8000-00000000e022', '00000000-0000-4000-8000-00000000e020', '00000000-0000-4000-8000-00000000e000', 1);
 insert into workouts.routine_exercises (id, routine_id, exercise_id, position, target_sets) values
   ('00000000-0000-4000-8000-00000000e012', '00000000-0000-4000-8000-00000000e010', '00000000-0000-4000-8000-00000000e000', 1, 3);
-select is_empty(
-  $$ select 1 from workouts.tombstones $$,
-  'inserting the rows again clears their tombstones'
+select results_eq(
+  $$ select entity_id::text from workouts.tombstones $$,
+  $$ values ('00000000-0000-4000-8000-00000000e022') $$,
+  'inserting a set or routine exercise again clears its tombstone; a workout exercise keeps it, so phones send its sets again'
 );
 
 -- 4. Deleting the parent writes only the parent's tombstone.

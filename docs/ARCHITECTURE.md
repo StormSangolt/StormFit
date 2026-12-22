@@ -151,12 +151,15 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   - a row merely missing from the response is kept; deletions apply only from
     `workouts.tombstones`. Triggers write one for each deleted workout, routine, body measurement,
     routine exercise, workout exercise and set (#64). Rows that go because their parent was deleted
-    get none; the parent's covers them. Inserting the row again clears its tombstone;
+    get none; the parent's covers them. Inserting the row again clears its tombstone,
+    except for a workout exercise;
   - an active workout is never deleted remotely, and neither are its exercises and sets: the cursor
     stays, so those tombstones are pulled again and applied once the workout is finished;
   - deleted on another phone but edited here → the whole workout is queued again and push runs
     in the same sync round (#242). Same for a deleted workout exercise that has unsent changes, or
-    a set with unsent changes: the exercise is queued again with all its sets (#64);
+    a set with unsent changes: the exercise is queued again with all its sets (#64).
+    Push runs before pull, so the exercise may already be back without its sets: a workout exercise
+    in the same answer as its tombstone gets the sets missing on the server queued;
   - a routine deleted on another phone → its workouts here lose `routine_id`, in SQLite and in
     their waiting outbox upserts, which are due again and pushed in the same sync round (#65). A
     routine with its own change waiting keeps its workouts, since push brings it back;

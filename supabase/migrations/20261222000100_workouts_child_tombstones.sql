@@ -11,6 +11,10 @@ alter table workouts.tombstones
 -- inserts the row again. The owner is found through the parent. When the parent itself
 -- is deleted it is already gone when its children cascade, so no owner is found and
 -- nothing is written: the parent's own tombstone covers them. Same for a deleted account.
+--
+-- A workout exercise keeps its tombstone when it is inserted again: its sets were deleted
+-- with it, and a phone that sent only the exercise must see that to send its sets too.
+-- Pull never deletes a row that is in the same answer as its tombstone.
 create function workouts.track_child_tombstone()
 returns trigger
 language plpgsql
@@ -44,8 +48,12 @@ begin
     raise exception 'unexpected table for track_child_tombstone: %', tg_table_name;
   end if;
 
-  -- Template routines have no owner.
+  -- The parent is gone (its tombstone covers this row, so an old one is dropped), or it is
+  -- a template routine, which has no owner.
   if owner is null then
+    if tg_op = 'DELETE' then
+      delete from workouts.tombstones t where t.entity_id = child.id and t.kind = entity_kind;
+    end if;
     return null;
   end if;
 
@@ -53,7 +61,7 @@ begin
     insert into workouts.tombstones (entity_id, kind, user_id)
     values (child.id, entity_kind, owner)
     on conflict (entity_id) do update set deleted_at = now(), kind = excluded.kind, user_id = excluded.user_id;
-  else
+  elsif entity_kind <> 'workout_exercise' then
     delete from workouts.tombstones t
     where t.entity_id = child.id and t.kind = entity_kind and t.user_id = owner;
   end if;

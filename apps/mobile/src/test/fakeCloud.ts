@@ -34,7 +34,7 @@ export interface FakeCloudOptions {
   foreignKeys?: boolean;
   /** Delete child rows with their parent and clear workouts.routine_id when a routine is deleted. */
   cascade?: boolean;
-  /** Keep a tombstone for each deleted row (not for rows that cascade with it); re-inserting the row clears it. */
+  /** Keep a tombstone for each deleted row (not for rows that cascade with it); re-inserting the row clears it, except for a workout exercise. */
   tombstones?: boolean;
   /** Start offline. */
   offline?: boolean;
@@ -181,7 +181,9 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
   const deleteRow = (entity: string, id: string): void => {
     for (const child of CHILDREN.get(entity) ?? []) {
       for (const [childId, childRow] of [...table(child.entity)]) {
-        if (String(childRow[child.column]) === id) deleteRow(child.entity, childId);
+        if (String(childRow[child.column]) !== id) continue;
+        deleteRow(child.entity, childId);
+        tombstones.delete(childId); // Like track_child_tombstone(): the parent's tombstone covers it.
       }
     }
     table(entity).delete(id);
@@ -264,8 +266,8 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
         const id = String(row.id);
         const owner = actingUser ?? inferOwner(entity, row) ?? owners.get(key(entity, id));
         const tombstoneKind = TOMBSTONE_KIND[entity];
-        if (keepTombstones && tombstoneKind) {
-          // Like clear_tombstone(): only the same owner's tombstone of the same kind.
+        if (keepTombstones && tombstoneKind && tombstoneKind !== 'workout_exercise') {
+          // Like clear_tombstone() and track_child_tombstone(): only the same owner's tombstone of the same kind.
           const tombstone = tombstones.get(id);
           if (tombstone && tombstone.kind === tombstoneKind && owner !== undefined && String(tombstone.user_id) === owner) {
             tombstones.delete(id);
