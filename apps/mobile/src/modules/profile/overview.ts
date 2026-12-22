@@ -10,6 +10,8 @@ export interface WeekDayStatus {
   date: Date;
   dayNumber: number;
   trained: boolean;
+  /** Finished workouts started this day. */
+  workoutIds: string[];
   isToday: boolean;
 }
 
@@ -30,7 +32,7 @@ function roundVolumeKg(raw: number): number {
   return Math.round(raw * 100) / 100;
 }
 
-function buildWeekDays(monday: Date, today: Date, trainedKeys: ReadonlySet<string>): WeekDayStatus[] {
+function buildWeekDays(monday: Date, today: Date, idsByDay: ReadonlyMap<string, string[]>): WeekDayStatus[] {
   const todayKey = localDateKey(today);
   return Array.from({ length: 7 }, (_, i) => {
     const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
@@ -38,7 +40,8 @@ function buildWeekDays(monday: Date, today: Date, trainedKeys: ReadonlySet<strin
     return {
       date,
       dayNumber: date.getDate(),
-      trained: trainedKeys.has(key),
+      trained: idsByDay.has(key),
+      workoutIds: idsByDay.get(key) ?? [],
       isToday: key === todayKey,
     };
   });
@@ -80,7 +83,7 @@ export function profileInitials(email: string | undefined, fallback = 'SP'): str
 export function emptyWeekSummary(weekDate: Date, today: Date = weekDate): CurrentWeekSummary {
   const monday = startOfIsoWeek(weekDate);
   return {
-    days: buildWeekDays(monday, today, new Set()),
+    days: buildWeekDays(monday, today, new Map()),
     workoutCount: 0,
     totalDurationS: 0,
     totalVolumeKg: 0,
@@ -102,7 +105,7 @@ export function loadWeekSummary(
   const sundayEnd = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6, 23, 59, 59, 999);
 
   const weekWorkouts = db
-    .select({ startedAt: workouts.startedAt, endedAt: workouts.endedAt })
+    .select({ id: workouts.id, startedAt: workouts.startedAt, endedAt: workouts.endedAt })
     .from(workouts)
     .where(
       and(
@@ -114,12 +117,13 @@ export function loadWeekSummary(
     )
     .all();
 
-  const trainedKeys = new Set<string>();
+  const idsByDay = new Map<string, string[]>();
   let workoutCount = 0;
   let totalDurationS = 0;
 
   for (const w of weekWorkouts) {
-    trainedKeys.add(localDateKey(w.startedAt));
+    const key = localDateKey(w.startedAt);
+    idsByDay.set(key, [...(idsByDay.get(key) ?? []), w.id]);
     workoutCount += 1;
     const end = w.endedAt ?? w.startedAt;
     totalDurationS += Math.max(0, Math.round((end.getTime() - w.startedAt.getTime()) / 1000));
@@ -146,7 +150,7 @@ export function loadWeekSummary(
     .get();
 
   return {
-    days: buildWeekDays(monday, today, trainedKeys),
+    days: buildWeekDays(monday, today, idsByDay),
     workoutCount,
     totalDurationS,
     totalVolumeKg: roundVolumeKg(setTotals?.volumeKg ?? 0),

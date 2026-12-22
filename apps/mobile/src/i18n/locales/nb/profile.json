@@ -110,6 +110,8 @@
     "setsCount_other": "{{count}} sett",
     "trainedDays": "Trent: {{days}}",
     "noTrainedDays": "Ingen trente dager",
+    "openDay_one": "Åpne økten {{date}}",
+    "openDay_other": "Vis {{count}} økter {{date}}",
     "weekCardLabel": "{{week}}, {{days}}, {{workouts}}, {{duration}}, {{volume}}, {{sets}}",
     "stats": "Statistikk"
   },

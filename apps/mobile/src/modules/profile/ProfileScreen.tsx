@@ -18,6 +18,7 @@ import { useSyncStatus, workoutSyncProblem } from '@/modules/sync';
 import { deleteWorkout, type RepositoryDeps, WORKOUT_ERRORS, WorkoutHistoryCard } from '@/modules/workout';
 
 import { latestBodyWeight } from './bodyWeightStorage';
+import { localDateKey } from './calendar';
 import { HISTORY_PAGE_SIZE, loadProfileHistory, type ProfileHistory } from './history';
 import { emptyProfileOverview, loadProfileOverview, profileInitials } from './overview';
 import { ProfileWeekCard } from './ProfileWeekCard';
@@ -215,6 +216,13 @@ export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
         getNow={getNow}
         currentWeek={currentWeek}
         onOpenCalendar={() => safePush('/calendar')}
+        onOpenDay={({ date, workoutIds }) =>
+          safePush(
+            workoutIds.length === 1
+              ? { pathname: '/workout/[id]', params: { id: workoutIds[0]! } }
+              : { pathname: '/calendar', params: { date: localDateKey(date) } },
+          )
+        }
         onPressIn={() => prefetchRoute('/calendar')}
       />
 
