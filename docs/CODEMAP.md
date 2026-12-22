@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (93 now): add one sentence when you touch the file.
+Files without a top comment show `—` (94 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -177,10 +177,13 @@ Workout module: active workout, set logging, rest timer, notes, finish.
 Exports: formatElapsed, addExercisesToWorkout, deleteWorkout, discardWorkout, finishWorkout, finishWorkoutInTx, countFinishedWorkouts, findWorkoutIds, findWorkoutStartSeconds, listFinishedWorkoutIds, moveExercise, removeExercise, replaceExercise, countSetsLostByReplace, updateExerciseNotes, addSet, deleteSet, restoreSet, updateSet, updateSetKind, getActiveWorkoutId, getActiveWorkoutStart, getPreviousSets, getWorkout, getWorkoutView, getWorkoutViews, saveWorkout, saveWorkoutEdits, getExerciseInfos, startEmptyWorkout, startWorkoutAgain, startWorkoutFromPlan, detachRoutineFromWorkouts, WORKOUT_ERRORS, clearRejectedValues, WORKOUT_TITLE_MAX, ActiveWorkoutScreen, ReplaceLosesSetsDialog, askStartOverActive, ResumeBubble, SetRow, UndoBar, UNDO_MS, PrNotice, PR_NOTICE_MS, createNotificationAlarm, notificationAlarm, formatRest, RestPicker, RestTimerBar, createRestTimer, endWorkoutAndStopRest, removeExerciseAndStopRest, restSecondsFor, restStore, SET_FIELD_MAX, copyFromPrevious, formatDuration, formatField, fillFromPrevious, formatPreviousSet, hasRequiredValues, isUnusuallyHeavyWeight, parseDecimal, parseDuration, parseField, planSetCommit, requiredFieldsFor, sanitizeFieldInput, setFieldsFor, SOFT_MAX_WEIGHT_KG, summarizeWorkout, WorkoutHistoryCard, WorkoutDetailScreen, WorkoutEditScreen, draftExerciseIds, pickForEdit, setDraftExercises, takePickedForEdit, addDraftExercises, addDraftSet, changeDraftNotes, changeDraftSet, draftFromView, removeDraftExercise, removeDraftSet, dropIndex, moveItem, planDrop, rowOffset, shiftFor, anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFullListStyle, applyKey, NumberKeypad, applyRestChoice, describeRestSelection, getRestSettings, restChoices, setExerciseRest, stepRest, getWeightSuggestions  
 Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails, SetValues, Tx, WorkoutPlan, RepositoryDeps, Workout, WorkoutComparison, WorkoutExercise, ExerciseArtworkData, WorkoutExerciseView, WorkoutSet, WorkoutView, ClearedValues, PrNoticeData, NotificationApi, RestAlarm, RestState, RestStore, RestTimer, SavedRest, SetCommit, SetField, WorkoutSummary, DraftExercise, EditDraft, ExerciseInfo, DragItem, KeypadDigit, KeypadKey, KeypadOptions, NumberKeypadProps, WeightSuggestion
 
+- `ActiveWorkoutHeader.tsx` Top of the active workout: minimize, elapsed time, «Fullfør» and the live volume and set count.
 - `ActiveWorkoutScreen.tsx` The active workout screen: exercises, set rows, rest timer, notes, reorder and finish.
 - `ElapsedClock.tsx` Text that shows time elapsed since a start and ticks every second.
+- `ExerciseCard.tsx` One exercise in the active workout: name, rest time, note and set rows.
 - `ExerciseDrag.tsx` Drag-to-reorder for exercises in the active workout (gesture, overlay and position math).
 - `ExerciseMenu.tsx` The «⋯» menu of one exercise in the active workout: replace it, swap it with the next when it is busy (#171), or delete…
+- `FinishFlow.tsx` «Fullfør» in the active workout: the unfinished-sets sheet, then the summary sheet, then saving.
 - `FinishSummarySheet.tsx` Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button.
 - `IncompleteSetsSheet.tsx` Sheet from «Fullfør» listing unfinished sets so each can be filled, ticked or removed.
 - `KeypadPanel.tsx` Makes room for the number keypad by growing from the bottom, so the list and the keys move together.
@@ -196,6 +199,7 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 - `WorkoutDetailScreen.tsx` Read-only view of a finished workout with edit, repeat, save as routine and delete.
 - `WorkoutEditScreen.tsx` Editor for a finished workout: change, add and remove exercises and sets, then save.
 - `WorkoutHistoryCard.tsx` Card for one finished workout in the history list, with its sync status.
+- `applySetChange.ts` —
 - `askStartOverActive.ts` Asks whether to resume the active workout or discard it and start a new one.
 - `confirmDiscard.ts` Asks before discarding the active workout.
 - `confirmFinish.ts` Finish flow: shows unfinished sets or the summary sheet, then saves and confirms «Økt lagret».
@@ -219,6 +223,7 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 - `storage.ts` The workout module's storage, split by area (#94).
 - `summary.ts` Pure workout summary for the finish flow: duration, ticked, working and unfinished sets, and volume.
 - `types.ts` Shapes the workout module reads and writes.
+- `useKeypad.ts` The app's keypad for the focused weight or reps field (#48); the set row owns the text.
 - `weightSuggestion.ts` Weight suggestion after «Erstatt» (#80): an exercise never logged before shows the replaced exercise's last weights, wh…
 - `workoutExercises.ts` Exercises in the active workout: add, move, replace and remove.
 - `workouts.ts` A workout's life: start (empty or from a plan), finish, discard, delete.
