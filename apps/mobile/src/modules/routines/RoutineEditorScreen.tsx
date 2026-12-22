@@ -264,6 +264,7 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
               userId={userId}
               selected={items.map((i) => i.exerciseId)}
               onToggle={togglePicked}
+              hideFilters={keyboardOpen}
               onShowExercise={(exerciseId) => {
                 Keyboard.dismiss();
                 setPreviewExerciseId(exerciseId);
@@ -301,7 +302,8 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
             else setPicking(false);
           }}
         >
-          {picking ? (
+          {/* Stays mounted while the modal closes, so iOS does not slide down an empty sheet. */}
+          {embedded ? null : (
             <View style={[styles.flex, previewExerciseId ? styles.hidden : null]}>
               <ExercisePickerScreen
                 db={db}
@@ -317,7 +319,7 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
                 }}
               />
             </View>
-          ) : null}
+          )}
           {previewExerciseId ? (
             <ExerciseDetailScreen
               exercise={getExerciseListItem(db, previewExerciseId)}

@@ -31,6 +31,8 @@ interface ListProps {
   /** Picked exercise ids, in order; each shows its number. */
   selected: readonly string[];
   onToggle: (exerciseId: string) => void;
+  /** Hides the filter chips to leave room for results; a chosen filter still applies. */
+  hideFilters?: boolean;
 }
 
 interface Props extends Omit<ListProps, 'selected' | 'onToggle'> {
@@ -47,6 +49,7 @@ export function ExercisePickerList({
   onShowExercise,
   selected,
   onToggle,
+  hideFilters,
 }: ListProps) {
   const { t } = useTranslation('exercises');
   const { colors } = useTheme();
@@ -77,20 +80,24 @@ export function ExercisePickerList({
         autoCapitalize="none"
       />
 
-      <ChipRow
-        allLabel={t('allMuscles')}
-        options={muscleGroups.map((m) => ({ key: m, label: t(`muscle.${m}`) }))}
-        value={muscle}
-        onChange={setMuscle}
-        styles={styles}
-      />
-      <ChipRow
-        allLabel={t('allEquipment')}
-        options={equipmentTypes.map((e) => ({ key: e, label: t(`equipment.${e}`) }))}
-        value={equipment}
-        onChange={setEquipment}
-        styles={styles}
-      />
+      {hideFilters ? null : (
+        <>
+          <ChipRow
+            allLabel={t('allMuscles')}
+            options={muscleGroups.map((m) => ({ key: m, label: t(`muscle.${m}`) }))}
+            value={muscle}
+            onChange={setMuscle}
+            styles={styles}
+          />
+          <ChipRow
+            allLabel={t('allEquipment')}
+            options={equipmentTypes.map((e) => ({ key: e, label: t(`equipment.${e}`) }))}
+            value={equipment}
+            onChange={setEquipment}
+            styles={styles}
+          />
+        </>
+      )}
 
       <SectionList
         style={styles.flex}

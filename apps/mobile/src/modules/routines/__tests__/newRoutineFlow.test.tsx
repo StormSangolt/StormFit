@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { Keyboard } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { exercises, workoutExercises, workouts } from '@/db/schema';
@@ -123,6 +124,23 @@ describe('New routine editor and multi-select exercise picker (M4b)', () => {
         ],
       }),
     );
+  });
+
+  test('Given the keyboard is open on a new routine, then the filters give room to the results and chosen exercises stay', async () => {
+    const listeners = new Map<string, () => void>();
+    const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+      listeners.set(event, listener as () => void);
+      return { remove: jest.fn() } as unknown as ReturnType<typeof Keyboard.addListener>;
+    });
+    await renderEditor(() => ok('r-new'));
+    await fireEvent.press(screen.getByTestId(`exercise-row-${BENCH}`));
+
+    await act(async () => listeners.get('keyboardDidShow')!());
+
+    expect(screen.queryByText('Alle muskler')).toBeNull();
+    expect(screen.getByLabelText('Fjern Bench Press (Barbell)')).toBeTruthy();
+    expect(screen.getByText('Lagre')).toBeTruthy();
+    spy.mockRestore();
   });
 
   test('Given a chosen exercise in a new routine, when tapping it again, then it is removed', async () => {
