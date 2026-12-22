@@ -1,4 +1,4 @@
-/** Snackbar with «Angre» shown for a short time after deleting a set. */
+/** Snackbar with «Angre» shown for a short time after something that can be undone. */
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,18 +9,18 @@ import { radius, type ThemeColors, useTheme } from '@/lib/theme';
 export const UNDO_MS = 5000;
 
 interface Props {
-  /** The deleted set's id: each deletion gets its own full UNDO_MS. */
+  /** Id of what was done: each one gets its own full UNDO_MS. */
   id: string;
-  /** Its number, for «Sett N slettet». */
-  n: number;
+  /** What happened, e.g. «Sett 2 slettet». */
+  message: string;
   onUndo: () => void;
   onDismiss: () => void;
   /** How long it stays; UNDO_MS unless a test shortens it. */
   ms?: number;
 }
 
-/** Short bar after deleting a set: «Sett N slettet» and «Angre». Goes away by itself. */
-export function UndoBar({ id, n, onUndo, onDismiss, ms = UNDO_MS }: Props) {
+/** Short bar with a message and «Angre». Goes away by itself. */
+export function UndoBar({ id, message, onUndo, onDismiss, ms = UNDO_MS }: Props) {
   const { t } = useTranslation('workout');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -30,7 +30,7 @@ export function UndoBar({ id, n, onUndo, onDismiss, ms = UNDO_MS }: Props) {
   }, [id, onDismiss, ms]);
   return (
     <View style={styles.bar}>
-      <Text style={styles.text}>{t('set.deleted', { n })}</Text>
+      <Text style={styles.text}>{message}</Text>
       <Pressable onPress={onUndo} hitSlop={8} accessibilityRole="button" style={styles.button}>
         <Text style={styles.buttonText}>{t('set.undo')}</Text>
       </Pressable>

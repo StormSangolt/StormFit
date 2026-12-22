@@ -90,7 +90,7 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightRecord, MonthCalendarSummar
 
 Routines module: the user's workout templates (name, exercises in order, sets per exercise).
 
-Exports: addToDraft, DEFAULT_SETS, MAX_SETS, MIN_SETS, routineDraftFromWorkout, routineExercisesFromWorkout, stepSets, validateRoutineDraft, workoutChangesRoutine, ROUTINE_ERRORS, availableTemplates, isTemplateDayAdded, ROUTINE_TEMPLATES, templateExerciseName, templateToRoutineDraft, deleteRoutine, finishWorkoutAndUpdateRoutine, getExerciseDetails, getRoutine, listRoutines, saveRoutine, RoutineEditorScreen, RoutineList, RoutinePreviewScreen, startRoutine  
+Exports: addToDraft, DEFAULT_SETS, MAX_SETS, MIN_SETS, routineDraftFromWorkout, routineExercisesFromWorkout, stepSets, validateRoutineDraft, workoutChangesRoutine, ROUTINE_ERRORS, availableTemplates, isTemplateDayAdded, ROUTINE_TEMPLATES, templateExerciseName, templateToRoutineDraft, addMissingRoutines, deleteRoutine, deleteRoutines, finishWorkoutAndUpdateRoutine, getExerciseDetails, getRoutine, listRoutines, saveRoutine, RoutineEditorScreen, RoutineList, RoutinePreviewScreen, startRoutine  
 Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateDay, RoutineTemplateExercise, RoutineTemplateProgram, TemplateDayId, TemplateProgramId, ExerciseDetails, RepositoryDeps, RoutineExerciseView, RoutineView
 
 - `RoutineEditorScreen.tsx` —
@@ -182,7 +182,7 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 - `ResumeBubble.tsx` Floating bubble to resume (or discard) the active workout from other screens.
 - `SetKindPicker.tsx` Picker for a set's kind (normal, warmup, drop set, failure).
 - `SetRow.tsx` One set row in a workout: the fields for the exercise type, previous values, kind and done tick.
-- `UndoBar.tsx` Snackbar with «Angre» shown for a short time after deleting a set.
+- `UndoBar.tsx` Snackbar with «Angre» shown for a short time after something that can be undone.
 - `WorkoutDetailScreen.tsx` Read-only view of a finished workout with edit, repeat, save as routine and delete.
 - `WorkoutEditScreen.tsx` Editor for a finished workout: change, add and remove exercises and sets, then save.
 - `WorkoutHistoryCard.tsx` Card for one finished workout in the history list, with its sync status.

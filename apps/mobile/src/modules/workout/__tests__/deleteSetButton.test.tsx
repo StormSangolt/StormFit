@@ -165,7 +165,7 @@ describe('«Angre» bar', () => {
     const onDismiss = jest.fn();
     await render(
       <I18nextProvider i18n={i18n}>
-        <UndoBar id="set-a" n={2} onUndo={onUndo} onDismiss={onDismiss} />
+        <UndoBar id="set-a" message="Sett 2 slettet" onUndo={onUndo} onDismiss={onDismiss} />
       </I18nextProvider>,
     );
     expect(screen.getByText('Sett 2 slettet')).toBeOnTheScreen();
@@ -183,7 +183,7 @@ describe('«Angre» bar', () => {
     const onDismiss = jest.fn();
     const bar = (id: string) => (
       <I18nextProvider i18n={i18n}>
-        <UndoBar id={id} n={2} onUndo={jest.fn()} onDismiss={onDismiss} ms={100} />
+        <UndoBar id={id} message="Sett 2 slettet" onUndo={jest.fn()} onDismiss={onDismiss} ms={100} />
       </I18nextProvider>
     );
     const view = await render(bar('set-a'));

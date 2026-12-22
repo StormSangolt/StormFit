@@ -42,6 +42,12 @@
     "copyNamed": "Copy {{name}} to my routines",
     "added": "Added to my routines ✓",
     "addedNamed": "{{name}} is already in my routines",
+    "addProgram": "Add the whole program",
+    "addProgramNamed": "Add the whole {{name}} program",
+    "programAdded": "Program added ✓",
+    "programAddedNamed": "{{name}} is already added",
+    "routinesAdded_one": "{{count}} routine added",
+    "routinesAdded_other": "{{count}} routines added",
     "summary": "{{exercises}} exercises · {{sets}} sets",
     "programs": {
       "pushPullLegs": "Push/Pull/Legs",
