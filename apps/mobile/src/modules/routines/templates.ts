@@ -1,6 +1,6 @@
 import { BUNDLED_EXERCISES, type HevyExerciseTemplate } from '@/modules/exercises';
 
-import type { RoutineDraft } from './draft';
+import { isRoutineNameTaken, type RoutineDraft } from './draft';
 
 export type TemplateProgramId = 'pushPullLegs' | 'upperLower';
 export type TemplateDayId = 'push' | 'pull' | 'legs' | 'upper' | 'lower';
@@ -139,12 +139,7 @@ export function templateToRoutineDraft(
   };
 }
 
-/** Pure: true when the user already has a routine with this name (trimmed, case-insensitive), so the template day counts as added. */
+/** Pure: true when the user already has a routine with this name, so the template day counts as added. */
 export function isTemplateDayAdded(routineNames: readonly string[], dayName: string): boolean {
-  const key = normalizeRoutineName(dayName);
-  return routineNames.some((name) => normalizeRoutineName(name) === key);
-}
-
-function normalizeRoutineName(name: string): string {
-  return name.trim().toLocaleLowerCase();
+  return isRoutineNameTaken(routineNames, dayName);
 }

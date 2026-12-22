@@ -111,6 +111,7 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
     if (result.ok) return onClose();
     setShakeKey((key) => key + 1);
     if (result.code === ROUTINE_ERRORS.nameMissing.code) setError(t('error.nameMissing'));
+    else if (result.code === ROUTINE_ERRORS.nameTaken.code) setError(t('error.nameTaken', { name: name.trim() }));
     else if (result.code === ROUTINE_ERRORS.noExercises.code) setError(t('error.noExercises'));
     else setError(t('error.withCode', { ns: 'common', code: result.code }));
   };

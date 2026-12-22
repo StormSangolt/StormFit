@@ -3,6 +3,7 @@ import {
   availableTemplates,
   isTemplateDayAdded,
   listRoutines,
+  ROUTINE_ERRORS,
   ROUTINE_TEMPLATES,
   saveRoutine,
   type RoutineTemplateDay,
@@ -60,7 +61,7 @@ describe('34 ready-made programs', () => {
     expect(second.exercises).not.toBe(first.exercises);
   });
 
-  test('Given a fresh database with the bundled library, when Push is copied twice, then two ordinary routines exist with the template exercises and the template is unchanged', async () => {
+  test('Given a fresh database with the bundled library, when Push is copied twice, then the second copy is refused by name (#74) and one ordinary routine exists with the template exercises and the template is unchanged', async () => {
     const db = await createTestDb();
     seedExerciseLibrary(db, library);
     const deps = { db, now: () => T0, newId: sequentialIds() };
@@ -69,14 +70,12 @@ describe('34 ready-made programs', () => {
 
     const first = saveRoutine(deps, USER, templateToRoutineDraft(push, 'Push', library));
     const second = saveRoutine(deps, USER, templateToRoutineDraft(push, 'Push', library));
-    if (!first.ok || !second.ok) throw new Error('copy failed');
-
-    expect(first.value).not.toBe(second.value);
+    expect(first.ok).toBe(true);
+    expect(second).toEqual({ ok: false, code: ROUTINE_ERRORS.nameTaken.code });
     const routines = listRoutines(db, USER);
-    expect(routines.map((routine) => routine.name)).toEqual(['Push', 'Push']);
+    expect(routines.map((routine) => routine.name)).toEqual(['Push']);
     const expected = PUSH_IDS.map((id) => [byHevyId(id).title, 3]);
     expect(routines[0]!.exercises.map((exercise) => [exercise.name, exercise.targetSets])).toEqual(expected);
-    expect(routines[1]!.exercises.map((exercise) => [exercise.name, exercise.targetSets])).toEqual(expected);
     expect(JSON.stringify(ROUTINE_TEMPLATES)).toBe(before);
   });
 

@@ -12,7 +12,7 @@ import {
   type FinishDetails,
 } from '@/modules/workout';
 
-import { routineDraftFromWorkout, validateRoutineDraft, workoutChangesRoutine, type RoutineDraft } from './draft';
+import { isRoutineNameTaken, routineDraftFromWorkout, validateRoutineDraft, workoutChangesRoutine, type RoutineDraft } from './draft';
 import { ROUTINE_ERRORS } from './errors';
 import { isTemplateDayAdded } from './templates';
 
@@ -100,6 +100,15 @@ export function getRoutine(db: AppDb, userId: string, routineId: string): Routin
   return readRoutine(db, userId, routineId);
 }
 
+function readRoutineNames(db: AppDb | Tx, userId: string): string[] {
+  return db
+    .select({ name: routines.name })
+    .from(routines)
+    .where(eq(routines.ownerId, userId))
+    .all()
+    .map((r) => r.name);
+}
+
 function saveRoutineInTx(tx: Tx, deps: RepositoryDeps, userId: string, draft: RoutineDraft): Result<string> {
   const valid = validateRoutineDraft(draft);
   if (!valid.ok) return valid;
@@ -107,6 +116,10 @@ function saveRoutineInTx(tx: Tx, deps: RepositoryDeps, userId: string, draft: Ro
   const now = deps.now();
   const existing = draft.id ? readOwnRoutine(tx, userId, draft.id) : undefined;
   if (draft.id && !existing) return fail(ROUTINE_ERRORS.notFound);
+
+  // Only a new or changed name is checked: duplicates from two offline devices are kept and can still be saved (#74).
+  const renamed = !existing || !isRoutineNameTaken([existing.name], draft.name);
+  if (renamed && isRoutineNameTaken(readRoutineNames(tx, userId), draft.name)) return fail(ROUTINE_ERRORS.nameTaken);
 
   const id = existing?.id ?? deps.newId();
   const row = { id, ownerId: userId, name: draft.name.trim(), createdAt: existing?.createdAt ?? now, updatedAt: now };
@@ -143,7 +156,8 @@ function saveRoutineInTx(tx: Tx, deps: RepositoryDeps, userId: string, draft: Ro
 }
 
 /**
- * Creates or updates a routine from the editor's draft, in one transaction:
+ * Creates or updates a routine from the editor's draft, in one transaction.
+ * A new or changed name must not be one the user already has. In the same transaction
  * exercises get their position from the draft's order, removed ones are
  * deleted. Every write is queued in the outbox. Returns the routine's id.
  */
@@ -160,12 +174,7 @@ export function addMissingRoutines(deps: RepositoryDeps, userId: string, drafts:
   const start = deps.now().getTime();
   try {
     return deps.db.transaction((tx): Result<string[]> => {
-      const names = tx
-        .select({ name: routines.name })
-        .from(routines)
-        .where(eq(routines.ownerId, userId))
-        .all()
-        .map((r) => r.name);
+      const names = readRoutineNames(tx, userId);
       const ids: string[] = [];
       for (const draft of drafts) {
         if (isTemplateDayAdded(names, draft.name)) continue;
