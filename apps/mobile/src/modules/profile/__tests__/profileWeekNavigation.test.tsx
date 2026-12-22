@@ -7,6 +7,7 @@ import * as GestureHandler from 'react-native-gesture-handler';
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
+import { resetNavigationGuard } from '@/lib/navigation';
 import { formatWeekRange, loadWeekSummary, ProfileScreen } from '@/modules/profile';
 import {
   addExercisesToWorkout,
@@ -61,6 +62,7 @@ describe('Profile week navigation (#324 / #287)', () => {
   const TODAY = new Date(2026, 11, 16, 12, 0, 0);
 
   beforeEach(async () => {
+    resetNavigationGuard();
     db = await createTestDb();
     clock = TODAY;
     deps = { db, now: () => clock, newId: sequentialIds() };
@@ -267,6 +269,67 @@ describe('Profile week navigation (#324 / #287)', () => {
       expect(screen.getByTestId('profile-week-title').props.children).toBe('14.–20. des');
       expect(screen.queryByTestId('profile-week-next-page')).toBeNull();
       expect(within(screen.getByTestId('profile-week-stats')).getByText('2 økter')).toBeTruthy();
+    } finally {
+      pushSpy.mockRestore();
+    }
+  });
+
+  const renderProfile = () =>
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ProfileScreen deps={deps} today={TODAY} />
+      </I18nextProvider>,
+    );
+  const pressEvent = { stopPropagation: () => undefined };
+
+  test('Given a day with one workout, when tapping the day, then that workout opens', async () => {
+    const workout = logWorkoutOn(new Date(2026, 11, 14, 17, 0), 100, 5, 45);
+    const pushSpy = jest.spyOn(router, 'push').mockImplementation(jest.fn());
+    try {
+      await renderProfile();
+      await fireEvent.press(screen.getByTestId('profile-week-day-14'), pressEvent);
+      expect(pushSpy.mock.calls).toEqual([[{ pathname: '/workout/[id]', params: { id: workout.id } }]]);
+    } finally {
+      pushSpy.mockRestore();
+    }
+  });
+
+  test('Given a day with two workouts, when tapping the day, then Calendar opens on that date', async () => {
+    logWorkoutOn(new Date(2026, 11, 15, 9, 0), 100, 5, 45);
+    logWorkoutOn(new Date(2026, 11, 15, 17, 0), 100, 5, 45);
+    const pushSpy = jest.spyOn(router, 'push').mockImplementation(jest.fn());
+    try {
+      await renderProfile();
+      await fireEvent.press(screen.getByTestId('profile-week-day-15'), pressEvent);
+      expect(pushSpy.mock.calls).toEqual([[{ pathname: '/calendar', params: { date: '2026-12-15' } }]]);
+    } finally {
+      pushSpy.mockRestore();
+    }
+  });
+
+  test('Given the week strip, when a day has no workout, then it has no tap target of its own', async () => {
+    logWorkoutOn(new Date(2026, 11, 14, 17, 0), 100, 5, 45);
+    await renderProfile();
+    expect(screen.queryByTestId('profile-week-day-15')).toBeNull();
+  });
+
+  test('Given a swipe on the week card, when a trained day is released right after, then nothing opens', async () => {
+    logWorkoutOn(new Date(2026, 11, 14, 17, 0), 100, 5, 45);
+    const pushSpy = jest.spyOn(router, 'push').mockImplementation(jest.fn());
+    const panMock = GestureHandler.usePanGesture as jest.Mock;
+    panMock.mockClear();
+    try {
+      await renderProfile();
+      const config = panMock.mock.calls[panMock.mock.calls.length - 1]![0] as NonNullable<
+        Parameters<typeof GestureHandler.usePanGesture>[0]
+      >;
+      await act(async () => {
+        config.onDeactivate?.({ translationX: 40, velocityX: 0, canceled: false } as Parameters<
+          NonNullable<typeof config.onDeactivate>
+        >[0]);
+      });
+      await fireEvent.press(screen.getByTestId('profile-week-day-14'), pressEvent);
+      expect(pushSpy).not.toHaveBeenCalled();
     } finally {
       pushSpy.mockRestore();
     }

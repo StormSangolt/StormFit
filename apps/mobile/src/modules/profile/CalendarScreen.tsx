@@ -41,6 +41,7 @@ import {
   type CalendarWorkout,
   loadCalendarWorkouts,
   localDateKey,
+  parseDateKey,
   resolveMonthSwipeDelta,
   summarizeCalendarMonth,
   summarizeCalendarYear,
@@ -176,6 +177,8 @@ function formatCompactDuration(totalSeconds: number, t: TFunction<'profile'>): s
 
 interface CalendarScreenProps {
   deps: RepositoryDeps;
+  /** YYYY-MM-DD to open with: that month with the day selected. */
+  initialDate?: string;
   /** Optional clock override for deterministic tests. */
   today?: Date;
 }
@@ -185,7 +188,7 @@ interface CalendarScreenProps {
  * and Multi-year (52-week dots), with a dynamic 2×2 stats card and day-level workout inspection.
  * Works 100% offline from local SQLite.
  */
-export function CalendarScreen({ deps, today: todayProp }: CalendarScreenProps) {
+export function CalendarScreen({ deps, initialDate, today: todayProp }: CalendarScreenProps) {
   const { t, i18n } = useTranslation('profile');
   const { session } = useAuth();
   const { colors } = useTheme();
@@ -194,10 +197,11 @@ export function CalendarScreen({ deps, today: todayProp }: CalendarScreenProps) 
 
   const today = useMemo(() => todayProp ?? new Date(), [todayProp]);
   const [zoom, setZoom] = useState<CalendarZoom>('month');
-  const [cursorYear, setCursorYear] = useState(today.getFullYear());
-  const [cursorMonth, setCursorMonth] = useState(today.getMonth());
+  const [openedOn] = useState(() => parseDateKey(initialDate));
+  const [cursorYear, setCursorYear] = useState((openedOn ?? today).getFullYear());
+  const [cursorMonth, setCursorMonth] = useState((openedOn ?? today).getMonth());
   const [previewDelta, setPreviewDelta] = useState<-1 | 0 | 1>(0);
-  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [selectedDay, setSelectedDay] = useState<number | null>(openedOn?.getDate() ?? null);
 
   const workouts = useDbQuery(
     () => (userId ? loadCalendarWorkouts(deps.db, userId) : EMPTY_WORKOUTS),

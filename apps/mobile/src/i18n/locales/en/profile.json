@@ -110,6 +110,8 @@
     "setsCount_other": "{{count}} sets",
     "trainedDays": "Trained: {{days}}",
     "noTrainedDays": "No trained days",
+    "openDay_one": "Open the workout on {{date}}",
+    "openDay_other": "Show {{count}} workouts on {{date}}",
     "weekCardLabel": "{{week}}, {{days}}, {{workouts}}, {{duration}}, {{volume}}, {{sets}}",
     "stats": "Statistics"
   },

@@ -12,7 +12,7 @@ import { radius, spacing, useTheme } from '@/lib/theme';
 import { formatVolume } from '@/lib/weight';
 import type { RepositoryDeps } from '@/modules/workout';
 
-import { type CurrentWeekSummary, emptyWeekSummary, formatWeekRange, loadWeekSummary } from './overview';
+import { type CurrentWeekSummary, emptyWeekSummary, formatWeekRange, loadWeekSummary, type WeekDayStatus } from './overview';
 
 const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets'] as const;
 const SPRING_CONFIG = {
@@ -35,6 +35,8 @@ interface ProfileWeekCardProps {
   getNow: () => Date;
   currentWeek: CurrentWeekSummary;
   onOpenCalendar: () => void;
+  /** A trained day in the strip was tapped. */
+  onOpenDay: (day: WeekDayStatus) => void;
   onPressIn?: () => void;
 }
 
@@ -64,6 +66,8 @@ interface WeekBodyProps {
   language: string;
   t: TFunction<'profile'>;
   isActive: boolean;
+  /** Only the open week reacts to day taps; neighbours are just pre-rendered. */
+  onPressDay?: (day: WeekDayStatus) => void;
 }
 
 const WeekBody = memo(function WeekBody({
@@ -72,6 +76,7 @@ const WeekBody = memo(function WeekBody({
   language,
   t,
   isActive,
+  onPressDay,
 }: WeekBodyProps) {
   const { colors } = useTheme();
   const durationText = formatWeekDuration(summary.totalDurationS, t);
@@ -79,8 +84,8 @@ const WeekBody = memo(function WeekBody({
   return (
     <View style={styles.weekBody}>
       <View style={styles.weekDaysRow}>
-        {summary.days.map((d) => (
-          <View key={d.dayNumber} style={styles.weekDayCell}>
+        {summary.days.map((d) => {
+          const circle = (
             <View
               style={[
                 styles.weekDayCircle,
@@ -98,8 +103,34 @@ const WeekBody = memo(function WeekBody({
                 {d.dayNumber}
               </Text>
             </View>
-          </View>
-        ))}
+          );
+          if (!d.trained || !onPressDay) {
+            return (
+              <View key={d.dayNumber} style={styles.weekDayCell}>
+                {circle}
+              </View>
+            );
+          }
+          // The whole column is the target, with no hitSlop, so it never reaches into the next day.
+          return (
+            <Pressable
+              key={d.dayNumber}
+              testID={`profile-week-day-${d.dayNumber}`}
+              accessibilityRole="button"
+              accessibilityLabel={t('overview.openDay', {
+                count: d.workoutIds.length,
+                date: d.date.toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long' }),
+              })}
+              onPress={(event) => {
+                event.stopPropagation();
+                onPressDay(d);
+              }}
+              style={({ pressed }) => [styles.weekDayCell, pressed && styles.pressed]}
+            >
+              {circle}
+            </Pressable>
+          );
+        })}
       </View>
       <View
         style={[styles.weekStatsRow, { borderTopColor: colors.border }]}
@@ -132,6 +163,7 @@ export function ProfileWeekCard({
   getNow,
   currentWeek,
   onOpenCalendar,
+  onOpenDay,
   onPressIn,
 }: ProfileWeekCardProps) {
   const { t, i18n } = useTranslation('profile');
@@ -307,6 +339,11 @@ export function ProfileWeekCard({
     onOpenCalendar();
   };
 
+  const handleDayPress = (day: WeekDayStatus) => {
+    if (isSwipingRef.current || Date.now() < suppressPressUntilRef.current) return;
+    onOpenDay(day);
+  };
+
   const pages = pagerReady
     ? [
         { offset: weekOffset - 1, summary: weekWindow.prev, testID: 'profile-week-prev-page' },
@@ -407,7 +444,7 @@ export function ProfileWeekCard({
         <View style={styles.weekContent}>
           <View style={styles.weekDaysRow}>
             {weekdayLetters.map((letter, idx) => (
-              <View key={idx} style={styles.weekDayCell}>
+              <View key={idx} style={styles.weekDayLetterCell}>
                 <Text style={[styles.weekDayLetter, { color: colors.textMuted }]}>{letter}</Text>
               </View>
             ))}
@@ -432,6 +469,7 @@ export function ProfileWeekCard({
                       language={i18n.language}
                       t={t}
                       isActive={page.offset === weekOffset}
+                      onPressDay={page.offset === weekOffset ? handleDayPress : undefined}
                     />
                   </View>
                 ))}
@@ -443,6 +481,7 @@ export function ProfileWeekCard({
                 language={i18n.language}
                 t={t}
                 isActive
+                onPressDay={handleDayPress}
               />
             )}
           </View>
@@ -487,9 +526,10 @@ const styles = StyleSheet.create({
   weekViewport: { overflow: 'hidden' },
   weekTrack: { position: 'relative' },
   weekPage: { position: 'absolute', top: 0 },
-  weekBody: { gap: 12 },
+  weekBody: { gap: 6 },
   weekDaysRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  weekDayCell: { flex: 1, alignItems: 'center' },
+  weekDayCell: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  weekDayLetterCell: { flex: 1, alignItems: 'center' },
   weekDayLetter: { fontSize: 11, fontWeight: '600' },
   weekDayCircle: {
     width: 32,

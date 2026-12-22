@@ -126,6 +126,24 @@ describe('Workout calendar (#119)', () => {
     expect(screen.getByText('Torsdagspull')).toBeTruthy();
   });
 
+  test('Given a date from the week card, when the calendar opens, then that month is shown with the day selected and both workouts listed', async () => {
+    logWorkoutOn(2026, 10, 30, 'Morgenøkt');
+    logWorkoutOn(2026, 10, 30, 'Kveldsøkt');
+
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+          <CalendarScreen deps={deps} initialDate="2026-11-30" today={new Date(2026, 11, 2, 12, 0, 0)} />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByTestId('calendar-month-title').props.children).toBe('November 2026');
+    expect(screen.getByTestId('calendar-selected-day-workouts')).toBeTruthy();
+    expect(screen.getByText('Morgenøkt')).toBeTruthy();
+    expect(screen.getByText('Kveldsøkt')).toBeTruthy();
+  });
+
   test('Given workouts across November and December, when navigating months or zooming between Month, Year and Multi-year, then both the grid and stats card update', async () => {
     logWorkoutOn(2026, 10, 20, 'Nov økt', 80, 10);
     logWorkoutOn(2026, 10, 27, 'Nov økt 2', 80, 10);
