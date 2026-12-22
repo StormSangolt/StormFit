@@ -1,11 +1,13 @@
 /** Pure: which sets in the active workout are personal records, using the rules in records.ts. */
+import type { ExerciseType } from '@/db/schema';
+import { isAssisted } from '@/lib/setRules';
 import type { WorkoutView } from '@/modules/workout';
 
 import { detectWorkoutPersonalRecords, type ExercisePrBaseline } from './records';
 
 /** Assisted exercises record the helping weight (more is weaker), so they never get a PR. */
-export function canHavePersonalRecord(exerciseType: string): boolean {
-  return exerciseType !== 'bodyweight_assisted';
+export function canHavePersonalRecord(exerciseType: ExerciseType): boolean {
+  return !isAssisted(exerciseType);
 }
 
 /**

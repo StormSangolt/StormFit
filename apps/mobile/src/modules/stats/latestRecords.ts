@@ -6,6 +6,7 @@ import { and, desc, eq, isNotNull } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { workouts } from '@/db/schema';
+import { isWorkingSet } from '@/lib/setRules';
 import { getWorkoutViews, type WorkoutView } from '@/modules/workout';
 
 import { canHavePersonalRecord } from './prMarks';
@@ -110,7 +111,7 @@ function advanceBaselines(state: Map<string, ExercisePrBaseline>, workout: Worko
       for (const set of block.sets) {
         next = advancePrBaseline(next, set, block.type);
         const { weightKg, reps } = set;
-        if (set.completedAt === null || set.setKind === 'warmup') continue;
+        if (!isWorkingSet(set)) continue;
         if (weightKg === null || !Number.isFinite(weightKg) || weightKg <= 0) continue;
         if (reps === null || !Number.isInteger(reps) || reps <= 0) continue;
         volumeKg = Math.round((volumeKg + weightKg * reps) * 10) / 10;

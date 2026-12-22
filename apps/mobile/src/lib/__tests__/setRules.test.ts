@@ -1,7 +1,7 @@
 import { and, count, eq } from 'drizzle-orm';
 
 import { exercises, type ExerciseType, type SetKind, sets, workoutExercises, workouts } from '@/db/schema';
-import { addsVolume, isWorkingSet, setNumbers, volumeSumSql, workingSetSql } from '@/lib/setRules';
+import { addsVolume, isRecordSet, isWorkingSet, recordSetSql, setNumbers, volumeSumSql, workingSetSql } from '@/lib/setRules';
 import { createTestDb } from '@/test/createTestDb';
 
 const WORKOUT = '00000000-0000-4000-8000-000000000001';
@@ -15,12 +15,13 @@ const CASES: { type: ExerciseType; setKind: SetKind; completedAt: Date | null; w
   { type: 'weight_reps', setKind: 'normal', completedAt: null, weightKg: 100, reps: 5 },
   { type: 'weight_reps', setKind: 'normal', completedAt: AT, weightKg: null, reps: 12 },
   { type: 'bodyweight_assisted', setKind: 'normal', completedAt: AT, weightKg: 30, reps: 8 },
+  { type: 'bodyweight_assisted', setKind: 'warmup', completedAt: AT, weightKg: 40, reps: 8 },
 ];
 
 const id = (group: number, n: number) => `00000000-0000-4000-8${group}00-${String(n).padStart(12, '0')}`;
 
 describe('shared set rules', () => {
-  test('Given every kind of set, when counted in JS and in SQL, then both give the same working sets and volume', async () => {
+  test('Given every kind of set, when counted in JS and in SQL, then both give the same working sets, volume and record sets', async () => {
     const db = await createTestDb();
     db.insert(workouts).values({ id: WORKOUT, userId: WORKOUT, startedAt: AT, endedAt: AT, updatedAt: AT }).run();
     CASES.forEach(({ type, ...set }, n) => {
@@ -43,6 +44,18 @@ describe('shared set rules', () => {
     const volumeKg = working.reduce((sum, s) => sum + (addsVolume(s.type) ? (s.weightKg ?? 0) * (s.reps ?? 0) : 0), 0);
     expect({ workingSets: working.length, volumeKg }).toEqual({ workingSets: 5, volumeKg: 1500 });
     expect(inSql).toEqual({ workingSets: 5, volumeKg: 1500 });
+
+    const records = db
+      .select({ exerciseId: workoutExercises.exerciseId })
+      .from(sets)
+      .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+      .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+      .where(recordSetSql)
+      .all();
+    // Warmups count for records (#145), but not on assisted exercises.
+    const expected = CASES.flatMap((s, n) => (isRecordSet(s, s.type) ? [id(1, n)] : []));
+    expect(expected).toEqual([0, 1, 2, 3, 5, 6].map((n) => id(1, n)));
+    expect(records.map((r) => r.exerciseId).sort()).toEqual(expected);
   });
 
   test('Given warmups among the sets, when numbering them, then warmups get 0 and do not advance the count', () => {

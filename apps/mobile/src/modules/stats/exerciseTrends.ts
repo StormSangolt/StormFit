@@ -6,9 +6,9 @@ import { and, asc, eq, isNotNull, lte, sql } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
-import { workingSetSql } from '@/lib/setRules';
+import { isAssisted, workingSetSql } from '@/lib/setRules';
 
-import { e1rmSql, type ExerciseListEntry, roundE1rm } from './exerciseRecords';
+import { e1rmSql, type ExerciseListEntry, liftedSql, roundE1rm } from './exerciseRecords';
 import { exerciseHeadline } from './exerciseRows';
 
 /** Newest workouts per exercise in a sparkline. */
@@ -34,8 +34,6 @@ export interface Sparkline {
   values: number[];
 }
 
-const lifted = sql`${exercises.type} <> 'bodyweight_assisted' and ${sets.weightKg} > 0 and ${sets.reps} > 0`;
-
 /** Per exercise, its newest `limit` finished workouts' best values, oldest first. One query for all exercises. */
 export function loadExerciseTrends(
   db: AppDb,
@@ -47,8 +45,8 @@ export function loadExerciseTrends(
     .select({
       exerciseId: workoutExercises.exerciseId,
       startedAt: startedAt.as('trend_started_at'),
-      e1rmKg: sql<number | null>`max(case when ${lifted} then ${e1rmSql} end)`.as('trend_e1rm'),
-      liftKg: sql<number | null>`max(case when ${lifted} then ${sets.weightKg} end)`.as('trend_lift'),
+      e1rmKg: sql<number | null>`max(case when ${liftedSql} then ${e1rmSql} end)`.as('trend_e1rm'),
+      liftKg: sql<number | null>`max(case when ${liftedSql} then ${sets.weightKg} end)`.as('trend_lift'),
       reps: sql<number | null>`max(case when ${sets.reps} > 0 then ${sets.reps} end)`.as('trend_reps'),
       durationS: sql<number | null>`max(case when ${sets.durationS} > 0 then ${sets.durationS} end)`.as(
         'trend_duration',
@@ -103,7 +101,7 @@ export function sparklineFor(
   entry: Parameters<typeof exerciseHeadline>[0] & Pick<ExerciseListEntry, 'bestE1rmKg'>,
   points: readonly ExerciseTrendPoint[] | undefined,
 ): Sparkline | null {
-  if (!points || entry.type === 'bodyweight_assisted') return null;
+  if (!points || isAssisted(entry.type)) return null;
   const headline = exerciseHeadline(entry);
   const metric: SparklineMetric | null =
     entry.bestE1rmKg !== null

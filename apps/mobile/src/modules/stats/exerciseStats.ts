@@ -1,4 +1,5 @@
 /** Pure per-exercise stats: estimated 1RM, best sets, session stats and rep-range distribution. */
+import { addsVolume, isRecordSet, isWorkingSet } from '@/lib/setRules';
 import type { WorkoutView } from '@/modules/workout';
 
 /** Epley 1RM loses accuracy on very high-rep sets; cap at 12 reps to match Hevy/Strong conventions. */
@@ -88,12 +89,11 @@ export function summarizeExerciseHistory(
   for (const w of chronological) {
     const matching = w.exercises.filter((e) => e.exerciseId === exerciseId);
     if (matching.length === 0) continue;
-    // Assisted exercises record the helping weight: more is weaker, so it does not add volume (#293).
-    const countsVolume = matching[0]!.type !== 'bodyweight_assisted';
+    const countsVolume = addsVolume(matching[0]!.type);
 
     const counted = matching.flatMap((e) => {
       if (!name) name = e.name;
-      return e.sets.filter((s) => s.completedAt !== null && (s.setKind !== 'warmup' || countsVolume));
+      return e.sets.filter((s) => isRecordSet(s, e.type));
     });
     if (counted.length === 0) continue;
     hasSets = true;
@@ -124,7 +124,7 @@ export function summarizeExerciseHistory(
       const kg = s.weightKg ?? 0;
       const reps = s.reps ?? 0;
       const setIsPr = recordSet(s.weightKg, reps);
-      if (s.setKind === 'warmup') continue;
+      if (!isWorkingSet(s)) continue;
 
       if (reps > 0) {
         if (reps <= 5) strengthCount += 1;

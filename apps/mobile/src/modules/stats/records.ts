@@ -3,6 +3,7 @@ import { and, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { addsVolume, isWorkingSet } from '@/lib/setRules';
 import type { WorkoutSet, WorkoutView } from '@/modules/workout';
 
 import { estimateOneRepMax } from './exerciseStats';
@@ -223,8 +224,7 @@ export function detectWorkoutPersonalRecords(
   const running = new Map<string, ExercisePrBaseline>();
 
   for (const exercise of workout.exercises) {
-    // Assisted exercises record the helping weight: more is weaker, so it does not add volume (#293).
-    const countsVolume = exercise.type !== 'bodyweight_assisted';
+    const countsVolume = addsVolume(exercise.type);
     let state = running.get(exercise.exerciseId);
     if (!state) {
       state = baselines.get(exercise.exerciseId) ?? emptyPrBaseline(exercise.exerciseId);
@@ -259,7 +259,7 @@ export function detectWorkoutPersonalRecords(
       if (!hasWeight(set.weightKg)) continue;
 
       const reps = positiveReps(set.reps);
-      if (reps !== null && countsVolume && set.setKind !== 'warmup') {
+      if (reps !== null && countsVolume && isWorkingSet(set)) {
         const currentVol = volumeByExercise.get(exercise.exerciseId) ?? { name: exercise.name, volumeKg: 0 };
         currentVol.volumeKg = round1(currentVol.volumeKg + set.weightKg * reps);
         volumeByExercise.set(exercise.exerciseId, currentVol);
@@ -421,7 +421,7 @@ export function loadExercisePrBaselines(
     }
 
     if (row.reps !== null && Number.isInteger(row.reps) && row.reps > 0) {
-      const countsVolume = row.exerciseType !== 'bodyweight_assisted' && row.setKind !== 'warmup';
+      const countsVolume = addsVolume(row.exerciseType) && row.setKind !== 'warmup';
       const weightKey = normalizeWeightKey(row.weightKg);
       const prevReps = entry.bestRepsByWeight.get(weightKey) ?? 0;
       if (row.reps > prevReps) entry.bestRepsByWeight.set(weightKey, row.reps);
