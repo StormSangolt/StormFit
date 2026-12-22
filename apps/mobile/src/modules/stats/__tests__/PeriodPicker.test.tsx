@@ -58,7 +58,7 @@ describe('felles periodevelger (#54–#56)', () => {
     expect(screen.queryByTestId('period-picker-sheet')).toBeNull();
   });
 
-  test('Given Egendefinert, when I pick from and to in the calendar, then valid ranges are passed on and a reversed one shows a message', async () => {
+  test('Given Egendefinert, when I pick from and to in the calendar, then the range is passed on and from can never come after to (#109)', async () => {
     const onChange = jest.fn();
     await render(tree(<PeriodPicker value="3m" onChange={onChange} today={TODAY} />));
 
@@ -69,18 +69,13 @@ describe('felles periodevelger (#54–#56)', () => {
     expect(screen.getByTestId('period-picker-to').props.value).toEqual(new Date(2026, 11, 16));
     expect(screen.getByTestId('period-picker-to').props.maximumDate).toEqual(TODAY);
 
-    await pick('period-picker-from', new Date(2026, 11, 10));
     await pick('period-picker-to', new Date(2026, 11, 1));
-    await fireEvent.press(screen.getByTestId('period-picker-apply'));
-
-    expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByTestId('period-picker-error').props.children).toBe(
-      'Fra-datoen må være før eller lik til-datoen.',
-    );
-    expect(screen.getByTestId('period-picker-sheet')).toBeTruthy();
+    await pick('period-picker-from', new Date(2026, 11, 10));
+    // The end follows a later start, and days before the start cannot be chosen as the end.
+    expect(screen.getByTestId('period-picker-to').props.value).toEqual(new Date(2026, 11, 10));
+    expect(screen.getByTestId('period-picker-to').props.minimumDate).toEqual(new Date(2026, 11, 10));
 
     await pick('period-picker-to', new Date(2026, 11, 16));
-    expect(screen.queryByTestId('period-picker-error')).toBeNull();
     await fireEvent.press(screen.getByTestId('period-picker-apply'));
 
     expect(onChange).toHaveBeenCalledWith('custom', {

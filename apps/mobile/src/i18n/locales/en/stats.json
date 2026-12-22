@@ -85,8 +85,7 @@
     },
     "from": "From",
     "to": "To",
-    "apply": "Apply period",
-    "invalidRange": "The start date must be on or before the end date."
+    "apply": "Apply period"
   },
   "trendChart": {
     "empty": "The graph needs at least two points.",

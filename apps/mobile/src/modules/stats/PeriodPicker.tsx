@@ -6,7 +6,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DragSheet, ShakeView } from '@/lib/ui';
+import { DragSheet } from '@/lib/ui';
 
 import { resolveDateRange, STATS_PERIODS, type StatsPeriod } from './periods';
 
@@ -25,8 +25,6 @@ interface Props {
   /** Optional clock override for deterministic default custom dates. */
   today?: Date;
 }
-
-type CustomError = 'invalidRange';
 
 function formatIsoDate(date: Date): string {
   const year = date.getFullYear();
@@ -70,8 +68,6 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
   const [appliedCustom, setAppliedCustom] = useState(initialCustom);
   const [fromText, setFromText] = useState(initialCustom.from);
   const [toText, setToText] = useState(initialCustom.to);
-  const [error, setError] = useState<CustomError | null>(null);
-  const [shakeKey, setShakeKey] = useState(0);
 
   const label = t(`periodPicker.options.${value}`);
   const selected = showCustom ? 'custom' : value;
@@ -82,20 +78,15 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
       : appliedCustom;
     setFromText(seed.from);
     setToText(seed.to);
-    setError(null);
     setShowCustom(value === 'custom');
     setOpen(true);
   };
 
-  const closeSheet = () => {
-    setOpen(false);
-    setError(null);
-  };
+  const closeSheet = () => setOpen(false);
 
   const choose = (period: StatsPeriod) => {
     if (period === 'custom') {
       setShowCustom(true);
-      setError(null);
       return;
     }
     onChange(period);
@@ -106,14 +97,8 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
     const from = parseIsoDate(fromText);
     const to = parseIsoDate(toText);
     if (!from || !to) return;
-    if (from.getTime() > to.getTime()) {
-      setError('invalidRange');
-      setShakeKey((key) => key + 1);
-      return;
-    }
     const resolved = resolveDateRange('custom', today, { customFrom: from, customTo: to });
     setAppliedCustom({ from: formatIsoDate(from), to: formatIsoDate(to) });
-    setError(null);
     onChange('custom', { from: resolved.from, to: resolved.to });
     setOpen(false);
   };
@@ -158,7 +143,8 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
                       maximumDate={today}
                       onChange={(iso) => {
                         setFromText(iso);
-                        setError(null);
+                        // ISO dates sort as text. A start after the end moves the end along, so the order is never wrong.
+                        if (iso > toText) setToText(iso);
                       }}
                       styles={styles}
                     />
@@ -166,21 +152,12 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
                       testID="period-picker-to"
                       label={t('periodPicker.to')}
                       value={toText}
+                      minimumDate={parseIsoDate(fromText) ?? undefined}
                       maximumDate={today}
-                      onChange={(iso) => {
-                        setToText(iso);
-                        setError(null);
-                      }}
+                      onChange={setToText}
                       styles={styles}
                     />
                   </View>
-                  {error ? (
-                    <ShakeView shakeKey={shakeKey}>
-                      <Text testID="period-picker-error" style={styles.error} accessibilityRole="alert">
-                        {t('periodPicker.invalidRange')}
-                      </Text>
-                    </ShakeView>
-                  ) : null}
                   <Pressable
                     testID="period-picker-apply"
                     style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
@@ -207,6 +184,7 @@ function DateField({
   testID,
   label,
   value,
+  minimumDate,
   maximumDate,
   onChange,
   styles,
@@ -214,6 +192,7 @@ function DateField({
   testID: string;
   label: string;
   value: string;
+  minimumDate?: Date;
   maximumDate: Date;
   onChange: (iso: string) => void;
   styles: Styles;
@@ -237,6 +216,7 @@ function DateField({
             DateTimePickerAndroid.open({
               value: date,
               mode: 'date',
+              minimumDate,
               maximumDate,
               onValueChange: (_event, next) => picked(next),
             })
@@ -250,6 +230,7 @@ function DateField({
           value={date}
           mode="date"
           display="compact"
+          minimumDate={minimumDate}
           maximumDate={maximumDate}
           accentColor={colors.primary}
           onValueChange={(_event, next) => picked(next)}
@@ -339,6 +320,8 @@ const createStyles = (colors: ThemeColors) =>
     dateText: { fontSize: 15, color: colors.text },
     dateLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
     dateInput: {
+      minHeight: 48,
+      justifyContent: 'center',
       paddingVertical: 8,
       paddingHorizontal: 10,
       borderRadius: radius.sm,
@@ -346,7 +329,6 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
       backgroundColor: colors.background,
     },
-    error: { fontSize: 13, fontWeight: '500', color: colors.danger },
     primary: {
       marginTop: 4,
       minHeight: 48,
