@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Keyboard, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,7 +8,7 @@ import type { AppDb } from '@/db';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ClearableTextInput, ConfirmDialog, DismissKeyboard, ShakeView } from '@/lib/ui';
-import { ExerciseArtwork, ExerciseDetailScreen, ExercisePickerScreen, getExerciseListItem } from '@/modules/exercises';
+import { ExerciseArtwork, ExerciseDetailScreen, ExercisePickerList, ExercisePickerScreen, getExerciseListItem } from '@/modules/exercises';
 import {
   DragHandle,
   DragOverlay,
@@ -59,6 +59,20 @@ function detailsOf(details: Map<string, ExerciseDetails>, exerciseId: string) {
 let nextKey = 0;
 const newKey = () => `new-${++nextKey}`;
 
+/** True while the keyboard is up. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return open;
+}
+
 /** Make or change a routine: name, exercises in order (hold ≡ and drag) and sets per exercise. Saved on «Lagre». */
 export function RoutineEditorScreen({ routine, initialDraft, db, userId, exerciseDetails, onSave, onDelete, onClose }: Props) {
   const { t } = useTranslation('routines');
@@ -100,6 +114,11 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
       }),
   );
   const fullListStyle = useFullListStyle(drag);
+  // A new, empty routine has the picker on the screen itself (#72); decided once, so it stays while exercises are added.
+  const [embedded] = useState(() => !routine && !initialDraft);
+  const keyboardOpen = useKeyboardOpen();
+  const chosenList = useRef<FlatList<Item>>(null);
+  const justPicked = useRef(false);
 
   const save = () => {
     const draft: RoutineDraft = {
@@ -125,6 +144,15 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
       ...added.map((e) => ({ ...e, key: newKey(), ...detailsOf(details, e.exerciseId) })),
     ]);
     setError(null);
+  };
+
+  const togglePicked = (exerciseId: string) => {
+    if (items.some((i) => i.exerciseId === exerciseId)) {
+      setItems((prev) => prev.filter((i) => i.exerciseId !== exerciseId));
+    } else {
+      justPicked.current = true;
+      addPicked([exerciseId]);
+    }
   };
 
   const changeSets = (key: string, delta: number) =>
@@ -160,10 +188,17 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
           </ShakeView>
         )}
 
-        <View style={styles.flex}>
-          <Animated.View style={[styles.flex, fullListStyle]}>
+        <View style={embedded ? [styles.chosen, keyboardOpen && styles.chosenKeyboard] : styles.flex}>
+          <Animated.View style={[embedded ? styles.shrink : styles.flex, fullListStyle]}>
             <FlatList
-              style={styles.flex}
+              ref={chosenList}
+              style={embedded ? styles.shrink : styles.flex}
+              onContentSizeChange={() => {
+                // Keep the exercise just picked in view in the short list.
+                if (!embedded || !justPicked.current) return;
+                justPicked.current = false;
+                chosenList.current?.scrollToEnd();
+              }}
               scrollEnabled={!drag.dragging}
               contentContainerStyle={styles.list}
               data={items}
@@ -222,50 +257,67 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
           <DragOverlay drag={drag} />
         </View>
 
-        <View style={styles.bottomBar}>
-          <Pressable
-            testID="routine-add-exercises"
-            style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
-            onPress={() => setPicking(true)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.addText}>{t('editor.addExercises')}</Text>
-          </Pressable>
-          {/* Outside the list, so it can be reached however many exercises there are (#76). */}
-          {routine && onDelete ? (
+        {embedded ? (
+          <View style={styles.picker}>
+            <ExercisePickerList
+              db={db}
+              userId={userId}
+              selected={items.map((i) => i.exerciseId)}
+              onToggle={togglePicked}
+              onShowExercise={(exerciseId) => {
+                Keyboard.dismiss();
+                setPreviewExerciseId(exerciseId);
+              }}
+            />
+          </View>
+        ) : (
+          <View style={styles.bottomBar}>
             <Pressable
-              style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}
-              onPress={() => setConfirmingDelete(true)}
+              testID="routine-add-exercises"
+              style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+              onPress={() => setPicking(true)}
               accessibilityRole="button"
             >
-              <Text style={styles.deleteText}>{t('editor.delete')}</Text>
+              <Text style={styles.addText}>{t('editor.addExercises')}</Text>
             </Pressable>
-          ) : null}
-        </View>
+            {/* Outside the list, so it can be reached however many exercises there are (#76). */}
+            {routine && onDelete ? (
+              <Pressable
+                style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}
+                onPress={() => setConfirmingDelete(true)}
+                accessibilityRole="button"
+              >
+                <Text style={styles.deleteText}>{t('editor.delete')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
 
         <Modal
-          visible={picking}
+          visible={picking || previewExerciseId !== null}
           animationType="slide"
           onRequestClose={() => {
             if (previewExerciseId) setPreviewExerciseId(null);
             else setPicking(false);
           }}
         >
-          <View style={[styles.flex, previewExerciseId ? styles.hidden : null]}>
-            <ExercisePickerScreen
-              db={db}
-              userId={userId}
-              onShowExercise={(exerciseId) => setPreviewExerciseId(exerciseId)}
-              onConfirm={(ids) => {
-                setPreviewExerciseId(null);
-                addPicked(ids);
-              }}
-              onCancel={() => {
-                setPreviewExerciseId(null);
-                setPicking(false);
-              }}
-            />
-          </View>
+          {picking ? (
+            <View style={[styles.flex, previewExerciseId ? styles.hidden : null]}>
+              <ExercisePickerScreen
+                db={db}
+                userId={userId}
+                onShowExercise={(exerciseId) => setPreviewExerciseId(exerciseId)}
+                onConfirm={(ids) => {
+                  setPreviewExerciseId(null);
+                  addPicked(ids);
+                }}
+                onCancel={() => {
+                  setPreviewExerciseId(null);
+                  setPicking(false);
+                }}
+              />
+            </View>
+          ) : null}
           {previewExerciseId ? (
             <ExerciseDetailScreen
               exercise={getExerciseListItem(db, previewExerciseId)}
@@ -300,6 +352,12 @@ const createStyles = (colors: ThemeColors) =>
     screen: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
     hidden: { display: 'none' },
+    shrink: { flexGrow: 0, flexShrink: 1 },
+    // About two chosen exercises, one while typing, so the search results stay on screen.
+    // zIndex: the dragged bubbles may reach below this short list, and must be drawn over the picker.
+    chosen: { maxHeight: 210, zIndex: 1 },
+    chosenKeyboard: { maxHeight: 112 },
+    picker: { flex: 1, borderTopWidth: 1, borderTopColor: colors.border },
     header: {
       flexDirection: 'row',
       alignItems: 'center',

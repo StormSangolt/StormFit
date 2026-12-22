@@ -19,36 +19,41 @@ import {
   searchExercises,
 } from './search';
 
-interface Props {
+interface ListProps {
   db: AppDb;
   userId?: string;
   /** Exercise ids already in the current workout; dimmed, shown with an «In workout» badge and not selectable (#146). */
   alreadyInWorkoutIds?: ReadonlySet<string>;
-  /** Replace mode (#28): pick one exercise; similar ones (muscle, then equipment) come first and a tap confirms. */
+  /** Replace mode (#28): pick one exercise; similar ones (muscle, then equipment) come first. */
   replacing?: ExerciseListItem;
   /** Opens the exercise detail page without selecting or adding the exercise. Hidden when omitted. */
   onShowExercise?: (exerciseId: string) => void;
+  /** Picked exercise ids, in order; each shows its number. */
+  selected: readonly string[];
+  onToggle: (exerciseId: string) => void;
+}
+
+interface Props extends Omit<ListProps, 'selected' | 'onToggle'> {
   onConfirm: (exerciseIds: string[]) => void;
   onCancel: () => void;
 }
 
-/** Search the library and pick one or more exercises, in the order they were tapped. */
-export function ExercisePickerScreen({
+/** Search field, filter chips and the exercise list; also embedded in the new routine editor (#72). */
+export function ExercisePickerList({
   db,
   userId,
   alreadyInWorkoutIds,
   replacing,
   onShowExercise,
-  onConfirm,
-  onCancel,
-}: Props) {
+  selected,
+  onToggle,
+}: ListProps) {
   const { t } = useTranslation('exercises');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
   const [equipment, setEquipment] = useState<Equipment | null>(null);
-  const [selected, setSelected] = useState<string[]>([]);
 
   const results = useMemo(() => searchExercises(db, { query, muscle, equipment }), [db, query, muscle, equipment]);
   const recentUsage = useMemo(() => (userId ? getRecentExerciseUsage(db, userId) : []), [db, userId]);
@@ -59,6 +64,78 @@ export function ExercisePickerScreen({
         : buildExercisePickerSections(results, recentUsage, { query, muscle, equipment }),
     [results, recentUsage, query, muscle, equipment, replacing],
   );
+
+  return (
+    <>
+      <ClearableTextInput
+        style={styles.search}
+        placeholder={t('search')}
+        placeholderTextColor={colors.placeholder}
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        autoCapitalize="none"
+      />
+
+      <ChipRow
+        allLabel={t('allMuscles')}
+        options={muscleGroups.map((m) => ({ key: m, label: t(`muscle.${m}`) }))}
+        value={muscle}
+        onChange={setMuscle}
+        styles={styles}
+      />
+      <ChipRow
+        allLabel={t('allEquipment')}
+        options={equipmentTypes.map((e) => ({ key: e, label: t(`equipment.${e}`) }))}
+        value={equipment}
+        onChange={setEquipment}
+        styles={styles}
+      />
+
+      <SectionList
+        style={styles.flex}
+        contentContainerStyle={styles.list}
+        sections={sections}
+        keyExtractor={(item) => item.id}
+        stickySectionHeadersEnabled={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        initialNumToRender={12}
+        windowSize={5}
+        ListEmptyComponent={<Text style={styles.empty}>{t('empty')}</Text>}
+        renderSectionHeader={({ section }) =>
+          section.showHeader ? (
+            <Text style={[styles.sectionHeader, section.key === 'all' && styles.sectionHeaderSpaced]}>
+              {t(section.key === 'recent' ? (replacing ? 'similarSection' : 'recentSection') : replacing ? 'otherSection' : 'allSection')}
+            </Text>
+          ) : null
+        }
+        renderItem={({ item }) => (
+          <ExerciseRow
+            item={item}
+            selectedIndex={selected.indexOf(item.id)}
+            showCheck={!replacing}
+            inWorkout={alreadyInWorkoutIds?.has(item.id) ?? false}
+            inWorkoutLabel={t('inWorkout')}
+            onPress={() => onToggle(item.id)}
+            onShowExercise={onShowExercise ? () => onShowExercise(item.id) : undefined}
+            infoLabel={t('info', { name: item.name })}
+            muscleLabel={(m) => ((muscleGroups as readonly string[]).includes(m) ? t(`muscle.${m as MuscleGroup}`) : m)}
+            styles={styles}
+          />
+        )}
+      />
+    </>
+  );
+}
+
+/** Search the library and pick one or more exercises, in the order they were tapped. */
+export function ExercisePickerScreen({ onConfirm, onCancel, ...list }: Props) {
+  const { t } = useTranslation('exercises');
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const { replacing } = list;
 
   const toggle = (id: string) =>
     replacing
@@ -76,64 +153,7 @@ export function ExercisePickerScreen({
           <View style={styles.headerSpacer} />
         </View>
 
-        <ClearableTextInput
-          style={styles.search}
-          placeholder={t('search')}
-          placeholderTextColor={colors.placeholder}
-          value={query}
-          onChangeText={setQuery}
-          autoCorrect={false}
-          autoCapitalize="none"
-        />
-
-        <ChipRow
-          allLabel={t('allMuscles')}
-          options={muscleGroups.map((m) => ({ key: m, label: t(`muscle.${m}`) }))}
-          value={muscle}
-          onChange={setMuscle}
-          styles={styles}
-        />
-        <ChipRow
-          allLabel={t('allEquipment')}
-          options={equipmentTypes.map((e) => ({ key: e, label: t(`equipment.${e}`) }))}
-          value={equipment}
-          onChange={setEquipment}
-          styles={styles}
-        />
-
-        <SectionList
-          style={styles.flex}
-          contentContainerStyle={styles.list}
-          sections={sections}
-          keyExtractor={(item) => item.id}
-          stickySectionHeadersEnabled={false}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          initialNumToRender={12}
-          windowSize={5}
-          ListEmptyComponent={<Text style={styles.empty}>{t('empty')}</Text>}
-          renderSectionHeader={({ section }) =>
-            section.showHeader ? (
-              <Text style={[styles.sectionHeader, section.key === 'all' && styles.sectionHeaderSpaced]}>
-                {t(section.key === 'recent' ? (replacing ? 'similarSection' : 'recentSection') : replacing ? 'otherSection' : 'allSection')}
-              </Text>
-            ) : null
-          }
-          renderItem={({ item }) => (
-            <ExerciseRow
-              item={item}
-              selectedIndex={selected.indexOf(item.id)}
-              showCheck={!replacing}
-              inWorkout={alreadyInWorkoutIds?.has(item.id) ?? false}
-              inWorkoutLabel={t('inWorkout')}
-              onPress={() => toggle(item.id)}
-              onShowExercise={onShowExercise ? () => onShowExercise(item.id) : undefined}
-              infoLabel={t('info', { name: item.name })}
-              muscleLabel={(m) => ((muscleGroups as readonly string[]).includes(m) ? t(`muscle.${m as MuscleGroup}`) : m)}
-              styles={styles}
-            />
-          )}
-        />
+        <ExercisePickerList {...list} selected={selected} onToggle={toggle} />
 
         {selected.length > 0 ? (
           <Pressable
