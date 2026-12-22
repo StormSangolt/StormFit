@@ -2,17 +2,12 @@ import { and, desc, eq, isNotNull } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { buildMonthGrid, localDateKey } from '@/lib/monthGrid';
 import { volumeSumSql, workingSetSql } from '@/lib/setRules';
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+export { buildMonthGrid, localDateKey };
 
-/** Formats a Date as local YYYY-MM-DD so calendar days match the user's wall clock. */
-export function localDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Reads a `localDateKey` back; null for anything that is not a real YYYY-MM-DD date. */
 export function parseDateKey(key: string | undefined): Date | null {
@@ -27,20 +22,6 @@ export function startOfIsoWeek(date: Date): Date {
   const day = date.getDay(); // 0 = Sun, 1 = Mon, ...
   const diffToMonday = day === 0 ? -6 : 1 - day;
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + diffToMonday);
-}
-
-/**
- * Returns a flat array of day numbers (1..daysInMonth) prefixed with `null`
- * placeholders so column 0 is always Monday and column 6 is Sunday.
- */
-export function buildMonthGrid(year: number, monthIndex: number): (number | null)[] {
-  const firstDay = new Date(year, monthIndex, 1).getDay(); // 0 = Sun
-  const mondayOffset = firstDay === 0 ? 6 : firstDay - 1;
-  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < mondayOffset; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  return cells;
 }
 
 /**

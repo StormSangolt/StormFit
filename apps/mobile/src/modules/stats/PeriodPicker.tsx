@@ -1,13 +1,13 @@
 /** Picker for the stats period: preset periods or a custom date range. */
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DragSheet, ShakeView } from '@/lib/ui';
+import { DragSheet } from '@/lib/ui';
 
+import { DayCalendar } from './DayCalendar';
 import { resolveDateRange, STATS_PERIODS, type StatsPeriod } from './periods';
 
 export interface PeriodRange {
@@ -22,11 +22,11 @@ interface Props {
   onChange: (period: StatsPeriod, range?: PeriodRange) => void;
   /** Optional custom range used to prefill the date fields. */
   customRange?: PeriodRange;
+  /** Start times of finished workouts, read when a calendar opens; marks training days. */
+  loadWorkoutDates?: () => Date[];
   /** Optional clock override for deterministic default custom dates. */
   today?: Date;
 }
-
-type CustomError = 'invalidRange';
 
 function formatIsoDate(date: Date): string {
   const year = date.getFullYear();
@@ -51,7 +51,7 @@ function parseIsoDate(text: string): Date | null {
  * Shared compact period picker (#54–#56): a «3 mnd ▾» button that opens a sheet
  * with preset periods and a custom from/to range. Controlled via `value`/`onChange`.
  */
-export function PeriodPicker({ value, onChange, customRange, today: todayProp }: Props) {
+export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, today: todayProp }: Props) {
   const { t } = useTranslation('stats');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -70,8 +70,10 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
   const [appliedCustom, setAppliedCustom] = useState(initialCustom);
   const [fromText, setFromText] = useState(initialCustom.from);
   const [toText, setToText] = useState(initialCustom.to);
-  const [error, setError] = useState<CustomError | null>(null);
-  const [shakeKey, setShakeKey] = useState(0);
+
+  /** The end being chosen in the calendar, which then takes the place of the periods in the sheet. */
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
+  const [workoutDates, setWorkoutDates] = useState<readonly Date[]>([]);
 
   const label = t(`periodPicker.options.${value}`);
   const selected = showCustom ? 'custom' : value;
@@ -82,38 +84,45 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
       : appliedCustom;
     setFromText(seed.from);
     setToText(seed.to);
-    setError(null);
     setShowCustom(value === 'custom');
+    setPicking(null);
     setOpen(true);
   };
 
-  const closeSheet = () => {
-    setOpen(false);
-    setError(null);
-  };
+  const closeSheet = () => setOpen(false);
 
   const choose = (period: StatsPeriod) => {
     if (period === 'custom') {
       setShowCustom(true);
-      setError(null);
       return;
     }
     onChange(period);
     closeSheet();
   };
 
+  const openCalendar = (end: 'from' | 'to') => {
+    setWorkoutDates(loadWorkoutDates?.() ?? []);
+    setPicking(end);
+  };
+
+  const pickDay = (day: Date) => {
+    const iso = formatIsoDate(day);
+    if (picking === 'from') {
+      setFromText(iso);
+      // ISO dates sort as text. A start after the end moves the end along, so the order is never wrong.
+      if (iso > toText) setToText(iso);
+    } else {
+      setToText(iso);
+    }
+    setPicking(null);
+  };
+
   const applyCustom = () => {
     const from = parseIsoDate(fromText);
     const to = parseIsoDate(toText);
     if (!from || !to) return;
-    if (from.getTime() > to.getTime()) {
-      setError('invalidRange');
-      setShakeKey((key) => key + 1);
-      return;
-    }
     const resolved = resolveDateRange('custom', today, { customFrom: from, customTo: to });
     setAppliedCustom({ from: formatIsoDate(from), to: formatIsoDate(to) });
-    setError(null);
     onChange('custom', { from: resolved.from, to: resolved.to });
     setOpen(false);
   };
@@ -130,67 +139,60 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
         <Text style={styles.buttonText}>{`${label} ▾`}</Text>
       </Pressable>
       {open ? (
-        <Modal transparent animationType="fade" visible onRequestClose={closeSheet}>
+        <Modal transparent animationType="fade" visible onRequestClose={picking ? () => setPicking(null) : closeSheet}>
           <GestureHandlerRootView style={styles.root}>
           <View style={styles.backdrop}>
             <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
             <DragSheet onDismiss={closeSheet} style={styles.sheet} testID="period-picker-sheet">
-              <Text style={styles.title}>{t('periodPicker.title')}</Text>
-              <View style={styles.grid}>
-                {STATS_PERIODS.map((period) => (
-                  <Choice
-                    key={period}
-                    testID={`period-picker-option-${period}`}
-                    label={t(`periodPicker.options.${period}`)}
-                    selected={selected === period}
-                    onPress={() => choose(period)}
-                    styles={styles}
-                  />
-                ))}
-              </View>
-              {showCustom ? (
-                <View style={styles.custom}>
-                  <View style={styles.dateRow}>
-                    <DateField
-                      testID="period-picker-from"
-                      label={t('periodPicker.from')}
-                      value={fromText}
-                      maximumDate={today}
-                      onChange={(iso) => {
-                        setFromText(iso);
-                        setError(null);
-                      }}
-                      styles={styles}
-                    />
-                    <DateField
-                      testID="period-picker-to"
-                      label={t('periodPicker.to')}
-                      value={toText}
-                      maximumDate={today}
-                      onChange={(iso) => {
-                        setToText(iso);
-                        setError(null);
-                      }}
-                      styles={styles}
-                    />
+              {picking ? (
+                <>
+                  <View style={styles.calendarHeader}>
+                    <Pressable testID="period-picker-back" accessibilityRole="button" hitSlop={12} onPress={() => setPicking(null)}>
+                      <Text style={styles.back}>{`‹ ${t('dayCalendar.back')}`}</Text>
+                    </Pressable>
+                    <Text style={styles.calendarTitle}>{t(picking === 'from' ? 'dayCalendar.pickFrom' : 'dayCalendar.pickTo')}</Text>
                   </View>
-                  {error ? (
-                    <ShakeView shakeKey={shakeKey}>
-                      <Text testID="period-picker-error" style={styles.error} accessibilityRole="alert">
-                        {t('periodPicker.invalidRange')}
-                      </Text>
-                    </ShakeView>
+                  <DayCalendar
+                    value={parseIsoDate(picking === 'from' ? fromText : toText) ?? today}
+                    minimumDate={picking === 'to' ? (parseIsoDate(fromText) ?? undefined) : undefined}
+                    maximumDate={today}
+                    workoutDates={workoutDates}
+                    onPick={pickDay}
+                  />
+                </>
+              ) : (
+                <>
+                  <Text style={styles.title}>{t('periodPicker.title')}</Text>
+                  <View style={styles.grid}>
+                    {STATS_PERIODS.map((period) => (
+                      <Choice
+                        key={period}
+                        testID={`period-picker-option-${period}`}
+                        label={t(`periodPicker.options.${period}`)}
+                        selected={selected === period}
+                        onPress={() => choose(period)}
+                        styles={styles}
+                      />
+                    ))}
+                  </View>
+                  {showCustom ? (
+                    <View style={styles.custom}>
+                      <View style={styles.dateRow}>
+                        <DateField testID="period-picker-from" label={t('periodPicker.from')} value={fromText} onPress={() => openCalendar('from')} styles={styles} />
+                        <DateField testID="period-picker-to" label={t('periodPicker.to')} value={toText} onPress={() => openCalendar('to')} styles={styles} />
+                      </View>
+                      <Pressable
+                        testID="period-picker-apply"
+                        style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
+                        onPress={applyCustom}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.primaryText}>{t('periodPicker.apply')}</Text>
+                      </Pressable>
+                    </View>
                   ) : null}
-                  <Pressable
-                    testID="period-picker-apply"
-                    style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
-                    onPress={applyCustom}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.primaryText}>{t('periodPicker.apply')}</Text>
-                  </Pressable>
-                </View>
-              ) : null}
+                </>
+              )}
             </DragSheet>
           </View>
           </GestureHandlerRootView>
@@ -202,59 +204,36 @@ export function PeriodPicker({ value, onChange, customRange, today: todayProp }:
 
 type Styles = ReturnType<typeof createStyles>;
 
-/** A date shown as a button that opens the system calendar (Android dialog, compact picker on iOS). */
+/** A date shown as a button that opens the calendar. */
 function DateField({
   testID,
   label,
   value,
-  maximumDate,
-  onChange,
+  onPress,
   styles,
 }: {
   testID: string;
   label: string;
   value: string;
-  maximumDate: Date;
-  onChange: (iso: string) => void;
+  onPress: () => void;
   styles: Styles;
 }) {
   const { i18n } = useTranslation('stats');
-  const { colors } = useTheme();
-  const date = parseIsoDate(value) ?? maximumDate;
-  const shown = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(date);
-  const picked = (next: Date) => onChange(formatIsoDate(next));
+  const date = parseIsoDate(value);
+  const shown = date ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(date) : value;
 
   return (
     <View style={styles.dateField}>
       <Text style={styles.dateLabel}>{label}</Text>
-      {Platform.OS === 'android' ? (
-        <Pressable
-          testID={testID}
-          accessibilityRole="button"
-          accessibilityLabel={`${label}: ${shown}`}
-          style={({ pressed }) => [styles.dateInput, pressed && styles.buttonPressed]}
-          onPress={() =>
-            DateTimePickerAndroid.open({
-              value: date,
-              mode: 'date',
-              maximumDate,
-              onValueChange: (_event, next) => picked(next),
-            })
-          }
-        >
-          <Text style={styles.dateText}>{shown}</Text>
-        </Pressable>
-      ) : (
-        <DateTimePicker
-          testID={testID}
-          value={date}
-          mode="date"
-          display="compact"
-          maximumDate={maximumDate}
-          accentColor={colors.primary}
-          onValueChange={(_event, next) => picked(next)}
-        />
-      )}
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${shown}`}
+        style={({ pressed }) => [styles.dateInput, pressed && styles.buttonPressed]}
+        onPress={onPress}
+      >
+        <Text style={styles.dateText}>{shown}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -314,6 +293,9 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
     },
     title: { fontSize: 18, fontWeight: '700', color: colors.text, marginBottom: 4 },
+    calendarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+    calendarTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+    back: { fontSize: 16, fontWeight: '600', color: colors.primary },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     choice: {
       minWidth: 110,
@@ -339,6 +321,8 @@ const createStyles = (colors: ThemeColors) =>
     dateText: { fontSize: 15, color: colors.text },
     dateLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
     dateInput: {
+      minHeight: 48,
+      justifyContent: 'center',
       paddingVertical: 8,
       paddingHorizontal: 10,
       borderRadius: radius.sm,
@@ -346,7 +330,6 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
       backgroundColor: colors.background,
     },
-    error: { fontSize: 13, fontWeight: '500', color: colors.danger },
     primary: {
       marginTop: 4,
       minHeight: 48,

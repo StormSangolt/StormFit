@@ -85,8 +85,21 @@
     },
     "from": "From",
     "to": "To",
-    "apply": "Apply period",
-    "invalidRange": "The start date must be on or before the end date."
+    "apply": "Apply period"
+  },
+  "dayCalendar": {
+    "back": "Back",
+    "pickFrom": "Choose start date",
+    "pickTo": "Choose end date",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "showMonths": "Choose month and year",
+    "showDays": "Show the days",
+    "trained": "workout",
+    "workouts_one": "{{count}} workout",
+    "workouts_other": "{{count}} workouts"
   },
   "trendChart": {
     "empty": "The graph needs at least two points.",

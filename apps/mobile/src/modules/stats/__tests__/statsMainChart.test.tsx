@@ -152,7 +152,9 @@ describe('Statistikk hovedgraf (#45)', () => {
 
     await act(async () => fireEvent.press(screen.getByTestId('period-picker-button')));
     await act(async () => fireEvent.press(screen.getByText('Egendefinert')));
-    await act(() => screen.getByTestId('period-picker-from').props.onValueChange({ type: 'set' }, new Date(2026, 10, 1)));
+    for (const id of ['period-picker-from', 'day-calendar-next', 'day-calendar-day-1']) {
+      await act(async () => fireEvent.press(screen.getByTestId(id)));
+    }
     await act(async () => fireEvent.press(screen.getByText('Bruk periode')));
 
     expect(screen.getByTestId('stats-main-chart')).toBeTruthy();

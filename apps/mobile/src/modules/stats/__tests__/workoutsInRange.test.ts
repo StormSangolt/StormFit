@@ -1,6 +1,6 @@
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
-import { firstFinishedWorkoutAt, loadWorkoutsInRange } from '@/modules/stats';
+import { firstFinishedWorkoutAt, listWorkoutDates, loadWorkoutsInRange } from '@/modules/stats';
 import {
   addExercisesToWorkout,
   addSet,
@@ -75,6 +75,15 @@ describe('Statistikk reads only the chosen period (#45)', () => {
 
     expect(firstFinishedWorkoutAt(db, USER)).toEqual(new Date('2026-12-01T17:00:00.000Z'));
     expect(firstFinishedWorkoutAt(db, OTHER_USER)).toEqual(new Date('2026-12-10T19:00:00.000Z'));
+  });
+
+  test('Given finished, unfinished and other users workouts, when listing training days, then only the users finished workouts count (#109)', async () => {
+    const { db } = await seed();
+
+    expect(listWorkoutDates(db, USER).map((d) => d.toISOString()).sort()).toEqual([
+      '2026-12-01T17:00:00.000Z',
+      '2026-12-10T17:00:00.000Z',
+    ]);
   });
 
   test('Given a user without finished workouts, when asking for the first one, then it is null', async () => {

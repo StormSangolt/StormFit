@@ -46,6 +46,8 @@ interface Props {
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
   /** Muscle set counts and the exercises behind them for a range, read locally (offline); feeds the muscle balance and the heatmap. */
   loadMuscleStats?: (range: PeriodRange) => RangeMuscleStats;
+  /** Start times of all finished workouts, read when the calendar opens; marks training days there. */
+  loadWorkoutDates?: () => Date[];
   /** When the first finished workout started; null or missing means no workouts, so no graph. */
   earliestWorkout?: Date | null;
   /** Clock override so tests get a fixed period; without it the day rolls over at midnight and on app resume. */
@@ -65,6 +67,7 @@ export function StatsScreen({
   trends,
   loadWorkouts,
   loadMuscleStats,
+  loadWorkoutDates,
   earliestWorkout,
   today,
   onBack,
@@ -144,6 +147,7 @@ export function StatsScreen({
                   range={range}
                   loadWorkouts={loadWorkouts}
                   loadMuscleStats={loadMuscleStats}
+                  loadWorkoutDates={loadWorkoutDates}
                   onChangePeriod={(next, picked) => {
                     setPeriod(next);
                     if (picked) setCustomRange(picked);
@@ -286,6 +290,7 @@ function StatsSections({
   range,
   loadWorkouts,
   loadMuscleStats,
+  loadWorkoutDates,
   onChangePeriod,
 }: {
   period: StatsPeriod;
@@ -294,6 +299,7 @@ function StatsSections({
   range: ResolvedDateRange;
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
   loadMuscleStats?: (range: PeriodRange) => RangeMuscleStats;
+  loadWorkoutDates?: () => Date[];
   onChangePeriod: (next: StatsPeriod, picked?: PeriodRange) => void;
 }) {
   const { colors } = useTheme();
@@ -301,7 +307,7 @@ function StatsSections({
   return (
     <>
       <View style={styles.periodBar}>
-        <PeriodPicker value={period} customRange={customRange} today={now} onChange={onChangePeriod} />
+        <PeriodPicker value={period} customRange={customRange} today={now} loadWorkoutDates={loadWorkoutDates} onChange={onChangePeriod} />
       </View>
       {loadWorkouts ? <MainTrendSection loadWorkouts={loadWorkouts} range={range} /> : null}
       {loadMuscleStats ? (
