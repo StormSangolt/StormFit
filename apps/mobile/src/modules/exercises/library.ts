@@ -26,7 +26,8 @@ export type EquipmentOverrides = Readonly<Record<string, string>>;
 /**
  * Hevy tags bar and dip-station bodyweight exercises (Pull Up, Chin Up, Dips,
  * Muscle Up and their weighted variants) as `machine` (#138); these ids get the
- * listed equipment instead. Assisted variants stay `machine` (assist machine).
+ * listed equipment instead, and so do cable exercises without «Cable» in the
+ * title (#78). Assisted variants stay `machine` (assist machine).
  * Holds template ids only, never Hevy rows. Also read by
  * `scripts/exercise-library-migration.mjs` so the server library matches.
  */
