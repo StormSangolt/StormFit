@@ -12,7 +12,11 @@
     "setsLabel": "Sett",
     "collapseExercise": "Skjul sett for {{name}}",
     "openExercise": "Åpne øvelsessiden for {{name}}",
-    "expandExercise": "Vis sett for {{name}}"
+    "expandExercise": "Vis sett for {{name}}",
+    "removeExercise": "Slett {{name}}",
+    "removeTitle": "Slette øvelsen?",
+    "removeMessage": "«{{name}}» og settene fjernes fra økta.",
+    "removeConfirm": "Slett"
   },
   "notes": {
     "exercisePlaceholder": "Legg til notat for øvelsen…"

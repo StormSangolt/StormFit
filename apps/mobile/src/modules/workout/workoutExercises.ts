@@ -1,4 +1,4 @@
-/** Exercises in the active workout: add and move. */
+/** Exercises in the active workout: add, move, replace and remove. */
 import { and, asc, eq, isNotNull, isNull, max } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
@@ -12,7 +12,7 @@ import { setFieldsFor } from './setFields';
 import type { RepositoryDeps } from './types';
 import { queueDelete } from '@/modules/sync';
 
-import { emptySet, writeSet, writeWorkoutExercise } from './writes';
+import { emptySet, readOwnActiveWorkout, writeSet, writeWorkoutExercise } from './writes';
 
 /**
  * Appends exercises to the user's active workout, in the given order, each with
@@ -101,6 +101,41 @@ export function moveExercise(
       }
     });
     return ok();
+  });
+}
+
+/**
+ * Removes an exercise and all its sets from the user's active workout (#161)
+ * and renumbers the exercises after it. Returns the ids of the removed sets,
+ * so a rest started by one of them can be stopped.
+ */
+export function removeExercise(deps: RepositoryDeps, userId: string, workoutExerciseId: string): Result<string[]> {
+  return deps.db.transaction((tx): Result<string[]> => {
+    const item = tx.select().from(workoutExercises).where(eq(workoutExercises.id, workoutExerciseId)).get();
+    if (!item || !readOwnActiveWorkout(tx, userId, item.workoutId)) return fail(WORKOUT_ERRORS.exerciseNotFound);
+
+    const setIds = tx
+      .select({ id: sets.id })
+      .from(sets)
+      .where(eq(sets.workoutExerciseId, item.id))
+      .all()
+      .map((s) => s.id);
+    tx.delete(sets).where(eq(sets.workoutExerciseId, item.id)).run();
+    for (const id of setIds) queueDelete(tx, deps, userId, 'workouts.sets', id);
+    tx.delete(workoutExercises).where(eq(workoutExercises.id, item.id)).run();
+    queueDelete(tx, deps, userId, 'workouts.workout_exercises', item.id);
+
+    tx.select()
+      .from(workoutExercises)
+      .where(eq(workoutExercises.workoutId, item.workoutId))
+      .orderBy(asc(workoutExercises.position))
+      .all()
+      .forEach((i, position) => {
+        if (i.position !== position) {
+          writeWorkoutExercise(tx, deps, i.workoutId, { id: i.id, exerciseId: i.exerciseId, position, notes: i.notes });
+        }
+      });
+    return ok(setIds);
   });
 }
 
