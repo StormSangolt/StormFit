@@ -62,5 +62,28 @@
     "mergedRows_other": "{{count}} rows combined with others from the same day (the first value counts)",
     "futureDays_one": "{{count}} day in the future",
     "futureDays_other": "{{count}} days in the future"
+  },
+  "highlights": {
+    "title": "Highlights",
+    "workouts_one": "{{count}} workout",
+    "workouts_other": "{{count}} workouts",
+    "records_one": "{{count}} record",
+    "records_other": "{{count}} records",
+    "since": "since {{date}}",
+    "first": "First workout: {{title}}",
+    "firstUntitled": "First workout",
+    "milestone": "Workout number {{number}}",
+    "record": "Record in {{name}}: {{value}}",
+    "set": "{{weight}} {{unit}} × {{reps}}",
+    "oneRepMax": "estimated 1RM {{weight}} {{unit}}",
+    "volume": "{{value}} volume",
+    "reps_one": "{{count}} rep",
+    "reps_other": "{{count}} reps",
+    "repeatedTitle": "Workouts you repeat most",
+    "times_one": "{{count}} time",
+    "times_other": "{{count}} times",
+    "make": "Make routine",
+    "makeRoutine": "Make a routine from {{title}}",
+    "failed": "Could not show the highlights ({{code}}). The workouts are imported."
   }
 }

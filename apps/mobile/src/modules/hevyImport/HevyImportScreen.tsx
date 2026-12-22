@@ -12,6 +12,7 @@ import { HEVY_IMPORT_ERRORS } from './errors';
 import { parseHevyCsv } from './hevyCsv';
 import { ExerciseLinkList } from './ExerciseLinkList';
 import { importHevyWorkouts } from './importHevy';
+import { ImportHighlightsView } from './ImportHighlightsView';
 import { importHevyMeasurements, type MeasurementsPlan, planMeasurementsImport } from './importMeasurements';
 import { type HevyMeasurementsFile, parseHevyMeasurementsCsv } from './measurementsCsv';
 import { MeasurementsPreview } from './MeasurementsPreview';
@@ -25,6 +26,7 @@ interface Props {
   /** Lets the user choose a file; `ok(null)` when they cancel. */
   pickFile: () => Promise<Result<PickedFile | null>>;
   onClose: () => void;
+  onMakeRoutine: (workoutId: string) => void;
 }
 
 type Step =
@@ -40,7 +42,7 @@ type Step =
  * what will be added and what is left out, then import. Importing the same file
  * again adds nothing.
  */
-export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
+export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutine }: Props) {
   const { t, i18n } = useTranslation('hevyImport');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -261,6 +263,13 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
               <Text style={styles.summary}>
                 {t('done.workouts', { count: state.plan.workouts.length })} {t('preview.sets', { count: state.plan.setCount })}
               </Text>
+              {state.plan.alreadyImported > 0 ? <Text style={styles.body}>{t('preview.already', { count: state.plan.alreadyImported })}</Text> : null}
+              <ImportHighlightsView
+                db={deps.db}
+                userId={userId}
+                importedIds={state.plan.workouts.map((w) => w.id)}
+                onMakeRoutine={onMakeRoutine}
+              />
               {skipped(state.plan)}
             </>
           ) : null}

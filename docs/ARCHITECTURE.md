@@ -59,7 +59,7 @@ Dependency rules:
 Cross-module imports in non-test source (generated from the code; `npm run docs:arch`):
 
 <!-- BEGIN GENERATED:module-graph -->
-- `hevyImport` → `exercises`, `sync`, `workout`
+- `hevyImport` → `exercises`, `routines`, `stats`, `sync`, `workout`
 - `profile` → `auth`, `hevyImport`, `routines`, `stats`, `sync`, `workout`
 - `routines` → `exercises`, `sync`, `workout`
 - `stats` → `exercises`, `workout`

@@ -62,5 +62,28 @@
     "mergedRows_other": "{{count}} rader slått sammen med andre fra samme dag (første verdi gjelder)",
     "futureDays_one": "{{count}} dag fram i tid",
     "futureDays_other": "{{count}} dager fram i tid"
+  },
+  "highlights": {
+    "title": "Høydepunkter",
+    "workouts_one": "{{count}} økt",
+    "workouts_other": "{{count}} økter",
+    "records_one": "{{count}} rekord",
+    "records_other": "{{count}} rekorder",
+    "since": "fra {{date}}",
+    "first": "Første økt: {{title}}",
+    "firstUntitled": "Første økt",
+    "milestone": "Økt nummer {{number}}",
+    "record": "Rekord i {{name}}: {{value}}",
+    "set": "{{weight}} {{unit}} × {{reps}}",
+    "oneRepMax": "beregnet 1RM {{weight}} {{unit}}",
+    "volume": "{{value}} i volum",
+    "reps_one": "{{count}} rep",
+    "reps_other": "{{count}} reps",
+    "repeatedTitle": "Øktene du gjentar oftest",
+    "times_one": "{{count}} gang",
+    "times_other": "{{count}} ganger",
+    "make": "Lag rutine",
+    "makeRoutine": "Lag rutine av {{title}}",
+    "failed": "Kunne ikke vise høydepunktene ({{code}}). Øktene er importert."
   }
 }
