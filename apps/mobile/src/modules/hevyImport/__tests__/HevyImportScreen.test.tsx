@@ -121,4 +121,20 @@ describe('#85 Hevy import screen', () => {
     expect(await screen.findByText(/Noe gikk galt \(SP-IMPORT-004\)/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Velg fil' })).toBeEnabled();
   });
+
+  it('#60 Given a measurements file, when I choose and import it, then I see the days, and choosing it again imports nothing', async () => {
+    const text = 'date,weight_kg,waist_cm\n"1 Dec 2026, 07:30",80,\n"2 Dec 2026, 07:30",79.5,82\n"3 Dec 2026, 07:30",,';
+    await show(text);
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+
+    expect(await screen.findByText('2 nye dager med kroppsmål')).toBeTruthy();
+    expect(screen.getByText('• 1 rad uten mål')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Importer 2 dager med kroppsmål' }));
+    expect(await screen.findByText('Importerte 2 nye dager med kroppsmål')).toBeTruthy();
+
+    await show(text);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Velg fil' }).at(-1)!);
+    expect(await screen.findByText('2 dager fra filen finnes allerede og hoppes over.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Importer 0 dager med kroppsmål' })).toBeDisabled();
+  });
 });

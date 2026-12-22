@@ -6,6 +6,8 @@ import { bodyMeasurements, exerciseRest, exercises, outbox, routines, sets, work
 import {
   adoptedId,
   importedExerciseId,
+  importedMeasurementDayKey,
+  importedMeasurementId,
   importedSetId,
   importedWorkoutId,
   importedWorkoutSourceStart,
@@ -173,6 +175,11 @@ function rekeyImportedWorkouts(tx: Tx, fromUserId: string, toUserId: string): vo
     tx.delete(workouts).where(eq(workouts.id, w.id)).run();
   }
 
+  rewriteQueuedIds(tx, newIds, dropped);
+}
+
+/** Points queued changes at the new ids, and removes those of rows that were dropped. */
+function rewriteQueuedIds(tx: Tx, newIds: ReadonlyMap<string, string>, dropped: readonly string[]): void {
   for (let i = 0; i < dropped.length; i += 500) {
     tx.delete(outbox).where(inArray(outbox.entityId, dropped.slice(i, i + 500))).run();
   }
@@ -188,6 +195,41 @@ function rekeyImportedWorkouts(tx: Tx, fromUserId: string, toUserId: string): vo
   }
 }
 
+const MEASUREMENT_META = new Set(['id', 'userId', 'updatedAt', 'measuredAt']);
+
+/**
+ * Gives measurements imported from Hevy in offline mode the ids the account would have given them (#60),
+ * for the same reasons as the workouts above. When the account already has the same import on this phone,
+ * an exact copy is dropped and an edited one is kept with an id of its own.
+ */
+function rekeyImportedMeasurements(tx: Tx, fromUserId: string, toUserId: string): void {
+  const imported = tx
+    .select()
+    .from(bodyMeasurements)
+    .where(eq(bodyMeasurements.userId, fromUserId))
+    .all()
+    .filter((m) => isDerivedId(m.id));
+  const newIds = new Map<string, string>();
+  const dropped: string[] = [];
+  for (const m of imported) {
+    const dayKey = importedMeasurementDayKey(fromUserId, m.id, m.measuredAt);
+    let id = dayKey ? importedMeasurementId(toUserId, dayKey) : adoptedId(toUserId, m.id);
+    const accountCopy = tx.select().from(bodyMeasurements).where(eq(bodyMeasurements.id, id)).get();
+    if (accountCopy) {
+      const same = (Object.keys(m) as (keyof typeof m)[]).every((k) => MEASUREMENT_META.has(k) || m[k] === accountCopy[k]);
+      if (same) {
+        dropped.push(m.id);
+        tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, m.id)).run();
+        continue;
+      }
+      id = adoptedId(toUserId, m.id);
+    }
+    newIds.set(m.id, id);
+    tx.update(bodyMeasurements).set({ id }).where(eq(bodyMeasurements.id, m.id)).run();
+  }
+  rewriteQueuedIds(tx, newIds, dropped);
+}
+
 /**
  * Moves everything stored on the phone under `fromUserId` (the fixed local
  * user of an offline build) to `toUserId` (the account that just signed in),
@@ -199,6 +241,7 @@ export function adoptLocalUser(db: AppDb, fromUserId: string, toUserId: string):
   if (fromUserId === toUserId) return { workouts: 0, routines: 0, bodyMeasurements: 0 };
   return db.transaction((tx) => {
     rekeyImportedWorkouts(tx, fromUserId, toUserId);
+    rekeyImportedMeasurements(tx, fromUserId, toUserId);
     const movedWorkouts = tx.select({ n: count() }).from(workouts).where(eq(workouts.userId, fromUserId)).get()?.n ?? 0;
     const movedRoutines = tx.select({ n: count() }).from(routines).where(eq(routines.ownerId, fromUserId)).get()?.n ?? 0;
     const movedBodyMeasurements =

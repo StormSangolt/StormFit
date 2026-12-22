@@ -49,7 +49,7 @@ events.
 | `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker. |
 | `profile` | Profile, history, calendar, settings, language, body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
-| `hevyImport` | Import workouts from a Hevy CSV. |
+| `hevyImport` | Import workouts or body measurements from a Hevy CSV. |
 
 Dependency rules:
 
@@ -59,7 +59,7 @@ Dependency rules:
 Cross-module imports in non-test source (generated from the code; `npm run docs:arch`):
 
 <!-- BEGIN GENERATED:module-graph -->
-- `hevyImport` → `exercises`, `workout`
+- `hevyImport` → `exercises`, `sync`, `workout`
 - `profile` → `auth`, `hevyImport`, `routines`, `stats`, `sync`, `workout`
 - `routines` → `exercises`, `sync`, `workout`
 - `stats` → `exercises`, `workout`
@@ -177,6 +177,8 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   foreground. Sign-out works offline.
 - `EXPO_PUBLIC_OFFLINE_MODE=1` uses a fixed local user (`OFFLINE_USER_ID`), never talks to
   Supabase, and never syncs. Data from offline mode is adopted by the account at first sign-in.
+  Hevy imports (workouts and measurements) get the ids the account would have given them, so the
+  same file imported on two phones is one set of rows (`sync/adopt.ts`).
 
 ### Logging and crash reporting
 

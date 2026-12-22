@@ -16,7 +16,7 @@ import { HEVY_IMPORT_ERRORS } from './errors';
 import type { HevyExercise, HevyFile, HevySet, HevyWorkout, SkipNote } from './types';
 
 const REQUIRED = ['title', 'start_time', 'exercise_title', 'reps'] as const;
-const LB_IN_KG = 0.45359237;
+export const LB_IN_KG = 0.45359237;
 const MILE_IN_M = 1609.344;
 
 // English as Hevy writes it, plus Norwegian in case the export follows the phone's language.
@@ -60,7 +60,7 @@ function localTime(offset: number | null, y: number, m: number, d: number, h: nu
   return { date, wallClock: `${y}-${pad(m + 1)}-${pad(d)}T${pad(h)}:${pad(min)}${s ? `:${pad(s)}` : ''}` };
 }
 
-function parseSourceTime(value: string, utcOffset?: string): SourceTime | null {
+export function parseSourceTime(value: string, utcOffset?: string): SourceTime | null {
   const offset = parseOffset(utcOffset);
   const text = value.trim();
   const hevy = /^(\d{1,2})\.? ([A-Za-zæøåÆØÅ]+)\.? (\d{4}),? (\d{1,2})[:.](\d{2})$/.exec(text);
@@ -86,7 +86,7 @@ export function parseHevyDate(value: string, utcOffset?: string): Date | null {
   return parseSourceTime(value, utcOffset)?.date ?? null;
 }
 
-function num(value: string | undefined): number | null {
+export function num(value: string | undefined): number | null {
   if (value === undefined) return null;
   const text = value.trim().replace(',', '.');
   if (text === '') return null;

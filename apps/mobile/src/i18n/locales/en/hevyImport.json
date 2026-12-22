@@ -1,11 +1,11 @@
 {
   "title": "Import from Hevy",
-  "intro": "Choose the CSV file you exported from Hevy (Profile → Settings → Export & import data → Export workouts). You see what will be imported before anything is saved.",
+  "intro": "Choose the CSV file you exported from Hevy (Profile → Settings → Export & import data → Export workouts). You see what will be imported before anything is saved. You can also choose the file with body measurements (measurements.csv).",
   "choose": "Choose file",
   "chooseOther": "Choose another file",
   "cancel": "Cancel",
   "close": "Done",
-  "notHevy": "The file does not look like a workout export from Hevy ({{code}}).",
+  "notHevy": "The file does not look like an export from Hevy ({{code}}).",
   "error": "Something went wrong ({{code}}). Nothing was saved twice, so you can try again.",
   "import_one": "Import {{count}} workout",
   "import_other": "Import {{count}} workouts",
@@ -40,5 +40,27 @@
     "linked": "Linked to {{name}}",
     "search": "Search exercises",
     "none": "No matches that fit the sets in the file"
+  },
+  "measurements": {
+    "import_one": "Import {{count}} day of measurements",
+    "import_other": "Import {{count}} days of measurements",
+    "added_one": "{{count}} new day of measurements",
+    "added_other": "{{count}} new days of measurements",
+    "done_one": "Imported {{count}} new day of measurements",
+    "done_other": "Imported {{count}} new days of measurements",
+    "filled_one": "{{count}} day already has measurements. Only empty fields are filled in.",
+    "filled_other": "{{count}} days already have measurements. Only empty fields are filled in.",
+    "already_one": "{{count}} day in the file already exists and is skipped.",
+    "already_other": "{{count}} days in the file already exist and are skipped.",
+    "badDates_one": "{{count}} row with a date that could not be read",
+    "badDates_other": "{{count}} rows with a date that could not be read",
+    "emptyRows_one": "{{count}} row without measurements",
+    "emptyRows_other": "{{count}} rows without measurements",
+    "invalidValues_one": "{{count}} measurement with a negative or too large number",
+    "invalidValues_other": "{{count}} measurements with negative or too large numbers",
+    "mergedRows_one": "{{count}} row combined with another from the same day (the first value counts)",
+    "mergedRows_other": "{{count}} rows combined with others from the same day (the first value counts)",
+    "futureDays_one": "{{count}} day in the future",
+    "futureDays_other": "{{count}} days in the future"
   }
 }

@@ -48,18 +48,21 @@ Types: HevyExerciseTemplate, CustomExerciseEquipment, CustomExerciseErrorCode, C
 
 ## modules/hevyImport
 
-Hevy import: read a workout CSV exported from Hevy, preview what will be added, and save it as the user's finished work…
+Hevy import: read a workout or measurements CSV exported from Hevy, preview what will be added, and save it as the user…
 
-Exports: parseCsv, HEVY_IMPORT_ERRORS, workoutsToCsv, parseHevyCsv, parseHevyDate, HevyImportScreen, importHevyWorkouts, pickTextFile, readTextFile, planHevyImport  
-Types: PickedFile, TextReader, ExerciseLinks, HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote
+Exports: parseCsv, HEVY_IMPORT_ERRORS, workoutsToCsv, parseHevyCsv, parseHevyDate, HevyImportScreen, importHevyWorkouts, importHevyMeasurements, planMeasurementsImport, parseHevyMeasurementsCsv, pickTextFile, readTextFile, planHevyImport  
+Types: MeasurementsPlan, HevyMeasurement, HevyMeasurementsFile, PickedFile, TextReader, ExerciseLinks, HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote
 
 - `ExerciseLinkList.tsx` The exercises of a Hevy file that the library does not have, each with a search to choose what it is.
 - `HevyImportScreen.tsx` —
+- `MeasurementsPreview.tsx` What a Hevy measurements file will add (or did add), with what is left out.
 - `csv.ts` A small RFC 4180 CSV reader: comma separated, fields may be quoted, a quote inside a quoted field is doubled, and quote…
 - `errors.ts` —
 - `exportCsv.ts` —
 - `hevyCsv.ts` Reads Hevy's workout export (Settings → Export & import data → Export workouts): one row per set, with the workout's ti…
 - `importHevy.ts` —
+- `importMeasurements.ts` Plans and saves a parsed Hevy measurements file: one row per day, and the user's own values always win.
+- `measurementsCsv.ts` Reads Hevy's measurements export (measurements.csv): one row per date with body weight, fat percent and circumferences.
 - `pickFile.ts` —
 - `plan.ts` Turns a parsed Hevy file into what will be imported for one user: matches exercises to the library by name and leaves o…
 - `types.ts` Shapes of a Hevy export as the importer understands it.

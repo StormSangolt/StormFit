@@ -12,6 +12,9 @@ import { HEVY_IMPORT_ERRORS } from './errors';
 import { parseHevyCsv } from './hevyCsv';
 import { ExerciseLinkList } from './ExerciseLinkList';
 import { importHevyWorkouts } from './importHevy';
+import { importHevyMeasurements, type MeasurementsPlan, planMeasurementsImport } from './importMeasurements';
+import { type HevyMeasurementsFile, parseHevyMeasurementsCsv } from './measurementsCsv';
+import { MeasurementsPreview } from './MeasurementsPreview';
 import type { PickedFile } from './pickFile';
 import { planHevyImport } from './plan';
 import type { ExerciseLinks, HevyFile, ImportPlan, SkipNote } from './types';
@@ -28,11 +31,13 @@ type Step =
   | { step: 'choose' }
   | { step: 'reading' }
   | { step: 'preview'; name: string; file: HevyFile; plan: ImportPlan }
-  | { step: 'done'; plan: ImportPlan };
+  | { step: 'done'; plan: ImportPlan }
+  | { step: 'measurements'; name: string; file: HevyMeasurementsFile; plan: MeasurementsPlan }
+  | { step: 'measurementsDone'; plan: MeasurementsPlan };
 
 /**
- * Import from Hevy: choose the exported CSV, see how many workouts and sets
- * will be added and what is left out, then import. Importing the same file
+ * Import from Hevy: choose the exported CSV (workouts or measurements), see
+ * what will be added and what is left out, then import. Importing the same file
  * again adds nothing.
  */
 export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
@@ -72,9 +77,15 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
     const { name, text } = picked.value;
     // Reading the file and the local database can fail; then the user gets the code and can choose again.
     const preview = attempt(
-      () => {
+      (): Result<Step> => {
+        const measurements = parseHevyMeasurementsCsv(text);
+        if (measurements.ok) {
+          const file = measurements.value;
+          return ok({ step: 'measurements', name, file, plan: planMeasurementsImport(deps.db, userId, file, deps.now()) });
+        }
         const parsed = parseHevyCsv(text);
-        return parsed.ok ? ok({ file: parsed.value, plan: planHevyImport(deps.db, userId, parsed.value) }) : parsed;
+        if (!parsed.ok) return parsed;
+        return ok({ step: 'preview', name, file: parsed.value, plan: planHevyImport(deps.db, userId, parsed.value) });
       },
       HEVY_IMPORT_ERRORS.previewFailed,
       { flow: 'hevyImport', operation: 'preview' },
@@ -84,24 +95,32 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
       setState({ step: 'choose' });
       return;
     }
-    setState({ step: 'preview', name, ...preview.value });
+    setState(preview.value);
   };
 
   const [shakeKey, setShakeKey] = useState(0);
   const [importing, setImporting] = useState(false);
   // A large export takes a few seconds: show the spinner first, then write.
-  const runImport = (file: HevyFile) => {
+  const runImport = (write: () => Result<Step>) => {
     setImporting(true);
     setTimeout(() => {
-      const result = importHevyWorkouts(deps, userId, file, links);
+      const result = write();
       setImporting(false);
       if (!result.ok) {
         setError(t('error', { code: result.code }));
         setShakeKey((key) => key + 1);
         return;
       }
-      setState({ step: 'done', plan: result.value });
+      setState(result.value);
     }, 0);
+  };
+  const importWorkouts = (file: HevyFile): Result<Step> => {
+    const result = importHevyWorkouts(deps, userId, file, links);
+    return result.ok ? ok({ step: 'done', plan: result.value }) : result;
+  };
+  const importMeasurements = (file: HevyMeasurementsFile): Result<Step> => {
+    const result = importHevyMeasurements(deps, userId, file);
+    return result.ok ? ok({ step: 'measurementsDone', plan: result.value }) : result;
   };
 
   // A title long enough to be cut would fill the screen.
@@ -197,7 +216,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
                   state.plan.workouts.length === 0 && styles.disabled,
                 ]}
                 disabled={state.plan.workouts.length === 0 || importing}
-                onPress={() => runImport(state.file)}
+                onPress={() => runImport(() => importWorkouts(state.file))}
                 accessibilityRole="button"
                 accessibilityLabel={t('import', { count: state.plan.workouts.length })}
               >
@@ -213,6 +232,30 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
             </>
           ) : null}
 
+          {state.step === 'measurements' ? (
+            <>
+              <Text style={styles.fileName}>{state.name}</Text>
+              <MeasurementsPreview plan={state.plan} done={false} />
+              <Pressable
+                style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed, state.plan.rows.length === 0 && styles.disabled]}
+                disabled={state.plan.rows.length === 0 || importing}
+                onPress={() => runImport(() => importMeasurements(state.file))}
+                accessibilityRole="button"
+                accessibilityLabel={t('measurements.import', { count: state.plan.rows.length })}
+              >
+                {importing ? (
+                  <ActivityIndicator color={colors.onPrimary} />
+                ) : (
+                  <Text style={styles.primaryText}>{t('measurements.import', { count: state.plan.rows.length })}</Text>
+                )}
+              </Pressable>
+              <Pressable style={styles.secondary} onPress={() => setState({ step: 'choose' })} disabled={importing} accessibilityRole="button">
+                <Text style={styles.secondaryText}>{t('chooseOther')}</Text>
+              </Pressable>
+            </>
+          ) : null}
+          {state.step === 'measurementsDone' ? <MeasurementsPreview plan={state.plan} done /> : null}
+
           {state.step === 'done' ? (
             <>
               <Text style={styles.summary}>
@@ -223,7 +266,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
           ) : null}
 
           <Pressable style={styles.secondary} onPress={onClose} accessibilityRole="button">
-            <Text style={styles.secondaryText}>{t(state.step === 'done' ? 'close' : 'cancel')}</Text>
+            <Text style={styles.secondaryText}>{t(state.step === 'done' || state.step === 'measurementsDone' ? 'close' : 'cancel')}</Text>
           </Pressable>
         </View>
       </ScrollView>

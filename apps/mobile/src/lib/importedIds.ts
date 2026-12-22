@@ -15,10 +15,29 @@ export const importedExerciseId = (workoutId: string, position: number) =>
 export const importedSetId = (workoutId: string, exercisePosition: number, position: number) =>
   uuidv5(`${workoutId}:exercise:${exercisePosition}:set:${position}`, HEVY_IMPORT_NAMESPACE);
 
+/** `dayKey` is the day as written in the file, YYYY-MM-DD. */
+export const importedMeasurementId = (userId: string, dayKey: string) =>
+  uuidv5(`hevy-measurement:${userId}:${dayKey}`, HEVY_IMPORT_NAMESPACE);
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 const wallClock = (y: number, m: number, d: number, h: number, min: number, s: number) =>
   `${y}-${pad(m + 1)}-${pad(d)}T${pad(h)}:${pad(min)}${s ? `:${pad(s)}` : ''}`;
+
+/** The local day of `d` as YYYY-MM-DD. */
+export const localDayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/**
+ * The day in the file that gave measurement `id` for `userId`: the local day of `measuredAt`, or the day
+ * before or after when the phone has changed time zone. Null when none gives it.
+ */
+export function importedMeasurementDayKey(userId: string, id: string, measuredAt: Date): string | null {
+  for (const days of [0, -1, 1]) {
+    const key = localDayKey(new Date(measuredAt.getFullYear(), measuredAt.getMonth(), measuredAt.getDate() + days));
+    if (importedMeasurementId(userId, key) === id) return key;
+  }
+  return null;
+}
 
 /** Every UTC offset in use, in 15 min steps (-14 h … +14 h). */
 const OFFSETS_MIN = Array.from({ length: 113 }, (_, i) => (i - 56) * 15);
