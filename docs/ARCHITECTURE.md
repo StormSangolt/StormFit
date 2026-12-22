@@ -59,7 +59,7 @@ Dependency rules:
 Cross-module imports in non-test source (generated from the code; `npm run docs:arch`):
 
 <!-- BEGIN GENERATED:module-graph -->
-- `hevyImport` → `workout`
+- `hevyImport` → `exercises`, `workout`
 - `profile` → `auth`, `hevyImport`, `stats`, `sync`, `workout`
 - `routines` → `exercises`, `sync`, `workout`
 - `stats` → `exercises`, `workout`
@@ -137,6 +137,12 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   - deleted on another phone but edited here → the whole workout is queued again and push runs
     in the same sync round (#242);
   - an incomplete pull (unknown exercise) is retried next time.
+- Starter exercises (#142): once the Hevy list has replaced the starter list,
+  `wiring/moveStarterExercises.ts` points finished workouts, routines and rest times at the Hevy
+  exercise. It runs at start (before adoption) and after each successful pull (`useOutboxSync`'s
+  `afterPull`). It is local only: nothing is queued and `updated_at` stays, so a phone that is behind
+  cannot overwrite the server. The server keeps the starter exercise until the row is edited. Replaced
+  starter exercises stay in SQLite, hidden in the picker, so pull can store rows that name them.
 
 ### Auth
 

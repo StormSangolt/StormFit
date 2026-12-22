@@ -17,6 +17,7 @@ export {
   type CustomExerciseValue,
 } from './customExercise';
 export { BUNDLED_EXERCISES } from './bundledExercises';
+export { starterReplacements, type StarterReplacement } from './starterReplacements';
 export { useExerciseLibrarySeed } from './useExerciseLibrary';
 export {
   customEquipmentTypes,
