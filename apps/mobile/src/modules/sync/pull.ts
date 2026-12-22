@@ -1,6 +1,6 @@
 /** Pulls server changes since the last cursor into SQLite; rows with unsent local changes are kept, otherwise the server's version wins. */
 import { randomUUID } from 'expo-crypto';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, or } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import {
@@ -14,7 +14,7 @@ import {
   workoutExercises,
   workouts,
 } from '@/db/schema';
-import { ENTITIES, fromRemoteRow, SYNCED_ENTITIES, type SyncedEntity } from './entities';
+import { ENTITIES, fromRemoteRow, remoteColumn, SYNCED_ENTITIES, type SyncedEntity } from './entities';
 import { SYNC_ERRORS } from './errors';
 import { queueWorkoutCompletedPublish } from './pendingPublishes';
 import { queueUpsert, upsertLocalRow } from './writes';
@@ -59,7 +59,10 @@ export interface PullResult {
   workouts: number;
   sets: number;
   bodyMeasurements: number;
-  /** Workouts deleted on another phone but edited here, queued again so they come back (#242). Push them now. */
+  /**
+   * Workouts whose queued rows this pull made sendable: deleted on another phone but edited here,
+   * so queued again (#242), or started from a routine deleted on another phone (#65). Push them now.
+   */
   requeued: number;
   /** Changes queued before the outbox knew its user, now known to be this user's. Push them now. */
   claimed: number;
@@ -289,7 +292,11 @@ export async function pullOwnData(
       tx.delete(workouts).where(and(eq(workouts.id, w.id), isNotNull(workouts.endedAt))).run();
     }
 
-    // Same for routines.
+    // Same for routines. Their workouts lose the link first, also when the routine is already gone
+    // here (deleted by an earlier pull). A routine with its own change waiting comes back, so it keeps them.
+    const linkGone = (id: string) =>
+      tombstoned.routine.has(id) && !remoteIds['workouts.routines'].has(id) && !pendingIds.has(id);
+    counts.requeued += detachWorkouts(tx, userId, linkGone);
     for (const routineId of localRoutines) {
       if (!tombstoned.routine.has(routineId) || remoteIds['workouts.routines'].has(routineId) || pendingIds.has(routineId)) continue;
       const hasPendingChild = tx
@@ -327,6 +334,46 @@ export async function pullOwnData(
 }
 
 type Tx = Parameters<Parameters<AppDb['transaction']>[0]>[0];
+
+/**
+ * Clears the link from the user's workouts to routines deleted on the server, as its
+ * `on delete set null` did. An upsert still waiting with the link would be refused forever (#65),
+ * so its payload is fixed in place, and it and the workout's exercises and sets, refused
+ * because the workout was, are due again. A workout with nothing waiting only changes
+ * here: the server already cleared its link. Returns how many waiting workouts were fixed.
+ */
+function detachWorkouts(tx: Tx, userId: string, routineGone: (routineId: string) => boolean): number {
+  const linked = tx
+    .select({ id: workouts.id, routineId: workouts.routineId })
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), isNotNull(workouts.routineId)))
+    .all()
+    .filter((w) => w.routineId !== null && routineGone(w.routineId));
+  const routineIdColumn = remoteColumn('workouts.workouts', 'routineId');
+  const due = { attempts: 0, lastError: null, nextRetryAt: null };
+  let fixed = 0;
+  for (const { id } of linked) {
+    tx.update(workouts).set({ routineId: null }).where(eq(workouts.id, id)).run();
+    const waiting = tx
+      .select({ id: outbox.id, payload: outbox.payload })
+      .from(outbox)
+      .where(and(eq(outbox.entity, 'workouts.workouts'), eq(outbox.op, 'upsert'), eq(outbox.entityId, id)))
+      .all();
+    if (waiting.length === 0) continue;
+    fixed++;
+    for (const row of waiting) {
+      const payload = { ...(JSON.parse(row.payload) as Record<string, unknown>), [routineIdColumn]: null };
+      tx.update(outbox).set({ payload: JSON.stringify(payload), ...due }).where(eq(outbox.id, row.id)).run();
+    }
+    const itemIds = tx.select({ id: workoutExercises.id }).from(workoutExercises).where(eq(workoutExercises.workoutId, id));
+    const setIds = tx.select({ id: sets.id }).from(sets).where(inArray(sets.workoutExerciseId, itemIds));
+    tx.update(outbox)
+      .set(due)
+      .where(and(gt(outbox.attempts, 0), or(inArray(outbox.entityId, itemIds), inArray(outbox.entityId, setIds))))
+      .run();
+  }
+  return fixed;
+}
 
 /**
  * Queues a local workout with all its exercises and sets as upserts, using the

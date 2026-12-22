@@ -149,6 +149,9 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   - an active workout is never deleted remotely;
   - deleted on another phone but edited here → the whole workout is queued again and push runs
     in the same sync round (#242);
+  - a routine deleted on another phone → its workouts here lose `routine_id`, in SQLite and in
+    their waiting outbox upserts, which are due again and pushed in the same sync round (#65). A
+    routine with its own change waiting keeps its workouts, since push brings it back;
   - an incomplete pull (unknown exercise) is retried next time.
 - Starter exercises (#142): once the Hevy list has replaced the starter list,
   `wiring/moveStarterExercises.ts` points finished workouts, routines and rest times at the Hevy
