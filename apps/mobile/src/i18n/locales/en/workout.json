@@ -122,8 +122,13 @@
     "confirmMessage_one": "{{count}} ticked set will be deleted because the new exercise logs other fields.",
     "confirmMessage_other": "{{count}} ticked sets will be deleted because the new exercise logs other fields.",
     "confirm": "Replace",
-    "short": "Replace",
     "label": "Replace exercise"
+  },
+  "menu": {
+    "open": "More options for {{name}}",
+    "busy": "Busy",
+    "busyHint": "Do the next exercise first",
+    "moved": "{{name}} moved down"
   },
   "reorder": {
     "handle": "Hold and drag to move"

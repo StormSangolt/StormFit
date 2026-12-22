@@ -261,7 +261,7 @@ export default function ActiveWorkoutRoute() {
   }, [run, userId]);
 
   const onMoveExercise = useCallback(
-    (id: string, toIndex: number) => void run(() => moveExercise(repositoryDeps, userId, id, toIndex)),
+    (id: string, toIndex: number) => run(() => moveExercise(repositoryDeps, userId, id, toIndex)),
     [run, userId],
   );
 
