@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ok, type Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
-import { setNumbers } from '@/lib/setRules';
+import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
@@ -239,8 +239,8 @@ function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, on
         <Text style={[styles.head, styles.headIndex]}>{t('set.header')}</Text>
         <View style={styles.headPrevious} />
         {fields.map((f) => (
-          <Text key={f} style={[styles.head, styles.flex]} numberOfLines={1}>
-            {f === 'weight' ? weightUnit : t(`field.${f}`)}
+          <Text key={f} style={[styles.head, styles.flex]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {f !== 'weight' ? t(`field.${f}`) : isAssisted(item.type) ? t('field.assist', { unit: weightUnit }) : weightUnit}
           </Text>
         ))}
         <Text style={[styles.head, styles.headCheck]}>✓</Text>
@@ -253,6 +253,7 @@ function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, on
           set={set}
           fields={fields}
           required={required}
+          assisted={isAssisted(item.type)}
           previous={null}
           canDelete={item.sets.length > 1}
           onChange={(values, completed) => onChangeSet(set.id, values, completed)}

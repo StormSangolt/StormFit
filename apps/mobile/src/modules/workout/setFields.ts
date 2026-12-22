@@ -221,6 +221,8 @@ export function formatPreviousSet(
   decimalSeparator: string,
   units = true,
   weightUnit: WeightUnit = 'kg',
+  /** The weight is help from a machine or band: shown with a minus (#61). */
+  assisted = false,
 ): string {
   const unitLabels: Partial<Record<SetField, string>> = { weight: weightUnit, distanceKm: 'km', distanceM: 'm' };
   return fields
@@ -228,7 +230,8 @@ export function formatPreviousSet(
       const text = formatField(f, values, decimalSeparator, weightUnit);
       if (text === '') return '';
       const unit = units ? unitLabels[f] : undefined;
-      return unit ? `${text} ${unit}` : text;
+      const sign = assisted && units && f === 'weight' && values.weightKg ? '−' : '';
+      return unit ? `${sign}${text} ${unit}` : text;
     })
     .filter((part) => part !== '')
     .join(units ? ' × ' : '×');
