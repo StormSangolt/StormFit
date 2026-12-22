@@ -23,7 +23,8 @@
     "secondaryMuscles": "Secondary muscles",
     "none": "None",
     "records": "Records",
-    "history": "History"
+    "tabs": { "overview": "Overview", "history": "History", "howTo": "How to" },
+    "noInstructions": "No instructions for this exercise yet."
   },
   "muscle": {
     "chest": "Chest",

@@ -23,7 +23,8 @@
     "secondaryMuscles": "Sekundære muskler",
     "none": "Ingen",
     "records": "Rekorder",
-    "history": "Historikk"
+    "tabs": { "overview": "Oversikt", "history": "Historikk", "howTo": "Slik gjør du" },
+    "noInstructions": "Ingen instruksjoner for denne øvelsen ennå."
   },
   "muscle": {
     "chest": "Bryst",

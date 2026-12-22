@@ -1,10 +1,11 @@
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorView } from '@/lib/ErrorView';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { SegmentedControl } from '@/lib/ui';
 
 import { EquipmentIcon, normalizeEquipment } from './EquipmentIcon';
 import { EXERCISES_ERRORS } from './errors';
@@ -21,13 +22,36 @@ interface Props {
   history?: ReactNode;
   /** The exercise's records card, composed by the route like `history`. */
   records?: ReactNode;
+  /** The exercise's progress graph, composed by the route like `history`. */
+  chart?: ReactNode;
+  /** How to do the exercise, one step per line. No source has these yet, so the tab shows its empty state. */
+  instructions?: string | null;
 }
 
-/** One exercise: artwork, name, equipment, primary/secondary muscles, optional records and history. Offline data only. */
-export function ExerciseDetailScreen({ exercise, onBack, onRetry, history, records }: Props) {
+type Tab = 'overview' | 'history' | 'howTo';
+
+/**
+ * One exercise in tabs: overview (artwork, equipment, muscles, optional graph and records), history (only when given)
+ * and how to do it. Offline data only.
+ */
+export function ExerciseDetailScreen({
+  exercise,
+  onBack,
+  onRetry,
+  history,
+  records,
+  chart,
+  instructions,
+}: Props) {
   const { t } = useTranslation('exercises');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const [tab, setTab] = useState<Tab>('overview');
+  const tabs: Tab[] = history === undefined ? ['overview', 'howTo'] : ['overview', 'history', 'howTo'];
+  const steps = (instructions ?? '')
+    .split('\n')
+    .map((step) => step.trim())
+    .filter((step) => step.length > 0);
 
   const equipmentKey = exercise ? normalizeEquipment(exercise.equipment) : 'none';
   const muscleLabel = (muscle: string) =>
@@ -49,60 +73,86 @@ export function ExerciseDetailScreen({ exercise, onBack, onRetry, history, recor
         <ErrorView code={EXERCISES_ERRORS.notFound.code} onRetry={onRetry ?? onBack} />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.hero}>
-            <ExerciseArtwork
-              hevyTemplateId={exercise.hevyTemplateId}
-              primaryMuscles={exercise.primaryMuscles}
-              secondaryMuscles={exercise.secondaryMuscles}
-              equipment={exercise.equipment}
-              size={160}
-            />
-            <Text style={styles.name}>{exercise.name}</Text>
-            <View style={styles.equipmentRow}>
-              <EquipmentIcon equipment={exercise.equipment} size={18} color={colors.textMuted} />
-              <Text style={styles.equipmentText}>
-                {t('detail.equipment')}: {t(`equipment.${equipmentKey}`)}
-              </Text>
-            </View>
-          </View>
+          <Text style={styles.name} accessibilityRole="header">
+            {exercise.name}
+          </Text>
+          <SegmentedControl
+            options={tabs.map((value) => ({ value, label: t(`detail.tabs.${value}`) }))}
+            value={tab}
+            onChange={setTab}
+            testID="exercise-detail-tabs"
+          />
 
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>{t('detail.muscles')}</Text>
-            <MuscleMap
-              primaryMuscles={exercise.primaryMuscles}
-              secondaryMuscles={exercise.secondaryMuscles}
-              side="both"
-              height={170}
-            />
-            <MuscleList
-              label={t('detail.primaryMuscles')}
-              muscles={exercise.primaryMuscles}
-              muscleLabel={muscleLabel}
-              noneLabel={t('detail.none')}
-              styles={styles}
-            />
-            <MuscleList
-              label={t('detail.secondaryMuscles')}
-              muscles={exercise.secondaryMuscles}
-              muscleLabel={muscleLabel}
-              noneLabel={t('detail.none')}
-              styles={styles}
-            />
-          </View>
+          {tab === 'overview' ? (
+            <>
+              <View style={styles.hero}>
+                <ExerciseArtwork
+                  hevyTemplateId={exercise.hevyTemplateId}
+                  primaryMuscles={exercise.primaryMuscles}
+                  secondaryMuscles={exercise.secondaryMuscles}
+                  equipment={exercise.equipment}
+                  size={160}
+                />
+                <View style={styles.equipmentRow}>
+                  <EquipmentIcon equipment={exercise.equipment} size={18} color={colors.textMuted} />
+                  <Text style={styles.equipmentText}>
+                    {t('detail.equipment')}: {t(`equipment.${equipmentKey}`)}
+                  </Text>
+                </View>
+              </View>
 
-          {records !== undefined ? (
-            <View style={styles.section} testID="exercise-detail-records">
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                {t('detail.records')}
-              </Text>
-              {records}
-            </View>
+              <View style={styles.card}>
+                <Text style={styles.sectionTitle}>{t('detail.muscles')}</Text>
+                <MuscleMap
+                  primaryMuscles={exercise.primaryMuscles}
+                  secondaryMuscles={exercise.secondaryMuscles}
+                  side="both"
+                  height={170}
+                />
+                <MuscleList
+                  label={t('detail.primaryMuscles')}
+                  muscles={exercise.primaryMuscles}
+                  muscleLabel={muscleLabel}
+                  noneLabel={t('detail.none')}
+                  styles={styles}
+                />
+                <MuscleList
+                  label={t('detail.secondaryMuscles')}
+                  muscles={exercise.secondaryMuscles}
+                  muscleLabel={muscleLabel}
+                  noneLabel={t('detail.none')}
+                  styles={styles}
+                />
+              </View>
+
+              {chart}
+
+              {records !== undefined ? (
+                <View style={styles.section} testID="exercise-detail-records">
+                  <Text style={styles.sectionTitle} accessibilityRole="header">
+                    {t('detail.records')}
+                  </Text>
+                  {records}
+                </View>
+              ) : null}
+            </>
           ) : null}
 
-          {history !== undefined ? (
-            <View style={styles.section} testID="exercise-detail-history">
-              <Text style={styles.sectionTitle}>{t('detail.history')}</Text>
-              {history}
+          {tab === 'history' && history !== undefined ? (
+            <View testID="exercise-detail-history">{history}</View>
+          ) : null}
+
+          {tab === 'howTo' ? (
+            <View style={styles.card} testID="exercise-detail-how-to">
+              {steps.length > 0 ? (
+                steps.map((step, i) => (
+                  <Text key={i} style={styles.step}>
+                    {i + 1}. {step}
+                  </Text>
+                ))
+              ) : (
+                <Text style={styles.none}>{t('detail.noInstructions')}</Text>
+              )}
             </View>
           ) : null}
         </ScrollView>
@@ -195,4 +245,5 @@ const createStyles = (colors: ThemeColors) =>
     },
     chipText: { fontSize: 13, fontWeight: '600', color: colors.primary },
     none: { fontSize: 14, color: colors.textMuted },
+    step: { fontSize: 14, lineHeight: 20, color: colors.text },
   });
