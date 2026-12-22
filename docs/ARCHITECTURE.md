@@ -121,7 +121,11 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   sign-out stops before its next request, so nothing goes out with the next user's session.
 - Rows queued before `user_id` existed got their user in local migration `0012`. A delete whose user
   could not be found has `user_id` null and is not sent; pull claims it for the user whose server
-  data still has the row, and `enqueue` for the user who writes the same row again. The migration also clears the pull cursors, so every user pulls everything once.
+  data still has the row (a set also when its exercise is deleted here), and `enqueue` for the user who
+  writes the same row again. Until a user's first full pull has claimed theirs, such a delete of an
+  exercise or set holds back their `workout.completed.v1` (#169). The migration also clears the pull cursors, so every user pulls everything once.
+- A delete is sent before a newer upsert of the same row: `enqueue` makes the delete due at once, and
+  while it is in backoff push holds the upsert and the rows under it (`readSendable`, #169).
 - HTTP handling: rejected rows (4xx, including RLS 403) are isolated and backed off; 401 renews
   the session once and signs out locally only if the server refuses the renewal; offline,
   408, 429 and 5xx leave rows untouched and pause automatic rounds (`sync/serverHealth.ts`).

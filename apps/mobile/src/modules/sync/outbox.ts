@@ -27,6 +27,9 @@ export interface QueuedChange {
  * replaces that one's payload and keeps its place. A row then never has two
  * versions waiting, so an older version can never reach the server after a
  * newer one (#172). Backoff is cleared, since the new version may be fine.
+ *
+ * A delete of the same row still waiting is due now, so the row does not wait out
+ * its backoff: push never sends an upsert before it (see `readSendable`, #169).
  */
 export function enqueue(tx: Writer, change: QueuedChange): void {
   if (change.op === 'upsert') {
@@ -35,6 +38,17 @@ export function enqueue(tx: Writer, change: QueuedChange): void {
     tx.update(outbox)
       .set({ userId: change.userId })
       .where(and(eq(outbox.entity, change.entity), eq(outbox.entityId, change.entityId), isNull(outbox.userId)))
+      .run();
+    tx.update(outbox)
+      .set({ nextRetryAt: null })
+      .where(
+        and(
+          eq(outbox.entity, change.entity),
+          eq(outbox.entityId, change.entityId),
+          eq(outbox.userId, change.userId),
+          eq(outbox.op, 'delete'),
+        ),
+      )
       .run();
     const latest = tx
       .select({ id: outbox.id, op: outbox.op })

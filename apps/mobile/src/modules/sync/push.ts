@@ -1,13 +1,14 @@
 /** Sends outbox rows to the server in order, in batches, with backoff on failure. */
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { outbox, sets, workoutExercises, type OutboxRow } from '@/db/schema';
 
-import { ENTITIES, isSyncedEntity, SYNCED_ENTITIES } from './entities';
+import { ENTITIES, isSyncedEntity, remoteColumn, SYNCED_ENTITIES } from './entities';
 import { SYNC_ERRORS } from './errors';
 import { classifySyncError, readDueOutbox, rejectionError } from './outbox';
 import { prunePendingPublishes, readOwnPendingPublishes, removePendingPublishes } from './pendingPublishes';
+import { hasClaimedOldChanges } from './pull';
 
 /** A failed request. `status` is the HTTP status, or null/absent when the server never answered. */
 export interface RemoteFailure {
@@ -196,6 +197,49 @@ const rank = (entity: string) => {
   return i === -1 ? SYNCED_ENTITIES.length : i;
 };
 
+const rowKey = (entity: string, id: string) => `${entity}:${id}`;
+
+/**
+ * The next due rows to send, without upserts that must wait for a delete (#169). A delete
+ * the server refused waits in backoff; if the same row was written again meanwhile, sending
+ * the new row first would let the delete remove it later. Its exercises and sets wait too,
+ * since the server deletes them with their parent.
+ */
+function readSendable(db: AppDb, userId: string, now: Date, skipped: ReadonlySet<string>): OutboxRow[] {
+  const isWaiting = (r: { id: string; nextRetryAt: Date | null }) =>
+    skipped.has(r.id) || (r.nextRetryAt !== null && r.nextRetryAt.getTime() > now.getTime());
+  const held = new Set(
+    db
+      .select({ id: outbox.id, entity: outbox.entity, entityId: outbox.entityId, nextRetryAt: outbox.nextRetryAt })
+      .from(outbox)
+      .where(and(eq(outbox.userId, userId), eq(outbox.op, 'delete')))
+      .all()
+      .filter(isWaiting)
+      .map((r) => rowKey(r.entity, r.entityId)),
+  );
+  if (held.size === 0) return readDueOutbox(db, userId, now, WINDOW).filter((r) => !skipped.has(r.id));
+
+  // Parents first, so a held workout holds its exercises, and they hold their sets.
+  for (const entity of SYNCED_ENTITIES) {
+    const { parent } = ENTITIES[entity];
+    if (!parent) continue;
+    const parentColumn = remoteColumn(entity, parent.field);
+    const upserts = db
+      .select({ entityId: outbox.entityId, payload: outbox.payload })
+      .from(outbox)
+      .where(and(eq(outbox.userId, userId), eq(outbox.op, 'upsert'), eq(outbox.entity, entity)))
+      .all();
+    for (const r of upserts) {
+      const parentId = (JSON.parse(r.payload) as Record<string, unknown>)[parentColumn];
+      if (held.has(rowKey(parent.entity, String(parentId)))) held.add(rowKey(entity, r.entityId));
+    }
+  }
+  // Filtered before the window is cut, so held rows never fill it and block the rest.
+  return readDueOutbox(db, userId, now)
+    .filter((r) => !skipped.has(r.id) && !(r.op === 'upsert' && held.has(rowKey(r.entity, r.entityId))))
+    .slice(0, WINDOW);
+}
+
 /** The newest payload per entity id: Postgres refuses one upsert that touches a row twice. */
 function latestPayloads(rows: OutboxRow[]): Record<string, unknown>[] {
   const byId = new Map<string, Record<string, unknown>>();
@@ -233,15 +277,19 @@ function markRejected(db: AppDb, rows: OutboxRow[], status: number | null, messa
  * True when a workout still has unsent writes (upsert or delete) in the outbox,
  * so `publish_workouts_completed` must wait until its exercises and sets have
  * reached the server (#37). Only the user's own rows count: another user's
- * unsent changes on this phone must not hold back the event.
+ * unsent changes on this phone must not hold back the event. A delete that names
+ * no user may be this user's until a pull has looked for its owner (#169).
  */
 function hasPendingWorkoutWrites(db: AppDb, userId: string, workoutId: string): boolean {
+  const mayBeOwn = hasClaimedOldChanges(db, userId)
+    ? eq(outbox.userId, userId)
+    : or(eq(outbox.userId, userId), isNull(outbox.userId));
   const pendingChildDelete = db
     .select({ id: outbox.id })
     .from(outbox)
     .where(
       and(
-        eq(outbox.userId, userId),
+        mayBeOwn,
         eq(outbox.op, 'delete'),
         inArray(outbox.entity, ['workouts.workout_exercises', 'workouts.sets']),
       ),
@@ -294,6 +342,8 @@ async function sendBatch(remote: RemoteStore, batch: Batch) {
  *   are, so they are not shown as rejected. The next round tries again.
  * - 401: the session is renewed once and the round goes on. If renewal fails,
  *   the round stops with `sessionExpired`; the rows stay untouched.
+ * An upsert waits while a delete of the same row, or of its parent, is in backoff
+ * (see `readSendable`).
  * A stop caused by the server (not by missing network) sets `server`, so the
  * caller can pause before the next round (#235).
  *
@@ -356,7 +406,7 @@ export async function pushOutbox(
   };
 
   round: for (;;) {
-    const due = readDueOutbox(db, userId, now(), WINDOW).filter((r) => !skipped.has(r.id));
+    const due = readSendable(db, userId, now(), skipped);
     const batches = planBatches(due);
     if (batches.length === 0) break;
 
