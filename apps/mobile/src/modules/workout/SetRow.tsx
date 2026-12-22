@@ -4,6 +4,7 @@ import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import type { Result } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
@@ -41,7 +42,7 @@ interface Props {
   onChange: (values: Partial<SetValues>, completed?: boolean) => Result;
   /** Opens the set-kind picker when the user taps the set-number column (#150). */
   onPressSetKind?: () => void;
-  /** False for an exercise's only set: it has no ✕. */
+  /** False for an exercise's only set: it cannot be swiped away. */
   canDelete: boolean;
   /** `undoable` is false for a completely empty set, which just goes. */
   onDelete: (undoable: boolean) => void;
@@ -311,6 +312,21 @@ export const SetRow = memo(function SetRow({
     if (!empty && drafts.join('|') !== stored && !commit()) return;
     onDelete(!empty);
   };
+  const swipeRef = useRef<SwipeableMethods>(null);
+  // If the row is still there after a swipe (the save failed), it slides back.
+  const removeBySwipe = () => {
+    remove();
+    swipeRef.current?.close();
+  };
+  // The swipe is out of reach for screen readers, so the set number also offers it as an action.
+  const deleteAction = canDelete
+    ? {
+        accessibilityActions: [{ name: 'delete', label: t('set.deleteLabel', { n: index + 1 }) }],
+        onAccessibilityAction: (event: { nativeEvent: { actionName: string } }) => {
+          if (event.nativeEvent.actionName === 'delete') remove();
+        },
+      }
+    : {};
   const filled = fillFromPrevious(drafts, hints);
   const canTick = done || fields.every((f, i) => !required.includes(f) || (filled[i] ?? '').trim() !== '');
 
@@ -334,26 +350,13 @@ export const SetRow = memo(function SetRow({
           ? colors.danger
           : colors.neutralText;
 
-  return (
-    <>
+  const row = (
       <View style={[styles.row, done && { backgroundColor: colors.successSoft }]}>
-      {canDelete ? (
-        <Pressable
-          style={({ pressed }) => [styles.remove, pressed && styles.removePressed]}
-          onPress={remove}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={t('set.deleteLabel', { n: index + 1 })}
-        >
-          <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={colors.danger} size={18} />
-        </Pressable>
-      ) : (
-        // Keeps the columns lined up with the rows that have a ✕.
-        <View style={styles.remove} />
-      )}
       <View style={styles.indexWrap}>
         {onPressSetKind ? (
           <Pressable
+            {...deleteAction}
+            testID={`set-number-${set.id}`}
             style={({ pressed }) => [styles.index, { backgroundColor: badgeBg }, pressed && styles.removePressed]}
             onPress={onPressSetKind}
             hitSlop={6}
@@ -363,7 +366,7 @@ export const SetRow = memo(function SetRow({
             <Text style={[styles.indexText, { color: badgeTextColor }]}>{badgeLabel}</Text>
           </Pressable>
         ) : (
-          <View style={[styles.index, { backgroundColor: badgeBg }]}>
+          <View {...deleteAction} testID={`set-number-${set.id}`} accessible style={[styles.index, { backgroundColor: badgeBg }]}>
             <Text style={[styles.indexText, { color: badgeTextColor }]}>{badgeLabel}</Text>
           </View>
         )}
@@ -484,6 +487,33 @@ export const SetRow = memo(function SetRow({
         <Text style={[styles.checkText, { color: done ? colors.onPrimary : colors.neutralText }]}>✓</Text>
       </PressableScale>
     </View>
+  );
+
+  return (
+    <>
+      <ReanimatedSwipeable
+        ref={swipeRef}
+        testID={`set-swipe-${set.id}`}
+        enabled={canDelete}
+        friction={1.5}
+        rightThreshold={80}
+        overshootRight={false}
+        // Far enough that tapping a field or scrolling the list does not start a swipe.
+        dragOffsetFromRight={20}
+        childrenContainerStyle={{ backgroundColor: colors.surface }}
+        renderRightActions={
+          canDelete
+            ? () => (
+                <View style={[styles.swipeDelete, { backgroundColor: colors.dangerSoft }]}>
+                  <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.danger} size={20} />
+                </View>
+              )
+            : undefined
+        }
+        onSwipeableOpen={removeBySwipe}
+      >
+        {row}
+      </ReanimatedSwipeable>
       {pendingHeavyWeight && heavyWarningOpen ? (
         <View testID="set-heavy-weight-warning" style={[styles.heavyWarning, { backgroundColor: colors.warningSoft }]}>
           <Text style={[styles.heavyWarningText, { color: colors.warningText }]}>
@@ -553,7 +583,7 @@ const styles = StyleSheet.create({
   checkDisabled: { opacity: 0.35 },
   checkPressed: { opacity: 0.8 },
   checkText: { fontSize: 18, fontWeight: '700' },
-  remove: { width: 20, alignItems: 'center' },
+  swipeDelete: { width: 96, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
   removePressed: { opacity: 0.5, transform: [{ scale: 0.9 }] },
   heavyWarning: {
     flexDirection: 'row',

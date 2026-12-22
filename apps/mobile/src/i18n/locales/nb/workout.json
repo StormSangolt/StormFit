@@ -13,7 +13,6 @@
     "collapseExercise": "Skjul sett for {{name}}",
     "openExercise": "Åpne øvelsessiden for {{name}}",
     "expandExercise": "Vis sett for {{name}}",
-    "removeExercise": "Slett {{name}}",
     "removeTitle": "Slette øvelsen?",
     "removeMessage": "«{{name}}» og settene fjernes fra økta.",
     "removeConfirm": "Slett"
@@ -126,6 +125,7 @@
     "label": "Erstatt øvelsen"
   },
   "menu": {
+    "delete": "Slett øvelse",
     "open": "Flere valg for {{name}}",
     "busy": "Opptatt",
     "busyHint": "Ta neste øvelse først",

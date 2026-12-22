@@ -338,18 +338,6 @@ const ExerciseCard = memo(
             </Pressable>
           ) : null}
           <View style={styles.flex} />
-          {onRemoveExercise ? (
-            <Pressable
-              testID={`exercise-remove-${item.id}`}
-              onPress={() => onRemoveExercise(item.id, item.name)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('active.removeExercise', { name: item.name })}
-              style={({ pressed }) => [styles.removeButton, pressed && styles.pressedSoft]}
-            >
-              <Text style={styles.removeText}>✕</Text>
-            </Pressable>
-          ) : null}
           <Pressable
             testID={`exercise-toggle-${item.id}`}
             onPress={toggleCollapsed}
@@ -839,7 +827,7 @@ export function ActiveWorkoutScreen({
                   drag={drag}
                   onOpenRest={openRest}
                   onOpenExercise={hasOpenExercise ? openExercise : undefined}
-                  onOpenMenu={onReplaceExercise || index < workout.exercises.length - 1 ? openMenu : undefined}
+                  onOpenMenu={hasRemoveExercise || onReplaceExercise || index < workout.exercises.length - 1 ? openMenu : undefined}
                   onRemoveExercise={hasRemoveExercise ? confirmRemoveExercise : undefined}
                   onChangeSet={handleChangeSet}
                   onOpenSetKind={onChangeSetKind ? openSetKind : undefined}
@@ -954,6 +942,7 @@ export function ActiveWorkoutScreen({
             exerciseName={menuFor.name}
             onReplace={onReplaceExercise ? () => replaceExercise(menuFor.workoutExerciseId) : undefined}
             onBusy={hasNext ? () => swapWithNext(menuFor.workoutExerciseId, menuFor.name, menuIndex) : undefined}
+            onDelete={hasRemoveExercise ? () => confirmRemoveExercise(menuFor.workoutExerciseId, menuFor.name) : undefined}
             onClose={() => setMenuFor(null)}
           />
         )}
@@ -1029,8 +1018,6 @@ const createStyles = (colors: ThemeColors) =>
     restPillOn: { backgroundColor: colors.primarySoft },
     restText: { fontSize: 12, fontWeight: '600', color: colors.neutralText, fontVariant: ['tabular-nums'] },
     restTextOn: { color: colors.primary },
-    removeButton: { minWidth: 28, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-    removeText: { fontSize: 14, fontWeight: '700', color: colors.danger },
     move: {
       width: 32,
       height: 32,
