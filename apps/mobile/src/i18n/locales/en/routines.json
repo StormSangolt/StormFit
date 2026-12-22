@@ -22,6 +22,12 @@
     "deleteConfirm": "Delete",
     "keepEditing": "Cancel"
   },
+  "menu": {
+    "open": "Options for {{name}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "close": "Close"
+  },
   "error": {
     "nameMissing": "Give the routine a name.",
     "noExercises": "Add at least one exercise."

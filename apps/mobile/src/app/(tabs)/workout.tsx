@@ -14,6 +14,7 @@ import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { useAuth } from '@/modules/auth';
 import {
   addMissingRoutines,
+  deleteRoutine,
   deleteRoutines,
   listRoutines,
   ROUTINE_ERRORS,
@@ -47,6 +48,14 @@ function WorkoutTabContent() {
   // The routines the last «Legg til hele programmet» made, while «Angre» is shown.
   const [addedIds, setAddedIds] = useState<string[] | null>(null);
   const dismissAdded = useCallback(() => setAddedIds(null), []);
+  const removeRoutine = (routineId: string) => {
+    if (!userId) return;
+    const result = attempt(() => deleteRoutine(repositoryDeps, userId, routineId), ROUTINE_ERRORS.saveFailed, {
+      flow: 'routine',
+      operation: 'delete',
+    });
+    if (!result.ok) notify(tc('error.withCode', { code: result.code }));
+  };
   const startEmpty = () => userId && startEmptyAndOpen(userId);
   const copyTemplate = (day: RoutineTemplateDay, name: string): boolean => {
     if (!userId) return false;
@@ -135,6 +144,8 @@ function WorkoutTabContent() {
           onOpen={(id) => safePush({ pathname: '/routine/[id]', params: { id } })}
           onStart={(id) => userId && startRoutineAndOpen(userId, id)}
           onNew={() => safePush('/routine/edit')}
+          onEdit={(id) => safePush({ pathname: '/routine/edit', params: { id } })}
+          onDelete={removeRoutine}
           onCopyTemplate={copyTemplate}
           onAddProgram={addProgram}
         />

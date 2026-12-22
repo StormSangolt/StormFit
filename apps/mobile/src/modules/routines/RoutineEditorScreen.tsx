@@ -129,11 +129,6 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
   const changeSets = (key: string, delta: number) =>
     setItems((prev) => prev.map((i) => (i.key === key ? { ...i, targetSets: stepSets(i.targetSets, delta) } : i)));
 
-  const confirmDelete = () => {
-    if (!onDelete) return;
-    setConfirmingDelete(true);
-  };
-
   return (
     <DismissKeyboard>
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -221,15 +216,6 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
                   </View>
                 </View>
               )}
-              ListFooterComponent={
-                routine && onDelete ? (
-                  <View style={styles.footer}>
-                    <Pressable style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]} onPress={confirmDelete}>
-                      <Text style={styles.deleteText}>{t('editor.delete')}</Text>
-                    </Pressable>
-                  </View>
-                ) : undefined
-              }
             />
           </Animated.View>
           <DragOverlay drag={drag} />
@@ -244,6 +230,16 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
           >
             <Text style={styles.addText}>{t('editor.addExercises')}</Text>
           </Pressable>
+          {/* Outside the list, so it can be reached however many exercises there are (#76). */}
+          {routine && onDelete ? (
+            <Pressable
+              style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}
+              onPress={() => setConfirmingDelete(true)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.deleteText}>{t('editor.delete')}</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <Modal
@@ -352,8 +348,9 @@ const createStyles = (colors: ThemeColors) =>
     sets: { minWidth: 44, textAlign: 'center', fontVariant: ['tabular-nums'], fontWeight: '600', color: colors.text },
     remove: { width: 28, alignItems: 'center' },
     removeText: { fontSize: 16, color: colors.textMuted },
-    footer: { gap: 10, marginTop: 8 },
     bottomBar: {
+      flexDirection: 'row',
+      gap: spacing.compact,
       paddingHorizontal: spacing.screen,
       paddingVertical: 10,
       backgroundColor: colors.surface,
@@ -361,6 +358,7 @@ const createStyles = (colors: ThemeColors) =>
       borderTopColor: colors.border,
     },
     addButton: {
+      flex: 1,
       minHeight: 48,
       paddingHorizontal: 16,
       borderRadius: radius.md,

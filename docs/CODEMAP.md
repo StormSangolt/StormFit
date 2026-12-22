@@ -95,6 +95,7 @@ Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateD
 
 - `RoutineEditorScreen.tsx` —
 - `RoutineList.tsx` —
+- `RoutineMenu.tsx` The «⋯» menu of one routine card: edit or delete it (#76).
 - `RoutinePreviewScreen.tsx` —
 - `draft.ts` —
 - `errors.ts` —
