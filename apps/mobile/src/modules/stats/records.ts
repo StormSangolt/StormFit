@@ -173,7 +173,7 @@ export function advancePrBaseline(
 }
 
 /**
- * True when an earlier set had at least as much extra weight and as many reps. Such a set can only
+ * For bodyweight exercises: true when an earlier set had at least as much extra weight and as many reps. Such a set can only
  * raise the estimated 1RM through a gain in body weight, which is no record.
  */
 function matchedEarlier(set: PrSet, baseline: ExercisePrBaseline): boolean {
@@ -220,7 +220,7 @@ export function detectSetPersonalRecords(
     const priorReps = baseline.bestRepsByWeight.get(normalizeWeightKey(weightKg));
     if (reps !== null && priorReps !== undefined && reps > priorReps) kinds.push('most_reps_at_weight');
   }
-  if (judgesE1rm && baseline.bestE1rmKg !== null && e1rmKg > baseline.bestE1rmKg && !matchedEarlier(set, baseline)) kinds.push('best_e1rm');
+  if (judgesE1rm && baseline.bestE1rmKg !== null && e1rmKg > baseline.bestE1rmKg && !(countsRepsWithoutWeight(exerciseType) && matchedEarlier(set, baseline))) kinds.push('best_e1rm');
 
   return {
     kinds,
