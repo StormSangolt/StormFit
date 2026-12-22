@@ -130,7 +130,7 @@ function newestServerTime(data: RemoteSnapshot, incremental: boolean): number | 
  * rows. Rows with pending local changes in `outbox` are never overwritten.
  * Every other row takes the server's version, also when the local `updated_at`
  * is newer: the server keeps the write that reached it last, so following it is
- * the only way all phones end up the same.
+ * the only way phones agree on the rows it has.
  *
  * The queue is read again in the merge transaction, so a change made while the
  * request was under way is protected too. A row that was queued when the request

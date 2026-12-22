@@ -4,7 +4,7 @@ import initSqlJs from 'sql.js';
 
 import type { AppDb } from '@/db';
 import * as schema from '@/db/schema';
-import { pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
+import { pullOwnData, pushOutbox, readOutbox, toRemoteRow, writeAndQueue } from '@/modules/sync';
 import { createFakeCloud } from '@/test/fakeCloud';
 import { migrationsBefore } from '@/test/migrationsBefore';
 
@@ -111,6 +111,37 @@ describe('upgrading a queue from before it knew the user', () => {
     await pushOutbox(db, cloud.remoteFor(ALICE), now, ALICE);
 
     expect(cloud.table('workouts.workouts').has('gone-w')).toBe(false);
+    expect(readOutbox(db)).toEqual([]);
+  });
+
+  test('Given an old delete that names no one, when the same workout is imported again before sync, then the delete is sent first and the new workout stays', async () => {
+    const cloud = createFakeCloud({ tombstones: true, serverUpdatedAt: true, serverTime: now(), advancePerRowMs: 1 });
+    const row = {
+      id: 'again-w',
+      userId: ALICE,
+      routineId: null,
+      title: 'Ny',
+      startedAt: now(),
+      endedAt: now(),
+      notes: null,
+      visibility: 'followers' as const,
+      updatedAt: now(),
+    };
+    await cloud.remoteFor(ALICE).upsert('workouts.workouts', [toRemoteRow('workouts.workouts', { ...row, title: 'Gammel' })]);
+    insertWorkout('a', ALICE);
+    insertWorkout('b', BOB);
+    queue('workouts', 'again-w', 'delete');
+    upgrade();
+    expect(owners()).toEqual({ 'delete again-w': null });
+
+    db.transaction((tx) => writeAndQueue(tx, { now, newId: () => 'new' }, 'workouts.workouts', row));
+    for (let round = 0; round < 2; round++) {
+      await pushOutbox(db, cloud.remoteFor(ALICE), now, ALICE);
+      await pullOwnData(db, cloud.remoteFor(ALICE), ALICE);
+    }
+
+    expect(cloud.table('workouts.workouts').get('again-w')?.title).toBe('Ny');
+    expect(db.select().from(schema.workouts).all().map((w) => w.id)).toContain('again-w');
     expect(readOutbox(db)).toEqual([]);
   });
 

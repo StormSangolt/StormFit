@@ -30,6 +30,12 @@ export interface QueuedChange {
  */
 export function enqueue(tx: Writer, change: QueuedChange): void {
   if (change.op === 'upsert') {
+    // An old change to this row that names no user is this user's too. Give it to them now, so
+    // it is sent before this one: a delete claimed later by pull would remove the new row.
+    tx.update(outbox)
+      .set({ userId: change.userId })
+      .where(and(eq(outbox.entity, change.entity), eq(outbox.entityId, change.entityId), isNull(outbox.userId)))
+      .run();
     const latest = tx
       .select({ id: outbox.id, op: outbox.op })
       .from(outbox)
@@ -37,14 +43,14 @@ export function enqueue(tx: Writer, change: QueuedChange): void {
         and(
           eq(outbox.entity, change.entity),
           eq(outbox.entityId, change.entityId),
-          or(isNull(outbox.userId), eq(outbox.userId, change.userId)),
+          eq(outbox.userId, change.userId),
         ),
       )
       .orderBy(desc(outbox.seq))
       .get();
     if (latest?.op === 'upsert') {
       tx.update(outbox)
-        .set({ userId: change.userId, payload: JSON.stringify(change.payload), attempts: 0, lastError: null, nextRetryAt: null })
+        .set({ payload: JSON.stringify(change.payload), attempts: 0, lastError: null, nextRetryAt: null })
         .where(eq(outbox.id, latest.id))
         .run();
       return;

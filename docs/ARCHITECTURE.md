@@ -121,7 +121,7 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   sign-out stops before its next request, so nothing goes out with the next user's session.
 - Rows queued before `user_id` existed got their user in local migration `0012`. A delete whose user
   could not be found has `user_id` null and is not sent; pull claims it for the user whose server
-  data still has the row. The migration also clears the pull cursors, so every user pulls everything once.
+  data still has the row, and `enqueue` for the user who writes the same row again. The migration also clears the pull cursors, so every user pulls everything once.
 - HTTP handling: rejected rows (4xx, including RLS 403) are isolated and backed off; 401 renews
   the session once and signs out locally only if the server refuses the renewal; offline,
   408, 429 and 5xx leave rows untouched and pause automatic rounds (`sync/serverHealth.ts`).
@@ -142,7 +142,8 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   - a row that was queued when the request started but sent before the merge is left alone and the
     cursor stays, since the answer may be older than what was sent;
   - otherwise the server's version wins, whatever `updated_at` says. The server keeps the write that
-    reached it last, so all phones end up the same;
+    reached it last, so phones agree on every row the server has. Exercises and sets deleted on
+    another phone have no tombstone and still stay here (#64);
   - a row merely missing from the response is kept; deletions apply only from
     `workouts.tombstones`;
   - an active workout is never deleted remotely;
