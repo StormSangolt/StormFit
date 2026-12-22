@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { EmptyState, PressableScale } from '@/lib/ui';
+import { ConfirmDialog, EmptyState, PressableScale } from '@/lib/ui';
 import { BUNDLED_EXERCISES, type HevyExerciseTemplate } from '@/modules/exercises';
 
+import { RoutineMenu } from './RoutineMenu';
 import type { RoutineView } from './routineStorage';
 import {
   availableTemplates,
@@ -22,6 +23,10 @@ interface Props {
   /** The start button on the card: starts the routine with one tap. */
   onStart: (routineId: string) => void;
   onNew: () => void;
+  /** With `onDelete`, gives each card a «⋯» menu. */
+  onEdit?: (routineId: string) => void;
+  /** Called after the user has confirmed. */
+  onDelete?: (routineId: string) => void;
   /** Copies one ready-made template day into a new routine, named `name`. Return false if saving failed. */
   onCopyTemplate?: (day: RoutineTemplateDay, name: string) => boolean | void;
   /** Adds every day of a program that is missing. Return false if saving failed. */
@@ -36,6 +41,8 @@ export function RoutineList({
   onOpen,
   onStart,
   onNew,
+  onEdit,
+  onDelete,
   onCopyTemplate,
   onAddProgram,
   templateLibrary = BUNDLED_EXERCISES,
@@ -50,6 +57,9 @@ export function RoutineList({
   useEffect(() => {
     copyingRef.current.clear();
   }, [routineNames]);
+
+  const [menuFor, setMenuFor] = useState<RoutineView | null>(null);
+  const [deleting, setDeleting] = useState<RoutineView | null>(null);
 
   const handleCopy = (day: RoutineTemplateDay, name: string) => {
     if (!onCopyTemplate || copyingRef.current.has(day.id) || isTemplateDayAdded(routineNames, name)) return;
@@ -98,6 +108,17 @@ export function RoutineList({
                   {r.exercises.map((e) => e.name).join(', ')}
                 </Text>
               </View>
+              {onEdit && onDelete ? (
+                <Pressable
+                  testID={`routine-menu-button-${r.id}`}
+                  style={({ pressed }) => [styles.more, pressed && styles.morePressed]}
+                  onPress={() => setMenuFor(r)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('menu.open', { name: r.name })}
+                >
+                  <Text style={styles.moreText}>⋯</Text>
+                </Pressable>
+              ) : null}
               <Pressable
                 style={({ pressed }) => [styles.start, pressed && styles.startPressed]}
                 onPress={() => onStart(r.id)}
@@ -195,6 +216,28 @@ export function RoutineList({
           })}
         </View>
       ) : null}
+      {menuFor ? (
+        <RoutineMenu
+          routineName={menuFor.name}
+          onEdit={() => onEdit?.(menuFor.id)}
+          onDelete={() => setDeleting(menuFor)}
+          onClose={() => setMenuFor(null)}
+        />
+      ) : null}
+      {deleting ? (
+        <ConfirmDialog
+          title={t('editor.deleteTitle')}
+          message={t('editor.deleteMessage', { name: deleting.name })}
+          confirmLabel={t('editor.deleteConfirm')}
+          cancelLabel={t('editor.keepEditing')}
+          destructive
+          onConfirm={() => {
+            setDeleting(null);
+            onDelete?.(deleting.id);
+          }}
+          onCancel={() => setDeleting(null)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -228,6 +271,9 @@ const createStyles = (colors: ThemeColors) =>
   },
   cardPressed: { backgroundColor: colors.background },
   info: { flex: 1, padding: spacing.card, gap: 4 },
+  more: { minWidth: 40, minHeight: 44, marginRight: 4, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  morePressed: { backgroundColor: colors.neutral },
+  moreText: { fontSize: 20, fontWeight: '700', color: colors.textMuted },
   start: {
     marginRight: 12,
     minHeight: 38,

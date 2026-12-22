@@ -22,6 +22,12 @@
     "deleteConfirm": "Slett",
     "keepEditing": "Avbryt"
   },
+  "menu": {
+    "open": "Valg for {{name}}",
+    "edit": "Rediger",
+    "delete": "Slett",
+    "close": "Lukk"
+  },
   "error": {
     "nameMissing": "Gi rutinen et navn.",
     "noExercises": "Legg til minst én øvelse."
