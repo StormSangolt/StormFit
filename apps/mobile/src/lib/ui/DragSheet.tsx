@@ -37,6 +37,6 @@ export function DragSheet({ onDismiss, style, testID, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  handle: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 10, marginTop: -12, marginBottom: -6 },
+  handle: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 8 },
   grabber: { width: 36, height: 4, borderRadius: 2 },
 });

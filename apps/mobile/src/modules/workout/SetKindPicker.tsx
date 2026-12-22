@@ -85,6 +85,7 @@ function createStyles(colors: ThemeColors) {
       borderTopWidth: 1,
       borderColor: colors.border,
       padding: spacing.screen,
+      paddingTop: 0, // the drag handle gives the space
       paddingBottom: 28,
       gap: 8,
     },
