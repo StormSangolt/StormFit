@@ -32,7 +32,8 @@ const rows = list
   .filter((t) => TYPES.has(t.type))
   .map((t) => {
     const primary = t.primary_muscle_group ? [t.primary_muscle_group] : [];
-    const raw = overrides[t.id] ?? t.equipment;
+    const isCable = t.equipment === 'machine' && /\bcable\b/i.test(t.title);
+    const raw = overrides[t.id] ?? (isCable ? 'cable' : t.equipment);
     const equipment = raw && raw !== 'none' ? raw : null;
     return `  (${text(t.uuid)}, ${text(t.id)}, ${text(t.title)}, ${text(t.type)}, ${arr(primary)}, ${arr(t.secondary_muscle_groups ?? [])}, ${text(equipment)})`;
   });

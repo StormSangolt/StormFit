@@ -116,6 +116,14 @@ describe('#138 equipment overrides for bodyweight exercises', () => {
     expect(equipmentOf(ASSISTED_BAR_HANG.uuid)).toBe('machine');
   });
 
+  it('Given a cable exercise seeded as machine, when the app starts with the cable override, then it becomes cable (#78)', () => {
+    const template = { ...BAR_HANG, id: 'test-rope-pushdown' };
+    seedExerciseLibrary(db, [template], {});
+    expect(equipmentOf(template.uuid)).toBe('machine');
+    seedExerciseLibrary(db, [template], { 'test-rope-pushdown': 'cable' });
+    expect(equipmentOf(template.uuid)).toBe('cable');
+  });
+
   it('only overrides to equipment the app knows', () => {
     const known = new Set<string>(EQUIPMENT_OPTIONS);
     expect(Object.values(EQUIPMENT_OVERRIDES).filter((e) => !known.has(e))).toEqual([]);

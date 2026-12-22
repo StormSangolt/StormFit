@@ -26,11 +26,22 @@ export type EquipmentOverrides = Readonly<Record<string, string>>;
 /**
  * Hevy tags bar and dip-station bodyweight exercises (Pull Up, Chin Up, Dips,
  * Muscle Up and their weighted variants) as `machine` (#138); these ids get the
- * listed equipment instead. Assisted variants stay `machine` (assist machine).
+ * listed equipment instead, and so do cable exercises without «Cable» in the
+ * title (#78). Assisted variants stay `machine` (assist machine).
  * Holds template ids only, never Hevy rows. Also read by
  * `scripts/exercise-library-migration.mjs` so the server library matches.
  */
 export const EQUIPMENT_OVERRIDES: EquipmentOverrides = equipmentOverrides;
+
+/**
+ * Hevy has no cable equipment: it files cable exercises under `machine` and says «Cable» in the title (#78).
+ * Same rule in `scripts/exercise-library-migration.mjs`.
+ */
+const libraryEquipment = (t: HevyExerciseTemplate): string | null =>
+  t.equipment === 'machine' && /\bcable\b/i.test(t.title) ? 'cable' : t.equipment;
+
+/** Raise when the mapping in `toLibraryExercise` changes, so existing installs are seeded again. */
+const MAPPING_VERSION = 2;
 
 const isExerciseType = (type: string): type is ExerciseType => (exerciseTypes as readonly string[]).includes(type);
 
@@ -40,7 +51,7 @@ export function toLibraryExercise(
   overrides: EquipmentOverrides = EQUIPMENT_OVERRIDES,
 ): NewLibraryExercise | null {
   if (!isExerciseType(t.type)) return null;
-  const equipment = overrides[t.id] ?? t.equipment;
+  const equipment = overrides[t.id] ?? libraryEquipment(t);
   return {
     id: t.uuid,
     hevyTemplateId: t.id,
@@ -58,12 +69,12 @@ export function toLibraryExercise(
 const CHUNK = 50;
 const HASH_KEY = 'exercise_library_hash';
 
-/** FNV-1a (32-bit) of the list's and overrides' JSON: cheap, and changes when any exercise field or override changes. */
+/** FNV-1a (32-bit) of the mapping version and the list's and overrides' JSON: cheap, and changes when any of them does. */
 export function libraryHash(
   templates: readonly HevyExerciseTemplate[],
   overrides: EquipmentOverrides = EQUIPMENT_OVERRIDES,
 ): string {
-  const text = JSON.stringify(templates) + JSON.stringify(overrides);
+  const text = MAPPING_VERSION + JSON.stringify(templates) + JSON.stringify(overrides);
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);

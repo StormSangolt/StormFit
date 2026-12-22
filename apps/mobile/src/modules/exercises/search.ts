@@ -31,10 +31,11 @@ export const muscleGroups = [
 ] as const;
 export type MuscleGroup = (typeof muscleGroups)[number];
 
-/** Equipment as Hevy names it; `none` means bodyweight (stored as null). Translated under `exercises:equipment.<key>`. */
+/** Equipment as Hevy names it, plus `cable` (Hevy files those under `machine`, see library.ts); `none` means bodyweight (stored as null). Translated under `exercises:equipment.<key>`. */
 export const equipmentTypes = [
   'barbell',
   'dumbbell',
+  'cable',
   'machine',
   'kettlebell',
   'plate',
@@ -43,12 +44,7 @@ export const equipmentTypes = [
   'none',
   'other',
 ] as const;
-/**
- * Equipment only a custom exercise can have: it has a label and an icon, but no filter chip,
- * because no library exercise carries it (the picker would show a filter with 0 results).
- */
-export const customEquipmentTypes = ['cable'] as const;
-export type Equipment = (typeof equipmentTypes)[number] | (typeof customEquipmentTypes)[number];
+export type Equipment = (typeof equipmentTypes)[number];
 
 export interface ExerciseFilter {
   /** Free text; every word must match the exercise name or a primary muscle group (case-insensitive). */
