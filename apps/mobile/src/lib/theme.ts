@@ -15,6 +15,8 @@ export interface ThemeColors {
   primary: string;
   primaryPressed: string;
   primarySoft: string;
+  /** Text and icons on `primarySoft`, dark enough to read in light mode and light enough in dark mode. */
+  onPrimarySoft: string;
   onPrimary: string;
   success: string;
   successSoft: string;
@@ -114,7 +116,7 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
   },
 };
 
-const BASE_PALETTES: Record<ResolvedScheme, Omit<ThemeColors, 'primary' | 'primaryPressed' | 'primarySoft' | 'onPrimary'>> = {
+const BASE_PALETTES: Record<ResolvedScheme, Omit<ThemeColors, 'primary' | 'primaryPressed' | 'primarySoft' | 'onPrimarySoft' | 'onPrimary'>> = {
   light: {
     background: '#F2F6FB',
     surface: '#FFFFFF',
@@ -205,6 +207,7 @@ export function resolveTheme(
       primary: accentTokens.primary,
       primaryPressed: accentTokens.primaryPressed,
       primarySoft: accentTokens.primarySoft,
+      onPrimarySoft: scheme === 'light' ? accentTokens.primaryPressed : accentTokens.primary,
       onPrimary: accentTokens.onPrimary,
     },
     heatSteps: accentTokens.heatSteps,
@@ -234,3 +237,22 @@ export const radius = {
   xl: 20,
   pill: 999,
 } as const;
+
+/** The app's text sizes (#224). Color is not included; add `colors.text` or `colors.textMuted`. */
+export const typography = {
+  /** Large input, such as the name of a new exercise. */
+  display: { fontSize: 24, fontWeight: '700' },
+  /** Heading inside a screen, such as an empty state. */
+  title: { fontSize: 20, fontWeight: '700' },
+  /** Name of the screen, in the top bar. */
+  heading: { fontSize: 17, fontWeight: '700' },
+  /** Row titles, running text, inputs and large buttons. */
+  body: { fontSize: 16, fontWeight: '400' },
+  /** Chips, small buttons and field labels. */
+  label: { fontSize: 15, fontWeight: '500' },
+  /** Second line of a row, section headings and notes. */
+  caption: { fontSize: 14, fontWeight: '400' },
+} as const satisfies Record<string, { fontSize: number; fontWeight: '400' | '500' | '700' }>;
+
+/** Smallest height and width of anything that can be pressed. */
+export const TOUCH_TARGET = 44;
