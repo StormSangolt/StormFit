@@ -71,6 +71,8 @@ export function ExercisePickerList({
 
   const results = useMemo(
     () => searchExercises(db, { query, muscle, equipment, userId }),
+    // `createdCount` is not used in the search; it makes the list read the database again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [db, query, muscle, equipment, userId, createdCount],
   );
   const recentUsage = useMemo(() => (userId ? getRecentExerciseUsage(db, userId) : []), [db, userId]);
