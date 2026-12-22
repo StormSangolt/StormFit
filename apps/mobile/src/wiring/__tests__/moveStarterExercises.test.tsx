@@ -143,6 +143,19 @@ describe('starter exercises replaced by the Hevy list (#142)', () => {
     );
   });
 
+  test('Given a pull-up moved before its weight was pulled, when the weight arrives, then it goes on to Pull Up (Weighted)', () => {
+    const id = log(USER, [[starterId('Pull Up'), { reps: 5 }]]);
+    seedExerciseLibrary(db, FULL);
+    moveStarterExercises(db, USER);
+    expect(exerciseIds(id)).toEqual([fullId('Pull Up')]);
+
+    db.update(sets).set({ weightKg: 10 }).run();
+    moveStarterExercises(db, USER);
+
+    expect(exerciseIds(id)).toEqual([fullId('Pull Up (Weighted)')]);
+    expect(moveStarterExercises(db, USER).workoutExercises).toBe(0);
+  });
+
   test('Given a rest time already chosen for the Hevy exercise, when moving, then that one is kept', () => {
     const [from, to] = [starterId('Squat (Barbell)'), fullId('Squat (Barbell)')];
     seedExerciseLibrary(db, FULL);

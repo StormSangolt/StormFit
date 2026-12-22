@@ -61,6 +61,29 @@ export function moveStarterExercises(
       moved.workoutExercises++;
     }
 
+    // Weight can arrive in a later pull than the exercise, so a plain row with weight is moved on.
+    for (const { id, weightedId } of replacements.values()) {
+      if (weightedId === null) continue;
+      const late = tx
+        .selectDistinct({ id: workoutExercises.id })
+        .from(workoutExercises)
+        .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+        .innerJoin(sets, eq(sets.workoutExerciseId, workoutExercises.id))
+        .where(
+          and(
+            eq(workouts.userId, userId),
+            isNotNull(workouts.endedAt),
+            eq(workoutExercises.exerciseId, id),
+            gt(sets.weightKg, 0),
+          ),
+        )
+        .all();
+      for (const row of late) {
+        tx.update(workoutExercises).set({ exerciseId: weightedId }).where(eq(workoutExercises.id, row.id)).run();
+        moved.workoutExercises++;
+      }
+    }
+
     const planned = tx
       .select({ row: routineExercises })
       .from(routineExercises)
