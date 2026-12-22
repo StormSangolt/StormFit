@@ -107,6 +107,18 @@ function writePullCursor(tx: Pick<AppDb, 'insert'>, userId: string, cursor: Pull
   tx.insert(appMeta).values({ key: cursorKey(userId), value }).onConflictDoUpdate({ target: appMeta.key, set: { value } }).run();
 }
 
+const claimedKey = (userId: string) => `outbox_claimed:${userId}`;
+
+/**
+ * True once a full pull has claimed the user's changes that named no user. Those still
+ * without one are then not theirs. Migration 0012 cleared the cursors, so a cursor also
+ * means a full pull has run since; the marker covers a full pull that could not set one.
+ */
+export function hasClaimedOldChanges(db: Pick<AppDb, 'select'>, userId: string): boolean {
+  if (readPullCursor(db, userId) !== null) return true;
+  return db.select({ key: appMeta.key }).from(appMeta).where(eq(appMeta.key, claimedKey(userId))).get() !== undefined;
+}
+
 /**
  * The newest server time in a snapshot, or null when no row carries one (empty, or
  * before the migration). Tombstones count only once rows carry `server_updated_at`
@@ -201,7 +213,13 @@ export async function pullOwnData(
       tx.select({ id: workouts.id, endedAt: workouts.endedAt }).from(workouts).where(eq(workouts.userId, userId)).all().map((r) => [r.id, r]),
     );
     const localWorkoutExercises = new Map(
-      tx.select({ id: workoutExercises.id, workoutId: workoutExercises.workoutId }).from(workoutExercises).all().map((r) => [r.id, r]),
+      tx
+        .select({ id: workoutExercises.id, workoutId: workoutExercises.workoutId })
+        .from(workoutExercises)
+        .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+        .where(eq(workouts.userId, userId))
+        .all()
+        .map((r) => [r.id, r]),
     );
     const localSets = new Map(
       tx.select({ id: sets.id, workoutExerciseId: sets.workoutExerciseId }).from(sets).all().map((r) => [r.id, r]),
@@ -228,12 +246,26 @@ export async function pullOwnData(
       'workouts.body_measurements': new Set(),
     };
 
+    /** This user's rows, here or in the answer, also those deleted here: tells whose an old delete is. */
+    const ownIds: Record<SyncedEntity, Set<string>> = {
+      'workouts.routines': new Set(localRoutines),
+      'workouts.routine_exercises': new Set(),
+      'workouts.workouts': new Set(localWorkouts.keys()),
+      'workouts.workout_exercises': new Set(localWorkoutExercises.keys()),
+      'workouts.sets': new Set(),
+      'workouts.body_measurements': new Set(),
+    };
+    const ownRemoteIds = new Set<string>();
+
     for (const entity of SYNCED_ENTITIES) {
       const def = ENTITIES[entity];
       for (const raw of data[def.snapshotKey]) {
         const row = fromRemoteRow(entity, raw);
         if (!row) continue;
         if (def.ownerField && row[def.ownerField] !== userId) continue;
+        if (def.parent && !ownIds[def.parent.entity].has(String(row[def.parent.field]))) continue;
+        ownIds[entity].add(row.id);
+        ownRemoteIds.add(row.id);
         if (def.parent && !presentIds[def.parent.entity].has(String(row[def.parent.field]))) continue;
         if (def.exerciseField && !knownExercises.has(String(row[def.exerciseField]))) {
           incomplete = true; // An own row this phone cannot store yet: pull it again next time.
@@ -251,11 +283,15 @@ export async function pullOwnData(
       }
     }
 
-    // Changes from before the outbox knew its user: the server shows the row is this user's.
+    // Changes from before the outbox knew its user: the server shows the row is this user's. A set
+    // counts also when its exercise is deleted here, so its own delete does not stay behind (#169).
     for (const r of unowned) {
-      if (!SYNCED_ENTITIES.some((entity) => remoteIds[entity].has(r.entityId))) continue;
+      if (!ownRemoteIds.has(r.entityId)) continue;
       tx.update(outbox).set({ userId }).where(eq(outbox.id, r.id)).run();
       counts.claimed++;
+    }
+    if (since === null && unowned.length > 0) {
+      tx.insert(appMeta).values({ key: claimedKey(userId), value: '1' }).onConflictDoNothing().run();
     }
 
     const tombstoned = { workout: new Set<string>(), routine: new Set<string>(), body_measurement: new Set<string>() };
