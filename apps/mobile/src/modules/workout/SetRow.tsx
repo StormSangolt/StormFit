@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, memo, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
@@ -13,6 +13,7 @@ import { useTheme } from '@/lib/theme';
 import { useShake } from '@/lib/ui';
 import { kgToDisplayWeight } from '@/lib/weight';
 
+import type { NumberKeypadProps } from './NumberKeypad';
 import type { SetValues, WorkoutSet } from './storage';
 import {
   copyFromPrevious,
@@ -54,7 +55,15 @@ interface Props {
   hasNextSet?: boolean;
   /** The ticked set beats the exercise's earlier best (#30): shows a small «PR» badge. */
   isPr?: boolean;
+  /**
+   * With this, weight and reps use the app's number keypad instead of the system keyboard (#48): the row
+   * reports the keypad for its focused field, and null when it no longer has one.
+   */
+  onKeypad?: (setId: string, keypad: NumberKeypadProps | null) => void;
 }
+
+/** Fields typed on the app's keypad, with the size of its ± step (weight in the shown unit). */
+const KEYPAD_STEP: Partial<Record<SetField, number>> = { weight: 2.5, reps: 1 };
 
 /** One set: an input per field, committed on blur or when ticked. */
 export const SetRow = memo(function SetRow({
@@ -75,6 +84,7 @@ export const SetRow = memo(function SetRow({
   registerFlush,
   hasNextSet = false,
   isPr = false,
+  onKeypad,
 }: Props) {
   const { t, i18n } = useTranslation('workout');
   const { colors } = useTheme();
@@ -238,6 +248,59 @@ export const SetRow = memo(function SetRow({
     return () => registerFlush(null);
   }, [registerFlush]);
 
+  const changeDraft = (i: number, text: string) => {
+    const field = fields[i]!;
+    onFocusInput?.();
+    if (field === 'weight') {
+      setPendingHeavyWeight(null);
+      setHeavyWarningOpen(false);
+    }
+    setDrafts((d) => d.map((v, j) => (j === i ? sanitizeFieldInput(field, text) : v)));
+  };
+
+  // The focused keypad field; `fresh` until the first key, like `selectTextOnFocus`.
+  const [keypadFocus, setKeypadFocus] = useState<{ index: number; fresh: boolean } | null>(null);
+  const changeDraftRef = useRef(changeDraft);
+  useEffect(() => {
+    changeDraftRef.current = changeDraft;
+  });
+  const keypadDraft = keypadFocus ? (drafts[keypadFocus.index] ?? '') : '';
+  useEffect(() => {
+    if (!onKeypad || !keypadFocus) return;
+    const { index: i, fresh } = keypadFocus;
+    const field = fields[i]!;
+    onKeypad(set.id, {
+      value: keypadDraft,
+      fresh,
+      step: KEYPAD_STEP[field]!,
+      allowDecimal: field === 'weight',
+      onChange: (text) => {
+        setKeypadFocus({ index: i, fresh: false });
+        changeDraftRef.current(i, text);
+      },
+      onNext: () => {
+        if ((i < fields.length - 1 || hasNextSet) && onSubmitField) onSubmitField(i);
+        else Keyboard.dismiss();
+      },
+    });
+    return () => onKeypad(set.id, null);
+  }, [onKeypad, keypadFocus, keypadDraft, fields, set.id, hasNextSet, onSubmitField]);
+
+  // Android keeps an open system keyboard when focus moves to a field that does not ask for one,
+  // so close it and focus the field again (once).
+  const refocusingRef = useRef(false);
+  const focusKeypadField = (i: number, input: { focus: () => void }) => {
+    setKeypadFocus({ index: i, fresh: true });
+    if (refocusingRef.current) {
+      refocusingRef.current = false;
+    } else if (Keyboard.isVisible()) {
+      refocusingRef.current = true;
+      Keyboard.dismiss();
+      requestAnimationFrame(() => input.focus());
+    }
+  };
+  const inputsRef = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
+
   // An empty set just goes. A filled or ticked one goes too, but can be undone («Angre»).
   const remove = () => {
     const empty = !done && drafts.every((d) => d.trim() === '');
@@ -345,10 +408,16 @@ export const SetRow = memo(function SetRow({
         const hasNext = i < fields.length - 1 || hasNextSet;
         const fieldPlaceholder = field === 'weight' ? weightUnit : t(`field.${field}`);
         const showHeavyBadge = field === 'weight' && pendingHeavyWeight !== null;
+        const usesKeypad = onKeypad !== undefined && KEYPAD_STEP[field] !== undefined;
         return (
           <ShakeWrap key={field} shakeKey={shakeKeys[field] ?? 0} style={styles.inputWrap}>
             <TextInput
-              ref={registerInput ? (el) => registerInput(i, el) : undefined}
+              ref={(el) => {
+                inputsRef.current[i] = el;
+                registerInput?.(i, el);
+              }}
+              testID={`set-input-${set.id}-${field}`}
+              showSoftInputOnFocus={!usesKeypad}
               style={[
                 styles.input,
                 { backgroundColor: colors.background, borderColor: colors.border, color: colors.text },
@@ -371,15 +440,13 @@ export const SetRow = memo(function SetRow({
               // drag and the list cannot scroll (#148). Multiline fields wrap instead; `submitBehavior` still
               // makes Enter submit, never add a line.
               multiline={Platform.OS === 'android'}
-              onFocus={onFocusInput}
-              onChangeText={(text) => {
+              onFocus={() => {
                 onFocusInput?.();
-                if (field === 'weight') {
-                  setPendingHeavyWeight(null);
-                  setHeavyWarningOpen(false);
-                }
-                setDrafts((d) => d.map((v, j) => (j === i ? sanitizeFieldInput(field, text) : v)));
+                const input = inputsRef.current[i];
+                if (usesKeypad && input) focusKeypadField(i, input);
               }}
+              onBlur={() => setKeypadFocus((current) => (current?.index === i ? null : current))}
+              onChangeText={(text) => changeDraft(i, text)}
               onSubmitEditing={onSubmitField ? () => onSubmitField(i) : undefined}
               onEndEditing={() => commit()}
             />

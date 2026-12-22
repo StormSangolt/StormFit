@@ -18,6 +18,8 @@ export interface NumberKeypadProps {
   onChange: (nextValue: string) => void;
   /** Called when «Neste» / «Next» is pressed. */
   onNext: () => void;
+  /** The value is selected, as when a field gets focus: the first typed key replaces it. Steps still use it. */
+  fresh?: boolean;
 }
 
 const MIN_KEY_HEIGHT = 52;
@@ -26,7 +28,7 @@ const MIN_KEY_HEIGHT = 52;
  * Custom numeric keypad (#76 part 1) with large (>= 48 dp) keys and a fixed 4×4 layout:
  * digits 1–9, 0, decimal separator, backspace, −step, +step, and «Neste».
  */
-export function NumberKeypad({ value, step, allowDecimal, onChange, onNext }: NumberKeypadProps) {
+export function NumberKeypad({ value, step, allowDecimal, onChange, onNext, fresh = false }: NumberKeypadProps) {
   const { t, i18n } = useTranslation('workout');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -35,8 +37,10 @@ export function NumberKeypad({ value, step, allowDecimal, onChange, onNext }: Nu
   const stepLabel = String(step).replace('.', decimalSeparator);
 
   const press = (key: KeypadKey) => {
-    const next = applyKey(value, key, { step, allowDecimal, decimalSeparator });
-    if (next !== value) onChange(next);
+    const base = fresh && key !== '+' && key !== '-' ? '' : value;
+    const next = applyKey(base, key, { step, allowDecimal, decimalSeparator });
+    // A fresh value is reported even when unchanged, so the next key appends instead of replacing.
+    if (fresh || next !== value) onChange(next);
   };
 
   return (

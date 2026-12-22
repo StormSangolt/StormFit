@@ -1,7 +1,7 @@
 /** The active workout screen: exercises, set rows, rest timer, notes, reorder and finish. */
 import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,6 +21,7 @@ import { ElapsedClock } from './ElapsedClock';
 import { FinishSummarySheet } from './FinishSummarySheet';
 import type { DeletedSet, FinishDetails, SetValues, WorkoutComparison, WorkoutExerciseView, WorkoutSet, WorkoutView } from './storage';
 import { IncompleteSetsSheet } from './IncompleteSetsSheet';
+import { NumberKeypad, type NumberKeypadProps } from './NumberKeypad';
 import { leaveOutExercise, leaveOutSet, type LeftOut, NOTHING_LEFT_OUT, withoutLeftOut } from './leftOut';
 import { formatRest, RestPicker } from './RestPicker';
 import type { RestTimer } from './restTimer';
@@ -87,6 +88,7 @@ interface BoundSetRowProps {
   onFocusExercise: (exerciseIndex: number) => void;
   onAdvanceInput: (setId: string, fieldIndex: number) => void;
   onSetCompleted: (setId: string) => void;
+  onKeypad: (setId: string, keypad: NumberKeypadProps | null) => void;
 }
 
 const BoundSetRow = memo(
@@ -109,6 +111,7 @@ const BoundSetRow = memo(
     onFocusExercise,
     onAdvanceInput,
     onSetCompleted,
+    onKeypad,
   }: BoundSetRowProps) {
     const onChange = useCallback(
       (values: Partial<SetValues>, completed?: boolean) => onChangeSet(set.id, values, completed),
@@ -156,6 +159,7 @@ const BoundSetRow = memo(
         onFocusInput={onFocusInput}
         onSubmitField={onSubmitField}
         onCompleted={onCompleted}
+        onKeypad={onKeypad}
       />
     );
   });
@@ -184,6 +188,7 @@ interface ExerciseCardProps {
   onFocusExercise: (exerciseIndex: number) => void;
   onAdvanceInput: (setId: string, fieldIndex: number) => void;
   onSetCompleted: (setId: string) => void;
+  onKeypad: (setId: string, keypad: NumberKeypadProps | null) => void;
 }
 
 const ExerciseCard = memo(
@@ -208,6 +213,7 @@ const ExerciseCard = memo(
     onFocusExercise,
     onAdvanceInput,
     onSetCompleted,
+    onKeypad,
   }: ExerciseCardProps) {
     const { t } = useTranslation('workout');
     const { weightUnit } = usePreferences().preferences;
@@ -421,6 +427,7 @@ const ExerciseCard = memo(
                   onFocusExercise={onFocusExercise}
                   onAdvanceInput={onAdvanceInput}
                   onSetCompleted={onSetCompleted}
+                  onKeypad={onKeypad}
                 />
               </Animated.View>
             ))}
@@ -621,6 +628,36 @@ export function ActiveWorkoutScreen({
     Keyboard.dismiss();
   }, []);
 
+  // The app's keypad for the focused weight or reps field (#48); the set row owns the text.
+  const [keypad, setKeypad] = useState<{ setId: string; props: NumberKeypadProps } | null>(null);
+  const onKeypad = useCallback((setId: string, props: NumberKeypadProps | null) => {
+    setKeypad((current) => (props ? { setId, props } : current?.setId === setId ? null : current));
+  }, []);
+  const keypadOpen = keypad !== null;
+  // Back closes the keypad, as it does the system keyboard. Blurring the field saves it.
+  useEffect(() => {
+    if (!keypadOpen) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      Keyboard.dismiss();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [keypadOpen]);
+
+  // Leaving for the exercise picker blurs the field, so the keypad does not take its back button.
+  const replaceRef = useRef(onReplaceExercise);
+  useEffect(() => {
+    replaceRef.current = onReplaceExercise;
+  });
+  const replaceExercise = useCallback((workoutExerciseId: string) => {
+    Keyboard.dismiss();
+    replaceRef.current?.(workoutExerciseId);
+  }, []);
+  const addExercises = () => {
+    Keyboard.dismiss();
+    onAddExercises();
+  };
+
   const deleteSet = useCallback((setId: string, n: number, undoable: boolean) => {
     const deleted = callbacksRef.current.onDeleteSet(setId);
     setUndo(deleted && undoable ? { deleted, n } : null);
@@ -768,7 +805,7 @@ export function ActiveWorkoutScreen({
                   drag={drag}
                   onOpenRest={openRest}
                   onOpenExercise={hasOpenExercise ? openExercise : undefined}
-                  onReplaceExercise={onReplaceExercise}
+                  onReplaceExercise={onReplaceExercise ? replaceExercise : undefined}
                   onRemoveExercise={hasRemoveExercise ? confirmRemoveExercise : undefined}
                   onChangeSet={handleChangeSet}
                   onOpenSetKind={onChangeSetKind ? openSetKind : undefined}
@@ -780,13 +817,14 @@ export function ActiveWorkoutScreen({
                   onFocusExercise={focusExercise}
                   onAdvanceInput={advanceInput}
                   onSetCompleted={onSetCompleted}
+                  onKeypad={onKeypad}
                 />
               )}
               ListFooterComponent={
                 <Animated.View layout={SET_LAYOUT_TRANSITION} style={styles.footer}>
                   <Pressable
                     style={({ pressed }) => [styles.addButton, pressed && styles.pressedSoft]}
-                    onPress={onAddExercises}
+                    onPress={addExercises}
                   >
                     <Text style={styles.addText}>{t('active.addExercises')}</Text>
                   </Pressable>
@@ -809,6 +847,12 @@ export function ActiveWorkoutScreen({
         </KeyboardAvoidingView>
         {!showIncomplete && undoBar}
         <RestTimerBar timer={restTimer} />
+        {keypad && !showIncomplete && !showSummary ? (
+          // Taps between the keys must not reach the wrapper that dismisses the keyboard.
+          <View onStartShouldSetResponder={() => true}>
+            <NumberKeypad {...keypad.props} />
+          </View>
+        ) : null}
         {showIncomplete && (
           <IncompleteSetsSheet
             workout={finishView}
