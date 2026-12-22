@@ -126,6 +126,38 @@ describe('felles periodevelger (#54–#56)', () => {
     expect([field('from'), field('to')]).toEqual(['Fra: 1. okt. 2026', 'Til: 16. des. 2026']);
   });
 
+  test('Given an open calendar, when I press back on Android, then only the calendar closes, and the next back closes the sheet', async () => {
+    await openCustom();
+    await press('period-picker-from');
+    await fireEvent(screen.getByTestId('day-calendar-title'), 'requestClose');
+    expect(screen.queryByTestId('day-calendar-title')).toBeNull();
+    expect(screen.getByTestId('period-picker-sheet')).toBeTruthy();
+
+    await fireEvent(screen.getByTestId('period-picker-from'), 'requestClose');
+    expect(screen.queryByTestId('period-picker-sheet')).toBeNull();
+  });
+
+  test('Given no workouts and a start in March last year, when I step a year back for the end, then it stops at March (#109)', async () => {
+    await render(
+      tree(
+        <PeriodPicker value="custom" onChange={jest.fn()} today={TODAY} customRange={{ from: new Date(2025, 2, 10), to: new Date(2026, 0, 5) }} />,
+      ),
+    );
+    await press('period-picker-button');
+    await press('period-picker-to');
+    await press('day-calendar-title');
+    await press('day-calendar-prev');
+    expect(title()).toBe('2025 ▴');
+    expect(screen.getByTestId('day-calendar-prev').props.accessibilityState.disabled).toBe(true);
+    expect([2, 3].map((n) => screen.getByTestId(`day-calendar-month-${n}`).props.accessibilityState)).toEqual([
+      { selected: false, disabled: true },
+      { selected: true, disabled: false },
+    ]);
+    await press('day-calendar-title');
+    expect(title()).toBe('Mars 2025 ▾');
+    expect(day(10).props.accessibilityLabel).not.toMatch(/trening/);
+  });
+
   test('Given the selected period, when the picker renders, then the button shows it and a custom range prefills the fields', async () => {
     const onChange = jest.fn();
     const view = await render(tree(<PeriodPicker value="3m" onChange={onChange} today={TODAY} />));
