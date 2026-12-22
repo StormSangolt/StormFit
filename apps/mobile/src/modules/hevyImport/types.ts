@@ -17,7 +17,12 @@ export interface HevyExercise {
 }
 
 export interface HevyWorkout {
+  /** At most as long as the server accepts. */
   title: string;
+  /** True when the title in the file was longer and has been cut. */
+  titleShortened: boolean;
+  /** Sets left out because the server would reject a value in them. */
+  invalidSets: number;
   /**
    * The start time as written in the file, as wall-clock text (e.g.
    * «2026-12-01T17:30»). Identifies the workout on import, so the same file
@@ -34,6 +39,10 @@ export interface HevyWorkout {
 export type SkipNote =
   /** A workout whose start time could not be read. */
   | { kind: 'badDate'; title: string; value: string }
+  /** Sets with a negative or too large number, which could never be synced. */
+  | { kind: 'invalidSets'; title: string; startedAt: Date; count: number }
+  /** A workout title cut to the longest the server accepts. */
+  | { kind: 'titleShortened'; title: string; startedAt: Date }
   /** Sets with no weight, reps, time or distance. */
   | { kind: 'emptySets'; count: number }
   /**

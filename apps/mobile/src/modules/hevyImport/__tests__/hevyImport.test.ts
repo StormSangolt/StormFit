@@ -3,10 +3,12 @@ import { count } from 'drizzle-orm';
 import type { AppDb } from '@/db';
 import { exercises, sets, workouts } from '@/db/schema';
 import { seedExerciseLibrary } from '@/modules/exercises';
-import { HEVY_IMPORT_ERRORS, type HevyFile, importHevyWorkouts, parseCsv, parseHevyCsv, parseHevyDate, planHevyImport } from '@/modules/hevyImport';
+import { HEVY_IMPORT_ERRORS, type HevyFile, importHevyWorkouts, parseCsv, parseHevyCsv, parseHevyDate, planHevyImport, workoutsToCsv } from '@/modules/hevyImport';
 import {
   getPreviousSets,
   getWorkoutView,
+  getWorkoutViews,
+  saveWorkout,
   listFinishedWorkoutIds,
   startWorkoutFromPlan,
   type RepositoryDeps,
@@ -252,6 +254,100 @@ describe('#85 import workouts from a Hevy CSV', () => {
       ['Squat (Barbell)', 1],
       ['Bench Press (Barbell)', 1],
     ]);
+  });
+});
+
+describe('Hevy import of the app\'s own export and of values the server rejects', () => {
+  let db: AppDb;
+  let deps: RepositoryDeps;
+
+  beforeEach(async () => {
+    db = await createTestDb();
+    deps = { db, now: () => TODAY, newId: sequentialIds() };
+    seedExerciseLibrary(db, library);
+  });
+
+  const header = 'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps,distance_km,duration_seconds';
+  const row = (title: string, index: number, weight: string, reps: string, km = '', seconds = '') =>
+    `${title},"2 Dec 2026, 10:00","2 Dec 2026, 11:00",Bench Press (Barbell),${index},normal,${weight},${reps},${km},${seconds}`;
+  const parse = (...rows: string[]) => {
+    const parsed = parseHevyCsv([header, ...rows].join('\n'));
+    if (!parsed.ok) throw new Error(parsed.code);
+    return parsed.value;
+  };
+
+  test('Given a workout logged in the app, when I import the app\'s export of it, then it is not added again', () => {
+    saveWorkout(deps, {
+      id: '00000000-0000-4000-8000-0000000000b1',
+      userId: USER,
+      routineId: null,
+      title: 'Logged in the app',
+      startedAt: new Date(2026, 11, 2, 10, 0, 17, 483),
+      endedAt: new Date(2026, 11, 2, 11, 0, 5, 120),
+      notes: null,
+      visibility: 'private',
+      exercises: [
+        {
+          id: '00000000-0000-4000-8000-0000000000b2',
+          exerciseId: BENCH,
+          position: 0,
+          notes: null,
+          sets: [
+            {
+              id: '00000000-0000-4000-8000-0000000000b3',
+              position: 0,
+              setKind: 'normal',
+              weightKg: 80,
+              reps: 5,
+              durationS: null,
+              distanceM: null,
+              completedAt: TODAY,
+            },
+          ],
+        },
+      ],
+    });
+    const exported = parseHevyCsv(workoutsToCsv(getWorkoutViews(db, listFinishedWorkoutIds(db, USER))));
+    if (!exported.ok) throw new Error(exported.code);
+
+    expect(planHevyImport(db, USER, exported.value)).toMatchObject({ workouts: [], alreadyImported: 1 });
+    importHevyWorkouts(deps, USER, exported.value);
+    expect(listFinishedWorkoutIds(db, USER)).toHaveLength(1);
+    // Another user's workout at the same time does not count.
+    expect(planHevyImport(db, OTHER_USER, exported.value).workouts).toHaveLength(1);
+  });
+
+  test('Given negative and too large numbers, when I import, then those sets are left out and reported', () => {
+    const file = parse(
+      row('A', 0, '-5', '5'),
+      row('A', 1, '10000', '5'),
+      row('A', 2, '80', '-1'),
+      row('A', 3, '', '', '-1', '60'),
+      row('A', 4, '', '', '1', '-60'),
+      row('A', 5, '', '', '10000', '60'),
+      row('A', 6, '80', '3000000000'),
+      row('A', 7, '9999.99', '5'),
+    );
+    const plan = planHevyImport(db, USER, file);
+    expect(plan.workouts[0]!.exercises[0]!.sets.map((s) => s.weightKg)).toEqual([9999.99]);
+    expect(plan.skipped).toEqual([{ kind: 'invalidSets', title: 'A', startedAt: new Date(2026, 11, 2, 10, 0), count: 7 }]);
+  });
+
+  test('Given a workout where every set is invalid, when I preview it, then it is not imported and I see why', () => {
+    const plan = planHevyImport(db, USER, parse(row('A', 0, '-5', '5')));
+    expect(plan.workouts).toEqual([]);
+    expect(plan.skipped.map((n) => n.kind)).toEqual(['invalidSets', 'emptyWorkout']);
+  });
+
+  test('Given a title over 200 characters, when I import, then it is cut to 200 and reported, and not again on a second import', () => {
+    const file = parse(row('💪'.repeat(201), 0, '80', '5'));
+    const plan = planHevyImport(db, USER, file);
+    expect(plan.workouts[0]!.title).toBe('💪'.repeat(200));
+    expect(plan.skipped.map((n) => n.kind)).toEqual(['titleShortened']);
+    expect(planHevyImport(db, USER, parse(row('y'.repeat(200), 0, '80', '5'))).skipped).toEqual([]);
+
+    importHevyWorkouts(deps, USER, file);
+    expect(planHevyImport(db, USER, file).skipped).toEqual([]);
   });
 });
 

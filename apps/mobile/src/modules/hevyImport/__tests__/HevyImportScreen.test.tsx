@@ -40,11 +40,11 @@ describe('#85 Hevy import screen', () => {
     seedExerciseLibrary(db, library);
   });
 
-  const show = () =>
+  const show = (text = SAMPLE) =>
     render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
         <I18nextProvider i18n={i18n}>
-          <HevyImportScreen deps={deps} userId={USER} pickFile={async () => ok({ name: 'workouts.csv', text: SAMPLE })} onClose={jest.fn()} />
+          <HevyImportScreen deps={deps} userId={USER} pickFile={async () => ok({ name: 'workouts.csv', text })} onClose={jest.fn()} />
         </I18nextProvider>
       </SafeAreaProvider>,
     );
@@ -54,7 +54,7 @@ describe('#85 Hevy import screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
 
     expect(await screen.findByText('2 økter blir importert, 10 sett')).toBeTruthy();
-    expect(screen.getByText('Dette blir ikke importert nå')).toBeTruthy();
+    expect(screen.getByText('Hoppet over eller endret')).toBeTruthy();
     expect(screen.getByText(/«Legs» .* venter fordi Mystery Machine Press ikke finnes i øvelsesbiblioteket/)).toBeTruthy();
     expect(screen.getByText('• 1 tomt sett (uten vekt, reps eller tid)')).toBeTruthy();
     expect(listFinishedWorkoutIds(db, USER)).toHaveLength(0);
@@ -72,8 +72,22 @@ describe('#85 Hevy import screen', () => {
 
     await show();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Velg fil' }).at(-1)!);
-    expect(await screen.findByText('2 økter fra filen er allerede importert og hoppes over.')).toBeTruthy();
+    expect(await screen.findByText('2 økter fra filen finnes allerede og hoppes over.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Importer 0 økter' })).toBeDisabled();
+  });
+
+  it('Given a file with a negative weight and a too long title, when I choose it, then I see what is skipped and shortened', async () => {
+    const title = 'x'.repeat(201);
+    const text = [
+      'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps',
+      `${title},"2 Dec 2026, 10:00","2 Dec 2026, 11:00",Bench Press (Barbell),0,normal,-5,5`,
+      `${title},"2 Dec 2026, 10:00","2 Dec 2026, 11:00",Bench Press (Barbell),1,normal,80,5`,
+    ].join('\n');
+    await show(text);
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+
+    expect(await screen.findByText(/1 sett hoppet over \(negativt eller for stort tall\)/)).toBeTruthy();
+    expect(screen.getByText(/tittelen er forkortet til 200 tegn/)).toBeTruthy();
   });
 
   it('Given the local database fails while the preview is made, when I choose a file, then I see the error code and can choose again', async () => {

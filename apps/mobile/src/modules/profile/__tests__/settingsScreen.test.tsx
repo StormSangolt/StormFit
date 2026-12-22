@@ -243,7 +243,7 @@ describe('Settings screen, theme, accent and kg/lbs (#155, #97)', () => {
     expect(options).toEqual(expect.objectContaining({ mimeType: 'text/csv' }));
     const lines = new File(uri).textSync().split('\n');
     expect(lines[0]).toBe(
-      'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps,distance_km,duration_seconds',
+      'title,start_time,end_time,description,exercise_title,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds',
     );
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain('Push A');
