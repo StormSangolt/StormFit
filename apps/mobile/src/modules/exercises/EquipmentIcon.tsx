@@ -2,7 +2,7 @@ import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 import { useTheme } from '@/lib/theme';
 
-import { customEquipmentTypes, type Equipment, equipmentTypes } from './search';
+import { type Equipment, equipmentTypes } from './search';
 
 export interface EquipmentIconProps {
   /** Hevy equipment key (null/undefined maps to bodyweight `none`). */
@@ -12,7 +12,7 @@ export interface EquipmentIconProps {
   color?: string;
 }
 
-const KNOWN_EQUIPMENT: ReadonlySet<string> = new Set<string>([...equipmentTypes, ...customEquipmentTypes]);
+const KNOWN_EQUIPMENT: ReadonlySet<string> = new Set<string>(equipmentTypes);
 
 /** Normalizes nullable/unknown equipment values to one of the known Equipment keys. */
 export function normalizeEquipment(equipment: string | null | undefined): Equipment {

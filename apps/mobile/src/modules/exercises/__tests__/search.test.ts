@@ -1,4 +1,5 @@
 import type { AppDb } from '@/db';
+import { exercises } from '@/db/schema';
 import { expandSearchTerm, searchExercises, seedExerciseLibrary } from '@/modules/exercises';
 import { createTestDb } from '@/test/createTestDb';
 import { TEST_BENCH_TEMPLATE_ID, TEST_EXERCISES } from '@/test/exerciseFixture';
@@ -38,6 +39,31 @@ describe('1.5 pick exercises from the list', () => {
     const bodyweight = searchExercises(db, { query: 'jump squat', equipment: 'none' });
     expect(bodyweight.map((r) => r.name)).toContain('Jump Squat');
     expect(bodyweight.every((r) => r.equipment === null)).toBe(true);
+  });
+
+  it('Given cable exercises Hevy files under machine, when I filter on cable, then they are shown there and not under machine (#78)', () => {
+    const cable = searchExercises(db, { equipment: 'cable' }).map((r) => r.name);
+    expect(cable).toEqual(expect.arrayContaining(['Bench Press (Cable)', 'Lat Pulldown (Cable)']));
+    expect(cable.every((n) => /cable/i.test(n))).toBe(true);
+    expect(searchExercises(db, { equipment: 'machine' }).filter((r) => /cable/i.test(r.name))).toEqual([]);
+  });
+
+  it('Given a custom exercise saved with cable, when I filter on cable, then it is shown (#78)', async () => {
+    const own = await createTestDb();
+    own
+      .insert(exercises)
+      .values({
+        id: 'f0000000-0000-4000-8000-000000000901',
+        name: 'Min favoritt',
+        type: 'weight_reps',
+        primaryMuscles: ['chest'],
+        secondaryMuscles: [],
+        equipment: 'cable',
+        isCustom: true,
+        ownerId: 'f0000000-0000-4000-8000-000000000001',
+      })
+      .run();
+    expect(searchExercises(own, { equipment: 'cable' }).map((r) => r.name)).toEqual(['Min favoritt']);
   });
 
   it('treats % and _ in the search as plain text', () => {

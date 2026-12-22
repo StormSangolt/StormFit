@@ -151,10 +151,10 @@ describe('169 ExercisePickerScreen recent exercises', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('Given the picker is open, when I look at the equipment filter, then there is no cable chip that would always match 0 exercises', async () => {
+  it('Given the picker is open, when I look at the equipment filter, then «Kabel» and «Slynge (TRX)» are there (#78)', async () => {
     await render(wrap(<ExercisePickerScreen db={db} userId={USER_ID} onConfirm={jest.fn()} onCancel={jest.fn()} />));
 
-    expect(screen.getByText('Stang')).toBeTruthy();
-    expect(screen.queryByText('Kabel')).toBeNull();
+    expect(screen.getByText('Kabel')).toBeTruthy();
+    expect(screen.getByText('Slynge (TRX)')).toBeTruthy();
   });
 });

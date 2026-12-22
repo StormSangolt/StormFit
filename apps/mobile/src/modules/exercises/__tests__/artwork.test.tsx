@@ -8,7 +8,6 @@ import {
   buildExerciseHighlights,
   buildMuscleHeatmap,
   EquipmentIcon,
-  customEquipmentTypes,
   equipmentTypes,
   ExerciseArtwork,
   MuscleMap,
@@ -261,7 +260,7 @@ describe('#167 exercise muscle maps and offline SVG artwork', () => {
   );
 
   it('Given every equipment type in the library plus null and unknown, when EquipmentIcon renders, then each resolves cleanly offline', async () => {
-    for (const eq of [...equipmentTypes, ...customEquipmentTypes]) {
+    for (const eq of equipmentTypes) {
       await render(<EquipmentIcon equipment={eq} />);
       expect(screen.getByTestId(`equipment-icon-${eq}`)).toBeTruthy();
     }
