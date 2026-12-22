@@ -10,7 +10,7 @@ import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PANEL_ENTERING, PANEL_EXITING, PressableScale } from '@/lib/ui';
+import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PressableScale } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -19,6 +19,7 @@ import { confirmFinishWorkout, finishWithReceipt } from './confirmFinish';
 import { DragHandle, DragOverlay, type ExerciseDrag, useExerciseDrag, useFullListStyle } from './ExerciseDrag';
 import { ElapsedClock } from './ElapsedClock';
 import { ExerciseMenu } from './ExerciseMenu';
+import { KeypadPanel } from './KeypadPanel';
 import { FinishSummarySheet } from './FinishSummarySheet';
 import type { DeletedSet, FinishDetails, SetValues, WorkoutComparison, WorkoutExerciseView, WorkoutSet, WorkoutView } from './storage';
 import { IncompleteSetsSheet } from './IncompleteSetsSheet';
@@ -875,10 +876,9 @@ export function ActiveWorkoutScreen({
         {!showIncomplete && undoBar}
         <RestTimerBar timer={restTimer} />
         {keypad && !showIncomplete && !showSummary ? (
-          // Taps between the keys must not reach the wrapper that dismisses the keyboard.
-          <Animated.View entering={PANEL_ENTERING} exiting={PANEL_EXITING} onStartShouldSetResponder={() => true}>
+          <KeypadPanel>
             <NumberKeypad {...keypad.props} />
-          </Animated.View>
+          </KeypadPanel>
         ) : null}
         {showIncomplete && (
           <IncompleteSetsSheet

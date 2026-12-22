@@ -176,6 +176,7 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 - `ExerciseMenu.tsx` The «⋯» menu of one exercise in the active workout: replace it, swap it with the next when it is busy (#171), or delete…
 - `FinishSummarySheet.tsx` Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button.
 - `IncompleteSetsSheet.tsx` Sheet from «Fullfør» listing unfinished sets so each can be filled, ticked or removed.
+- `KeypadPanel.tsx` Makes room for the number keypad by growing from the bottom, so the list and the keys move together.
 - `NumberKeypad.tsx` Custom number keypad for weight, reps and duration in set rows.
 - `PrNotice.tsx` Celebratory live notice in the active workout when a ticked set is a new personal record (#30, #144).
 - `ReplaceLosesSetsDialog.tsx` Dialog that warns that replacing an exercise deletes its logged sets.
