@@ -7,6 +7,7 @@ import { isAssisted, isWorkingSet, loadKg, setBodyWeightSql } from '@/lib/setRul
 import type { ExerciseComparison, ExerciseProgressDirection, WorkoutComparison, WorkoutView } from '@/modules/workout';
 
 import { estimateOneRepMax } from './exerciseStats';
+import { detectWorkoutPersonalRecords, loadExercisePrBaselines } from './records';
 
 export interface PreviousExerciseSession {
   exerciseId: string;
@@ -68,6 +69,8 @@ export function compareWorkoutWithHistory(
   workout: WorkoutView,
   priorByExercise: ReadonlyMap<string, PreviousExerciseSession>,
   allTimeBestByExercise: ReadonlyMap<string, ExerciseAllTimeBest>,
+  /** Exercises with an e1RM record by the set rules (`records.ts`); without it, a higher e1RM is enough. */
+  e1rmRecordIds?: ReadonlySet<string>,
 ): WorkoutComparison {
   const byExercise = new Map<
     string,
@@ -150,7 +153,8 @@ export function compareWorkoutWithHistory(
       best !== null &&
       best.bestE1rmKg !== null &&
       current.recordE1rmKg !== null &&
-      current.recordE1rmKg > best.bestE1rmKg;
+      current.recordE1rmKg > best.bestE1rmKg &&
+      (e1rmRecordIds?.has(exerciseId) ?? true);
 
     const isSessionVolumePr =
       !current.assisted &&
@@ -332,5 +336,15 @@ export function loadWorkoutComparison(db: AppDb, userId: string, workout: Workou
     if (latest) priorByExercise.set(exerciseId, latest);
   }
 
-  return compareWorkoutWithHistory(workout, priorByExercise, allTimeBest);
+  const baselines = loadExercisePrBaselines(db, userId, exerciseIds, {
+    excludeWorkoutId: workout.id,
+    before: workout.startedAt,
+  });
+  const e1rmRecordIds = new Set(
+    detectWorkoutPersonalRecords(workout, baselines)
+      .filter((record) => record.kind === 'best_e1rm')
+      .map((record) => record.exerciseId),
+  );
+
+  return compareWorkoutWithHistory(workout, priorByExercise, allTimeBest, e1rmRecordIds);
 }

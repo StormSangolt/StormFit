@@ -118,6 +118,14 @@ describe('144 animated PR celebration notice', () => {
     jest.useRealTimers();
   });
 
+  test.each([
+    ['most_reps_at_weight', undefined, 'Flest reps på 110 kg! Benkpress: 110 kg × 8'],
+    ['best_e1rm', 139.3, 'Ny beste 1RM: 139,3 kg! Benkpress: 110 kg × 8'],
+  ] as const)('Given a %s record, when PrNotice renders, then it names the record', async (kind, e1rmKg, message) => {
+    await renderWithProviders(<PrNotice notice={{ ...BENCH_PR, kind, e1rmKg }} onDismiss={jest.fn()} />);
+    expect(screen.getByText(message)).toBeTruthy();
+  });
+
   test('Given a new PR set, when PrNotice renders, then it keeps screen-reader text, shows big exercise and result with trophy, glint, 12-16 confetti, one success haptic and dismisses after 3.5 s', async () => {
     const onDismiss = jest.fn();
     await renderWithProviders(<PrNotice notice={BENCH_PR} onDismiss={onDismiss} />);
