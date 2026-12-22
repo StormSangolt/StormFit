@@ -1,6 +1,5 @@
 export {
   summarizeBodyWeight,
-  weightOn,
   type BodyWeightEntry,
   type BodyWeightSummary,
 } from './bodyWeight';

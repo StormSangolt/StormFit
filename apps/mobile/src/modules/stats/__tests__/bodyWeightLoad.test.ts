@@ -3,7 +3,6 @@ import type { AppDb } from '@/db';
 import { loadCalendarWorkouts, loadWeekSummary } from '@/modules/profile';
 import {
   bucketTotals,
-  buildTrendSeries,
   detectWorkoutPersonalRecords,
   exerciseHistory,
   getExerciseProgress,
@@ -16,7 +15,6 @@ import {
   loadWorkoutComparison,
   loadWorkoutsInRange,
   personalRecordSetIds,
-  recordsForPeriod,
   summarizeExerciseHistory,
 } from '@/modules/stats';
 import {
@@ -240,7 +238,6 @@ describe('Body weight in volume and estimated 1RM (#59)', () => {
     expect(volumeOf(id)).toBe(expected);
     expect(loadCalendarWorkouts(db, USER)[0]!.volumeKg).toBe(expected);
     expect(bucketTotals(views, range, 'volume')[0]!.value).toBe(expected);
-    expect(buildTrendSeries(views, range, 'volume').points[0]!.value).toBeCloseTo(expected, 1);
     expect(loadWorkoutComparison(db, USER, getWorkoutView(db, id)!).currentVolumeKg).toBe(expected);
     const week = loadWeekSummary(db, USER, dec(10));
     expect(week.totalVolumeKg).toBeCloseTo(expected + 78.4 * 6, 2);
@@ -250,7 +247,6 @@ describe('Body weight in volume and estimated 1RM (#59)', () => {
     expect(loadExerciseRecordsSummary(db, USER, PULL_UP)).toMatchObject({ bestE1rmKg, bestSessionVolumeKg, bestSetVolumeKg });
     expect(getExerciseRecord(db, USER, PULL_UP)).toMatchObject({ heaviestKg: 12.5, heaviestReps: 5, bestE1rmKg, workouts: 2 });
     expect(listExerciseRecords(db, USER).find((e) => e.exerciseId === PULL_UP)!.bestE1rmKg).toBe(bestE1rmKg);
-    expect(recordsForPeriod(all, PULL_UP, 'all', dec(31))).toMatchObject({ topWeightKg: 12.5, bestE1rmKg });
     expect(getExerciseProgress(db, USER, PULL_UP).map((p) => [p.heaviestKg, p.bestE1rmKg])).toEqual([
       [null, 94.1],
       [12.5, bestE1rmKg],

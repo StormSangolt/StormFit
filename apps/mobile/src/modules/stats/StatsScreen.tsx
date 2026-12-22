@@ -26,10 +26,10 @@ import {
   sortExerciseRows,
 } from './exerciseRows';
 import { MuscleBalanceCard } from './MuscleBalanceCard';
-import { muscleBalance } from './muscleBalance';
+import { BALANCE_REGIONS, muscleBalance } from './muscleBalance';
 import { heatmapLevels } from './heatmap';
 import { MuscleHeatmapCard } from './MuscleHeatmapCard';
-import { BALANCE_REGIONS, type RangeMuscleStats, summarizeMuscleTraining } from './muscleCounts';
+import { type RangeMuscleStats, summarizeMuscleTraining } from './muscleCounts';
 import { PeriodPicker, type PeriodRange } from './PeriodPicker';
 import { previousDateRange, resolveDateRange, type ResolvedDateRange, type StatsPeriod } from './periods';
 import { TrendChart } from './TrendChart';
