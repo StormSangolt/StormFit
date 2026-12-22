@@ -253,11 +253,15 @@ Types: Db, AppDb
 - `ui/ClearableTextInput.tsx` —
 - `ui/ConfirmDialog.tsx` App-styled confirmation dialog, and the imperative `confirm()` / `choose()` that open it.
 - `ui/DismissKeyboard.tsx` —
+- `ui/DragSheet.tsx` Bottom sheet body with a grab handle: drag it down to close, pull up and it gives like a rubber band (#39).
 - `ui/EmptyState.tsx` —
 - `ui/MetricRow.tsx` —
 - `ui/PressableScale.tsx` —
 - `ui/SegmentedControl.tsx` —
+- `ui/ShakeView.tsx` A view that shakes sideways each time `shakeKey` changes: invalid input or a failed save (#39).
 - `ui/index.ts` —
+- `ui/motion.ts` Shared layout animations for lists that grow and shrink.
+- `ui/useDragRelease.ts` Vertical drag with a rubber band past the edge and a spring that keeps the thumb's speed on release (#39).
 - `ui/useShake.ts` —
 - `uuidv5.ts` Name-based UUIDs (RFC 9562 version 5, SHA-1): the same namespace and name always give the same UUID.
 - `weight.ts` Supported weight display/input units.

@@ -4,11 +4,12 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard } from '@/lib/ui';
+import { DismissKeyboard, DragSheet, PressableScale } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import type { SetValues, WorkoutSet, WorkoutView } from './storage';
@@ -94,6 +95,7 @@ export function IncompleteSetsSheet({
 
   return (
     <Modal transparent animationType="fade" onRequestClose={handleClose}>
+      <GestureHandlerRootView style={styles.root}>
       {/* Same frosted look as moving exercises; Android's blur hides what is under it, so a tint there. */}
       {Platform.OS === 'ios' ? (
         <BlurView intensity={30} tint={scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
@@ -102,7 +104,7 @@ export function IncompleteSetsSheet({
       )}
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} accessibilityLabel={t('finish.continue')} />
-        <View style={styles.sheet} testID="incomplete-sets">
+        <DragSheet onDismiss={handleClose} style={styles.sheet} testID="incomplete-sets">
           <DismissKeyboard style={styles.sheetContent}>
             <Text style={styles.title}>{title}</Text>
             {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
@@ -158,17 +160,18 @@ export function IncompleteSetsSheet({
               <Pressable style={[styles.button, styles.secondary]} onPress={handleClose} accessibilityRole="button">
                 <Text style={styles.secondaryText}>{t('finish.continue')}</Text>
               </Pressable>
-              <Pressable
+              <PressableScale
                 style={({ pressed }) => [styles.button, styles.primary, pressed && styles.primaryPressed]}
                 onPress={handleFinish}
                 accessibilityRole="button"
               >
                 <Text style={styles.primaryText}>{t('finish.confirm')}</Text>
-              </Pressable>
+              </PressableScale>
             </View>
           </DismissKeyboard>
-        </View>
+        </DragSheet>
       </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -219,6 +222,7 @@ function IncompleteSetRow({
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
+  root: { flex: 1 },
   tint: { backgroundColor: colors.overlayTint },
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {

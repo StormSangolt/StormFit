@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AppDb } from '@/db';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, ConfirmDialog, DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, ConfirmDialog, DismissKeyboard, ShakeView } from '@/lib/ui';
 import { ExerciseArtwork, ExerciseDetailScreen, ExercisePickerScreen, getExerciseListItem } from '@/modules/exercises';
 import {
   DragHandle,
@@ -89,6 +89,7 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
   const [previewExerciseId, setPreviewExerciseId] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
 
   const drag = useExerciseDrag(
     items.map((i) => ({ id: i.key, name: i.name })),
@@ -108,6 +109,7 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
     };
     const result = onSave(draft);
     if (result.ok) return onClose();
+    setShakeKey((key) => key + 1);
     if (result.code === ROUTINE_ERRORS.nameMissing.code) setError(t('error.nameMissing'));
     else if (result.code === ROUTINE_ERRORS.noExercises.code) setError(t('error.noExercises'));
     else setError(t('error.withCode', { ns: 'common', code: result.code }));
@@ -156,7 +158,11 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
           }}
           maxLength={200}
         />
-        {error && <Text style={styles.error}>{error}</Text>}
+        {error && (
+          <ShakeView shakeKey={shakeKey}>
+            <Text style={styles.error}>{error}</Text>
+          </ShakeView>
+        )}
 
         <View style={styles.flex}>
           <Animated.View style={[styles.flex, fullListStyle]}>

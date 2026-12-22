@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ExerciseArtwork } from '@/modules/exercises';
+import { PressableScale } from '@/lib/ui';
 
 import type { RoutineView } from './routineStorage';
 
@@ -55,13 +56,13 @@ export function RoutinePreviewScreen({ routine, onStart, onEdit, onClose, onOpen
           </Pressable>
         )}
       />
-      <Pressable
+      <PressableScale
         style={({ pressed }) => [styles.start, pressed && styles.startPressed]}
         onPress={onStart}
         accessibilityRole="button"
       >
         <Text style={styles.startText}>{t('start')}</Text>
-      </Pressable>
+      </PressableScale>
     </SafeAreaView>
   );
 }

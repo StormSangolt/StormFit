@@ -13,7 +13,7 @@ import { safeBack } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, MetricRow } from '@/lib/ui';
+import { confirm, MetricRow, ShakeView } from '@/lib/ui';
 import { displayWeightToKg, kgToDisplayWeight, type WeightUnit } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
 import { TrendChart } from '@/modules/stats';
@@ -49,6 +49,7 @@ export function BodyWeightScreen({ deps }: Props) {
   const [text, setText] = useState('');
   const [date, setDate] = useState(() => deps.now());
   const [error, setError] = useState<string | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
 
   const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
   const fullDate = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }), [i18n.language]);
@@ -93,6 +94,7 @@ export function BodyWeightScreen({ deps }: Props) {
       return;
     }
     setError(errorText(result.code, unit));
+    setShakeKey((key) => key + 1);
   };
 
   const remove = (entry: BodyWeightRecord) => {
@@ -116,7 +118,7 @@ export function BodyWeightScreen({ deps }: Props) {
   const header = (
     <View style={styles.header}>
       <View style={styles.form}>
-        <View style={styles.field}>
+        <ShakeView shakeKey={shakeKey} style={styles.field}>
           <Text style={styles.label}>{t('bodyWeight.weightLabel', { unit })}</Text>
           <TextInput
             testID="body-weight-input"
@@ -132,7 +134,7 @@ export function BodyWeightScreen({ deps }: Props) {
             style={styles.input}
             onSubmitEditing={save}
           />
-        </View>
+        </ShakeView>
         <DateField
           label={t('bodyWeight.dateLabel')}
           value={date}

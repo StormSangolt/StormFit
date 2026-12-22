@@ -2,9 +2,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { setKinds, type SetKind } from '@/db/schema';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { DragSheet } from '@/lib/ui';
 
 interface Props {
   value: SetKind;
@@ -20,9 +22,10 @@ export function SetKindPicker({ value, onSelect, onClose }: Props) {
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <GestureHandlerRootView style={styles.root}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('set.cancel')} />
-        <View style={styles.sheet} testID="set-kind-picker">
+        <DragSheet onDismiss={onClose} style={styles.sheet} testID="set-kind-picker">
           <Text style={styles.title}>{t('set.kindTitle')}</Text>
           {setKinds.map((kind) => {
             const active = kind === value;
@@ -46,8 +49,9 @@ export function SetKindPicker({ value, onSelect, onClose }: Props) {
               </Pressable>
             );
           })}
-        </View>
+        </DragSheet>
       </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -68,6 +72,7 @@ function createStyles(colors: ThemeColors) {
   });
 
   const styles = StyleSheet.create({
+    root: { flex: 1 },
     backdrop: {
       flex: 1,
       justifyContent: 'flex-end',

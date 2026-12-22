@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { db, useLocalDbMigrations } from '@/db';
@@ -29,6 +30,7 @@ function RootNavigator() {
   const { session, isLoading, errorCode, retry } = useAuth();
   const { colors } = useTheme();
   const userId = session?.user.id ?? null;
+  const reducedMotion = useReducedMotion();
   // The rest timer is the signed-in user's: theirs carries on after a restart, and it stops on sign out or a user switch.
   useEffect(() => {
     if (!isLoading) appRestTimer.setUser(userId);
@@ -45,7 +47,7 @@ function RootNavigator() {
         <Stack.Screen name="body-weight" />
         <Stack.Screen name="stats/index" />
         <Stack.Screen name="stats/[exerciseId]" />
-        <Stack.Screen name="workout/active" />
+        <Stack.Screen name="workout/active" options={{ animation: reducedMotion ? 'none' : 'slide_from_bottom' }} />
         <Stack.Screen name="workout/[id]" />
         <Stack.Screen name="workout/edit" />
         <Stack.Screen name="exercise-picker" options={{ presentation: 'modal' }} />

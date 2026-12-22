@@ -2,10 +2,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
 import type { Result } from '@/lib/result';
+import { DragSheet, PressableScale } from '@/lib/ui';
 
 import { formatElapsed } from './format';
 import { applyRestChoice, describeRestSelection, REST_STEP_SEC, restChoices, stepRest } from './restSettings';
@@ -34,9 +36,10 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
   const step = (delta: number) => setSelected((current) => (current === null ? current : stepRest(current, delta)));
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        {/* Taps on the sheet itself must not close it. */}
-        <Pressable style={styles.sheet} onPress={() => undefined}>
+      <GestureHandlerRootView style={styles.root}>
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <DragSheet onDismiss={onClose} style={styles.sheet}>
           <Text style={styles.title}>{t('rest.pickerTitle')}</Text>
           <Text style={styles.subtitle} numberOfLines={1}>
             {exerciseName}
@@ -67,16 +70,17 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
               styles={styles}
             />
           </View>
-          <Pressable
+          <PressableScale
             style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
             onPress={() => applyRestChoice(() => onChange(selected), onClose)}
           >
             <Text style={styles.primaryText}>
               {selected === null ? t('rest.turnOff') : t('rest.use', { time: formatRest(selected) })}
             </Text>
-          </Pressable>
-        </Pressable>
-      </Pressable>
+          </PressableScale>
+        </DragSheet>
+      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -116,6 +120,7 @@ function StepButton({ label, disabled, onPress, styles }: { label: string; disab
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
+    root: { flex: 1 },
     backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end' },
     sheet: {
       backgroundColor: colors.surface,
