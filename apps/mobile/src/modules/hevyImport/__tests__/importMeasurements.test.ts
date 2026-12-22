@@ -4,7 +4,7 @@ import type { AppDb } from '@/db';
 import { bodyMeasurements } from '@/db/schema';
 import { OFFLINE_USER_ID } from '@/lib/offlineMode';
 import { importHevyMeasurements, parseHevyMeasurementsCsv } from '@/modules/hevyImport';
-import { logBodyWeight } from '@/modules/profile';
+import { deleteBodyWeight, listBodyWeights, logBodyWeight } from '@/modules/profile';
 import { adoptLocalUser, pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
 import { createTestDb } from '@/test/createTestDb';
 import { createFakeCloud } from '@/test/fakeCloud';
@@ -153,5 +153,17 @@ describe('#60 Hevy measurements import', () => {
     const b = await phone(500);
     await pullOwnData(b.db, cloud.remoteFor(USER), USER);
     expect(rowsOf(b.db).map((r) => r.id)).toEqual(rowsOf(a.db).map((r) => r.id));
+  });
+
+  test('Given an imported day with a weight and other measurements, when I delete the weight, then the other measurements are kept', async () => {
+    const deps = await phone();
+    importHevyMeasurements(deps, USER, parse());
+    const day = rowsOf(deps.db)[0]!;
+
+    expect(deleteBodyWeight(deps, USER, day.id)).toMatchObject({ ok: true });
+
+    expect(listBodyWeights(deps.db, USER).some((w) => w.id === day.id)).toBe(false);
+    expect(rowsOf(deps.db)[0]).toMatchObject({ id: day.id, weightKg: null, fatPercent: 15.5, waistCm: 82 });
+    expect(readOutbox(deps.db).some((r) => r.op === 'delete')).toBe(false);
   });
 });

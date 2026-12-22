@@ -133,15 +133,25 @@ export function logBodyWeight(
   });
 }
 
-/** Deletes a body weight entry: removes the local row and queues the server delete (which writes a tombstone). */
+const META_FIELDS = new Set<keyof BodyMeasurementRow>(['id', 'userId', 'measuredAt', 'updatedAt', 'weightKg']);
+
+/**
+ * Deletes a body weight entry. A row with other measurements (imported from Hevy, #60) only loses its
+ * weight; otherwise the local row is removed and the server delete queued (which writes a tombstone).
+ */
 export function deleteBodyWeight(deps: RepositoryDeps, userId: string, id: string): Result {
   return deps.db.transaction((tx): Result => {
     const own = tx
-      .select({ id: bodyMeasurements.id })
+      .select()
       .from(bodyMeasurements)
       .where(and(eq(bodyMeasurements.id, id), eq(bodyMeasurements.userId, userId)))
       .get();
     if (!own) return fail(PROFILE_ERRORS.bodyWeightNotFound);
+    const hasOther = (Object.keys(own) as (keyof BodyMeasurementRow)[]).some((k) => !META_FIELDS.has(k) && own[k] !== null);
+    if (hasOther) {
+      writeAndQueue(tx, deps, 'workouts.body_measurements', { ...own, weightKg: null, updatedAt: deps.now() });
+      return ok();
+    }
     tx.delete(outbox).where(eq(outbox.entityId, id)).run();
     tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, id)).run();
     queueDelete(tx, deps, userId, 'workouts.body_measurements', id);
