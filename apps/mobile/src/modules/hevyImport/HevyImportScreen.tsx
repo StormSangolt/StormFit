@@ -83,10 +83,17 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
     }, 0);
   };
 
+  // A title long enough to be cut would fill the screen.
+  const shortTitle = (title: string) => (title.length > 40 ? `${title.slice(0, 40)}…` : title);
+
   const skipText = (note: SkipNote) => {
     switch (note.kind) {
       case 'badDate':
         return t('skip.badDate', { title: note.title, value: note.value });
+      case 'invalidSets':
+        return t('skip.invalidSets', { title: shortTitle(note.title), date: date.format(note.startedAt), count: note.count });
+      case 'titleShortened':
+        return t('skip.titleShortened', { title: shortTitle(note.title), date: date.format(note.startedAt) });
       case 'emptySets':
         return t('skip.emptySets', { count: note.count });
       case 'deferred':

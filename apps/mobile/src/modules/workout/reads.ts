@@ -230,6 +230,12 @@ export function findWorkoutIds(db: AppDb, userId: string, ids: readonly string[]
   return found;
 }
 
+/** When each of the user's workouts started, in whole seconds since the epoch. */
+export function findWorkoutStartSeconds(db: AppDb, userId: string): Set<number> {
+  const rows = db.select({ startedAt: workouts.startedAt }).from(workouts).where(eq(workouts.userId, userId)).all();
+  return new Set(rows.map((r) => Math.floor(r.startedAt.getTime() / 1000)));
+}
+
 /**
  * The note each exercise had the last time the user did it (#33): from the newest
  * finished workout with that exercise, so a note follows the exercise to the next

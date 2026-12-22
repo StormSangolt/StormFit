@@ -10,7 +10,7 @@ import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { OFFLINE_USER_ID } from '@/lib/offlineMode';
 import { starterReplacements } from '@/modules/exercises';
-import { findWorkoutIds } from '@/modules/workout';
+import { findWorkoutIds, findWorkoutStartSeconds } from '@/modules/workout';
 
 import { importedWorkoutId } from '@/lib/importedIds';
 import type { HevyFile, ImportPlan, PlannedWorkout, SkipNote } from './types';
@@ -45,7 +45,9 @@ function exerciseIdsByName(db: AppDb, userId: string): Map<string, string> {
  * and the start time as written in the file, so a workout counts as already
  * imported in any time zone. A workout also counts as imported when the user
  * has it under the id the offline user would give it: moving offline data to
- * the account keeps the ids (#174).
+ * the account keeps the ids (#174). The user's own workouts, e.g. logged in
+ * the app and read back from its export, are recognised by their start time in
+ * whole seconds, since the export leaves out milliseconds.
  */
 export function planHevyImport(db: AppDb, userId: string, file: HevyFile): ImportPlan {
   const byName = exerciseIdsByName(db, userId);
@@ -57,6 +59,7 @@ export function planHevyImport(db: AppDb, userId: string, file: HevyFile): Impor
       file.workouts.flatMap((w) => [importedWorkoutId(userId, w.sourceStart), offlineId(w)]),
     ),
   );
+  const startTimes = findWorkoutStartSeconds(db, userId);
   const seen = new Set<string>();
   const workouts: PlannedWorkout[] = [];
   const skipped: SkipNote[] = [];
@@ -71,9 +74,12 @@ export function planHevyImport(db: AppDb, userId: string, file: HevyFile): Impor
       continue;
     }
     seen.add(id);
-    if (existing.has(id) || existing.has(offlineId(w))) {
+    if (existing.has(id) || existing.has(offlineId(w)) || startTimes.has(Math.floor(w.startedAt.getTime() / 1000))) {
       alreadyImported++;
       continue;
+    }
+    if (w.invalidSets > 0) {
+      skipped.push({ kind: 'invalidSets', title: w.title, startedAt: w.startedAt, count: w.invalidSets });
     }
     if (w.exercises.length === 0) {
       skipped.push({ kind: 'emptyWorkout', title: w.title, startedAt: w.startedAt });
@@ -87,6 +93,7 @@ export function planHevyImport(db: AppDb, userId: string, file: HevyFile): Impor
     }
     const items = w.exercises.map((e) => ({ exerciseId: byName.get(normalize(e.title))!, notes: e.notes, sets: e.sets }));
     setCount += items.reduce((n, e) => n + e.sets.length, 0);
+    if (w.titleShortened) skipped.push({ kind: 'titleShortened', title: w.title, startedAt: w.startedAt });
     workouts.push({ id, title: w.title, startedAt: w.startedAt, endedAt: w.endedAt, notes: w.description, exercises: items });
   }
 

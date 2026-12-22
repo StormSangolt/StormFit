@@ -8,6 +8,7 @@
  */
 import type { SetKind } from '@/db/schema';
 import { fail, ok, type Result } from '@/lib/result';
+import { SET_FIELD_MAX } from '@/modules/workout';
 
 import { parseCsv } from './csv';
 import { HEVY_IMPORT_ERRORS } from './errors';
@@ -16,6 +17,8 @@ import type { HevyExercise, HevyFile, HevySet, HevyWorkout, SkipNote } from './t
 const REQUIRED = ['title', 'start_time', 'exercise_title', 'reps'] as const;
 const LB_IN_KG = 0.45359237;
 const MILE_IN_M = 1609.344;
+/** `workouts.title` on the server: `length(title) <= 200`, counted in characters. */
+const TITLE_MAX = 200;
 
 // English as Hevy writes it, plus Norwegian in case the export follows the phone's language.
 const MONTHS: Record<string, number> = {
@@ -88,6 +91,13 @@ function setKind(value: string | undefined): SetKind {
   }
 }
 
+/** Whether the server accepts every value of the set: none negative or above its column's limit. */
+const isSyncable = (set: HevySet) =>
+  (Object.keys(SET_FIELD_MAX) as (keyof typeof SET_FIELD_MAX)[]).every((field) => {
+    const value = set[field];
+    return value === null || (value >= 0 && value <= SET_FIELD_MAX[field]);
+  });
+
 const textOrNull = (value: string | undefined) => {
   const text = (value ?? '').trim();
   return text === '' ? null : text;
@@ -131,8 +141,11 @@ export function parseHevyCsv(text: string): Result<HevyFile> {
       }
       const startedAt = startTime.date;
       const endedAt = parseHevyDate(end);
+      const characters = Array.from(title);
       const workout: HevyWorkout = {
-        title,
+        title: characters.slice(0, TITLE_MAX).join(''),
+        titleShortened: characters.length > TITLE_MAX,
+        invalidSets: 0,
         sourceStart: startTime.wallClock,
         startedAt,
         endedAt: endedAt && endedAt >= startedAt ? endedAt : startedAt,
@@ -167,6 +180,10 @@ export function parseHevyCsv(text: string): Result<HevyFile> {
     };
     if (set.weightKg === null && set.reps === null && set.durationS === null && set.distanceM === null) {
       emptySets++;
+      continue;
+    }
+    if (!isSyncable(set)) {
+      current.workout.invalidSets++;
       continue;
     }
     current.exercise.sets.push(set);

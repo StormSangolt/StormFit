@@ -14,20 +14,23 @@
     "workouts_other": "{{count}} workouts will be imported,",
     "sets_one": "{{count}} set",
     "sets_other": "{{count}} sets",
-    "already_one": "{{count}} workout in the file is already imported and is skipped.",
-    "already_other": "{{count}} workouts in the file are already imported and are skipped."
+    "already_one": "{{count}} workout in the file already exists and is skipped.",
+    "already_other": "{{count}} workouts in the file already exist and are skipped."
   },
   "done": {
     "workouts_one": "Imported {{count}} workout,",
     "workouts_other": "Imported {{count}} workouts,"
   },
   "skip": {
-    "title": "Not imported now",
+    "title": "Skipped or changed",
     "badDate": "«{{title}}»: could not read the date «{{value}}»",
     "emptySets_one": "{{count}} empty set (no weight, reps or time)",
     "emptySets_other": "{{count}} empty sets (no weight, reps or time)",
     "emptyWorkout": "«{{title}}» {{date}}: no sets to import",
     "duplicateInFile": "«{{title}}» {{date}}: same start time as another workout in the file",
-    "deferred": "«{{title}}» {{date}} waits because {{missing}} is not in the exercise library. The whole workout is imported when you choose the file again once the exercise exists."
+    "deferred": "«{{title}}» {{date}} waits because {{missing}} is not in the exercise library. The whole workout is imported when you choose the file again once the exercise exists.",
+    "invalidSets_one": "«{{title}}» {{date}}: {{count}} set skipped (negative or too large number)",
+    "invalidSets_other": "«{{title}}» {{date}}: {{count}} sets skipped (negative or too large numbers)",
+    "titleShortened": "«{{title}}» {{date}}: title shortened to 200 characters"
   }
 }

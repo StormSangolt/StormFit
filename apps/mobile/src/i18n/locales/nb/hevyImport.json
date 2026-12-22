@@ -14,20 +14,23 @@
     "workouts_other": "{{count}} økter blir importert,",
     "sets_one": "{{count}} sett",
     "sets_other": "{{count}} sett",
-    "already_one": "{{count}} økt fra filen er allerede importert og hoppes over.",
-    "already_other": "{{count}} økter fra filen er allerede importert og hoppes over."
+    "already_one": "{{count}} økt fra filen finnes allerede og hoppes over.",
+    "already_other": "{{count}} økter fra filen finnes allerede og hoppes over."
   },
   "done": {
     "workouts_one": "Importerte {{count}} økt,",
     "workouts_other": "Importerte {{count}} økter,"
   },
   "skip": {
-    "title": "Dette blir ikke importert nå",
+    "title": "Hoppet over eller endret",
     "badDate": "«{{title}}»: kunne ikke lese datoen «{{value}}»",
     "emptySets_one": "{{count}} tomt sett (uten vekt, reps eller tid)",
     "emptySets_other": "{{count}} tomme sett (uten vekt, reps eller tid)",
     "emptyWorkout": "«{{title}}» {{date}}: ingen sett å importere",
     "duplicateInFile": "«{{title}}» {{date}}: samme starttid som en annen økt i filen",
-    "deferred": "«{{title}}» {{date}} venter fordi {{missing}} ikke finnes i øvelsesbiblioteket. Hele økten importeres når du velger filen igjen etter at øvelsen finnes."
+    "deferred": "«{{title}}» {{date}} venter fordi {{missing}} ikke finnes i øvelsesbiblioteket. Hele økten importeres når du velger filen igjen etter at øvelsen finnes.",
+    "invalidSets_one": "«{{title}}» {{date}}: {{count}} sett hoppet over (negativt eller for stort tall)",
+    "invalidSets_other": "«{{title}}» {{date}}: {{count}} sett hoppet over (negative eller for store tall)",
+    "titleShortened": "«{{title}}» {{date}}: tittelen er forkortet til 200 tegn"
   }
 }

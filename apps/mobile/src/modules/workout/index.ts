@@ -11,6 +11,7 @@ export {
   finishWorkoutInTx,
   countFinishedWorkouts,
   findWorkoutIds,
+  findWorkoutStartSeconds,
   listFinishedWorkoutIds,
   moveExercise,
   replaceExercise,

@@ -78,7 +78,9 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
       'title',
       'start_time',
       'end_time',
+      'description',
       'exercise_title',
+      'exercise_notes',
       'set_index',
       'set_type',
       'weight_kg',
@@ -91,7 +93,9 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
       'Push A',
       '2026-12-01T17:30',
       '2026-12-01T18:35',
+      '',
       'Bench Press (Barbell)',
+      '',
       '0',
       'warmup',
       '40',
@@ -103,7 +107,9 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
       'Push A',
       '2026-12-01T17:30',
       '2026-12-01T18:35',
+      '',
       'Bench Press (Barbell)',
+      '',
       '2',
       'dropset',
       '60',
@@ -115,7 +121,9 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
       'Push A',
       '2026-12-01T17:30',
       '2026-12-01T18:35',
+      '',
       'Running',
+      '',
       '0',
       'normal',
       '',
@@ -123,12 +131,12 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
       '1.5',
       '420',
     ]);
-    expect(rows[6]).toEqual(['Core', '2026-12-03T18:00', '2026-12-03T19:10', 'Plank', '0', 'normal', '', '', '', '60']);
+    expect(rows[6]).toEqual(['Core', '2026-12-03T18:00', '2026-12-03T19:10', '', 'Plank', '', '0', 'normal', '', '', '', '60']);
 
     const lbsRows = parseCsv(workoutsToCsv([pushA], 'lbs'));
-    expect(lbsRows[0]![6]).toBe('weight_lbs');
-    expect(lbsRows[1]![6]).toBe('88.2');
-    expect(lbsRows[2]![6]).toBe('176.4');
+    expect(lbsRows[0]![8]).toBe('weight_lbs');
+    expect(lbsRows[1]![8]).toBe('88.2');
+    expect(lbsRows[2]![8]).toBe('176.4');
   });
 
   test('Given fields with commas, quotes or line breaks, when workoutsToCsv is called, then they are quoted according to RFC 4180', () => {
@@ -146,7 +154,21 @@ describe('#85 export workouts to a Hevy-like CSV', () => {
 
     const rows = parseCsv(csv);
     expect(rows[1]![0]).toBe('Push, "A"\nline');
-    expect(rows[1]![3]).toBe('Bench, "Press"');
+    expect(rows[1]![4]).toBe('Bench, "Press"');
+  });
+
+  test('Given workout and exercise notes, when the export is read again, then the notes are kept', () => {
+    const noted = {
+      ...pushA,
+      notes: 'Lett økt, "rolig"\nto linjer',
+      exercises: pushA.exercises.map((e) => ({ ...e, notes: `Notat for ${e.name}` })),
+    };
+    const parsed = parseHevyCsv(workoutsToCsv([noted]));
+    expect(parsed.ok && parsed.value.workouts[0]!.description).toBe(noted.notes);
+    expect(parsed.ok && parsed.value.workouts[0]!.exercises.map((e) => e.notes)).toEqual([
+      'Notat for Bench Press (Barbell)',
+      'Notat for Running',
+    ]);
   });
 
   test('Given a CSV made by workoutsToCsv, when it is read with parseHevyCsv, then it gives the same workouts', () => {
