@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useDbQuery } from '@/db/useDbQuery';
-import { safeBack, safePush } from '@/lib/navigation';
+import { closeRoute, safeBack, safePush } from '@/lib/navigation';
 import { repositoryDeps } from '@/lib/repositoryDeps';
 import { startRoutineAndOpen } from '@/wiring/startRoutine';
 import { useAuth } from '@/modules/auth';
@@ -15,7 +15,7 @@ export default function RoutinePreviewRoute() {
 
   // Deleted from the editor: nothing left to show.
   useEffect(() => {
-    if (!routine) safeBack();
+    if (!routine) closeRoute();
   }, [routine]);
   if (!routine) return null;
 
