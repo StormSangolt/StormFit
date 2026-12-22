@@ -1,12 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import { Alert, type AlertButton } from 'react-native';
+import { Alert } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import type { Result } from '@/lib/result';
+import { ConfirmDialogHost } from '@/lib/ui';
 import {
   finishWorkoutAndUpdateRoutine,
   getRoutine,
@@ -47,7 +48,7 @@ function sequentialIds(): () => string {
   return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 }
 
-type AlertCall = [string, string | undefined, AlertButton[] | undefined];
+type AlertCall = [string];
 
 jest.setTimeout(30_000);
 
@@ -107,23 +108,26 @@ describe('update the routine from the finish summary (#110)', () => {
       alarm: { schedule: async () => null, cancel: async () => undefined },
     });
     return (
-      <ActiveWorkoutScreen
-        workout={workout}
-        previousSets={new Map()}
-        restTimer={timer}
-        restByExercise={{}}
-        onSetRest={() => ({ ok: true, value: undefined })}
-        onAddExercises={jest.fn()}
-        onMinimize={jest.fn()}
-        onChangeSet={() => ({ ok: true, value: undefined })}
-        onAddSet={jest.fn()}
-        onDeleteSet={() => null}
-        onRestoreSet={jest.fn()}
-        onFinish={onFinish}
-        onFinishAndUpdateRoutine={changed ? onFinishAndUpdateRoutine : undefined}
-        onDiscard={jest.fn()}
-        onMoveExercise={jest.fn()}
-      />
+      <>
+        <ActiveWorkoutScreen
+          workout={workout}
+          previousSets={new Map()}
+          restTimer={timer}
+          restByExercise={{}}
+          onSetRest={() => ({ ok: true, value: undefined })}
+          onAddExercises={jest.fn()}
+          onMinimize={jest.fn()}
+          onChangeSet={() => ({ ok: true, value: undefined })}
+          onAddSet={jest.fn()}
+          onDeleteSet={() => null}
+          onRestoreSet={jest.fn()}
+          onFinish={onFinish}
+          onFinishAndUpdateRoutine={changed ? onFinishAndUpdateRoutine : undefined}
+          onDiscard={jest.fn()}
+          onMoveExercise={jest.fn()}
+        />
+        <ConfirmDialogHost />
+      </>
     );
   }
 
@@ -194,7 +198,7 @@ describe('update the routine from the finish summary (#110)', () => {
 
     await fireEvent.press(screen.getByText('Fullfør'));
 
-    expect(alerts()).toEqual(['Ingen fullførte sett']);
+    expect(screen.getByTestId('confirm-dialog-title').props.children).toBe('Ingen fullførte sett');
     expect(screen.queryByText('Fullfør og oppdater rutinen')).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { confirm, ConfirmDialog, ConfirmDialogHost } from '@/lib/ui';
+import { choose, confirm, ConfirmDialog, ConfirmDialogHost } from '@/lib/ui';
 
 describe('ConfirmDialog (#322)', () => {
   it('Given a destructive ConfirmDialog, when tapping confirm, cancel, backdrop, or Android back, then the matching callback fires', async () => {
@@ -93,6 +93,28 @@ describe('ConfirmDialog (#322)', () => {
       fireEvent.press(screen.getByTestId('confirm-dialog-backdrop', { includeHiddenElements: true }));
     });
     expect(secondResult).toBe(false);
+    expect(screen.queryByTestId('confirm-dialog')).toBeNull();
+  });
+
+  it('Given a dialog with an alternative, when each button or the backdrop is tapped, then choose() resolves that choice', async () => {
+    await render(<ConfirmDialogHost />);
+    const picks: string[] = [];
+    for (const testID of ['confirm-dialog-confirm', 'confirm-dialog-alternative', 'confirm-dialog-cancel', 'confirm-dialog-backdrop']) {
+      await act(async () => {
+        void choose({
+          title: 'Du har en pågående økt',
+          message: 'Fortsett den, eller start en ny.',
+          confirmLabel: 'Start ny økt',
+          alternativeLabel: 'Fortsett pågående økt',
+          cancelLabel: 'Avbryt',
+          destructive: true,
+        }).then((choice) => picks.push(choice));
+      });
+      await act(async () => {
+        fireEvent.press(screen.getByTestId(testID, { includeHiddenElements: true }));
+      });
+    }
+    expect(picks).toEqual(['confirm', 'alternative', 'cancel', 'cancel']);
     expect(screen.queryByTestId('confirm-dialog')).toBeNull();
   });
 });

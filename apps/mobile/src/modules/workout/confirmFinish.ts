@@ -1,9 +1,9 @@
 /** Finish flow: shows unfinished sets or the summary sheet, then saves and confirms «Økt lagret». */
 import type { TFunction } from 'i18next';
-import { Alert } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
+import { confirm } from '@/lib/ui';
 
 interface FinishCounts {
   completedSets: number;
@@ -27,15 +27,15 @@ export function confirmFinishWorkout(
   actions: { onReady: () => void; onDiscard: () => void; onIncomplete: () => void },
 ): void {
   if (counts.completedSets === 0) {
-    Alert.alert(
-      t('finish.emptyTitle'),
-      t('finish.emptyMessage'),
-      [
-        { text: t('set.cancel'), style: 'cancel' },
-        { text: t('discard.confirm'), style: 'destructive', onPress: actions.onDiscard },
-      ],
-      { cancelable: true },
-    );
+    void confirm({
+      title: t('finish.emptyTitle'),
+      message: t('finish.emptyMessage'),
+      confirmLabel: t('discard.confirm'),
+      cancelLabel: t('set.cancel'),
+      destructive: true,
+    }).then((confirmed) => {
+      if (confirmed) actions.onDiscard();
+    });
     return;
   }
   if (counts.incompleteSets > 0) {

@@ -1,3 +1,4 @@
+/** App-styled confirmation dialog, and the imperative `confirm()` / `choose()` that open it. */
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -10,10 +11,15 @@ export interface ConfirmOptions {
   /** Omit to show a single-button message dialog. */
   cancelLabel?: string;
   destructive?: boolean;
+  /** A second, non-destructive action. With it the buttons are stacked, so long labels fit. */
+  alternativeLabel?: string;
 }
+
+export type ConfirmChoice = 'confirm' | 'alternative' | 'cancel';
 
 export interface ConfirmDialogProps extends ConfirmOptions {
   onConfirm: () => void;
+  onAlternative?: () => void;
   onCancel: () => void;
 }
 
@@ -27,11 +33,39 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   destructive = false,
+  alternativeLabel,
   onConfirm,
+  onAlternative,
   onCancel,
 }: ConfirmDialogProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const cancelButton = cancelLabel
+    ? {
+        testID: 'confirm-dialog-cancel',
+        label: cancelLabel,
+        onPress: onCancel,
+        background: colors.neutral,
+        color: colors.neutralText,
+      }
+    : null;
+  const confirmButton = {
+    testID: 'confirm-dialog-confirm',
+    label: confirmLabel,
+    onPress: onConfirm,
+    background: destructive ? colors.dangerSoft : colors.primary,
+    color: destructive ? colors.danger : colors.onPrimary,
+  };
+  const alternativeButton = alternativeLabel
+    ? {
+        testID: 'confirm-dialog-alternative',
+        label: alternativeLabel,
+        onPress: onAlternative,
+        background: colors.primary,
+        color: colors.onPrimary,
+      }
+    : null;
 
   return (
     <Modal testID="confirm-dialog-modal" transparent animationType="fade" visible onRequestClose={onCancel}>
@@ -49,35 +83,28 @@ export function ConfirmDialog({
           <Text style={styles.message} testID="confirm-dialog-message">
             {message}
           </Text>
-          <View style={styles.actions}>
-            {cancelLabel ? (
-              <Pressable
-                testID="confirm-dialog-cancel"
-                accessibilityRole="button"
-                onPress={onCancel}
-                style={({ pressed }) => [
-                  styles.button,
-                  { backgroundColor: colors.neutral },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={[styles.buttonText, { color: colors.neutralText }]}>{cancelLabel}</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              testID="confirm-dialog-confirm"
-              accessibilityRole="button"
-              onPress={onConfirm}
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: destructive ? colors.dangerSoft : colors.primary },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={[styles.buttonText, { color: destructive ? colors.danger : colors.onPrimary }]}>
-                {confirmLabel}
-              </Text>
-            </Pressable>
+          <View style={[styles.actions, alternativeLabel ? styles.stacked : null]}>
+            {(alternativeLabel
+              ? [alternativeButton, confirmButton, cancelButton]
+              : [cancelButton, confirmButton]
+            ).map((button) =>
+              button ? (
+                <Pressable
+                  key={button.testID}
+                  testID={button.testID}
+                  accessibilityRole="button"
+                  onPress={button.onPress}
+                  style={({ pressed }) => [
+                    styles.button,
+                    alternativeLabel ? null : styles.inRow,
+                    { backgroundColor: button.background },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={[styles.buttonText, { color: button.color }]}>{button.label}</Text>
+                </Pressable>
+              ) : null,
+            )}
           </View>
         </View>
       </View>
@@ -86,7 +113,7 @@ export function ConfirmDialog({
 }
 
 interface PendingConfirm extends ConfirmOptions {
-  resolve: (confirmed: boolean) => void;
+  resolve: (choice: ConfirmChoice) => void;
 }
 
 let queue: PendingConfirm[] = [];
@@ -95,12 +122,17 @@ const notify = () => {
   for (const listener of listeners) listener();
 };
 
-/** Opens the app-styled confirmation and resolves true for confirm, false for cancel/backdrop/back. */
-export function confirm(options: ConfirmOptions): Promise<boolean> {
+/** Opens the app-styled dialog and resolves with the tapped action; backdrop and back are 'cancel'. */
+export function choose(options: ConfirmOptions): Promise<ConfirmChoice> {
   return new Promise((resolve) => {
     queue.push({ ...options, resolve });
     notify();
   });
+}
+
+/** Opens the app-styled confirmation and resolves true for confirm, false for cancel/backdrop/back. */
+export function confirm(options: ConfirmOptions): Promise<boolean> {
+  return choose(options).then((choice) => choice === 'confirm');
 }
 
 /** Mount once near the app root so imperative `confirm()` can render the dialog. */
@@ -116,16 +148,16 @@ export function ConfirmDialogHost() {
       if (listeners.size === 0 && queue.length > 0) {
         const pending = queue;
         queue = [];
-        for (const item of pending) item.resolve(false);
+        for (const item of pending) item.resolve('cancel');
       }
     };
   }, []);
 
   if (!current) return null;
 
-  const settle = (confirmed: boolean) => {
+  const settle = (choice: ConfirmChoice) => {
     const head = queue.shift();
-    head?.resolve(confirmed);
+    head?.resolve(choice);
     notify();
   };
 
@@ -136,8 +168,10 @@ export function ConfirmDialogHost() {
       confirmLabel={current.confirmLabel}
       cancelLabel={current.cancelLabel}
       destructive={current.destructive}
-      onConfirm={() => settle(true)}
-      onCancel={() => settle(false)}
+      alternativeLabel={current.alternativeLabel}
+      onConfirm={() => settle('confirm')}
+      onAlternative={() => settle('alternative')}
+      onCancel={() => settle('cancel')}
     />
   );
 }
@@ -178,8 +212,13 @@ const createStyles = (colors: ThemeColors) =>
       gap: 10,
       marginTop: 8,
     },
-    button: {
+    stacked: {
+      flexDirection: 'column',
+    },
+    inRow: {
       flex: 1,
+    },
+    button: {
       minHeight: 46,
       paddingVertical: 12,
       paddingHorizontal: 14,
@@ -190,6 +229,7 @@ const createStyles = (colors: ThemeColors) =>
     buttonText: {
       fontSize: 15,
       fontWeight: '700',
+      textAlign: 'center',
     },
     pressed: { opacity: 0.8 },
   });
