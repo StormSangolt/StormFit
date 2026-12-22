@@ -481,6 +481,17 @@ describe('crash reporting sink', () => {
     expect(scrubbedLog.message).toBe('App event');
   });
 
+  test('Given sentry.environment preview, when scrubLog runs, then it is kept', () => {
+    const log = scrubLog({ attributes: { 'sentry.environment': 'preview' } });
+    expect(log.attributes).toEqual({ 'sentry.environment': 'preview' });
+  });
+
+  test('Given an unknown sentry.environment, when scrubLog runs, then it is stripped', () => {
+    for (const value of ['staging', 'Preview', 'preview user@example.com', '', 1]) {
+      expect(scrubLog({ attributes: { 'sentry.environment': value } }).attributes).toEqual({});
+    }
+  });
+
   test('Given log attributes and Sentry logs, when built, then only allowlisted keys and safe messages pass through', () => {
     const attributes = logAttributes(
       {

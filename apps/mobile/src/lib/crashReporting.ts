@@ -211,7 +211,7 @@ export function scrubEvent<T extends Sentry.Event | Sentry.TransactionEvent>(
 function safeSentryLogValue(key: string, value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   if (key === 'sentry.release') return /^stormfit@[A-Za-z0-9._+-]{1,40}$/.test(value) ? value : undefined;
-  if (key === 'sentry.environment') return value === 'production' || value === 'development' ? value : undefined;
+  if (key === 'sentry.environment') return value === 'production' || value === 'preview' || value === 'development' ? value : undefined;
   if (key === 'sentry.sdk.name') return /^[A-Za-z0-9._-]{1,80}$/.test(value) ? value : undefined;
   if (key === 'sentry.sdk.version') return /^[A-Za-z0-9._+-]{1,40}$/.test(value) ? value : undefined;
   return undefined;
