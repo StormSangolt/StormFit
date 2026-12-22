@@ -7,5 +7,6 @@ export { ScreenErrorBoundary as ErrorBoundary } from '@/lib/ErrorView';
 
 export default function CalendarRoute() {
   const { date } = useLocalSearchParams<{ date?: string }>();
-  return <CalendarScreen deps={repositoryDeps} initialDate={date} />;
+  // The week card prefetches this route without a date, and push reuses that mounted screen: the key makes it start over.
+  return <CalendarScreen key={date ?? ''} deps={repositoryDeps} initialDate={date} />;
 }
