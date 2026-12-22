@@ -12,7 +12,11 @@
     "setsLabel": "Sets",
     "collapseExercise": "Collapse sets for {{name}}",
     "openExercise": "Open the exercise page for {{name}}",
-    "expandExercise": "Expand sets for {{name}}"
+    "expandExercise": "Expand sets for {{name}}",
+    "removeExercise": "Delete {{name}}",
+    "removeTitle": "Delete exercise?",
+    "removeMessage": "“{{name}}” and its sets are removed from the workout.",
+    "removeConfirm": "Delete"
   },
   "notes": {
     "exercisePlaceholder": "Add exercise note…"

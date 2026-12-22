@@ -10,7 +10,7 @@ import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, DismissKeyboard } from '@/lib/ui';
+import { ClearableTextInput, confirm, DismissKeyboard } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -173,6 +173,7 @@ interface ExerciseCardProps {
   /** Opens the exercise page (#33); without it, the name toggles the sets like the chevron. */
   onOpenExercise?: (exerciseId: string) => void;
   onReplaceExercise?: (workoutExerciseId: string) => void;
+  onRemoveExercise?: (workoutExerciseId: string, name: string) => void;
   onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
   onOpenSetKind?: (setId: string, kind: SetKind) => void;
   onChangeExerciseNotes?: (workoutExerciseId: string, notes: string) => Result;
@@ -196,6 +197,7 @@ const ExerciseCard = memo(
     onOpenRest,
     onOpenExercise,
     onReplaceExercise,
+    onRemoveExercise,
     onChangeSet,
     onOpenSetKind,
     onChangeExerciseNotes,
@@ -327,6 +329,18 @@ const ExerciseCard = memo(
             </Pressable>
           ) : null}
           <View style={styles.flex} />
+          {onRemoveExercise ? (
+            <Pressable
+              testID={`exercise-remove-${item.id}`}
+              onPress={() => onRemoveExercise(item.id, item.name)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('active.removeExercise', { name: item.name })}
+              style={({ pressed }) => [styles.removeButton, pressed && styles.pressedSoft]}
+            >
+              <Text style={styles.removeText}>✕</Text>
+            </Pressable>
+          ) : null}
           <Pressable
             testID={`exercise-toggle-${item.id}`}
             onPress={toggleCollapsed}
@@ -435,6 +449,8 @@ interface Props {
   onAddExercises: () => void;
   /** Opens the picker to replace an exercise in the workout (#28). */
   onReplaceExercise?: (workoutExerciseId: string) => void;
+  /** Removes an exercise and its sets, after the user has confirmed (#161). */
+  onRemoveExercise?: (workoutExerciseId: string) => void;
   /** Opens the exercise page (#33) after saving pending drafts; the workout stays open underneath. */
   onOpenExercise?: (exerciseId: string) => void;
   onMinimize: () => void;
@@ -475,6 +491,7 @@ export function ActiveWorkoutScreen({
   onSetRest,
   onAddExercises,
   onReplaceExercise,
+  onRemoveExercise,
   onOpenExercise,
   onMinimize,
   onChangeSet,
@@ -509,6 +526,12 @@ export function ActiveWorkoutScreen({
   const inputRefs = useRef(new Map<string, TextInputHandle>());
   const flushersRef = useRef(new Map<string, () => boolean>());
   const workoutRef = useRef(workout);
+  const prNoticeRef = useRef(prNotice);
+  const dismissPrNoticeRef = useRef(onDismissPrNotice);
+  useEffect(() => {
+    prNoticeRef.current = prNotice;
+    dismissPrNoticeRef.current = onDismissPrNotice;
+  });
   const callbacksRef = useRef({ onChangeSet, onDeleteSet, onAddSet, onChangeExerciseNotes });
   useEffect(() => {
     workoutRef.current = workout;
@@ -604,6 +627,32 @@ export function ActiveWorkoutScreen({
   }, []);
 
   const confirmDiscard = () => confirmDiscardWorkout(t, onDiscard);
+
+  const removeRef = useRef(onRemoveExercise);
+  useEffect(() => {
+    removeRef.current = onRemoveExercise;
+  });
+  const hasRemoveExercise = onRemoveExercise !== undefined;
+  // Stable for memo on ExerciseCard.
+  const confirmRemoveExercise = useCallback(
+    (workoutExerciseId: string, name: string) => {
+      void confirm({
+        title: t('active.removeTitle'),
+        message: t('active.removeMessage', { name }),
+        cancelLabel: t('set.cancel'),
+        confirmLabel: t('active.removeConfirm'),
+        destructive: true,
+      }).then((confirmed) => {
+        if (!confirmed) return;
+        // «Angre» and the record notice must not outlive the sets they are about.
+        setUndo((current) => (current?.deleted.workoutExerciseId === workoutExerciseId ? null : current));
+        const removed = workoutRef.current.exercises.find((e) => e.id === workoutExerciseId);
+        if (removed?.sets.some((s) => s.id === prNoticeRef.current?.setId)) dismissPrNoticeRef.current?.();
+        removeRef.current?.(workoutExerciseId);
+      });
+    },
+    [t],
+  );
 
   const undoBar = undo ? (
     <UndoBar
@@ -720,6 +769,7 @@ export function ActiveWorkoutScreen({
                   onOpenRest={openRest}
                   onOpenExercise={hasOpenExercise ? openExercise : undefined}
                   onReplaceExercise={onReplaceExercise}
+                  onRemoveExercise={hasRemoveExercise ? confirmRemoveExercise : undefined}
                   onChangeSet={handleChangeSet}
                   onOpenSetKind={onChangeSetKind ? openSetKind : undefined}
                   onChangeExerciseNotes={hasChangeExerciseNotes ? stableChangeExerciseNotes : undefined}
@@ -892,6 +942,8 @@ const createStyles = (colors: ThemeColors) =>
     restPillOn: { backgroundColor: colors.primarySoft },
     restText: { fontSize: 12, fontWeight: '600', color: colors.neutralText, fontVariant: ['tabular-nums'] },
     restTextOn: { color: colors.primary },
+    removeButton: { minWidth: 28, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
+    removeText: { fontSize: 14, fontWeight: '700', color: colors.danger },
     move: {
       width: 32,
       height: 32,

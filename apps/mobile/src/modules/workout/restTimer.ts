@@ -169,3 +169,13 @@ export function endWorkoutAndStopRest<T>(end: () => Result<T>, timer: Pick<RestT
   if (result.ok) timer.skip();
   return result;
 }
+
+/** Removes an exercise and stops the rest if one of its removed sets started it (#161). */
+export function removeExerciseAndStopRest(
+  remove: () => Result<string[]>,
+  timer: Pick<RestTimer, 'stopIfFrom'>,
+): Result<string[]> {
+  const result = remove();
+  if (result.ok) for (const setId of result.value) timer.stopIfFrom(setId);
+  return result;
+}

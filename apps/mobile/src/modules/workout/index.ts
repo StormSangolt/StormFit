@@ -14,6 +14,7 @@ export {
   findWorkoutStartSeconds,
   listFinishedWorkoutIds,
   moveExercise,
+  removeExercise,
   replaceExercise,
   countSetsLostByReplace,
   updateExerciseNotes,
@@ -65,6 +66,7 @@ export { RestTimerBar } from './RestTimerBar';
 export {
   createRestTimer,
   endWorkoutAndStopRest,
+  removeExerciseAndStopRest,
   restSecondsFor,
   type RestAlarm,
   type RestState,

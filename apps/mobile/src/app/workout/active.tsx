@@ -25,6 +25,8 @@ import {
   getPreviousSets,
   getWorkoutView,
   moveExercise,
+  removeExercise,
+  removeExerciseAndStopRest,
   restoreSet,
   getRestSettings,
   restSecondsFor,
@@ -263,6 +265,13 @@ export default function ActiveWorkoutRoute() {
     [run, userId],
   );
 
+  const onRemoveExercise = useCallback(
+    (workoutExerciseId: string) => {
+      void run(() => removeExerciseAndStopRest(() => removeExercise(repositoryDeps, userId, workoutExerciseId), appRestTimer));
+    },
+    [run, userId],
+  );
+
   if (!workout) return null;
 
   return (
@@ -274,6 +283,7 @@ export default function ActiveWorkoutRoute() {
       onSetRest={onSetRest}
       onAddExercises={onAddExercises}
       onReplaceExercise={onReplaceExercise}
+      onRemoveExercise={onRemoveExercise}
       onOpenExercise={onOpenExercise}
       onMinimize={onMinimize}
       onChangeSet={onChangeSet}
