@@ -432,3 +432,63 @@ describe('Hevy CSV reading', () => {
     expect(sourceStart('2026-12-01 17:30')).toBe('2026-12-01T17:30');
   });
 });
+
+describe('#167 import a StormFit export made in another time zone', () => {
+  let db: AppDb;
+  let deps: RepositoryDeps;
+
+  beforeEach(async () => {
+    db = await createTestDb();
+    deps = { db, now: () => TODAY, newId: sequentialIds() };
+    seedExerciseLibrary(db, library);
+  });
+
+  const header = 'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps';
+  const file = (start: string, end: string, offsets?: [string, string]): HevyFile => {
+    const extra = offsets ? ',start_utc_offset,end_utc_offset' : '';
+    const values = offsets ? `,${offsets.join(',')}` : '';
+    const parsed = parseHevyCsv(`${header}${extra}\nPush,${start},${end},Bench Press (Barbell),0,normal,80,5${values}`);
+    if (!parsed.ok) throw new Error(parsed.code);
+    return parsed.value;
+  };
+
+  test('Given my own workout, when I import its export from another zone, then it is not added again', () => {
+    saveWorkout(deps, {
+      id: '00000000-0000-4000-8000-000000000167',
+      userId: USER,
+      routineId: null,
+      title: 'Push',
+      startedAt: new Date('2026-12-01T08:30:00.000Z'),
+      endedAt: new Date('2026-12-01T09:30:00.000Z'),
+      notes: null,
+      visibility: 'private',
+      exercises: [],
+    });
+
+    const plan = planHevyImport(db, USER, file('2026-12-01T17:30', '2026-12-01T18:30', ['+09:00', '+09:00']));
+
+    expect(plan.alreadyImported).toBe(1);
+    expect(plan.workouts).toEqual([]);
+  });
+
+  test('Given an imported workout, when the same times come with offsets, then it is recognised by the same id', () => {
+    const without = file('2026-12-01T17:30', '2026-12-01T18:30');
+    const withOffsets = file('2026-12-01T17:30', '2026-12-01T18:30', ['+09:00', '+09:00']);
+    expect(withOffsets.workouts[0]!.sourceStart).toBe(without.workouts[0]!.sourceStart);
+    expect(importHevyWorkouts(deps, USER, without).ok).toBe(true);
+
+    expect(planHevyImport(db, USER, withOffsets).alreadyImported).toBe(1);
+  });
+
+  test('Given offset columns, when the file is read, then start and end are those instants in any zone', () => {
+    const workout = file('2026-10-25T02:30', '2026-10-25T02:10', ['+02:00', '+01:00']).workouts[0]!;
+    expect(workout.startedAt).toEqual(new Date('2026-10-25T00:30:00.000Z'));
+    expect(workout.endedAt).toEqual(new Date('2026-10-25T01:10:00.000Z'));
+  });
+
+  test('Given empty or unreadable offsets, when the file is read, then the times are local as before', () => {
+    const workout = file('2026-12-01T17:30', '2026-12-01T18:30', ['', 'CET']).workouts[0]!;
+    expect(workout.startedAt).toEqual(new Date(2026, 11, 1, 17, 30));
+    expect(workout.endedAt).toEqual(new Date(2026, 11, 1, 18, 30));
+  });
+});
