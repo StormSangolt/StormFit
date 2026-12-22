@@ -457,11 +457,14 @@ export const SetRow = memo(function SetRow({
               multiline={Platform.OS === 'android'}
               onFocus={() => {
                 onFocusInput?.();
+                const input = inputsRef.current[i];
+                if (usesKeypad && input) focusKeypadField(i, input);
+              }}
+              // A tap only: reaching the field with «Neste» must not take the suggestion, and a scroll is no press.
+              onPress={() => {
                 if (field === 'weight' && suggestion !== '' && (drafts[i] ?? '') === '') {
                   setDrafts((d) => d.map((v, j) => (j === i ? suggestion : v)));
                 }
-                const input = inputsRef.current[i];
-                if (usesKeypad && input) focusKeypadField(i, input);
               }}
               onBlur={() => setKeypadFocus((current) => (current?.index === i ? null : current))}
               onChangeText={(text) => changeDraft(i, text)}

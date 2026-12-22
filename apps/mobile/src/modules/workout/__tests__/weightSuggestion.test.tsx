@@ -176,14 +176,24 @@ describe('#80 the suggestion in the weight field', () => {
     const { onChange, input } = await renderRow();
     expect(input.props.placeholder).toBe('80');
     expect(input.props.value).toBe('');
+    await fireEvent(input, 'press');
     await fireEvent(input, 'focus');
     expect(input.props.value).toBe('80');
     await fireEvent(input, 'endEditing');
     expect(onChange).toHaveBeenLastCalledWith({ weightKg: 80, reps: null }, undefined);
   });
 
+  it('is not taken when focus arrives without a tap', async () => {
+    const { onChange, input } = await renderRow();
+    await fireEvent(input, 'focus');
+    await fireEvent(input, 'endEditing');
+    expect(input.props.value).toBe('');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('is overridden by typing', async () => {
     const { onChange, input } = await renderRow();
+    await fireEvent(input, 'press');
     await fireEvent(input, 'focus');
     await fireEvent.changeText(input, '30');
     await fireEvent(input, 'endEditing');
