@@ -128,7 +128,7 @@ describe('neutral base colors (#229)', () => {
     for (const hex of [colors.background, colors.surface, colors.surfaceMuted, colors.border, colors.neutral]) {
       expect(Math.max(...channels(hex)) - Math.min(...channels(hex))).toBeLessThanOrEqual(8);
     }
-    expect(colors.primary).toBe('#2468C9');
+    expect(colors.primary).toBe('#0062E6');
   });
 
   test('Given dark mode, then the background is pure black and cards stand out by surface and border', () => {

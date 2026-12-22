@@ -62,7 +62,7 @@ interface AccentTokens {
 
 /** Swatch preview colors shown in Settings for each accent. */
 export const ACCENT_SWATCHES: Record<AccentName, string> = {
-  blue: '#2468C9',
+  blue: '#0062E6',
   emerald: '#0F766E',
   flame: '#D9481E',
 };
@@ -70,11 +70,11 @@ export const ACCENT_SWATCHES: Record<AccentName, string> = {
 const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
   light: {
     blue: {
-      primary: '#2468C9',
-      primaryPressed: '#1E56A8',
-      primarySoft: '#E2EDFB',
+      primary: '#0062E6',
+      primaryPressed: '#004DB8',
+      primarySoft: '#E3EFFF',
       onPrimary: '#FFFFFF',
-      heatSteps: ['#CFE2FC', '#99C2F8', '#5B9BF0', '#2F78DF', '#1D56B3'],
+      heatSteps: ['#CFE2FC', '#99C2F8', '#5B9BF0', '#1F78EA', '#0055C8'],
     },
     emerald: {
       primary: '#0F766E',
