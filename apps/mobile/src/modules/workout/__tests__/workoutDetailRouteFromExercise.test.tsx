@@ -90,3 +90,41 @@ describe('workout detail route and the exercise page (#33)', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 });
+
+describe('workout detail from an exercise page during an active workout (#130)', () => {
+  const actions = () => [
+    screen.queryByRole('button', { name: 'Tren denne igjen' }),
+    screen.queryByRole('button', { name: 'Rediger økten' }),
+    screen.queryByRole('button', { name: /^Slett økten/ }),
+  ];
+
+  const savedWorkoutWithAnotherActive = async () => {
+    const id = await savedBenchWorkout();
+    let n = 0;
+    startEmptyWorkout({ db: mockDb, now: () => T0, newId: () => `00000000-0000-4000-8000-${String(++n + 500).padStart(12, '0')}` }, USER);
+    return id;
+  };
+
+  test('Given an active workout, when the detail is opened from an exercise page, then repeat, edit and delete are hidden', async () => {
+    const id = await savedWorkoutWithAnotherActive();
+    await open({ id, from: 'exercise' });
+
+    expect(actions()).toEqual([null, null, null]);
+    expect(screen.getByText('Bench Press (Barbell)')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Lagre som rutine' })).toBeTruthy();
+  });
+
+  test('Given no active workout, when the detail is opened from an exercise page, then repeat, edit and delete are shown', async () => {
+    const id = await savedBenchWorkout();
+    await open({ id, from: 'exercise' });
+
+    actions().forEach((action) => expect(action).not.toBeNull());
+  });
+
+  test('Given an active workout, when the detail is opened from history, then repeat, edit and delete are shown', async () => {
+    const id = await savedWorkoutWithAnotherActive();
+    await open({ id });
+
+    actions().forEach((action) => expect(action).not.toBeNull());
+  });
+});

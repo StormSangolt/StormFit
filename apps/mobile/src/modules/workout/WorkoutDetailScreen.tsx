@@ -20,7 +20,8 @@ import { summarizeWorkout } from './summary';
 interface Props {
   workout: WorkoutView | null;
   onBack: () => void;
-  onDelete: (workoutId: string) => void;
+  /** Left out, there is no delete button. */
+  onDelete?: (workoutId: string) => void;
   /** Opens the editor (#23). */
   onEdit?: (workoutId: string) => void;
   /** Starts a new workout with the same exercises (#84). */
@@ -79,7 +80,7 @@ export function WorkoutDetailScreen({
       cancelLabel: t('set.cancel'),
       destructive: true,
     }).then((confirmed) => {
-      if (confirmed) onDelete(workout.id);
+      if (confirmed) onDelete?.(workout.id);
     });
 
   return (
@@ -102,15 +103,17 @@ export function WorkoutDetailScreen({
             <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} tintColor={colors.primary} size={20} />
           </Pressable>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('history.deleteLabel', { date: date.format(workout.startedAt) })}
-          onPress={confirmDelete}
-          hitSlop={8}
-          style={({ pressed }) => [styles.deleteButton, pressed && styles.pressedSoft]}
-        >
-          <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.danger} size={20} />
-        </Pressable>
+        {onDelete ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('history.deleteLabel', { date: date.format(workout.startedAt) })}
+            onPress={confirmDelete}
+            hitSlop={8}
+            style={({ pressed }) => [styles.deleteButton, pressed && styles.pressedSoft]}
+          >
+            <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.danger} size={20} />
+          </Pressable>
+        ) : null}
       </View>
 
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
