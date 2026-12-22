@@ -131,7 +131,7 @@ describe('30 personal records marked live and in history', () => {
       reps: 3,
     });
 
-    expect(notice).toEqual({ setId, exerciseName: 'Knebøy', weightKg: 105, reps: 3 });
+    expect(notice).toMatchObject({ setId, exerciseName: 'Knebøy', weightKg: 105, reps: 3 });
 
     const tickedSet = getWorkoutView(db, workoutId)!.exercises[0]!.sets.find((s) => s.id === setId)!;
     const view = await wrap(
@@ -152,7 +152,7 @@ describe('30 personal records marked live and in history', () => {
     );
     expect(screen.getByTestId(`set-pr-badge-${setId}`)).toBeTruthy();
     expect(screen.getByLabelText('Personlig rekord')).toBeTruthy();
-    expect(screen.getByText('Ny personlig rekord! Knebøy: 105 kg × 3')).toBeTruthy();
+    expect(screen.getByText('Ny tyngste vekt! Knebøy: 105 kg × 3')).toBeTruthy();
     await view.unmount();
 
     finish(workoutId);
@@ -180,7 +180,7 @@ describe('30 personal records marked live and in history', () => {
       kind: 'warmup',
     });
 
-    expect(notice).toEqual({ setId, exerciseName: 'Knebøy', weightKg: 110, reps: 5 });
+    expect(notice).toMatchObject({ setId, exerciseName: 'Knebøy', weightKg: 110, reps: 5 });
     finish(workoutId);
     // Only a warmup that was a record is listed in history; the 60 kg one is not.
     expect(historyFor(SQUAT).flatMap((r) => r.sets)).toEqual([

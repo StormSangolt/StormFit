@@ -173,12 +173,24 @@ export function advancePrBaseline(
 }
 
 /**
+ * For bodyweight exercises: true when an earlier set had at least as much extra weight and as many reps. Such a set can only
+ * raise the estimated 1RM through a gain in body weight, which is no record.
+ */
+function matchedEarlier(set: PrSet, baseline: ExercisePrBaseline): boolean {
+  const reps = positiveReps(set.reps);
+  if (reps === null) return false;
+  const extraKg = set.weightKg ?? 0;
+  if (extraKg === 0 && (baseline.bestRepsWithoutWeight ?? 0) >= reps) return true;
+  return [...baseline.bestRepsByWeight].some(([kg, best]) => kg >= normalizeWeightKey(extraKg) && best >= reps);
+}
+
+/**
  * Pure: checks whether a single completed set beats the user's prior PR baseline
  * (for live PR badges/alerts while logging sets, #120). Warmups count too (#145); unticked sets never do.
  * Pass the returned `nextBaseline` into subsequent checks in the same workout to avoid duplicate PR alerts.
  * For a bodyweight exercise (`exerciseType`), a set without extra weight is a PR when it has more
  * reps than the best earlier set without weight (`most_reps_without_weight`). `bodyWeightKg` counts in
- * e1RM only (#59): a gain in body weight is never a heaviest weight or most reps.
+ * e1RM only (#59), and a gain in body weight alone is never a record.
  */
 export function detectSetPersonalRecords(
   set: PrSet,
@@ -208,7 +220,7 @@ export function detectSetPersonalRecords(
     const priorReps = baseline.bestRepsByWeight.get(normalizeWeightKey(weightKg));
     if (reps !== null && priorReps !== undefined && reps > priorReps) kinds.push('most_reps_at_weight');
   }
-  if (judgesE1rm && baseline.bestE1rmKg !== null && e1rmKg > baseline.bestE1rmKg) kinds.push('best_e1rm');
+  if (judgesE1rm && baseline.bestE1rmKg !== null && e1rmKg > baseline.bestE1rmKg && !(countsRepsWithoutWeight(exerciseType) && matchedEarlier(set, baseline))) kinds.push('best_e1rm');
 
   return {
     kinds,

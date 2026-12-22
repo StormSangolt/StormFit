@@ -464,6 +464,8 @@ export const SetRow = memo(function SetRow({
               onPress={() => {
                 if (field === 'weight' && suggestion !== '' && (drafts[i] ?? '') === '') {
                   setDrafts((d) => d.map((v, j) => (j === i ? suggestion : v)));
+                  // The next keypad digit replaces the filled value instead of being added to it.
+                  setKeypadFocus((current) => (current?.index === i ? { index: i, fresh: true } : current));
                 }
               }}
               onBlur={() => setKeypadFocus((current) => (current?.index === i ? null : current))}

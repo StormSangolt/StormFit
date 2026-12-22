@@ -142,12 +142,12 @@ describe('120 rep records for bodyweight exercises without extra weight', () => 
 
     const { workoutId, setId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', PULL_UP, { reps: 10 });
 
-    expect(notice).toEqual({ setId, exerciseName: 'Pull-ups', weightKg: null, reps: 10 });
+    expect(notice).toMatchObject({ setId, exerciseName: 'Pull-ups', weightKg: null, reps: 10 });
     const nb = await renderNotice(notice!, 'nb');
-    expect(screen.getByText('Ny personlig rekord! Pull-ups: 10 reps')).toBeTruthy();
+    expect(screen.getByText('Flest reps! Pull-ups: 10 reps')).toBeTruthy();
     await nb.unmount();
     await renderNotice(notice!, 'en');
-    expect(screen.getByText('New personal record! Pull-ups: 10 reps')).toBeTruthy();
+    expect(screen.getByText('Most reps! Pull-ups: 10 reps')).toBeTruthy();
 
     finish(workoutId);
     const records = detectWorkoutPersonalRecords(
@@ -234,7 +234,7 @@ describe('120 rep records for bodyweight exercises without extra weight', () => 
 
     const { setId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', PUSH_UP, { reps: 25 });
 
-    expect(notice).toEqual({ setId, exerciseName: 'Push-ups', weightKg: null, reps: 25 });
+    expect(notice).toMatchObject({ setId, exerciseName: 'Push-ups', weightKg: null, reps: 25 });
   });
 
   test('Given best pull-ups without weight is 15 reps and with 10 kg is 5 reps, when I tick 10 kg × 6, then the weighted rules apply and it is a PR', () => {
@@ -242,7 +242,7 @@ describe('120 rep records for bodyweight exercises without extra weight', () => 
 
     const { setId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', PULL_UP, { weightKg: 10, reps: 6 });
 
-    expect(notice).toEqual({ setId, exerciseName: 'Pull-ups', weightKg: 10, reps: 6 });
+    expect(notice).toMatchObject({ setId, exerciseName: 'Pull-ups', weightKg: 10, reps: 6 });
   });
 
   test('Given best pull-ups at 0 kg is 8 reps, when I tick 10 reps with no weight, then 0 kg counts as without weight and it is a PR', () => {
@@ -250,7 +250,7 @@ describe('120 rep records for bodyweight exercises without extra weight', () => 
 
     const { setId, notice } = tickInActiveWorkout('2026-12-05T17:00:00.000Z', PULL_UP, { reps: 10 });
 
-    expect(notice).toEqual({ setId, exerciseName: 'Pull-ups', weightKg: null, reps: 10 });
+    expect(notice).toMatchObject({ setId, exerciseName: 'Pull-ups', weightKg: null, reps: 10 });
   });
 
   test('Given only pull-ups without weight before, when my first weighted session has 10 kg × 5 and then 15 kg × 5, then no set gets a PR mark live or in history', () => {

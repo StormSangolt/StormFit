@@ -175,7 +175,11 @@
   },
   "pr": {
     "title": "Ny personlig rekord",
-    "notice": "Ny personlig rekord! {{name}}: {{set}}",
+    "notice": "{{title}}! {{name}}: {{set}}",
+    "topWeight": "Ny tyngste vekt",
+    "repsAtWeight": "Flest reps på {{weight}}",
+    "mostReps": "Flest reps",
+    "bestE1rm": "Ny beste 1RM: {{weight}}",
     "set": "{{weight}} × {{reps}}",
     "repsOnly": "{{reps}} reps",
     "noWeight": "–"

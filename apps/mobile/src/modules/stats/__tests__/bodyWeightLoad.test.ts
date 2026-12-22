@@ -170,9 +170,12 @@ describe('Body weight in volume and estimated 1RM (#59)', () => {
     expect(kinds).not.toContain('top_weight');
     expect(kinds).not.toContain('most_reps_at_weight');
     expect(kinds).not.toContain('most_reps_without_weight');
-    // The total load did go up, so the estimated 1RM does too.
-    expect(kinds).toContain('best_e1rm');
-    expect(loadWorkoutComparison(db, USER, getWorkoutView(db, id)!).exercises[0]!.isTopWeightPr).toBe(false);
+    // The total load did go up, but nothing was done better in the set itself.
+    expect(kinds).not.toContain('best_e1rm');
+    expect(loadWorkoutComparison(db, USER, getWorkoutView(db, id)!).exercises[0]).toMatchObject({
+      isTopWeightPr: false,
+      isE1rmPr: false,
+    });
   });
 
   test('Given only sets without extra weight before, when the first set with extra weight is logged, then it is a 1RM record but not a heaviest weight', () => {

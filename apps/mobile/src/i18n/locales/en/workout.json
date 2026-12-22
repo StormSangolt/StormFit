@@ -175,7 +175,11 @@
   },
   "pr": {
     "title": "New personal record",
-    "notice": "New personal record! {{name}}: {{set}}",
+    "notice": "{{title}}! {{name}}: {{set}}",
+    "topWeight": "New heaviest weight",
+    "repsAtWeight": "Most reps at {{weight}}",
+    "mostReps": "Most reps",
+    "bestE1rm": "New best 1RM: {{weight}}",
     "set": "{{weight}} × {{reps}}",
     "repsOnly": "{{reps}} reps",
     "noWeight": "–"
