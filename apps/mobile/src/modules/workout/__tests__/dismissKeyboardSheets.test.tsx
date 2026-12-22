@@ -55,6 +55,7 @@ const hasDragDismiss = () =>
   screen.container.queryAll((node) => node.props.keyboardDismissMode === 'on-drag').length;
 
 describe('dismiss keyboard in the two workout sheets (#297)', () => {
+  beforeEach(() => jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true));
   afterEach(() => jest.restoreAllMocks());
 
   it('Given the finish summary with a text field, when I tap outside the fields, then the keyboard is dismissed and the sheet stays open', async () => {
@@ -68,7 +69,7 @@ describe('dismiss keyboard in the two workout sheets (#297)', () => {
       </I18nextProvider>,
     );
 
-    await fireEvent.press(screen.getByText('Oppsummering'));
+    await fireEvent(screen.getByText('Oppsummering'), 'responderRelease');
 
     expect(dismiss).toHaveBeenCalledTimes(1);
     expect(onBack).not.toHaveBeenCalled();
@@ -93,7 +94,7 @@ describe('dismiss keyboard in the two workout sheets (#297)', () => {
       </I18nextProvider>,
     );
 
-    await fireEvent.press(screen.getByText('1 sett er ikke ferdig'));
+    await fireEvent(screen.getByText('1 sett er ikke ferdig'), 'responderRelease');
 
     expect(dismiss).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();

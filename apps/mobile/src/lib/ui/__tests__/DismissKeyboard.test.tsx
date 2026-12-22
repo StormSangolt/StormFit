@@ -4,6 +4,7 @@ import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { DismissKeyboard } from '@/lib/ui';
 
 describe('DismissKeyboard (#286)', () => {
+  beforeEach(() => jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true));
   afterEach(() => jest.restoreAllMocks());
 
   it('Given a text field, when I tap outside it, then the keyboard is dismissed', async () => {
@@ -17,9 +18,24 @@ describe('DismissKeyboard (#286)', () => {
       </DismissKeyboard>,
     );
 
-    await fireEvent.press(screen.getByTestId('outside'));
+    await fireEvent(screen.getByTestId('outside'), 'responderRelease');
 
     expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['closed', false],
+    ['open', true],
+  ])('Given the keyboard is %s, when a touch starts outside a field, then the wrapper takes it: %s (#163)', async (_state, visible) => {
+    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(visible);
+    await render(
+      <DismissKeyboard>
+        <Text>Tom flate</Text>
+      </DismissKeyboard>,
+    );
+
+    // Holding the touch would stop a list inside from scrolling on Android.
+    expect(screen.root!.props.onStartShouldSetResponder()).toBe(visible);
   });
 
   it('Given a button inside, when I tap it, then the button runs once and the wrapper does not also handle the tap', async () => {
