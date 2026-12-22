@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import type { TFunction } from 'i18next';
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type LayoutChangeEvent,
@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { GestureDetector, type PanGestureConfig, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -348,9 +348,15 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
   const widthSV = useSharedValue(pagerWidth);
   const previewSV = useSharedValue<-1 | 0 | 1>(0);
 
+  // The month a swipe last committed: the track is already on its way there (or past it).
+  const swipedRelRef = useRef<number | null>(null);
+
   // Arrow buttons and zoom jumps move the open month; follow it unless a swipe already did.
   useLayoutEffect(() => {
     maxRelSV.set(maxRel);
+    // A new swipe may have moved the track on before this commit rendered; do not pull it back.
+    if (swipedRelRef.current === openRel) return;
+    swipedRelRef.current = null;
     const prevRel = openRelSV.get();
     if (prevRel === openRel) return;
     const distance = Math.abs(openRel - prevRel);
@@ -391,17 +397,17 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
     setSelectedDay(null);
   };
 
-  const commitMonthRel = useCallback(
-    (targetRel: number) => {
-      const targetIndex = Math.min(today.getFullYear() * 12 + today.getMonth(), anchorIndex + targetRel);
-      const targetDate = new Date(Math.floor(targetIndex / 12), ((targetIndex % 12) + 12) % 12, 1);
-      setPreviewDelta(0);
-      setCursorYear(targetDate.getFullYear());
-      setCursorMonth(targetDate.getMonth());
-      setSelectedDay(null);
-    },
-    [anchorIndex, today],
-  );
+  // Reads the latest target instead of taking it as an argument: a newer swipe or arrow press
+  // may have moved on while this call was waiting for the JS thread.
+  const commitSwipe = useCallback(() => {
+    const rel = openRelSV.get();
+    swipedRelRef.current = rel;
+    const targetIndex = anchorIndex + rel;
+    setPreviewDelta(0);
+    setCursorYear(Math.floor(targetIndex / 12));
+    setCursorMonth(((targetIndex % 12) + 12) % 12);
+    setSelectedDay(null);
+  }, [anchorIndex, openRelSV]);
 
   const handlePagerLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
@@ -433,6 +439,8 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
       failOffsetY: [-15, 15],
       onActivate: () => {
         'worklet';
+        // Grab the track where it is, also in the middle of a spring.
+        cancelAnimation(trackX);
         draggingSV.set(true);
         dragStartX.set(trackX.get());
       },
@@ -482,10 +490,12 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
             velocity: e.velocityX,
           }),
         );
-        scheduleOnRN(commitMonthRel, targetRel);
+        // A swipe that stays on the month keeps the selected day.
+        if (targetRel === curRel) scheduleOnRN(setPreviewDelta, 0);
+        else scheduleOnRN(commitSwipe);
       },
     }),
-    [commitMonthRel, dragStartX, draggingSV, maxRelSV, openRelSV, previewSV, trackX, widthSV],
+    [commitSwipe, dragStartX, draggingSV, maxRelSV, openRelSV, previewSV, trackX, widthSV],
   );
 
   const monthSwipeGesture = usePanGesture(monthPanConfig);

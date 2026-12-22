@@ -356,6 +356,74 @@ describe('Workout calendar (#119)', () => {
     expect(screen.getByTestId('calendar-month-title').props.children).toMatch(/desember 2026/i);
   });
 
+  async function renderSwipeableCalendar() {
+    const panMock = GestureHandler.usePanGesture as jest.Mock;
+    panMock.mockClear();
+    const store = createPreferencesStore(memoryStore());
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={store}>
+          <CalendarScreen deps={deps} today={new Date(2026, 11, 12, 12, 0, 0)} />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+    await act(async () => {
+      fireEvent(screen.getByTestId('calendar-month-swipe-area'), 'layout', {
+        nativeEvent: { layout: { width: 320, height: 260 } },
+      });
+    });
+    const config = () => panMock.mock.calls[panMock.mock.calls.length - 1]![0];
+    return {
+      release: (translationX: number, velocityX = 0, canceled = false) =>
+        config().onDeactivate({ translationX, velocityX, canceled }),
+      drag: (translationX: number) => config().onUpdate({ translationX }),
+    };
+  }
+
+  const title = () => screen.getByTestId('calendar-month-title').props.children;
+
+  test('Given a selected day, when a month swipe is aborted, then the day and the month are kept', async () => {
+    logWorkoutOn(2026, 11, 7, 'Mandagspush');
+    const pan = await renderSwipeableCalendar();
+    await fireEvent.press(screen.getByTestId('calendar-day-7'));
+
+    // Released below the threshold, after the title had previewed November.
+    await act(async () => pan.drag(180));
+    await act(async () => pan.release(30));
+    expect(title()).toMatch(/desember 2026/i);
+    expect(screen.getByText('Mandagspush')).toBeTruthy();
+
+    // Cancelled by the system, and a swipe towards the future.
+    await act(async () => pan.release(200, 900, true));
+    await act(async () => pan.release(-200, -900));
+    expect(title()).toMatch(/desember 2026/i);
+    expect(screen.getByText('Mandagspush')).toBeTruthy();
+  });
+
+  test('Given swipes faster than the screen updates, when they are all handled, then the month is right and the title matches the grid', async () => {
+    const queued: (() => void)[] = [];
+    // The worklets capture scheduleOnRN when the screen renders, so hold it back from the start.
+    const spy = jest
+      .spyOn(jest.requireMock<typeof import('react-native-worklets')>('react-native-worklets'), 'scheduleOnRN')
+      .mockImplementation((fn, ...args) => {
+        queued.push(() => (fn as (...a: unknown[]) => void)(...args));
+      });
+    const pan = await renderSwipeableCalendar();
+
+    // Two swipes back before the first one has reached React, then a third after it has.
+    pan.release(200);
+    pan.release(200);
+    await act(async () => queued.shift()!());
+    pan.release(200);
+    await act(async () => queued.splice(0).forEach((run) => run()));
+    spy.mockRestore();
+
+    expect(title()).toMatch(/september 2026/i);
+    // September has 30 days.
+    expect(screen.getByTestId('calendar-day-30')).toBeTruthy();
+    expect(screen.queryByTestId('calendar-day-31')).toBeNull();
+  });
+
   test('Given the month view, when paging between months with 4, 5 and 6 week rows, then the grid keeps the same height and the stats card stays put', async () => {
     // 2021: May has 6 week rows, Apr and Mar 5, Feb 4 (starts Monday, 28 days).
     const store = createPreferencesStore(memoryStore());
