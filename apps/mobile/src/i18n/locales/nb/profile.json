@@ -54,7 +54,7 @@
     "export": {
       "button": "Eksporter til CSV",
       "empty": "Ingen økter å eksportere",
-      "failed": "Kunne ikke eksportere øktene ({{code}}). Prøv igjen.",
+      "failed": "Kunne ikke eksportere dataene ({{code}}). Prøv igjen.",
       "unavailable": "Deling er ikke tilgjengelig på denne enheten.",
       "json": "Eksporter til JSON (alt)",
       "emptyJson": "Ingenting å eksportere ennå."

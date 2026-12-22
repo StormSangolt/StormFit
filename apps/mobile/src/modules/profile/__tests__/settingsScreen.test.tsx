@@ -304,7 +304,7 @@ describe('Settings screen, theme, accent and kg/lbs (#155, #97)', () => {
 
     (Sharing.shareAsync as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
     await fireEvent.press(screen.getByTestId('settings-export-csv'));
-    expect(await screen.findByText('Kunne ikke eksportere øktene (SP-PROFILE-001). Prøv igjen.')).toBeTruthy();
+    expect(await screen.findByText('Kunne ikke eksportere dataene (SP-PROFILE-001). Prøv igjen.')).toBeTruthy();
   });
 
   test('#27 Given workouts and routines, when I press Eksporter til JSON, then the file has all of mine and nothing of other users', async () => {
