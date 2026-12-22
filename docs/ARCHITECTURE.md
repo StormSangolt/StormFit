@@ -230,7 +230,7 @@ Leaves (no imports from other modules): `auth`, `sync`.
   `hevy_workout_events` (#37). `social`, `hevy` and `events` are ready for phases 3–5 and the
   future Edge Functions. Event shapes live in `services/contracts/src/events.ts`.
 - Deleting a row in `auth.users` cascades to everything the user owns in `workouts`, `social` and
-  `hevy`, tombstones included. `routine_exercises.exercise_id` and `workout_exercises.exercise_id`
+  `hevy`, tombstones included (not `hevy.exercise_mappings`, which has no owner). `routine_exercises.exercise_id` and `workout_exercises.exercise_id`
   are checked at commit, so the cascade can remove a custom exercise together with the rows that use
   it. Deleting only an exercise that is in use still fails (23503) (#231).
 - RLS is enabled on every table with explicit policies. Never a service-role key in the app.

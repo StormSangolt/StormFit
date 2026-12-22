@@ -75,7 +75,8 @@ begin
 end;
 $$;
 
--- Fingerprint of everything in our tables that does not mention the deleted user.
+-- Fingerprint of the other user's rows and the shared exercise. Only rows made by this test:
+-- it also runs against the cloud database, where real users can sync at the same time.
 create function pg_temp.untouched() returns text language plpgsql as $$
 declare
   t record;
@@ -88,7 +89,7 @@ begin
     order by 1
   loop
     execute format(
-      'select md5(coalesce(string_agg(x::text, ''|'' order by x::text), '''')) from %s x where x::text not like ''%%aaaaaaaa-%%''',
+      'select md5(coalesce(string_agg(x::text, ''|'' order by x::text), '''')) from %s x where x::text ~ ''(bbbbbbbb|cccccccc)-'' and x::text !~ ''aaaaaaaa-''',
       t.name
     ) into part;
     result := result || t.name || '=' || part || ' ';
@@ -141,7 +142,7 @@ select is_empty(
 select is(
   pg_temp.untouched(),
   (select fingerprint from before_delete),
-  'every row of other users and every shared exercise is unchanged'
+  'the other user''s rows and the shared exercise are unchanged'
 );
 select is(
   (select count(*)::int from workouts.exercises where id in
