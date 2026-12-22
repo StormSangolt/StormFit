@@ -1,5 +1,6 @@
 /** Pure sorting and filtering of exercise rows for the Øvelser list, and the best value each row shows. */
 import type { ExerciseType } from '@/db/schema';
+import { isAssisted } from '@/lib/setRules';
 import { normalizeSearchToken } from '@/modules/exercises';
 
 import type { ExerciseListEntry } from './exerciseRecords';
@@ -121,7 +122,7 @@ export function exerciseHeadline(
     | 'leastAssistReps'
   >,
 ): ExerciseHeadline {
-  if (entry.type === 'bodyweight_assisted' && entry.leastAssistKg !== null && entry.leastAssistReps !== null) {
+  if (isAssisted(entry.type) && entry.leastAssistKg !== null && entry.leastAssistReps !== null) {
     return entry.leastAssistKg > 0
       ? { kind: 'assist', kg: entry.leastAssistKg, reps: entry.leastAssistReps }
       : { kind: 'unassisted', reps: entry.leastAssistReps };

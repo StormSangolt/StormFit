@@ -1,4 +1,5 @@
 /** Pure personal records within a period (week, month, year or all time). */
+import { isAssisted, isWorkingSet } from '@/lib/setRules';
 import type { WorkoutView } from '@/modules/workout';
 
 import { estimateOneRepMax } from './exerciseStats';
@@ -73,8 +74,7 @@ export function recordsForPeriod(
 
     for (const exercise of workout.exercises) {
       if (exercise.exerciseId !== exerciseId) continue;
-      // Assisted exercises record the helping weight: more is weaker, so they never count.
-      if (exercise.type === 'bodyweight_assisted') continue;
+      if (isAssisted(exercise.type)) continue;
 
       for (const set of exercise.sets) {
         if (set.completedAt === null) continue;
@@ -94,7 +94,7 @@ export function recordsForPeriod(
           mostRepsAtWeight = { weightKg, reps };
         }
 
-        if (set.setKind !== 'warmup') sessionVolume += weightKg * reps;
+        if (isWorkingSet(set)) sessionVolume += weightKg * reps;
 
         const e1rm = estimateOneRepMax(weightKg, reps);
         if (e1rm !== null && (bestE1rmKg === null || e1rm > bestE1rmKg)) bestE1rmKg = e1rm;

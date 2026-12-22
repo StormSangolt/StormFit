@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { sets, workoutExercises, workouts } from '@/db/schema';
+import { isAssisted, isWorkingSet } from '@/lib/setRules';
 import type { ExerciseComparison, ExerciseProgressDirection, WorkoutComparison, WorkoutView } from '@/modules/workout';
 
 import { estimateOneRepMax } from './exerciseStats';
@@ -67,8 +68,7 @@ export function compareWorkoutWithHistory(
   >();
 
   for (const ex of workout.exercises) {
-    // Assisted exercises record the helping weight: more is weaker, so they are not compared.
-    if (ex.type === 'bodyweight_assisted') continue;
+    if (isAssisted(ex.type)) continue;
     for (const s of ex.sets) {
       if (s.completedAt === null) continue;
       let entry = byExercise.get(ex.exerciseId);
@@ -88,7 +88,7 @@ export function compareWorkoutWithHistory(
         entry.recordWeightKg = maxOf(entry.recordWeightKg, s.weightKg);
         entry.recordE1rmKg = maxOf(entry.recordE1rmKg, s.reps !== null ? estimateOneRepMax(s.weightKg, s.reps) : null);
       }
-      if (s.setKind === 'warmup') continue;
+      if (!isWorkingSet(s)) continue;
       entry.workingSets += 1;
 
       if (s.weightKg !== null && Number.isFinite(s.weightKg) && s.weightKg > 0) {

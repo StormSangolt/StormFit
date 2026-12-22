@@ -4,10 +4,11 @@
  * count. Warmups count for records (#145), never for volume or the graph. Weight
  * records need weight and reps.
  */
-import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, min, ne, or, sql } from 'drizzle-orm';
+import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, min, not, sql } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { type ExerciseType, exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { assistedSql, isAssisted, recordSetSql, workingSetSql } from '@/lib/setRules';
 
 import { type ExerciseHistorySummary, MAX_1RM_REPS } from './exerciseStats';
 
@@ -35,12 +36,10 @@ function liftedSets(db: AppDb, userId: string, warmups: 'withWarmups' | 'without
     .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
     .where(
       and(
-        // Assisted exercises record the helping weight: more is weaker, so no records or graph for them.
-        ne(exercises.type, 'bodyweight_assisted'),
+        not(assistedSql),
         eq(workouts.userId, userId),
         isNotNull(workouts.endedAt),
-        isNotNull(sets.completedAt),
-        warmups === 'withWarmups' ? undefined : ne(sets.setKind, 'warmup'),
+        warmups === 'withWarmups' ? recordSetSql : workingSetSql,
         gt(sets.weightKg, 0),
         gt(sets.reps, 0),
         exerciseId === undefined ? undefined : eq(workoutExercises.exerciseId, exerciseId),
@@ -135,8 +134,8 @@ export interface ExerciseListEntry {
   lastPerformedAt: Date;
 }
 
-const isAssisted = sql`${exercises.type} = 'bodyweight_assisted'`;
-const liftedSql = sql`not (${isAssisted}) and ${sets.weightKg} > 0 and ${sets.reps} > 0`;
+/** A lift: weight and reps on an exercise that is not assisted. Needs `exercises` joined. */
+export const liftedSql = sql`not (${assistedSql}) and ${sets.weightKg} > 0 and ${sets.reps} > 0`;
 
 /**
  * Ticked sets of every exercise type in finished workouts, with the per-type values the list needs.
@@ -151,13 +150,13 @@ function listedSets(db: AppDb, userId: string, alias: string) {
       reps: sets.reps,
       durationS: sets.durationS,
       distanceM: sets.distanceM,
-      loadKg: sql<number | null>`case when not (${isAssisted}) and ${sets.weightKg} > 0 then ${sets.weightKg} end`.as(
+      loadKg: sql<number | null>`case when not (${assistedSql}) and ${sets.weightKg} > 0 then ${sets.weightKg} end`.as(
         `${alias}_load_kg`,
       ),
       // Assisted exercises record the helping weight: more is weaker, so it is never a lift or an e1RM.
       liftKg: sql<number | null>`case when ${liftedSql} then ${sets.weightKg} end`.as(`${alias}_lift_kg`),
       e1rm: sql<number | null>`case when ${liftedSql} then ${e1rmSql} end`.as(`${alias}_e1rm`),
-      assistKg: sql<number | null>`case when ${isAssisted} and ${sets.reps} > 0 then max(coalesce(${sets.weightKg}, 0), 0) end`.as(
+      assistKg: sql<number | null>`case when ${assistedSql} and ${sets.reps} > 0 then max(coalesce(${sets.weightKg}, 0), 0) end`.as(
         `${alias}_assist_kg`,
       ),
     })
@@ -169,8 +168,7 @@ function listedSets(db: AppDb, userId: string, alias: string) {
       and(
         eq(workouts.userId, userId),
         isNotNull(workouts.endedAt),
-        isNotNull(sets.completedAt),
-        or(ne(sets.setKind, 'warmup'), ne(exercises.type, 'bodyweight_assisted')),
+        recordSetSql,
       ),
     )
     .as(alias);
@@ -309,7 +307,7 @@ export function loadExerciseRecordsSummary(
   exerciseId: string,
 ): ExerciseRecordsSummary | null {
   const type = db.select({ type: exercises.type }).from(exercises).where(eq(exercises.id, exerciseId)).get()?.type;
-  if (type === undefined || type === 'bodyweight_assisted') return null;
+  if (type === undefined || isAssisted(type)) return null;
 
   const ticked = and(
     eq(workoutExercises.exerciseId, exerciseId),
