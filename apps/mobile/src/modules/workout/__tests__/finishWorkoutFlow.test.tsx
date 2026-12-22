@@ -53,6 +53,12 @@ type AlertCall = [string];
 // slow CI runner that exceeded Jest's 5 s default (it passed locally in ~1 s). Later tests are fast.
 jest.setTimeout(30_000);
 
+/** The accessibility action on the set number runs the same delete as a full swipe. */
+const swipeAway = (scope: { getAllByTestId: typeof screen.getAllByTestId }, label: string) => {
+  const number = scope.getAllByTestId(/^set-number-/).find((n) => n.props.accessibilityActions?.[0]?.label === label);
+  return fireEvent(number!, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+};
+
 describe('«Fullfør» on the workout screen', () => {
   let db: AppDb;
   let deps: RepositoryDeps;
@@ -202,7 +208,7 @@ describe('«Fullfør» on the workout screen', () => {
     tick(1);
     addEmptySets(2);
     await pressFinish();
-    await fireEvent.press(sheet().getByRole('button', { name: 'Slett sett 3' }));
+    await swipeAway(sheet(), 'Slett sett 3');
     expect(sheet().getByText('1 sett er ikke ferdig')).toBeTruthy();
     expect(sheet().queryByRole('button', { name: 'Angre' })).toBeNull();
     expect(getWorkoutView(db, workoutId)!.exercises[0]!.sets).toHaveLength(3);
@@ -217,7 +223,7 @@ describe('«Fullfør» on the workout screen', () => {
     tick(1);
     addBenchWithOneEmptySet();
     await pressFinish();
-    await fireEvent.press(within(sheet().getByText('Bench Press (Barbell)').parent!.parent!).getByRole('button', { name: 'Slett sett 1' }));
+    await swipeAway(within(sheet().getByText('Bench Press (Barbell)').parent!.parent!), 'Slett sett 1');
 
     expect(sheet().getByText('Alle sett er ferdige')).toBeTruthy();
     expect(getWorkoutView(db, workoutId)!.exercises).toHaveLength(2);

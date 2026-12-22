@@ -19,6 +19,7 @@ import { confirmFinishWorkout, finishWithReceipt } from './confirmFinish';
 import { DragHandle, DragOverlay, type ExerciseDrag, useExerciseDrag, useFullListStyle } from './ExerciseDrag';
 import { ElapsedClock } from './ElapsedClock';
 import { ExerciseMenu } from './ExerciseMenu';
+import { KeypadPanel } from './KeypadPanel';
 import { FinishSummarySheet } from './FinishSummarySheet';
 import type { DeletedSet, FinishDetails, SetValues, WorkoutComparison, WorkoutExerciseView, WorkoutSet, WorkoutView } from './storage';
 import { IncompleteSetsSheet } from './IncompleteSetsSheet';
@@ -281,7 +282,12 @@ const ExerciseCard = memo(
       : t('active.collapseExercise', { name: item.name });
 
     return (
-      <Animated.View testID={`exercise-card-${item.id}`} layout={LIST_LAYOUT} style={styles.card}>
+      <Animated.View
+        testID={`exercise-card-${item.id}`}
+        exiting={LIST_EXITING}
+        layout={LIST_LAYOUT}
+        style={styles.card}
+      >
         {/* The name has the whole line and wraps when it must, so it is never cut (#155). */}
         {onOpenExercise ? (
           // Name and artwork open the exercise page (#33); the chevron collapses, the handle drags.
@@ -338,18 +344,6 @@ const ExerciseCard = memo(
             </Pressable>
           ) : null}
           <View style={styles.flex} />
-          {onRemoveExercise ? (
-            <Pressable
-              testID={`exercise-remove-${item.id}`}
-              onPress={() => onRemoveExercise(item.id, item.name)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('active.removeExercise', { name: item.name })}
-              style={({ pressed }) => [styles.removeButton, pressed && styles.pressedSoft]}
-            >
-              <Text style={styles.removeText}>✕</Text>
-            </Pressable>
-          ) : null}
           <Pressable
             testID={`exercise-toggle-${item.id}`}
             onPress={toggleCollapsed}
@@ -839,7 +833,7 @@ export function ActiveWorkoutScreen({
                   drag={drag}
                   onOpenRest={openRest}
                   onOpenExercise={hasOpenExercise ? openExercise : undefined}
-                  onOpenMenu={onReplaceExercise || index < workout.exercises.length - 1 ? openMenu : undefined}
+                  onOpenMenu={hasRemoveExercise || onReplaceExercise || index < workout.exercises.length - 1 ? openMenu : undefined}
                   onRemoveExercise={hasRemoveExercise ? confirmRemoveExercise : undefined}
                   onChangeSet={handleChangeSet}
                   onOpenSetKind={onChangeSetKind ? openSetKind : undefined}
@@ -882,10 +876,9 @@ export function ActiveWorkoutScreen({
         {!showIncomplete && undoBar}
         <RestTimerBar timer={restTimer} />
         {keypad && !showIncomplete && !showSummary ? (
-          // Taps between the keys must not reach the wrapper that dismisses the keyboard.
-          <View onStartShouldSetResponder={() => true}>
+          <KeypadPanel>
             <NumberKeypad {...keypad.props} />
-          </View>
+          </KeypadPanel>
         ) : null}
         {showIncomplete && (
           <IncompleteSetsSheet
@@ -954,6 +947,7 @@ export function ActiveWorkoutScreen({
             exerciseName={menuFor.name}
             onReplace={onReplaceExercise ? () => replaceExercise(menuFor.workoutExerciseId) : undefined}
             onBusy={hasNext ? () => swapWithNext(menuFor.workoutExerciseId, menuFor.name, menuIndex) : undefined}
+            onDelete={hasRemoveExercise ? () => confirmRemoveExercise(menuFor.workoutExerciseId, menuFor.name) : undefined}
             onClose={() => setMenuFor(null)}
           />
         )}
@@ -1029,8 +1023,6 @@ const createStyles = (colors: ThemeColors) =>
     restPillOn: { backgroundColor: colors.primarySoft },
     restText: { fontSize: 12, fontWeight: '600', color: colors.neutralText, fontVariant: ['tabular-nums'] },
     restTextOn: { color: colors.primary },
-    removeButton: { minWidth: 28, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-    removeText: { fontSize: 14, fontWeight: '700', color: colors.danger },
     move: {
       width: 32,
       height: 32,

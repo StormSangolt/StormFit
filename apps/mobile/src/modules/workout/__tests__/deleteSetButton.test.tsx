@@ -41,11 +41,15 @@ function sequentialIds(): () => string {
   return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 }
 
-describe('red ✕ deletes a set', () => {
+/** The accessibility action runs the same delete as a full swipe to the left. */
+const swipeAway = (setId: string) =>
+  fireEvent(screen.getByTestId(`set-number-${setId}`), 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+
+describe('swiping a set away deletes it', () => {
   let db: AppDb;
   let deps: RepositoryDeps;
   let workoutId: string;
-  /** What the workout screen does with a ✕: delete, and offer «Angre» when the set was not empty. */
+  /** What the workout screen does with a swipe: delete, and offer «Angre» when the set was not empty. */
   let undo: DeletedSet | null;
 
   beforeEach(async () => {
@@ -62,7 +66,7 @@ describe('red ✕ deletes a set', () => {
 
   const sets = () => getWorkoutView(db, workoutId)!.exercises[0]!.sets;
 
-  async function tapCross(index: number) {
+  async function swipeSet(index: number) {
     const set = sets()[index]!;
     await render(
       <I18nextProvider i18n={i18n}>
@@ -81,30 +85,48 @@ describe('red ✕ deletes a set', () => {
         />
       </I18nextProvider>,
     );
-    await fireEvent.press(screen.getByRole('button', { name: `Slett sett ${index + 1}` }));
+    await swipeAway(set.id);
   }
 
-  it('Given an exercise with three sets, when I tap the red ✕ on set 2, then set 2 is gone and the others are numbered 1–2', async () => {
+  it('Given an exercise with three sets, when I tap swipe set 2 left, then set 2 is gone and the others are numbered 1–2', async () => {
     const [first, , third] = sets();
-    await tapCross(1);
+    await swipeSet(1);
     expect(sets().map((s) => [s.id, s.position])).toEqual([
       [first!.id, 0],
       [third!.id, 1],
     ]);
   });
 
-  it('Given a completely empty set, when I tap ✕, then it just goes, with no «Angre»', async () => {
-    await tapCross(0);
+  it('Given only one set may not be deleted, then the row cannot be swiped', async () => {
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <SetRow
+          index={0}
+          set={sets()[0]!}
+          fields={['weight', 'reps']}
+          required={['reps']}
+          previous={null}
+          canDelete={false}
+          onChange={jest.fn()}
+          onDelete={jest.fn()}
+        />
+      </I18nextProvider>,
+    );
+    expect(screen.getByTestId(`set-swipe-${sets()[0]!.id}`).props.enabled).toBe(false);
+  });
+
+  it('Given a completely empty set, when I swipe it, then it just goes, with no «Angre»', async () => {
+    await swipeSet(0);
     expect(sets()).toHaveLength(2);
     expect(undo).toBeNull();
   });
 
-  it('Given 80 kg × 8 typed but not ticked, when I tap ✕ and then «Angre», then the set is back in its place with 80 × 8', async () => {
+  it('Given 80 kg × 8 typed but not ticked, when I swipe it and then «Angre», then the set is back in its place with 80 × 8', async () => {
     const before = sets().map((s) => s.id);
     const second = sets()[1]!;
     updateSet(deps, second.id, { weightKg: 80, reps: 8 });
 
-    await tapCross(1);
+    await swipeSet(1);
     expect(sets()).toHaveLength(2);
     expect(undo).not.toBeNull();
 
@@ -113,16 +135,16 @@ describe('red ✕ deletes a set', () => {
     expect(sets()[1]).toMatchObject({ weightKg: 80, reps: 8, completedAt: null, position: 1 });
   });
 
-  it('Given a ticked set, when I tap ✕ and then «Angre», then it is back, still ticked', async () => {
+  it('Given a ticked set, when I swipe it and then «Angre», then it is back, still ticked', async () => {
     updateSet(deps, sets()[0]!.id, { weightKg: 100, reps: 5 }, true);
-    await tapCross(0);
+    await swipeSet(0);
     expect(undo).not.toBeNull();
     restoreSet(deps, undo!);
     expect(sets()[0]).toMatchObject({ weightKg: 100, reps: 5, completedAt: T0, position: 0 });
     expect(sets()).toHaveLength(3);
   });
 
-  it('Given 80 kg saved and 85 typed, when saving 85 fails and I tap ✕, then the set is kept with 80 and nothing can be lost', async () => {
+  it('Given 80 kg saved and 85 typed, when saving 85 fails and I swipe it, then the set is kept with 80 and nothing can be lost', async () => {
     const set = sets()[1]!;
     updateSet(deps, set.id, { weightKg: 80, reps: 8 });
     const saved = sets()[1]!;
@@ -146,7 +168,7 @@ describe('red ✕ deletes a set', () => {
     expect(weight.props.value ?? weight.props.defaultValue).toBe('80');
     await fireEvent.changeText(weight, '85');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Slett sett 2' }));
+    await swipeAway(set.id);
 
     expect(onDelete).not.toHaveBeenCalled();
     expect(sets()).toHaveLength(3);

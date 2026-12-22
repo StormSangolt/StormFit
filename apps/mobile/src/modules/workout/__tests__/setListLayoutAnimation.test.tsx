@@ -166,7 +166,7 @@ describe('set list smooth height layout animations (#337)', () => {
     expect(onChangeSet).toHaveBeenCalledWith('s2', expect.objectContaining({ weightKg: 80, reps: 8 }), true);
 
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Slett sett 2' }));
+      fireEvent(screen.getByTestId('set-number-s2'), 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
     });
     expect(screen.queryByTestId('set-row-anim-s2')).toBeNull();
   });

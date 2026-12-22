@@ -82,3 +82,17 @@ jest.mock('@react-native-community/datetimepicker', () => {
   const Picker = (props: object) => React.createElement(View, props);
   return { __esModule: true, default: Picker, DateTimePickerAndroid: { open: jest.fn() } };
 });
+
+// The swipe needs Reanimated's UI runtime. The stand-in shows the row; tests open it through the prop.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: ({ children, testID, enabled, onSwipeableOpen, dragOffsetFromRight }: Record<string, unknown>) => {
+      // The real component throws on this.
+      if (Number(dragOffsetFromRight ?? 0) > 0) throw new Error("dragOffsetFromRight should be non-positive");
+      return React.createElement(View, { testID, enabled, onSwipeableOpen }, children);
+    },
+  };
+});

@@ -98,13 +98,18 @@ async function renderScreen(onRemoveExercise: jest.Mock, workout = benchWorkout(
   );
 }
 
-const pressRemove = () =>
-  act(async () => {
-    fireEvent.press(screen.getByRole('button', { name: 'Slett Bench Press (Barbell)' }));
+/** «⋯» on the card, then «Slett øvelse». */
+async function pressRemove() {
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('exercise-menu-we1'));
   });
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Slett øvelse' }));
+  });
+}
 
-describe('deleting an exercise from its card (#161)', () => {
-  test('Given a collapsed card, when I tap ✕ and confirm, then the app asks with the name and removes the exercise', async () => {
+describe('deleting an exercise from its menu (#205)', () => {
+  test('Given a collapsed card, when I delete from the menu and confirm, then the app asks with the name and removes the exercise', async () => {
     const onRemove = jest.fn();
     await renderScreen(onRemove);
     await act(async () => {

@@ -43,6 +43,6 @@ describe("an exercise's last set", () => {
         />
       </I18nextProvider>,
     );
-    expect(screen.queryByRole('button', { name: 'Slett sett 1' })).toBeNull();
+    expect(screen.getByTestId(/^set-number-/).props.accessibilityActions).toBeUndefined();
   });
 });

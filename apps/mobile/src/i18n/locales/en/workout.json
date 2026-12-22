@@ -13,7 +13,6 @@
     "collapseExercise": "Collapse sets for {{name}}",
     "openExercise": "Open the exercise page for {{name}}",
     "expandExercise": "Expand sets for {{name}}",
-    "removeExercise": "Delete {{name}}",
     "removeTitle": "Delete exercise?",
     "removeMessage": "“{{name}}” and its sets are removed from the workout.",
     "removeConfirm": "Delete"
@@ -126,6 +125,7 @@
     "label": "Replace exercise"
   },
   "menu": {
+    "delete": "Delete exercise",
     "open": "More options for {{name}}",
     "busy": "Busy",
     "busyHint": "Do the next exercise first",
