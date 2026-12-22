@@ -6,6 +6,7 @@
 export {
   addToDraft,
   DEFAULT_SETS,
+  isRoutineNameTaken,
   MAX_SETS,
   MIN_SETS,
   routineDraftFromWorkout,

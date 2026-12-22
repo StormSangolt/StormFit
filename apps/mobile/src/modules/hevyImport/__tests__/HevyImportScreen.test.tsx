@@ -10,9 +10,10 @@ import { defaultNS, resources } from '@/i18n/resources';
 import { ok } from '@/lib/result';
 import { seedExerciseLibrary } from '@/modules/exercises';
 import { HevyImportScreen } from '@/modules/hevyImport';
-import { listFinishedWorkoutIds, type RepositoryDeps } from '@/modules/workout';
+import { saveRoutine } from '@/modules/routines';
+import { getWorkout, listFinishedWorkoutIds, type RepositoryDeps } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
-import { TEST_EXERCISES } from '@/test/exerciseFixture';
+import { TEST_BENCH_ID, TEST_EXERCISES } from '@/test/exerciseFixture';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const { readFileSync } = jest.requireActual('fs') as { readFileSync: (path: string, encoding: 'utf8') => string };
@@ -40,11 +41,13 @@ describe('#85 Hevy import screen', () => {
     seedExerciseLibrary(db, library);
   });
 
+  const onMakeRoutine = jest.fn();
+
   const show = (text = SAMPLE) =>
     render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
         <I18nextProvider i18n={i18n}>
-          <HevyImportScreen deps={deps} userId={USER} pickFile={async () => ok({ name: 'workouts.csv', text })} onClose={jest.fn()} />
+          <HevyImportScreen deps={deps} userId={USER} pickFile={async () => ok({ name: 'workouts.csv', text })} onClose={jest.fn()} onMakeRoutine={onMakeRoutine} />
         </I18nextProvider>
       </SafeAreaProvider>,
     );
@@ -73,7 +76,7 @@ describe('#85 Hevy import screen', () => {
 
     expect(screen.getByText('Kobles til Squat (Barbell)')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Importer 3 økter' }));
-    expect(await screen.findByText(/3 økter/)).toBeTruthy();
+    expect(await screen.findByText('Importerte 3 økter, 16 sett')).toBeTruthy();
     expect(listFinishedWorkoutIds(db, USER)).toHaveLength(3);
   });
 
@@ -136,5 +139,58 @@ describe('#85 Hevy import screen', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: 'Velg fil' }).at(-1)!);
     expect(await screen.findByText('2 dager fra filen finnes allerede og hoppes over.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Importer 0 dager med kroppsmål' })).toBeDisabled();
+  });
+
+  const twice = [
+    'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps',
+    'Push,"2 Nov 2026, 10:00","2 Nov 2026, 11:00",Bench Press (Barbell),0,normal,80,5',
+    'Push,"9 Nov 2026, 10:00","9 Nov 2026, 11:00",Bench Press (Barbell),0,normal,85,5',
+    'Legs,"10 Nov 2026, 10:00","10 Nov 2026, 11:00",Squat (Barbell),0,normal,100,5',
+  ].join('\n');
+
+  const importAll = async (name = 'Importer 3 økter') => {
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+    await fireEvent.press(await screen.findByRole('button', { name }));
+  };
+
+  it('#177 Given an import, when it is done, then I see workouts, records, the first date and a timeline', async () => {
+    await show(twice);
+    await importAll();
+
+    expect(await screen.findByText(/^3 økter · 1 rekord · fra 2\. nov\. 2026$/)).toBeTruthy();
+    expect(screen.getByText(/Første økt: Push/)).toBeTruthy();
+    expect(screen.getByText(/Rekord i Bench Press \(Barbell\): 85 kg × 5/)).toBeTruthy();
+  });
+
+  it('#177 Given a workout done twice, when I press it, then a routine is made from the newest one', async () => {
+    await show(twice);
+    await importAll();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Lag rutine av Push' }));
+
+    const newest = listFinishedWorkoutIds(db, USER)
+      .map((id) => getWorkout(db, id)!)
+      .filter((w) => w.title === 'Push')
+      .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())[0]!;
+    expect(onMakeRoutine).toHaveBeenCalledWith(newest.id);
+    expect(screen.queryByRole('button', { name: 'Lag rutine av Legs' })).toBeNull();
+  });
+
+  it('#177 Given a routine with the same name, when the import is done, then it is not suggested', async () => {
+    saveRoutine(deps, USER, { name: 'push', exercises: [{ exerciseId: TEST_BENCH_ID, targetSets: 3 }] });
+    await show(twice);
+    await importAll();
+
+    expect(await screen.findByText('Høydepunkter')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Lag rutine av Push' })).toBeNull();
+  });
+
+  it('#177 Given some workouts were imported before, when the rest are imported, then the result says what was left out', async () => {
+    await show(twice.split('\n').slice(0, 2).join('\n'));
+    await importAll('Importer 1 økt');
+    await show(twice);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Velg fil' }).at(-1)!);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Importer 2 økter' }));
+
+    expect(await screen.findByText('1 økt fra filen finnes allerede og hoppes over.')).toBeTruthy();
   });
 });

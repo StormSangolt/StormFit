@@ -55,11 +55,13 @@ Types: MeasurementsPlan, HevyMeasurement, HevyMeasurementsFile, PickedFile, Text
 
 - `ExerciseLinkList.tsx` The exercises of a Hevy file that the library does not have, each with a search to choose what it is.
 - `HevyImportScreen.tsx` —
+- `ImportHighlightsView.tsx` The highlights under the result of a workout import, with shortcuts to make routines (#177).
 - `MeasurementsPreview.tsx` What a Hevy measurements file will add (or did add), with what is left out.
 - `csv.ts` A small RFC 4180 CSV reader: comma separated, fields may be quoted, a quote inside a quoted field is doubled, and quote…
 - `errors.ts` —
 - `exportCsv.ts` —
 - `hevyCsv.ts` Reads Hevy's workout export (Settings → Export & import data → Export workouts): one row per set, with the workout's ti…
+- `highlights.ts` What to show after an import: totals, a short timeline and the workouts done most often (#177).
 - `importHevy.ts` —
 - `importMeasurements.ts` Plans and saves a parsed Hevy measurements file: one row per day, and the user's own values always win.
 - `measurementsCsv.ts` Reads Hevy's measurements export (measurements.csv): one row per date with body weight, fat percent and circumferences.
@@ -93,7 +95,7 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightRecord, MonthCalendarSummar
 
 Routines module: the user's workout templates (name, exercises in order, sets per exercise).
 
-Exports: addToDraft, DEFAULT_SETS, MAX_SETS, MIN_SETS, routineDraftFromWorkout, routineExercisesFromWorkout, stepSets, validateRoutineDraft, workoutChangesRoutine, ROUTINE_ERRORS, availableTemplates, isTemplateDayAdded, ROUTINE_TEMPLATES, templateExerciseName, templateToRoutineDraft, addMissingRoutines, deleteRoutine, deleteRoutines, finishWorkoutAndUpdateRoutine, getExerciseDetails, getRoutine, listRoutines, saveRoutine, RoutineEditorScreen, RoutineList, RoutinePreviewScreen, startRoutine  
+Exports: addToDraft, DEFAULT_SETS, isRoutineNameTaken, MAX_SETS, MIN_SETS, routineDraftFromWorkout, routineExercisesFromWorkout, stepSets, validateRoutineDraft, workoutChangesRoutine, ROUTINE_ERRORS, availableTemplates, isTemplateDayAdded, ROUTINE_TEMPLATES, templateExerciseName, templateToRoutineDraft, addMissingRoutines, deleteRoutine, deleteRoutines, finishWorkoutAndUpdateRoutine, getExerciseDetails, getRoutine, listRoutines, saveRoutine, RoutineEditorScreen, RoutineList, RoutinePreviewScreen, startRoutine  
 Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateDay, RoutineTemplateExercise, RoutineTemplateProgram, TemplateDayId, TemplateProgramId, ExerciseDetails, RepositoryDeps, RoutineExerciseView, RoutineView
 
 - `RoutineEditorScreen.tsx` —
