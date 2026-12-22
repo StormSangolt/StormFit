@@ -89,7 +89,10 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const { View } = jest.requireActual('react-native');
   return {
     __esModule: true,
-    default: ({ children, testID, enabled, onSwipeableOpen }: Record<string, unknown>) =>
-      React.createElement(View, { testID, enabled, onSwipeableOpen }, children),
+    default: ({ children, testID, enabled, onSwipeableOpen, dragOffsetFromRight }: Record<string, unknown>) => {
+      // The real component throws on this.
+      if (Number(dragOffsetFromRight ?? 0) > 0) throw new Error("dragOffsetFromRight should be non-positive");
+      return React.createElement(View, { testID, enabled, onSwipeableOpen }, children);
+    },
   };
 });

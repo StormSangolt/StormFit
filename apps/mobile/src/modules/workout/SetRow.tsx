@@ -499,7 +499,7 @@ export const SetRow = memo(function SetRow({
         rightThreshold={80}
         overshootRight={false}
         // Far enough that tapping a field or scrolling the list does not start a swipe.
-        dragOffsetFromRight={20}
+        dragOffsetFromRight={-20}
         childrenContainerStyle={{ backgroundColor: colors.surface }}
         renderRightActions={
           canDelete
