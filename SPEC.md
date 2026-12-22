@@ -5,7 +5,7 @@ Denne fila er fasiten for hva appen skal gjøre. Endres en funksjon, oppdateres 
 Hevy-lignende treningslogg for meg og vennegjengen. Læringsprosjekt, men skal brukes på ordentlig.
 Android først, én kodebase som også kan bygges for iOS senere.
 
-Innhold (les bare relevant seksjon): Mål og prinsipper · Teknologi · Tjenester · Språk (i18n) · Moduler · Faner · Funksjoner (Aktiv økt, Sosialt, Statistikk, Hevy-sync) · Datamodell · Innlogging · Synk · Faser · Åpne spørsmål.
+Innhold (les bare relevant seksjon): Mål og prinsipper · Teknologi · Tjenester · Språk (i18n) · Moduler · Faner · Funksjoner (Aktiv økt, Sosialt, Statistikk, Hevy-sync) · Datamodell · Innlogging · Synk · Rekkefølge · Åpne spørsmål.
 
 ## Mål og prinsipper
 
@@ -110,7 +110,7 @@ Regel: moduler snakker bare med hverandre via eksporterte funksjoner/typer, aldr
 - Et avkrysset sett som slår tidligere økter merkes som personlig rekord (PR), live og i historikken (#30): tyngste vekt, flest reps på en vekt, beste estimerte 1RM. Kroppsvektøvelser uten ekstravekt (ingen vekt eller 0 kg; `bodyweight_weighted`, `reps_only`) får rekord på flest reps (#120). Første økt med øvelsen gir ingen PR, regnet for seg med og uten ekstravekt. Oppvarmingssett teller som andre sett for rekorder (#145), men ikke i volumrekorder, volum, antall sett, «forrige sett» eller grafene. Assisterte øvelser gir aldri PR. Et kort varsel vises når settet blir PR, enten det krysses av eller et avkrysset sett rettes opp (#137).
 - Lagrede økter kan åpnes, redigeres og slettes.
 - Mens en økt er aktiv, viser en liten boble nederst klokken og tar deg tilbake til økten.
-- Bilder på økter (fase 3).
+- Bilder på økter (senere, #13).
 - «Ferdig» lagrer lokalt og legger økten i outbox-køen.
 
 ### Sosialt
@@ -147,7 +147,7 @@ UUID-er genereres på klienten, slik at synk er idempotent og offline-opprettede
 
 ## Innlogging
 - Produksjon: «Fortsett med Google» er hovedvalget på Android. E-post og passord via Supabase finnes også, som reserve.
-- Ingen «Logg inn med Apple» (krever betalt Apple Developer-konto). Merk: kommer appen på iPhone med Google-innlogging, krever Apple at «Logg inn med Apple» også tilbys. Det avgjøres i fase 6.
+- Ingen «Logg inn med Apple» (krever betalt Apple Developer-konto). Merk: kommer appen på iPhone med Google-innlogging, krever Apple at «Logg inn med Apple» også tilbys. Det avgjøres før et iOS-bygg.
 - Lokalt og i test: e-post og passord med en seedet testbruker.
 - Automatisk innlogging finnes bare i utviklingsbygg mot lokal Supabase, aldri i produksjonsbygg.
 - Passord og innlogging håndteres av Supabase Auth; appen lagrer aldri passord selv.
@@ -158,16 +158,10 @@ UUID-er genereres på klienten, slik at synk er idempotent og offline-opprettede
 - Sync-modulen pusher outbox når enheten er på nett (upsert på UUID), og puller feed og profil når den er online.
 - Konflikter: en rad med usendte lokale endringer beholdes og sendes. Ellers vinner serverens versjon, uansett tidsstempel, så enhetene blir enige om alle rader serveren har. Serveren har den skrivingen som kom frem sist; det holder fordi én bruker eier sine egne økter.
 
-## Faser
-Hver fase er brutt ned i små oppgaver med akseptkriterier i [TASKS.md](TASKS.md).
+## Rekkefølge
+Hva som bygges når, står i GitHub-milepælene og [docs/PLAN.md](docs/PLAN.md).
 
-0. **Oppsett:** Expo-prosjekt, Supabase lokalt, auth, i18n (nb/en) med språkvelger, skjemaene og pgmq-køen, CI med lint, typecheck og sjekk av oversettelsesnøkler.
-1. **Offline-logging:** MVP først (øvelser fra Hevy, start økt, logg sett, avslutt og lagre), deretter rutiner, forrige vekt, hviletimer og notater.
-2. **Synk + profil:** outbox, profilbilde, egen historikk.
-3. **Sosialt:** følg, private profiler, feed.
-4. **Statistikk:** heatmap, grafer, historikk per øvelse.
-5. **hevy-sync:** kø, tjeneste, øvelsesmapping.
-6. **Senere:** supersett, dropsett, iOS-bygg, App Store.
+Senere, ikke planlagt: supersett, iOS-bygg og App Store.
 
 ## Åpne spørsmål
 - Umappede øvelser til Hevy: opprette custom eller hoppe over?
