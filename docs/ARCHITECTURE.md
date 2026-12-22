@@ -164,6 +164,11 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   cannot overwrite the server. The server keeps the starter exercise until the row is edited. Replaced
   starter exercises stay in SQLite, hidden in the picker, so pull can store rows that name them.
 
+- Values the server refuses (#166): Hevy imports before #160 could store negative or too large numbers
+  and titles over 200 characters. `wiring/clearRejectedValues.ts` runs at start, before adoption and
+  sync: in finished workouts still waiting in the outbox it empties those numbers and cuts the titles,
+  queues the rows again (`workout/rejectedValues.ts`) and makes the user's refused rows due.
+
 ### Auth
 
 - Supabase Auth via `@supabase/supabase-js`; only the publishable/anon key is in the app. The

@@ -11,5 +11,6 @@ export const WORKOUT_ERRORS = {
   notSaved: { code: 'SP-WORKOUT-007', meaning: "The workout is not one of the user's saved workouts" },
   activeExists: { code: 'SP-WORKOUT-008', meaning: 'Another workout is already active' },
   exerciseInWorkout: { code: 'SP-WORKOUT-010', meaning: 'The exercise is already in the workout' },
+  clearRejectedFailed: { code: 'SP-WORKOUT-011', meaning: 'Clearing values the server refuses from saved workouts failed unexpectedly' },
   lastSet: { code: 'SP-WORKOUT-009', meaning: "An exercise's only set cannot be deleted" },
 } as const satisfies Record<string, AppError>;
