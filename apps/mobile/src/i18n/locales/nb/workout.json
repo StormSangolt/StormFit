@@ -122,8 +122,13 @@
     "confirmMessage_one": "{{count}} avhuket sett slettes fordi den nye øvelsen logger andre felter.",
     "confirmMessage_other": "{{count}} avhukede sett slettes fordi den nye øvelsen logger andre felter.",
     "confirm": "Erstatt",
-    "short": "Erstatt",
     "label": "Erstatt øvelsen"
+  },
+  "menu": {
+    "open": "Flere valg for {{name}}",
+    "busy": "Opptatt",
+    "busyHint": "Ta neste øvelse først",
+    "moved": "{{name}} flyttet ned"
   },
   "reorder": {
     "handle": "Hold inne og dra for å flytte"

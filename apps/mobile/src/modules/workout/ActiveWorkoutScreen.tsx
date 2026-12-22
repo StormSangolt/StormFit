@@ -18,6 +18,7 @@ import { confirmDiscardWorkout } from './confirmDiscard';
 import { confirmFinishWorkout, finishWithReceipt } from './confirmFinish';
 import { DragHandle, DragOverlay, type ExerciseDrag, useExerciseDrag, useFullListStyle } from './ExerciseDrag';
 import { ElapsedClock } from './ElapsedClock';
+import { ExerciseMenu } from './ExerciseMenu';
 import { FinishSummarySheet } from './FinishSummarySheet';
 import type { DeletedSet, FinishDetails, SetValues, WorkoutComparison, WorkoutExerciseView, WorkoutSet, WorkoutView } from './storage';
 import { IncompleteSetsSheet } from './IncompleteSetsSheet';
@@ -172,7 +173,8 @@ interface ExerciseCardProps {
   onOpenRest: (exerciseId: string, name: string) => void;
   /** Opens the exercise page (#33); without it, the name toggles the sets like the chevron. */
   onOpenExercise?: (exerciseId: string) => void;
-  onReplaceExercise?: (workoutExerciseId: string) => void;
+  /** Opens the «⋯» menu; left out when it would be empty. */
+  onOpenMenu?: (workoutExerciseId: string, name: string) => void;
   onRemoveExercise?: (workoutExerciseId: string, name: string) => void;
   onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
   onOpenSetKind?: (setId: string, kind: SetKind) => void;
@@ -197,7 +199,7 @@ const ExerciseCard = memo(
     drag,
     onOpenRest,
     onOpenExercise,
-    onReplaceExercise,
+    onOpenMenu,
     onRemoveExercise,
     onChangeSet,
     onOpenSetKind,
@@ -320,14 +322,16 @@ const ExerciseCard = memo(
               ⏱ {restSec !== undefined ? formatRest(restSec) : t('rest.off')}
             </Text>
           </Pressable>
-          {onReplaceExercise ? (
+          {onOpenMenu ? (
             <Pressable
-              accessibilityLabel={t('replace.label')}
-              onPress={() => onReplaceExercise(item.id)}
+              testID={`exercise-menu-${item.id}`}
+              onPress={() => onOpenMenu(item.id, item.name)}
               hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('menu.open', { name: item.name })}
               style={({ pressed }) => [styles.restPill, pressed && styles.pressedSoft]}
             >
-              <Text style={styles.restText}>{t('replace.short')}</Text>
+              <Text style={styles.restText}>⋯</Text>
             </Pressable>
           ) : null}
           <View style={styles.flex} />
@@ -441,6 +445,11 @@ const ExerciseCard = memo(
     );
   });
 
+/** What «Angre» takes back: a deleted set, or an exercise moved by «Opptatt». */
+type Undo =
+  | { kind: 'set'; deleted: DeletedSet; n: number }
+  | { kind: 'move'; workoutExerciseId: string; name: string; from: number };
+
 interface Props {
   workout: WorkoutView;
   /** Last time's sets per exercise id (see getPreviousSets). */
@@ -477,7 +486,8 @@ interface Props {
   onFinishAndUpdateRoutine?: (details?: FinishDetails) => Result<unknown>;
   /** Compares the workout with earlier ones for the finish summary (#154). */
   compareWorkout?: (workout: WorkoutView) => WorkoutComparison | null;
-  onMoveExercise: (workoutExerciseId: string, toIndex: number) => void;
+  /** Moves an exercise (drag, «Opptatt» and its «Angre»). */
+  onMoveExercise: (workoutExerciseId: string, toIndex: number) => Result | void;
   onDiscard: () => void;
   /** Ticked sets that are personal records; they get a «PR» badge (#30). */
   prSetIds?: ReadonlySet<string>;
@@ -518,9 +528,15 @@ export function ActiveWorkoutScreen({
   const { colors: themeColors } = useTheme();
   const styles = useMemo(() => createStyles(themeColors), [themeColors]);
   const { weightUnit } = usePreferences().preferences;
+  const [menuFor, setMenuFor] = useState<{ workoutExerciseId: string; name: string } | null>(null);
+  const [undo, setUndo] = useState<Undo | null>(null);
   const drag = useExerciseDrag(
     workout.exercises.map((e) => ({ id: e.id, name: e.name })),
-    onMoveExercise,
+    (workoutExerciseId, toIndex) => {
+      // A new order by hand makes the old place from «Opptatt» meaningless.
+      setUndo((current) => (current?.kind === 'move' ? null : current));
+      onMoveExercise(workoutExerciseId, toIndex);
+    },
   );
   const fullListStyle = useFullListStyle(drag);
   const exerciseOrderKey = workout.exercises.map((e) => e.id).join(',');
@@ -560,7 +576,6 @@ export function ActiveWorkoutScreen({
 
   const [restFor, setRestFor] = useState<{ exerciseId: string; name: string } | null>(null);
   const [setKindFor, setSetKindFor] = useState<{ setId: string; kind: SetKind } | null>(null);
-  const [undo, setUndo] = useState<{ deleted: DeletedSet; n: number } | null>(null);
   const [showIncomplete, setShowIncomplete] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   // Removed in the incomplete-sets sheet; the workout changes only when it is saved.
@@ -656,7 +671,7 @@ export function ActiveWorkoutScreen({
 
   const deleteSet = useCallback((setId: string, n: number, undoable: boolean) => {
     const deleted = callbacksRef.current.onDeleteSet(setId);
-    setUndo(deleted && undoable ? { deleted, n } : null);
+    setUndo(deleted && undoable ? { kind: 'set', deleted, n } : null);
   }, []);
 
   const confirmDiscard = () => confirmDiscardWorkout(t, onDiscard);
@@ -678,7 +693,9 @@ export function ActiveWorkoutScreen({
       }).then((confirmed) => {
         if (!confirmed) return;
         // «Angre» and the record notice must not outlive the sets they are about.
-        setUndo((current) => (current?.deleted.workoutExerciseId === workoutExerciseId ? null : current));
+        setUndo((current) =>
+          current?.kind === 'move' || current?.deleted.workoutExerciseId === workoutExerciseId ? null : current,
+        );
         const removed = workoutRef.current.exercises.find((e) => e.id === workoutExerciseId);
         if (removed?.sets.some((s) => s.id === prNoticeRef.current?.setId)) dismissPrNoticeRef.current?.();
         removeRef.current?.(workoutExerciseId);
@@ -687,13 +704,28 @@ export function ActiveWorkoutScreen({
     [t],
   );
 
+  const openMenu = useCallback((workoutExerciseId: string, name: string) => {
+    Keyboard.dismiss();
+    setMenuFor({ workoutExerciseId, name });
+  }, []);
+  const menuIndex = menuFor ? workout.exercises.findIndex((e) => e.id === menuFor.workoutExerciseId) : -1;
+  const hasNext = menuIndex >= 0 && menuIndex < workout.exercises.length - 1;
+
+  /** «Opptatt» (#171): the next exercise goes first. */
+  const swapWithNext = (workoutExerciseId: string, name: string, index: number) => {
+    if (onMoveExercise(workoutExerciseId, index + 1)?.ok === false) return;
+    setUndo({ kind: 'move', workoutExerciseId, name, from: index });
+  };
+
+  const undoId = undo ? (undo.kind === 'set' ? undo.deleted.set.id : `${undo.workoutExerciseId}:${undo.from}`) : '';
   const undoBar = undo ? (
     <UndoBar
-      key={undo.deleted.set.id}
-      id={undo.deleted.set.id}
-      message={t('set.deleted', { n: undo.n })}
+      key={undoId}
+      id={undoId}
+      message={undo.kind === 'set' ? t('set.deleted', { n: undo.n }) : t('menu.moved', { name: undo.name })}
       onUndo={() => {
-        onRestoreSet(undo.deleted);
+        if (undo.kind === 'set') onRestoreSet(undo.deleted);
+        else onMoveExercise(undo.workoutExerciseId, undo.from);
         setUndo(null);
       }}
       onDismiss={dismissUndo}
@@ -801,7 +833,7 @@ export function ActiveWorkoutScreen({
                   drag={drag}
                   onOpenRest={openRest}
                   onOpenExercise={hasOpenExercise ? openExercise : undefined}
-                  onReplaceExercise={onReplaceExercise ? replaceExercise : undefined}
+                  onOpenMenu={onReplaceExercise || index < workout.exercises.length - 1 ? openMenu : undefined}
                   onRemoveExercise={hasRemoveExercise ? confirmRemoveExercise : undefined}
                   onChangeSet={handleChangeSet}
                   onOpenSetKind={onChangeSetKind ? openSetKind : undefined}
@@ -908,6 +940,14 @@ export function ActiveWorkoutScreen({
             value={restByExercise[restFor.exerciseId] ?? null}
             onChange={(restSec) => onSetRest(restFor.exerciseId, restSec)}
             onClose={() => setRestFor(null)}
+          />
+        )}
+        {menuFor && menuIndex >= 0 && (
+          <ExerciseMenu
+            exerciseName={menuFor.name}
+            onReplace={onReplaceExercise ? () => replaceExercise(menuFor.workoutExerciseId) : undefined}
+            onBusy={hasNext ? () => swapWithNext(menuFor.workoutExerciseId, menuFor.name, menuIndex) : undefined}
+            onClose={() => setMenuFor(null)}
           />
         )}
         {setKindFor && onChangeSetKind && (
