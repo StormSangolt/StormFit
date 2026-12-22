@@ -189,6 +189,24 @@ describe("Statistikk screens", () => {
     expect(screen.queryByTestId("exercise-record-body-weight")).toBeNull();
   });
 
+  test("Given only body weight sets, when I open the exercise, then I see 1RM and the graph, and no heaviest lift (#59)", async () => {
+    await wrap(
+      <ExerciseStatsScreen
+        record={{ ...squat, name: "Pull Up", heaviestKg: null, heaviestReps: null, bestE1rmKg: 104, e1rmBodyWeightKg: 78 }}
+        progress={[
+          { ...progress[0]!, heaviestKg: null, bestE1rmKg: 104 },
+          { ...progress[1]!, heaviestKg: null, bestE1rmKg: 98.8 },
+        ]}
+        onBack={jest.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Tyngste løft: –")).toBeTruthy();
+    expect(screen.getByLabelText("Beste est. 1RM: 104 kg")).toBeTruthy();
+    expect(screen.getByTestId("stats-body-weight")).toBeTruthy();
+    expect(screen.getByTestId("progress-chart")).toBeTruthy();
+    expect(screen.queryByText(/^0 kg|NaN|Ingen løft/)).toBeNull();
+  });
+
   test("the graph puts the oldest point left, the newest right and the highest value at the top", () => {
     const laid = layoutPoints(
       [

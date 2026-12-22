@@ -123,6 +123,24 @@ describe('Body weight in volume and estimated 1RM (#59)', () => {
     expect(listExerciseRecords(db, USER)[0]).toMatchObject({ heaviestKg: null, mostReps: 10, bestE1rmKg: 104 });
   });
 
+  test('Given an exercise with only body weight sets, when its stats are opened, then the record has a 1RM and no heaviest weight', () => {
+    weigh(dec(9, 12), 78);
+    log(dec(10), [[PULL_UP, [{ reps: 10 }]]]);
+    log(dec(12), [[PULL_UP, [{ reps: 8 }]]]);
+
+    expect(getExerciseRecord(db, USER, PULL_UP)).toEqual({
+      exerciseId: PULL_UP,
+      name: 'Pull Up',
+      heaviestKg: null,
+      heaviestReps: null,
+      bestE1rmKg: 104,
+      e1rmBodyWeightKg: 78,
+      workouts: 2,
+      lastPerformedAt: dec(12),
+    });
+    expect(getExerciseProgress(db, USER, PULL_UP).map((p) => p.bestE1rmKg)).toEqual([104, 98.8]);
+  });
+
   test('Given an assisted exercise with 20 kg help, when it is counted, then it gives volume for 58 kg, never below 0, and no records', () => {
     weigh(dec(9, 12), 78);
     log(dec(10), [[ASSISTED, [{ weightKg: 30, reps: 5 }]]]);

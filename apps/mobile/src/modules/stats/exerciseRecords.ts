@@ -56,9 +56,9 @@ function liftedSets(db: AppDb, userId: string, warmups: 'withWarmups' | 'without
 export interface ExerciseRecord {
   exerciseId: string;
   name: string;
-  /** Heaviest weight lifted, and the most reps done with it. */
-  heaviestKg: number;
-  heaviestReps: number;
+  /** Heaviest logged weight, and the most reps done with it; null when every set was body weight only (#59). */
+  heaviestKg: number | null;
+  heaviestReps: number | null;
   /** Best estimated 1RM over all sets (Epley, `estimateOneRepMax`); null when every set is above 12 reps. */
   bestE1rmKg: number | null;
   /** Body weight counted in `bestE1rmKg` (#59); null when none is. */
@@ -68,7 +68,7 @@ export interface ExerciseRecord {
   lastPerformedAt: Date;
 }
 
-/** The records of one exercise, or null when it has no weighted lifts. */
+/** The records of one exercise, or null when it has no sets with a load. */
 export function getExerciseRecord(db: AppDb, userId: string, exerciseId: string): ExerciseRecord | null {
   const record = readRecords(db, userId, exerciseId)[0];
   return record ? { ...record, e1rmBodyWeightKg: readE1rmBodyWeight(db, userId, exerciseId) } : null;
@@ -123,15 +123,16 @@ function readRecords(db: AppDb, userId: string, exerciseId: string): Omit<Exerci
     })
     .from(best)
     .innerJoin(exercises, eq(exercises.id, best.exerciseId))
-    .innerJoin(ws, and(eq(ws.exerciseId, best.exerciseId), eq(ws.weightKg, best.heaviestKg)))
+    // Left join: `heaviestKg` is null without extra weight, and null never equals null.
+    .leftJoin(ws, and(eq(ws.exerciseId, best.exerciseId), eq(ws.weightKg, best.heaviestKg)))
     .groupBy(best.exerciseId)
     .orderBy(desc(best.lastPerformedAt), asc(exercises.name))
     .all();
   return rows.map((r) => ({
     exerciseId: r.exerciseId,
     name: r.name,
-    heaviestKg: Number(r.heaviestKg),
-    heaviestReps: Number(r.heaviestReps),
+    heaviestKg: numberOrNull(r.heaviestKg),
+    heaviestReps: numberOrNull(r.heaviestReps),
     bestE1rmKg: roundE1rm(r.bestE1rmKg),
     workouts: Number(r.workouts),
     lastPerformedAt: new Date(Number(r.lastPerformedAt)),

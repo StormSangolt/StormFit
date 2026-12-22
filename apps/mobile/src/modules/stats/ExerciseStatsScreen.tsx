@@ -22,7 +22,7 @@ type Metric = "e1rm" | "heaviest";
 const PERIODS: readonly ChartPeriod[] = ["3m", "1y", "all"];
 
 interface Props {
-  /** Null when the exercise has no weighted lifts (or does not exist). */
+  /** Null when the exercise has no sets with a load (or does not exist). */
   record: ExerciseRecord | null;
   progress: ExerciseProgressPoint[];
   onBack: () => void;
@@ -90,13 +90,17 @@ export function ExerciseStatsScreen({
           <View style={styles.tiles}>
             <Tile
               label={t("records.heaviest")}
-              value={t("heaviestSet", {
-                weight: number.format(
-                  kgToDisplayWeight(record.heaviestKg, unit),
-                ),
-                unit,
-                reps: record.heaviestReps,
-              })}
+              value={
+                record.heaviestKg === null || record.heaviestReps === null
+                  ? t("exerciseRecords.none")
+                  : t("heaviestSet", {
+                      weight: number.format(
+                        kgToDisplayWeight(record.heaviestKg, unit),
+                      ),
+                      unit,
+                      reps: record.heaviestReps,
+                    })
+              }
               styles={styles}
             />
             <Tile
