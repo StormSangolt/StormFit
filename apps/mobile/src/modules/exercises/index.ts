@@ -41,7 +41,7 @@ export {
 export { expandSearchTerm, matchMuscleQuery, normalizeSearchToken, searchMatchRank } from './synonyms';
 export { ExercisePickerList, ExercisePickerScreen } from './ExercisePickerScreen';
 export { ExerciseDetailScreen } from './ExerciseDetailScreen';
-export { getExerciseListItem, sortBySimilarity } from './similar';
+export { getExerciseListItem, isSameMovement, sortBySimilarity } from './similar';
 export { MuscleMap, type MuscleMapProps } from './MuscleMap';
 export { ExerciseArtwork, type ExerciseArtworkProps } from './ExerciseArtwork';
 export {

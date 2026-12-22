@@ -23,6 +23,7 @@ import {
   finishWorkout,
   getActiveWorkoutId,
   getPreviousSets,
+  getWeightSuggestions,
   getWorkoutView,
   moveExercise,
   removeExercise,
@@ -84,6 +85,11 @@ export default function ActiveWorkoutRoute() {
   const previousSets = useDbQuery(
     () => getPreviousSets(db, userId, exerciseIds),
     [userId, exerciseKey],
+    PREVIOUS_SETS_TABLES,
+  );
+  const weightSuggestions = useDbQuery(
+    () => (workoutId ? getWeightSuggestions(db, userId, workoutId) : undefined),
+    [userId, workoutId, exerciseKey],
     PREVIOUS_SETS_TABLES,
   );
   // Each exercise's records from finished workouts (#30); the active workout is compared against them.
@@ -280,6 +286,7 @@ export default function ActiveWorkoutRoute() {
     <ActiveWorkoutScreen
       workout={workout}
       previousSets={previousSets}
+      weightSuggestions={weightSuggestions}
       restTimer={appRestTimer}
       restByExercise={restByExercise}
       onSetRest={onSetRest}

@@ -32,6 +32,7 @@
     "cancel": "Cancel",
     "saveFailed": "Could not save the set ({{code}}). What you typed is kept.",
     "previous": "Previous",
+    "suggestedFrom": "from {{name}}",
     "copyPreviousLabel": "Copy previous set {{value}}",
     "deleteLabel": "Delete set {{n}}",
     "deleted": "Set {{n}} deleted",

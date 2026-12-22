@@ -32,6 +32,7 @@
     "cancel": "Avbryt",
     "saveFailed": "Kunne ikke lagre settet ({{code}}). Det du skrev er beholdt.",
     "previous": "Forrige",
+    "suggestedFrom": "fra {{name}}",
     "copyPreviousLabel": "Kopier forrige sett {{value}}",
     "deleteLabel": "Slett sett {{n}}",
     "deleted": "Sett {{n}} slettet",

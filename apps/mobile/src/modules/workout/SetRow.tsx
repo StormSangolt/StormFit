@@ -38,6 +38,8 @@ interface Props {
   assisted?: boolean;
   /** The same set last time, or null if there was none. */
   previous: SetValues | null;
+  /** Weight from the replaced exercise (#80): grey in an empty weight field, taken when the field is tapped. */
+  suggestedKg?: number | null;
   /** Saves the set. On failure the row keeps what was typed and shows a short message. */
   onChange: (values: Partial<SetValues>, completed?: boolean) => Result;
   /** Opens the set-kind picker when the user taps the set-number column (#150). */
@@ -76,6 +78,7 @@ export const SetRow = memo(function SetRow({
   required,
   assisted = false,
   previous,
+  suggestedKg = null,
   onChange,
   onPressSetKind,
   canDelete,
@@ -135,6 +138,11 @@ export const SetRow = memo(function SetRow({
     };
   }, []);
   const hints = fields.map((f) => (previous ? formatField(f, previous, separator, weightUnit) : ''));
+  // Not part of `hints`: ticking never takes the suggestion, only tapping the field does.
+  const suggestion =
+    previous === null && set.weightKg === null && suggestedKg !== null
+      ? formatDecimal(kgToDisplayWeight(suggestedKg, weightUnit), separator)
+      : '';
   const previousLabel = previous ? formatPreviousSet(fields, previous, separator, false, weightUnit) : '';
 
   /** Copies previous set values into the fields without ticking the set (#88). */
@@ -202,6 +210,8 @@ export const SetRow = memo(function SetRow({
         previous !== null
       ) {
         values.weightKg = previous.weightKg;
+      } else if (suggestion !== '' && texts[weightIndex] === suggestion) {
+        values.weightKg = suggestedKg;
       }
     }
 
@@ -435,7 +445,7 @@ export const SetRow = memo(function SetRow({
                 },
               ]}
               value={drafts[i]}
-              placeholder={hints[i] || fieldPlaceholder}
+              placeholder={hints[i] || (field === 'weight' && suggestion) || fieldPlaceholder}
               placeholderTextColor={colors.placeholder}
               keyboardType={field === 'duration' ? 'numbers-and-punctuation' : field === 'reps' || field === 'floors' || field === 'steps' ? 'number-pad' : 'decimal-pad'}
               returnKeyType={hasNext ? 'next' : 'done'}
@@ -449,6 +459,12 @@ export const SetRow = memo(function SetRow({
                 onFocusInput?.();
                 const input = inputsRef.current[i];
                 if (usesKeypad && input) focusKeypadField(i, input);
+              }}
+              // A tap only: reaching the field with «Neste» must not take the suggestion, and a scroll is no press.
+              onPress={() => {
+                if (field === 'weight' && suggestion !== '' && (drafts[i] ?? '') === '') {
+                  setDrafts((d) => d.map((v, j) => (j === i ? suggestion : v)));
+                }
               }}
               onBlur={() => setKeypadFocus((current) => (current?.index === i ? null : current))}
               onChangeText={(text) => changeDraft(i, text)}

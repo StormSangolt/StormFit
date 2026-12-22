@@ -31,6 +31,7 @@ import { RestTimerBar } from './RestTimerBar';
 import { SetKindPicker } from './SetKindPicker';
 import { SetRow } from './SetRow';
 import { hasRequiredValues, requiredFieldsFor, type SetField, setFieldsFor } from './setFields';
+import type { WeightSuggestion } from './weightSuggestion';
 import { summarizeWorkout } from './summary';
 import { PrNotice, type PrNoticeData } from './PrNotice';
 import { UndoBar } from './UndoBar';
@@ -76,6 +77,7 @@ interface BoundSetRowProps {
   required: SetField[];
   assisted: boolean;
   previous: SetValues | null;
+  suggestedKg: number | null;
   canDelete: boolean;
   hasNextSet: boolean;
   isPr: boolean;
@@ -100,6 +102,7 @@ const BoundSetRow = memo(
     required,
     assisted,
     previous,
+    suggestedKg,
     canDelete,
     hasNextSet,
     isPr,
@@ -149,6 +152,7 @@ const BoundSetRow = memo(
         required={required}
         assisted={assisted}
         previous={previous}
+        suggestedKg={suggestedKg}
         canDelete={canDelete}
         hasNextSet={hasNextSet}
         isPr={isPr}
@@ -170,6 +174,8 @@ interface ExerciseCardProps {
   index: number;
   exerciseOrderKey: string;
   previous: SetValues[];
+  /** Weights from the exercise this one replaced (#80). */
+  suggestion: WeightSuggestion | undefined;
   restSec: number | undefined;
   /** Sets that are personal records (#30). */
   prSetIds: ReadonlySet<string>;
@@ -198,6 +204,7 @@ const ExerciseCard = memo(
     item,
     index,
     previous,
+    suggestion,
     restSec,
     prSetIds,
     drag,
@@ -384,6 +391,9 @@ const ExerciseCard = memo(
                 returnKeyType="done"
               />
             ) : null}
+            {suggestion && item.sets.some((s, i) => s.weightKg === null && suggestion.weightsKg[i] != null) ? (
+              <Text style={styles.suggestionText}>{t('set.suggestedFrom', { name: suggestion.fromName })}</Text>
+            ) : null}
             <View style={styles.headRow}>
               <View style={styles.headRemove} />
               <Text style={[styles.head, styles.headIndex]} numberOfLines={1}>{t('set.header')}</Text>
@@ -414,6 +424,7 @@ const ExerciseCard = memo(
                   required={required}
                   assisted={isAssisted(item.type)}
                   previous={previous[i] ?? null}
+                  suggestedKg={suggestion?.weightsKg[i] ?? null}
                   canDelete={item.sets.length > 1}
                   hasNextSet={i < item.sets.length - 1}
                   isPr={prSetIds.has(set.id)}
@@ -452,6 +463,8 @@ interface Props {
   workout: WorkoutView;
   /** Last time's sets per exercise id (see getPreviousSets). */
   previousSets: Map<string, SetValues[]>;
+  /** Per workout exercise id (see getWeightSuggestions). */
+  weightSuggestions?: Map<string, WeightSuggestion>;
   restTimer: RestTimer;
   /** Rest seconds per exercise id; missing means the timer is off. */
   restByExercise: Record<string, number>;
@@ -498,6 +511,7 @@ interface Props {
 export function ActiveWorkoutScreen({
   workout,
   previousSets,
+  weightSuggestions,
   restTimer,
   restByExercise,
   onSetRest,
@@ -828,6 +842,7 @@ export function ActiveWorkoutScreen({
                   index={index}
                   exerciseOrderKey={exerciseOrderKey}
                   previous={previousSets.get(item.exerciseId) ?? EMPTY_PREVIOUS}
+                  suggestion={weightSuggestions?.get(item.id)}
                   restSec={restByExercise[item.exerciseId]}
                   prSetIds={prSetIds}
                   drag={drag}
@@ -1033,6 +1048,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     moveText: { fontSize: 18, color: colors.neutralText },
     exerciseName: { fontSize: 17, fontWeight: '700', color: colors.text },
+    suggestionText: { fontSize: 12, color: colors.textMuted },
     noteInput: {
       marginTop: 2,
       paddingVertical: 3,
