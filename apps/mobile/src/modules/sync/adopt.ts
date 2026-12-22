@@ -93,6 +93,24 @@ function sameWorkout(tx: Tx, offline: WorkoutRow, account: WorkoutRow): boolean 
   );
 }
 
+const findWorkout = (tx: Tx, id: string) => tx.select().from(workouts).where(eq(workouts.id, id)).get();
+
+/** An id for `oldId` under the account that no exercise row has: an earlier kept copy may have the first ones. */
+function freeExerciseId(tx: Tx, toUserId: string, oldId: string): string {
+  let id = adoptedId(toUserId, oldId);
+  while (tx.select({ id: workoutExercises.id }).from(workoutExercises).where(eq(workoutExercises.id, id)).get()) {
+    id = adoptedId(toUserId, id);
+  }
+  return id;
+}
+
+/** The same for a set row. */
+function freeSetId(tx: Tx, toUserId: string, oldId: string): string {
+  let id = adoptedId(toUserId, oldId);
+  while (tx.select({ id: sets.id }).from(sets).where(eq(sets.id, id)).get()) id = adoptedId(toUserId, id);
+  return id;
+}
+
 /**
  * Gives Hevy workouts imported in offline mode the ids the account would have
  * given them (#204, #205). Offline ids follow from the fixed offline user, so
@@ -105,8 +123,9 @@ function sameWorkout(tx: Tx, offline: WorkoutRow, account: WorkoutRow): boolean 
  * and the old id instead. Rows the user added after the import keep their ids.
  * A workout the account already has on this phone under the new id is the
  * same import: the offline copy is dropped when it holds the same values, and
- * kept with ids of its own when it was edited, so no edit is lost. Offline rows were never sent, so
- * only local rows and the queue are rewritten.
+ * kept with ids of its own when it was edited, so no edit is lost. The same goes for a copy kept that
+ * way at an earlier sign-in: importing the file offline again gives the same old ids once more. Offline
+ * rows were never sent, so only local rows and the queue are rewritten.
  */
 function rekeyImportedWorkouts(tx: Tx, fromUserId: string, toUserId: string): void {
   const imported = tx
@@ -122,23 +141,26 @@ function rekeyImportedWorkouts(tx: Tx, fromUserId: string, toUserId: string): vo
 
   for (const w of imported) {
     const source = importedWorkoutSourceStart(fromUserId, w.id, w.startedAt);
-    let workoutId = source ? importedWorkoutId(toUserId, source) : adoptedId(toUserId, w.id);
+    const importedId = source ? importedWorkoutId(toUserId, source) : null;
     const exerciseRows = tx.select().from(workoutExercises).where(eq(workoutExercises.workoutId, w.id)).all();
     const setRows = exerciseRows.length
       ? tx.select().from(sets).where(inArray(sets.workoutExerciseId, exerciseRows.map((e) => e.id))).all()
       : [];
 
-    const accountCopy = tx.select().from(workouts).where(eq(workouts.id, workoutId)).get();
-    if (accountCopy) {
-      if (sameWorkout(tx, w, accountCopy)) {
-        dropped.push(w.id, ...exerciseRows.map((e) => e.id), ...setRows.map((r) => r.id));
-        tx.delete(workouts).where(eq(workouts.id, w.id)).run(); // Cascades to its exercises and sets.
-        continue;
-      }
-      // Edited offline: keep both rather than lose the edit. The offline copy gets ids of its own.
-      workoutId = adoptedId(toUserId, w.id);
+    // The account's copies of this import: the one under the import's own id, then those kept earlier.
+    let workoutId = importedId ?? adoptedId(toUserId, w.id);
+    let accountCopy = findWorkout(tx, workoutId);
+    while (accountCopy && !sameWorkout(tx, w, accountCopy)) {
+      // Edited: keep both rather than lose the edit. The offline copy gets ids of its own.
+      workoutId = adoptedId(toUserId, workoutId === importedId ? w.id : workoutId);
+      accountCopy = findWorkout(tx, workoutId);
     }
-    const sameImport = workoutId !== adoptedId(toUserId, w.id);
+    if (accountCopy) {
+      dropped.push(w.id, ...exerciseRows.map((e) => e.id), ...setRows.map((r) => r.id));
+      tx.delete(workouts).where(eq(workouts.id, w.id)).run(); // Cascades to its exercises and sets.
+      continue;
+    }
+    const sameImport = workoutId === importedId;
 
     newIds.set(w.id, workoutId);
     tx.insert(workouts).values({ ...w, id: workoutId }).run();
@@ -147,7 +169,7 @@ function rekeyImportedWorkouts(tx: Tx, fromUserId: string, toUserId: string): vo
         ? findPosition(e.id, e.position, exerciseRows.length + POSITION_SLACK, (p) => importedExerciseId(w.id, p))
         : null;
       const exerciseId =
-        position !== null ? importedExerciseId(workoutId, position) : isDerivedId(e.id) ? adoptedId(toUserId, e.id) : e.id;
+        position !== null ? importedExerciseId(workoutId, position) : isDerivedId(e.id) ? freeExerciseId(tx, toUserId, e.id) : e.id;
       if (exerciseId === e.id) {
         // Added by the user after the import: a random id, already unique.
         tx.update(workoutExercises).set({ workoutId }).where(eq(workoutExercises.id, e.id)).run();
@@ -165,7 +187,7 @@ function rekeyImportedWorkouts(tx: Tx, fromUserId: string, toUserId: string): vo
           setPosition !== null && position !== null
             ? importedSetId(workoutId, position, setPosition)
             : isDerivedId(r.id)
-              ? adoptedId(toUserId, r.id)
+              ? freeSetId(tx, toUserId, r.id)
               : r.id;
         if (setId !== r.id) newIds.set(r.id, setId);
         tx.update(sets).set({ id: setId, workoutExerciseId: exerciseId }).where(eq(sets.id, r.id)).run();
@@ -213,16 +235,20 @@ function rekeyImportedMeasurements(tx: Tx, fromUserId: string, toUserId: string)
   const dropped: string[] = [];
   for (const m of imported) {
     const dayKey = importedMeasurementDayKey(fromUserId, m.id, m.measuredAt);
-    let id = dayKey ? importedMeasurementId(toUserId, dayKey) : adoptedId(toUserId, m.id);
-    const accountCopy = tx.select().from(bodyMeasurements).where(eq(bodyMeasurements.id, id)).get();
+    const importedId = dayKey ? importedMeasurementId(toUserId, dayKey) : null;
+    const findCopy = (id: string) => tx.select().from(bodyMeasurements).where(eq(bodyMeasurements.id, id)).get();
+    const same = (copy: typeof m) =>
+      (Object.keys(m) as (keyof typeof m)[]).every((k) => MEASUREMENT_META.has(k) || m[k] === copy[k]);
+    let id = importedId ?? adoptedId(toUserId, m.id);
+    let accountCopy = findCopy(id);
+    while (accountCopy && !same(accountCopy)) {
+      id = adoptedId(toUserId, id === importedId ? m.id : id);
+      accountCopy = findCopy(id);
+    }
     if (accountCopy) {
-      const same = (Object.keys(m) as (keyof typeof m)[]).every((k) => MEASUREMENT_META.has(k) || m[k] === accountCopy[k]);
-      if (same) {
-        dropped.push(m.id);
-        tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, m.id)).run();
-        continue;
-      }
-      id = adoptedId(toUserId, m.id);
+      dropped.push(m.id);
+      tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, m.id)).run();
+      continue;
     }
     newIds.set(m.id, id);
     tx.update(bodyMeasurements).set({ id }).where(eq(bodyMeasurements.id, m.id)).run();
