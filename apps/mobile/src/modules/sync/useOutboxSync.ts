@@ -40,8 +40,8 @@ function pullOutcome(code: string, status: number | null, retryAfter: string | n
  * rounds pause: `Retry-After` when sent, else 1, 2, 4 … 15 min. «Synk nå» /
  * «Prøv igjen» ignores the pause (#235).
  *
- * `afterPull` runs right after each successful pull, when local rows are as new as the server's.
- * What it writes is pushed like any other local write. Pass a stable function.
+ * `afterPull` runs right after each successful pull, for local follow-up on pulled rows. Pass a
+ * stable function that does not throw.
  */
 export function useOutboxSync(
   db: AppDb,

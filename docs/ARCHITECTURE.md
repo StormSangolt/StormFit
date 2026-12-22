@@ -137,12 +137,12 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   - deleted on another phone but edited here → the whole workout is queued again and push runs
     in the same sync round (#242);
   - an incomplete pull (unknown exercise) is retried next time.
-- After each successful pull, `useOutboxSync` calls `afterPull`. The app uses it for
-  `wiring/moveStarterExercises.ts` (#142): once the Hevy list has replaced the starter list, finished
-  workouts, routines and rest times are pointed at the Hevy exercise and the rows are queued. It must
-  not run before a pull, since whole stale rows would overwrite another phone's edits. Replaced starter
-  exercises stay in SQLite, hidden in the picker, so pull can store rows that still name them. Offline
-  builds never pull and move at start.
+- Starter exercises (#142): once the Hevy list has replaced the starter list,
+  `wiring/moveStarterExercises.ts` points finished workouts, routines and rest times at the Hevy
+  exercise. It runs at start (before adoption) and after each successful pull (`useOutboxSync`'s
+  `afterPull`). It is local only: nothing is queued and `updated_at` stays, so a phone that is behind
+  cannot overwrite the server. The server keeps the starter exercise until the row is edited. Replaced
+  starter exercises stay in SQLite, hidden in the picker, so pull can store rows that name them.
 
 ### Auth
 

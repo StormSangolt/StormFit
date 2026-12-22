@@ -6,7 +6,6 @@ import type { AppDb } from '@/db';
 import { exerciseRest, routineExercises, routines, sets, workoutExercises, workouts } from '@/db/schema';
 import { attempt, ok } from '@/lib/result';
 import { EXERCISES_ERRORS, starterReplacements } from '@/modules/exercises';
-import { type QueueDeps, writeAndQueue } from '@/modules/sync';
 
 export interface MovedStarterExercises {
   workoutExercises: number;
@@ -16,18 +15,17 @@ export interface MovedStarterExercises {
 
 /**
  * Points the user's workouts, routines and rest times at the Hevy exercise instead of the starter
- * exercise with the same meaning, and queues the changed rows for sync. Sets and notes hang on the
- * workout exercise, so they follow without being touched. A pull-up logged with extra weight in any
- * set goes to the weighted exercise. An active workout waits until it is finished, so its fields do
- * not change while logging. The starter exercise itself stays (hidden in the picker), so pull can
- * store a row another phone still has on it. Idempotent.
+ * exercise with the same meaning. Sets and notes hang on the workout exercise, so they follow without
+ * being touched. A pull-up logged with extra weight in any set goes to the weighted exercise. An
+ * active workout waits until it is finished, so its fields do not change while logging. The starter
+ * exercise itself stays (hidden in the picker), so pull can store rows that still name it.
  *
- * For an account, call it only right after a successful pull: the queued rows are whole rows, so
- * moving stale ones would overwrite another phone's newer edits and bring deleted workouts back.
+ * Changes only this phone: nothing is queued and `updatedAt` stays. Queued rows are whole rows, so a
+ * phone that is behind would overwrite newer edits and bring deleted workouts back. The server keeps
+ * the starter exercise until the row is edited, and every phone moves what it pulls. Idempotent.
  */
 export function moveStarterExercises(
   db: AppDb,
-  deps: QueueDeps,
   userId: string,
 ): MovedStarterExercises {
   const moved: MovedStarterExercises = { workoutExercises: 0, routineExercises: 0, restTimes: 0 };
@@ -36,8 +34,6 @@ export function moveStarterExercises(
   const starterIds = [...replacements.keys()];
 
   return db.transaction((tx) => {
-    const now = deps.now();
-
     const logged = tx
       .select({ row: workoutExercises })
       .from(workoutExercises)
@@ -61,7 +57,7 @@ export function moveStarterExercises(
           .limit(1)
           .get() !== undefined;
       const exerciseId = hasWeight ? weightedId : id;
-      writeAndQueue(tx, deps, 'workouts.workout_exercises', { ...row, exerciseId, updatedAt: now });
+      tx.update(workoutExercises).set({ exerciseId }).where(eq(workoutExercises.id, row.id)).run();
       moved.workoutExercises++;
     }
 
@@ -73,7 +69,7 @@ export function moveStarterExercises(
       .all();
     for (const { row } of planned) {
       const { id } = replacements.get(row.exerciseId)!;
-      writeAndQueue(tx, deps, 'workouts.routine_exercises', { ...row, exerciseId: id, updatedAt: now });
+      tx.update(routineExercises).set({ exerciseId: id }).where(eq(routineExercises.id, row.id)).run();
       moved.routineExercises++;
     }
 
@@ -101,19 +97,21 @@ export function moveStarterExercises(
 }
 
 /** `moveStarterExercises` as a coded result: a failure changes nothing, is logged, and is tried again next time. */
-export function tryMoveStarterExercises(db: AppDb, deps: QueueDeps, userId: string): void {
-  attempt(() => ok(moveStarterExercises(db, deps, userId)), EXERCISES_ERRORS.moveStarterFailed, {
+export function tryMoveStarterExercises(db: AppDb, userId: string): void {
+  attempt(() => ok(moveStarterExercises(db, userId)), EXERCISES_ERRORS.moveStarterFailed, {
     flow: 'exercises',
     operation: 'moveStarter',
   });
 }
 
 /**
- * Offline builds never pull and have no other phone, so they move once at start, during render.
- * Signed-in accounts move after each pull instead (`useOutboxSync`'s `afterPull`).
+ * Moves once per signed-in user at start, during render; rows pulled later are moved after each pull
+ * (`useOutboxSync`'s `afterPull`). Call it before `useAdoptLocalUser`: offline data moves too, so
+ * adoption still recognizes the same workout under both users.
  */
-export function useMoveStarterExercisesOffline(db: AppDb, deps: QueueDeps, userId: string | undefined, enabled: boolean): void {
+export function useMoveStarterExercises(db: AppDb, userId: string | undefined, offlineUserId: string): void {
   useMemo(() => {
-    if (enabled && userId) tryMoveStarterExercises(db, deps, userId);
-  }, [db, deps, userId, enabled]);
+    if (!userId) return;
+    for (const id of new Set([userId, offlineUserId])) tryMoveStarterExercises(db, id);
+  }, [db, userId, offlineUserId]);
 }
