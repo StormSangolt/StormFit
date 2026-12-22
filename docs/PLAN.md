@@ -34,23 +34,19 @@ Kort plan for hvem som bygger hva, og i hvilken rekkefølge. Detaljene står i h
 ## Rekkefølge
 
 Oppgavene fordeles fritt; rekkefølgen under er anbefalt.
-> Saksnumrene under ble nye da repoet ble offentlig (2026-12-20). Ferdige saker er tatt ut. Lukkede saker, PR-er og eldre nummer i koden finnes bare i det private arkivet `StormFit-private`.
-
+Bare åpne milepæler og saker står her. Saksnumrene ble nye da repoet ble offentlig (2026-12-20); ferdig arbeid før det finnes i det private arkivet `StormFit-private`.
 
 | # | Milepæl | Innhold |
 |---|---|---|
-| 1 | M2b – Trygg synk | #217 (PR 218), #204, #205, #178 |
-| 2 | M3a – Profil, kalender og rekorder | PR 194 (#119), 197 (#191), 203 (#57), 215 (#120), så #212, #211, #192, #124 |
-| 3 | M4a – Smidigere økt | PR 214 (#156), 216 (#154), #27, #28, #88, #209, #207, #180; #23, #33 |
-| 4 | M3b – Muskelkart, grafer og kroppsvekt | #14, #15, #16, #33; #35 (tabell, så UI) |
-| 5 | M4b – Rutiner og egne øvelser | #1 (Push/Pull/Legs og Upper/Lower); #26, #27 |
-| 6 | M6 – Hevy-sync | #18, #19, #20, #21, #22 |
-| 7 | M5a – Klar for en venn | #3, #4, #5, #28, #36, #25 |
-| 8 | M5b – Venner del 1: profiler og følge | #2, #6, #7, #8 |
-| 9 | M5c – Venner del 2: feed og synlighet | #9, #10, #11, #12, #34 |
-| 10 | M7 – UI-finpuss | #38, #39, #24, #29 |
+| 1 | M4b – Rutiner og egne øvelser | #1 (Push/Pull/Legs og Upper/Lower), #26, #27 |
+| 2 | M6 – Hevy-sync | #18, #19, #20, #21, #22 |
+| 3 | M5a – Klar for en venn | #3, #4, #5, #25, #28, #36 |
+| 4 | M5b – Venner | Profiler og følge (#2, #6, #7, #8), så feed og synlighet (#9, #10, #11, #12, #34) |
+| 5 | M7 – UI-finpuss | #29, #38, #39, #48 |
 
-Idébank (ikke planlagt): #13, #23, #31, #32, #37. Storm flytter en sak til en milepæl når den skal bygges.
+Løpende: Arbeidsflyt og vedlikehold (#40, #64, #65, #66, #67, #68).
+
+Idébank (ikke planlagt): #13, #23, #31, #32, #37, #52–#58. Storm flytter en sak til en milepæl når den skal bygges.
 
 ## Bevis i PR og fast revisjon
 
@@ -58,7 +54,7 @@ Idébank (ikke planlagt): #13, #23, #31, #32, #37. Storm flytter en sak til en m
 - UI-PR: før- og etter-skjermbilder i PR-beskrivelsen, eller én setning om hvorfor det ikke er mulig.
 - Synk/db-PR: en kort før/etter-test eller testutdata (f.eks. pgTAP eller Jest) som viser at oppførselen er endret.
 
-**Fast revisjon.** Ved slutten av hver milepæl, eller ca. hver 50. PR (det som kommer først), kjøres én helhetsgjennomgang av koden: dårlig kode, døde eller meningsløse tester og opprydding. Funn blir issues (med fase-/idé-label og milepæl), ikke direkte endringer.
+**Fast revisjon.** Ved slutten av hver milepæl, eller ca. hver 50. PR (det som kommer først), kjøres én helhetsgjennomgang av koden: dårlig kode, døde eller meningsløse tester og opprydding. Funn blir issues (med milepæl, og label `idé` for ideer), ikke direkte endringer.
 
 ## Spare tokens
 

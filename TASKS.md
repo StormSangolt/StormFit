@@ -1,6 +1,6 @@
 # Oppgaver
 
-Planen ligger nå i **GitHub Issues** (én issue per oppgave, merket `fase-N`); nye ideer legges inn som issues med merket `idé`. Denne fila er historikk over oppgavene som var ferdige da planen ble flyttet, og blir ikke oppdatert videre.
+Planen ligger nå i **GitHub Issues** (én issue per oppgave, gruppert i milepæler); nye ideer legges inn som issues med merket `idé`. Denne fila er historikk over oppgavene som var ferdige da planen ble flyttet, og blir ikke oppdatert videre.
 
 Akseptkriteriet i hver issue er Gitt/Når/Så, og en PR lukker issuen med `Closes #N`.
 
