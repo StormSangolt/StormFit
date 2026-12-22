@@ -30,6 +30,7 @@
   },
   "error": {
     "nameMissing": "Give the routine a name.",
+    "nameTaken": "You already have a routine called {{name}}.",
     "noExercises": "Add at least one exercise."
   },
   "start": "Start routine",

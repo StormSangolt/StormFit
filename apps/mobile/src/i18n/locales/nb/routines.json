@@ -30,6 +30,7 @@
   },
   "error": {
     "nameMissing": "Gi rutinen et navn.",
+    "nameTaken": "Du har allerede en rutine som heter {{name}}.",
     "noExercises": "Legg til minst én øvelse."
   },
   "start": "Start rutine",

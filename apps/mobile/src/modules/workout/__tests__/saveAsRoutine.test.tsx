@@ -7,7 +7,7 @@ import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { fail, ok } from '@/lib/result';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
-import { deleteRoutine, getExerciseDetails, listRoutines, ROUTINE_ERRORS, routineDraftFromWorkout, RoutineEditorScreen } from '@/modules/routines';
+import { deleteRoutine, getExerciseDetails, listRoutines, ROUTINE_ERRORS, routineDraftFromWorkout, RoutineEditorScreen, saveRoutine } from '@/modules/routines';
 import { createWorkoutRoutineSaver, saveWorkoutAsRoutine } from '@/wiring/saveWorkoutAsRoutine';
 import {
   addExercisesToWorkout,
@@ -190,6 +190,50 @@ describe('save a workout as a routine from the app screens (#95)', () => {
     expect(saver.savedName(deps, USER, workout.id)).toBeNull();
     expect(saver.save(deps, USER, workout, 'Bein B').ok).toBe(true);
     expect(listRoutines(db, USER).map((r) => r.name)).toEqual(['Bein B']);
+  });
+
+  it('Given a routine «Push», when I save the workout or a new routine under that name, then the message is by the name field and nothing is saved (#74)', async () => {
+    expect(saveWorkoutAsRoutine(deps, USER, saved, 'Push').ok).toBe(true);
+    const message = 'Du har allerede en rutine som heter push.';
+
+    const sheet = await render(
+      <I18nextProvider i18n={i18n}>
+        <FinishSummarySheet
+          workout={saved}
+          onBack={jest.fn()}
+          onSave={jest.fn()}
+          onSaveAsRoutine={(current, name) => saveWorkoutAsRoutine(deps, USER, current, name)}
+          routineNameTakenCode={ROUTINE_ERRORS.nameTaken.code}
+        />
+      </I18nextProvider>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Lagre som rutine' }));
+    await fireEvent.changeText(screen.getByTestId('save-routine-name-input'), ' push ');
+    await fireEvent.press(screen.getByTestId('save-routine-submit'));
+    expect(screen.getByText(message)).toBeTruthy();
+    await sheet.unmount();
+
+    const onClose = jest.fn();
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+          <RoutineEditorScreen
+            routine={null}
+            initialDraft={routineDraftFromWorkout(saved)}
+            db={db}
+            userId={USER}
+            exerciseDetails={(ids) => getExerciseDetails(db, ids)}
+            onSave={(draft) => saveRoutine(deps, USER, draft)}
+            onClose={onClose}
+          />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+    await fireEvent.changeText(screen.getByDisplayValue('Push'), ' push ');
+    await fireEvent.press(screen.getByText('Lagre'));
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(listRoutines(db, USER)).toHaveLength(1);
   });
 
   it('Given the inline save-as-routine form, when the name is empty or saving fails, then an error shows inline and the user stays on the summary', async () => {

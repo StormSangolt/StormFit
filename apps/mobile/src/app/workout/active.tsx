@@ -5,7 +5,7 @@ import { db } from '@/db';
 import type { SetKind } from '@/db/schema';
 import { useDbQuery } from '@/db/useDbQuery';
 import { useAuth } from '@/modules/auth';
-import { finishWorkoutAndUpdateRoutine, getRoutine, workoutChangesRoutine } from '@/modules/routines';
+import { finishWorkoutAndUpdateRoutine, getRoutine, ROUTINE_ERRORS, workoutChangesRoutine } from '@/modules/routines';
 import { loadWorkoutComparison, personalRecordSetIds, STATS_ERRORS } from '@/modules/stats';
 import { attempt, ok, type Result } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
@@ -295,6 +295,7 @@ export default function ActiveWorkoutRoute() {
       onFinish={onFinish}
       onSaveAsRoutine={onSaveAsRoutine}
       savedRoutineName={savedRoutineName}
+      routineNameTakenCode={ROUTINE_ERRORS.nameTaken.code}
       onFinishAndUpdateRoutine={routineChanged ? onFinishAndUpdateRoutine : undefined}
       compareWorkout={compareWorkout}
       onDiscard={onDiscard}

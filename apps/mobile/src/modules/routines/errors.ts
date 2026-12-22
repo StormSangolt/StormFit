@@ -7,4 +7,5 @@ export const ROUTINE_ERRORS = {
   invalidSets: { code: 'SP-ROUTINE-004', meaning: 'Number of sets is outside the allowed range' },
   saveFailed: { code: 'SP-ROUTINE-005', meaning: 'Saving the routine to the local database failed unexpectedly' },
   // SP-ROUTINE-006 retired (rep targets removed in #222); never reuse.
+  nameTaken: { code: 'SP-ROUTINE-007', meaning: 'The user already has a routine with this name' },
 } as const satisfies Record<string, AppError>;

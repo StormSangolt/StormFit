@@ -1,5 +1,7 @@
+import { eq } from 'drizzle-orm';
+
 import type { AppDb } from '@/db';
-import { exercises } from '@/db/schema';
+import { exercises, routines } from '@/db/schema';
 import {
   deleteRoutine,
   getRoutine,
@@ -100,6 +102,43 @@ describe('1.12 make and edit routines', () => {
     expect(getRoutine(db, USER, id)!.exercises.map((e) => e.exerciseId)).toEqual([BENCH]);
     const deletes = readOutbox(db).filter((r) => r.op === 'delete');
     expect(deletes.map((r) => [r.entity, r.entityId])).toEqual([['workouts.routine_exercises', ohp!.id]]);
+  });
+
+  it('Given a routine «Push», when I save a new or another routine as « push », then I get SP-ROUTINE-007 and nothing is saved (#74)', () => {
+    save({ name: 'Push', exercises: [{ exerciseId: BENCH, targetSets: 3 }] });
+    const legs = save({ name: 'Legs', exercises: [{ exerciseId: SQUAT, targetSets: 3 }] });
+    const queued = readOutbox(db);
+    const taken = { ok: false, code: ROUTINE_ERRORS.nameTaken.code };
+
+    expect(saveRoutine(deps, USER, { name: ' push ', exercises: [{ exerciseId: OHP, targetSets: 1 }] })).toEqual(taken);
+    expect(saveRoutine(deps, USER, { id: legs, name: 'PUSH', exercises: [{ exerciseId: OHP, targetSets: 1 }] })).toEqual(taken);
+
+    expect(listRoutines(db, USER).map((r) => r.name)).toEqual(['Push', 'Legs']);
+    expect(getRoutine(db, USER, legs)!.exercises.map((e) => e.exerciseId)).toEqual([SQUAT]);
+    expect(readOutbox(db)).toEqual(queued);
+    // The rule is per user.
+    expect(saveRoutine(deps, OTHER_USER, { name: 'Push', exercises: [{ exerciseId: BENCH, targetSets: 1 }] }).ok).toBe(true);
+  });
+
+  it('Given my routine, when I save it with the same name or only other capitals, then it is saved (#74)', () => {
+    const id = save({ name: 'Push', exercises: [{ exerciseId: BENCH, targetSets: 3 }] });
+
+    save({ id, name: 'Push', exercises: [{ exerciseId: SQUAT, targetSets: 2 }] });
+    save({ id, name: 'PUSH', exercises: [{ exerciseId: SQUAT, targetSets: 2 }] });
+
+    expect(getRoutine(db, USER, id)!.name).toBe('PUSH');
+  });
+
+  it('Given two routines with the same name from two offline phones, then both are kept and each can still be saved (#74)', () => {
+    const first = save({ name: 'Push', exercises: [{ exerciseId: BENCH, targetSets: 3 }] });
+    const second = save({ name: 'Pull', exercises: [{ exerciseId: SQUAT, targetSets: 3 }] });
+    // As the other phone's routine arrives through sync: written straight to the table.
+    db.update(routines).set({ name: 'Push' }).where(eq(routines.id, second)).run();
+
+    save({ id: first, name: 'Push', exercises: [{ exerciseId: OHP, targetSets: 2 }] });
+    save({ id: second, name: 'Push', exercises: [{ exerciseId: OHP, targetSets: 2 }] });
+
+    expect(listRoutines(db, USER).map((r) => r.name)).toEqual(['Push', 'Push']);
   });
 
   it('Given a routine without a name or without exercises, when I try to save, then it is not saved and I see why', () => {

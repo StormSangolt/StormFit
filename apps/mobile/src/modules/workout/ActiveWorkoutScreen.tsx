@@ -482,6 +482,7 @@ interface Props {
   onSaveAsRoutine?: (workout: WorkoutView, name: string) => Result<unknown>;
   /** Name the workout was already saved under as a routine; the summary then shows «Lagret» instead of the button. */
   savedRoutineName?: string | null;
+  routineNameTakenCode?: string;
   /** When set, the finish summary offers «Fullfør og oppdater rutinen» (#110). */
   onFinishAndUpdateRoutine?: (details?: FinishDetails) => Result<unknown>;
   /** Compares the workout with earlier ones for the finish summary (#154). */
@@ -516,6 +517,7 @@ export function ActiveWorkoutScreen({
   onFinish,
   onSaveAsRoutine,
   savedRoutineName,
+  routineNameTakenCode,
   onFinishAndUpdateRoutine,
   compareWorkout,
   onDiscard,
@@ -924,6 +926,7 @@ export function ActiveWorkoutScreen({
             }}
             onSaveAsRoutine={onSaveAsRoutine}
             savedRoutineName={savedRoutineName}
+            routineNameTakenCode={routineNameTakenCode}
             onSaveAndUpdateRoutine={
               onFinishAndUpdateRoutine
                 ? (details) => {

@@ -23,6 +23,16 @@ export interface RoutineDraft {
   exercises: RoutineDraftExercise[];
 }
 
+/** True when one of the names is the same as `name`, trimmed and ignoring case (#74). */
+export function isRoutineNameTaken(routineNames: readonly string[], name: string): boolean {
+  const key = normalizeRoutineName(name);
+  return routineNames.some((other) => normalizeRoutineName(other) === key);
+}
+
+function normalizeRoutineName(name: string): string {
+  return name.trim().toLocaleLowerCase();
+}
+
 /** Checks a draft before saving: a name, at least one exercise, and sets within range. */
 export function validateRoutineDraft(draft: RoutineDraft): Result {
   if (draft.name.trim() === '') return fail(ROUTINE_ERRORS.nameMissing);

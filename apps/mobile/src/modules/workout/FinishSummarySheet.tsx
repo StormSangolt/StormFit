@@ -24,6 +24,8 @@ interface Props {
   onSaveAsRoutine?: (workout: WorkoutView, name: string) => Result<unknown>;
   /** Set when this workout was already saved as a routine, so reopening the sheet cannot save it twice. */
   savedRoutineName?: string | null;
+  /** The `onSaveAsRoutine` code for a name already in use (#74); routines owns it, so it is passed in. */
+  routineNameTakenCode?: string;
   /** Shows «Fullfør og oppdater rutinen» when the workout changed its routine (#110). */
   onSaveAndUpdateRoutine?: (details: FinishDetails) => void;
 }
@@ -39,6 +41,7 @@ export function FinishSummarySheet({
   onSave,
   onSaveAsRoutine,
   savedRoutineName: alreadySavedName = null,
+  routineNameTakenCode,
   onSaveAndUpdateRoutine,
 }: Props) {
   const { t, i18n } = useTranslation('workout');
@@ -75,7 +78,11 @@ export function FinishSummarySheet({
     }
     const result = onSaveAsRoutine(workout, trimmed);
     if (!result.ok) {
-      setRoutineError(t('error.withCode', { ns: 'common', code: result.code }));
+      setRoutineError(
+        result.code === routineNameTakenCode
+          ? t('error.nameTaken', { ns: 'routines', name: trimmed })
+          : t('error.withCode', { ns: 'common', code: result.code }),
+      );
       setShakeKey((key) => key + 1);
       return;
     }
