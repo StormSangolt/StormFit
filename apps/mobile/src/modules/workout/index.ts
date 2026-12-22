@@ -118,3 +118,4 @@ export { anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFul
 export { applyKey, type KeypadDigit, type KeypadKey, type KeypadOptions } from './keypad';
 export { NumberKeypad, type NumberKeypadProps } from './NumberKeypad';
 export { applyRestChoice, describeRestSelection, getRestSettings, restChoices, setExerciseRest, stepRest } from './restSettings';
+export { getWeightSuggestions, type WeightSuggestion } from './weightSuggestion';

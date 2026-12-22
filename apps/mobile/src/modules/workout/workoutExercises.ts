@@ -9,6 +9,7 @@ import { WORKOUT_ERRORS } from './errors';
 import { getLatestExerciseNotes } from './reads';
 import { moveItem } from './reorder';
 import { setFieldsFor } from './setFields';
+import { rememberWeightSource } from './weightSuggestion';
 import type { RepositoryDeps } from './types';
 import { queueDelete } from '@/modules/sync';
 
@@ -232,6 +233,7 @@ export function replaceExercise(
       for (const s of old) queueDelete(tx, deps, userId, 'workouts.sets', s.id);
       writeSet(tx, deps, item.id, emptySet(deps.newId(), 0));
     }
+    rememberWeightSource(tx, userId, item.id, item.exerciseId);
     writeWorkoutExercise(tx, deps, item.workoutId, {
       id: item.id,
       exerciseId: newExerciseId,

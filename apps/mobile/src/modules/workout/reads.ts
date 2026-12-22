@@ -158,7 +158,7 @@ export function getWorkout(db: AppDb, id: string): Workout | null {
  * finished workout that has it (first occurrence if it was in there twice).
  * Exercises never done before are left out.
  */
-export function getPreviousSets(db: AppDb, userId: string, exerciseIds: readonly string[]): Map<string, SetValues[]> {
+export function getPreviousSets(db: Pick<AppDb, 'select'>, userId: string, exerciseIds: readonly string[]): Map<string, SetValues[]> {
   const result = new Map<string, SetValues[]>();
   if (exerciseIds.length === 0) return result;
 

@@ -44,3 +44,22 @@ export function sortBySimilarity(
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.e);
 }
+
+/** A name without its equipment suffix: «Bench Press (Barbell)» → «bench press». */
+const movementName = (name: string) => name.replace(/\s*\([^()]*\)\s*$/, '').trim().toLowerCase();
+
+/**
+ * The same movement with other equipment (#80): same name without the suffix, same primary muscle and
+ * same type (so help on an assisted exercise is never taken for load).
+ */
+export function isSameMovement(
+  a: Pick<ExerciseListItem, 'id' | 'name' | 'type' | 'primaryMuscles'>,
+  b: Pick<ExerciseListItem, 'id' | 'name' | 'type' | 'primaryMuscles'>,
+): boolean {
+  return (
+    a.id !== b.id &&
+    a.type === b.type &&
+    movementName(a.name) === movementName(b.name) &&
+    a.primaryMuscles.some((m) => b.primaryMuscles.includes(m))
+  );
+}
