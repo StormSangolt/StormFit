@@ -1,8 +1,9 @@
 /** Reading workouts: the active one, a whole workout, history and last time's sets. */
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, inArray, isNotNull, isNull } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { bodyWeightSql } from '@/lib/setRules';
 import { exerciseArtworkColumns, withExerciseArtwork } from '@/modules/exercises';
 
 import type { ExerciseInfo } from './editDraft';
@@ -54,7 +55,11 @@ function queryInChunks<T>(ids: readonly string[], run: (chunk: string[]) => T[])
 export function getWorkoutViews(db: AppDb, ids: readonly string[]): WorkoutView[] {
   if (ids.length === 0) return [];
   const workoutRows = queryInChunks(ids, (chunk) =>
-    db.select().from(workouts).where(inArray(workouts.id, chunk)).all(),
+    db
+      .select({ ...getTableColumns(workouts), bodyWeightKg: bodyWeightSql })
+      .from(workouts)
+      .where(inArray(workouts.id, chunk))
+      .all(),
   );
   if (workoutRows.length === 0) return [];
 
@@ -106,6 +111,7 @@ export function getWorkoutViews(db: AppDb, ids: readonly string[]): WorkoutView[
         endedAt: workout.endedAt,
         notes: workout.notes,
         visibility: workout.visibility,
+        bodyWeightKg: workout.bodyWeightKg,
         exercises: (exercisesByWorkout.get(id) ?? []).map(({ workoutId: _w, ...row }) => ({
           ...withExerciseArtwork(row),
           sets: (setsByExercise.get(row.id) ?? []).map((s) => ({
@@ -140,8 +146,9 @@ function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[
 export function getWorkout(db: AppDb, id: string): Workout | null {
   const view = getWorkoutView(db, id);
   if (!view) return null;
+  const { bodyWeightKg: _bodyWeight, ...stored } = view;
   return {
-    ...view,
+    ...stored,
     exercises: view.exercises.map(({ name: _name, type: _type, defaultRestSec: _rest, artwork: _artwork, ...e }) => e),
   };
 }

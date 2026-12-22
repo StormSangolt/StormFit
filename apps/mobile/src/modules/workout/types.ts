@@ -55,6 +55,8 @@ export interface WorkoutExerciseView extends WorkoutExercise {
 
 export interface WorkoutView extends Omit<Workout, 'exercises'> {
   exercises: WorkoutExerciseView[];
+  /** The user's body weight for the day of the workout (`bodyWeightSql`, #59); null or missing when none is logged. */
+  bodyWeightKg?: number | null;
 }
 
 export type ExerciseProgressDirection = 'up' | 'same' | 'down' | 'new';

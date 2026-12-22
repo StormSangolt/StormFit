@@ -13,7 +13,7 @@ import {
   loadExerciseRecordsSummary,
 } from '@/modules/stats';
 
-const HISTORY_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
+const HISTORY_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises', 'body_measurements'] as const;
 
 export default function ExerciseDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();

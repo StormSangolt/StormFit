@@ -492,9 +492,10 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
       bestE1rmKg,
       bestSetVolumeKg,
       bestSessionVolumeKg,
-    }: ExerciseRecordsSummary) => ({
+    }: Omit<ExerciseRecordsSummary, 'e1rmBodyWeightKg'>) => ({
       bestSet,
       bestE1rmKg,
+      e1rmBodyWeightKg: null,
       bestSetVolumeKg,
       bestSessionVolumeKg,
     });
@@ -507,12 +508,14 @@ describe("Statistikk: records and progress per exercise (#57, #120)", () => {
       // The 300 kg warmup is the record (#145); it adds nothing to the volumes.
       bestSet: { weightKg: 300, reps: 1, date: new Date(2026, 11, 7, 17, 0) },
       bestE1rmKg: 300,
+      e1rmBodyWeightKg: null,
       bestSetVolumeKg: 1397.5,
       bestSessionVolumeKg: 4900,
     });
     expect(loadExerciseRecordsSummary(db, USER, PLANK)).toEqual({
       bestSet: null,
       bestE1rmKg: null,
+      e1rmBodyWeightKg: null,
       bestSetVolumeKg: 0,
       bestSessionVolumeKg: 0,
     });

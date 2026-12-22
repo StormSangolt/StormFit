@@ -1,5 +1,5 @@
 /** Pure per-exercise stats: estimated 1RM, best sets, session stats and rep-range distribution. */
-import { addsVolume, isRecordSet, isWorkingSet } from '@/lib/setRules';
+import { isAssisted, isRecordSet, isWorkingSet, loadKg } from '@/lib/setRules';
 import type { WorkoutView } from '@/modules/workout';
 
 /** Epley 1RM loses accuracy on very high-rep sets; cap at 12 reps to match Hevy/Strong conventions. */
@@ -62,7 +62,8 @@ export interface ExerciseHistorySummary {
  * Computes full exercise statistics from finished workouts (100% offline):
  * best set, Epley e1RM (working sets <= 12 reps), best set/session volume,
  * rep-range distribution and per-session history with PR markers. Warmups count only for best set,
- * e1RM and the session's PR mark (#145), and never for assisted exercises.
+ * e1RM and the session's PR mark (#145), and never for assisted exercises. Volume and e1RM count
+ * body weight (`loadKg`, #59); assisted exercises have no e1RM.
  */
 export function summarizeExerciseHistory(
   workouts: readonly WorkoutView[],
@@ -89,7 +90,9 @@ export function summarizeExerciseHistory(
   for (const w of chronological) {
     const matching = w.exercises.filter((e) => e.exerciseId === exerciseId);
     if (matching.length === 0) continue;
-    const countsVolume = addsVolume(matching[0]!.type);
+    const type = matching[0]!.type;
+    const e1rmOf = (load: number | null, reps: number) =>
+      load === null || isAssisted(type) ? null : estimateOneRepMax(load, reps);
 
     const counted = matching.flatMap((e) => {
       if (!name) name = e.name;
@@ -100,12 +103,15 @@ export function summarizeExerciseHistory(
     let sessionIsPr = false;
 
     // A warmup can be the best set or e1RM, but adds no volume, reps or set count.
-    const recordSet = (weightKg: number | null, reps: number): boolean => {
-      if (weightKg === null || weightKg <= 0) return false;
-      if (!bestSet || weightKg > bestSet.weightKg || (weightKg === bestSet.weightKg && reps > bestSet.reps)) {
+    const recordSet = (weightKg: number | null, load: number | null, reps: number): boolean => {
+      if (
+        weightKg !== null &&
+        weightKg > 0 &&
+        (!bestSet || weightKg > bestSet.weightKg || (weightKg === bestSet.weightKg && reps > bestSet.reps))
+      ) {
         bestSet = { weightKg, reps, date: w.startedAt };
       }
-      const e1rm = estimateOneRepMax(weightKg, reps);
+      const e1rm = e1rmOf(load, reps);
       if (e1rm === null) return false;
       if (bestE1rmKg === null || e1rm > bestE1rmKg) bestE1rmKg = e1rm;
       if (e1rm <= runningPrScore) return false;
@@ -121,9 +127,9 @@ export function summarizeExerciseHistory(
     const setSummaries: ExerciseSessionStats['sets'] = [];
 
     for (const s of counted) {
-      const kg = s.weightKg ?? 0;
+      const load = loadKg(type, s.weightKg, w.bodyWeightKg);
       const reps = s.reps ?? 0;
-      const setIsPr = recordSet(s.weightKg, reps);
+      const setIsPr = recordSet(s.weightKg, load, reps);
       if (!isWorkingSet(s)) continue;
 
       if (reps > 0) {
@@ -135,11 +141,13 @@ export function summarizeExerciseHistory(
 
       if (s.weightKg !== null && s.weightKg > 0) {
         if (sessionTopWeight === null || s.weightKg > sessionTopWeight) sessionTopWeight = s.weightKg;
-        const setVol = countsVolume ? Math.round(kg * reps * 10) / 10 : 0;
+      }
+      if (load !== null && load > 0) {
+        const setVol = Math.round(load * reps * 10) / 10;
         sessionVolume = Math.round((sessionVolume + setVol) * 10) / 10;
         if (setVol > bestSetVolumeKg) bestSetVolumeKg = setVol;
 
-        const e1rm = estimateOneRepMax(s.weightKg, reps);
+        const e1rm = e1rmOf(load, reps);
         if (e1rm !== null && (sessionBestE1rm === null || e1rm > sessionBestE1rm)) sessionBestE1rm = e1rm;
       }
 

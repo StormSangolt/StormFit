@@ -242,11 +242,14 @@ export function StatsScreen({
                 return t('row.workouts', { count: item.workouts });
             }
           })();
-          // No e1RM above 12 reps (same rule as the exercise page, #125), nor without weight or for assisted exercises.
+          // No e1RM above 12 reps (same rule as the exercise page, #125), nor without a load (body weight counts, #59) or for assisted exercises.
           const e1rm = item.bestE1rmKg === null ? null : number.format(kgToDisplayWeight(item.bestE1rmKg, unit));
           const a11y =
             headline.kind !== 'weight'
-              ? t('row.a11yOther', { name: item.name, summary })
+              ? t('row.a11yOther', {
+                  name: item.name,
+                  summary: e1rm === null ? summary : `${summary}, ${t('row.e1rm', { value: e1rm, unit })}`,
+                })
               : e1rm === null
                 ? t('row.a11yNoE1rm', { name: item.name, set })
                 : t('row.a11y', { name: item.name, set, value: e1rm, unitSpoken: t(`row.unitSpoken.${unit}`) });
@@ -394,7 +397,7 @@ function ChipRow<K extends string>({
   );
 }
 
-const TREND_TABLES = ['workouts', 'workout_exercises', 'sets'] as const;
+const TREND_TABLES = ['workouts', 'workout_exercises', 'sets', 'body_measurements'] as const;
 const TREND_TABLES_WITH_EXERCISES = [...TREND_TABLES, 'exercises'] as const;
 const FADE_MS = 280;
 

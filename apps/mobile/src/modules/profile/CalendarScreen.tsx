@@ -62,7 +62,7 @@ const RUBBER_BAND_MAX_PX = 36;
 
 const EMPTY_WORKOUTS: CalendarWorkout[] = [];
 const EMPTY_VIEWS: WorkoutView[] = [];
-const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets'] as const;
+const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets', 'body_measurements'] as const;
 const MINI_DOT_COLUMNS = 7;
 /** Months span 4–6 week rows; always reserve 6 so the card and stats below never jump when paging. */
 const MONTH_VIEW_ROWS = 6;

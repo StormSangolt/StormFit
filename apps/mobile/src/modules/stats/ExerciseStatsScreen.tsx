@@ -22,7 +22,7 @@ type Metric = "e1rm" | "heaviest";
 const PERIODS: readonly ChartPeriod[] = ["3m", "1y", "all"];
 
 interface Props {
-  /** Null when the exercise has no weighted lifts (or does not exist). */
+  /** Null when the exercise has no sets with a load (or does not exist). */
   record: ExerciseRecord | null;
   progress: ExerciseProgressPoint[];
   onBack: () => void;
@@ -58,15 +58,17 @@ export function ExerciseStatsScreen({
     () => filterByChartPeriod(progress, period, now),
     [progress, period, now],
   );
-  // Workouts with only >12-rep sets have no e1RM (#125): they drop out of the e1RM graph.
+  // Workouts with only >12-rep sets have no e1RM (#125), and those with only body weight no heaviest weight (#59).
   const filtered = useMemo(
-    () => inPeriod.filter((p) => metric !== "e1rm" || p.bestE1rmKg !== null),
+    () =>
+      inPeriod.flatMap((p) => {
+        const kg = metric === "e1rm" ? p.bestE1rmKg : p.heaviestKg;
+        return kg === null ? [] : [{ startedAt: p.startedAt, kg }];
+      }),
     [inPeriod, metric],
   );
   // Stored in kg; converted once here so the axis ticks are round numbers in the user's unit (#127).
-  const values = filtered.map((p) =>
-    kgToDisplayWeight(metric === "e1rm" ? p.bestE1rmKg! : p.heaviestKg, unit),
-  );
+  const values = filtered.map((p) => kgToDisplayWeight(p.kg, unit));
   const [topTick, midTick, bottomTick] = computeYAxisTicks(values);
   /** Formats a value already in the display unit. */
   const weight = (v: number) => t("weight", { value: number.format(v), unit });
@@ -88,13 +90,17 @@ export function ExerciseStatsScreen({
           <View style={styles.tiles}>
             <Tile
               label={t("records.heaviest")}
-              value={t("heaviestSet", {
-                weight: number.format(
-                  kgToDisplayWeight(record.heaviestKg, unit),
-                ),
-                unit,
-                reps: record.heaviestReps,
-              })}
+              value={
+                record.heaviestKg === null || record.heaviestReps === null
+                  ? t("exerciseRecords.none")
+                  : t("heaviestSet", {
+                      weight: number.format(
+                        kgToDisplayWeight(record.heaviestKg, unit),
+                      ),
+                      unit,
+                      reps: record.heaviestReps,
+                    })
+              }
               styles={styles}
             />
             <Tile
@@ -112,6 +118,15 @@ export function ExerciseStatsScreen({
               styles={styles}
             />
           </View>
+          {record.bestE1rmKg !== null && record.e1rmBodyWeightKg !== null ? (
+            <Text style={styles.bodyWeightNote} testID="stats-body-weight">
+              {t("bodyWeightNote", {
+                total: weight(kgToDisplayWeight(record.bestE1rmKg, unit)),
+                body: weight(kgToDisplayWeight(record.e1rmBodyWeightKg, unit)),
+                extra: weight(kgToDisplayWeight(record.bestE1rmKg - record.e1rmBodyWeightKg, unit)),
+              })}
+            </Text>
+          ) : null}
           <View style={styles.card}>
             <View style={styles.segment} accessibilityRole="tablist">
               {(["e1rm", "heaviest"] as const).map((m) => (
@@ -192,7 +207,7 @@ export function ExerciseStatsScreen({
             ) : (
               <Text style={styles.note}>
                 {inPeriod.length >= 2
-                  ? t("chart.fewE1rm")
+                  ? t(metric === "e1rm" ? "chart.fewE1rm" : "chart.fewHeaviest")
                   : progress.length >= 2
                     ? t("chart.emptyPeriod")
                     : t("chart.onePoint")}
@@ -286,6 +301,7 @@ const createStyles = (colors: ThemeColors) =>
     periodChipOn: { backgroundColor: colors.primarySoft },
     periodText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
     periodTextOn: { color: colors.primary },
+    bodyWeightNote: { fontSize: 12, lineHeight: 17, color: colors.textMuted },
     note: {
       color: colors.textMuted,
       textAlign: "center",

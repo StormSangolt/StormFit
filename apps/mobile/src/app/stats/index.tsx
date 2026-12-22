@@ -16,7 +16,7 @@ import {
   StatsScreen,
 } from '@/modules/stats';
 
-const STATS_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
+const STATS_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises', 'body_measurements'] as const;
 
 /** False for the first render, true once that frame is on screen: heavy reads wait for it so the screen opens at once. */
 function useAfterFirstFrame(): boolean {

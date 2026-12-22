@@ -11,7 +11,7 @@ import { startWorkoutAgainAndOpen } from '@/wiring/startRoutine';
 import { useAuth } from '@/modules/auth';
 import { deleteWorkout, getActiveWorkoutId, getWorkoutView, WORKOUT_ERRORS, WorkoutDetailScreen } from '@/modules/workout';
 
-const DETAIL_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
+const DETAIL_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises', 'body_measurements'] as const;
 
 export default function WorkoutDetailRoute() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();

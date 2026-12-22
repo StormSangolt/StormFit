@@ -14,7 +14,7 @@ import type { RepositoryDeps } from '@/modules/workout';
 
 import { type CurrentWeekSummary, emptyWeekSummary, formatWeekRange, loadWeekSummary, type WeekDayStatus } from './overview';
 
-const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets'] as const;
+const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets', 'body_measurements'] as const;
 const SPRING_CONFIG = {
   damping: 34,
   stiffness: 300,

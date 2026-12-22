@@ -42,11 +42,13 @@ import {
   type WorkoutView,
 } from '@/modules/workout';
 
-const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
+const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises', 'body_measurements'] as const;
 const ROUTINE_TABLES = ['routines', 'routine_exercises'] as const;
 const REST_TABLES = ['exercise_rest'] as const;
 // Previous sets only come from finished workouts, never from set edits in the active workout.
 const PREVIOUS_SETS_TABLES = ['workouts'] as const;
+// Records also count body weight (#59).
+const BASELINE_TABLES = ['workouts', 'body_measurements'] as const;
 
 export default function ActiveWorkoutRoute() {
   const { t } = useTranslation();
@@ -88,7 +90,7 @@ export default function ActiveWorkoutRoute() {
   const prBaselines = useDbQuery(
     () => loadLivePrBaselines(db, userId, workoutId, exerciseIds),
     [userId, workoutId, exerciseKey],
-    PREVIOUS_SETS_TABLES,
+    BASELINE_TABLES,
   );
   // A string key keeps the Set's identity while the PR sets stay the same, so exercise cards do not re-render on every edit.
   const prKey = useMemo(

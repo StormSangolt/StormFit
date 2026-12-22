@@ -69,9 +69,11 @@
     "onePoint": "The graph appears once you have trained this exercise in two workouts.",
     "emptyPeriod": "Fewer than two workouts in the selected period.",
     "fewE1rm": "Too few workouts with 12 reps or fewer for a 1RM graph in this period.",
+    "fewHeaviest": "Too few workouts with extra weight for a graph in this period.",
     "tapHint": "Tap the graph to inspect a value",
     "a11y": "{{metric}} from {{from}} to {{to}}: from {{first}} to {{last}} {{unitSpoken}}"
   },
+  "bodyWeightNote": "Estimated 1RM and volume include your body weight. 1RM {{total}} = {{body}} body weight + {{extra}}.",
   "notFound": "No weighted lifts for this exercise.",
   "periodPicker": {
     "title": "Choose period",

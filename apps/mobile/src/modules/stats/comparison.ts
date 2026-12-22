@@ -2,8 +2,8 @@
 import { and, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
-import { sets, workoutExercises, workouts } from '@/db/schema';
-import { isAssisted, isWorkingSet } from '@/lib/setRules';
+import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { isAssisted, isWorkingSet, loadKg, setBodyWeightSql } from '@/lib/setRules';
 import type { ExerciseComparison, ExerciseProgressDirection, WorkoutComparison, WorkoutView } from '@/modules/workout';
 
 import { estimateOneRepMax } from './exerciseStats';
@@ -36,17 +36,33 @@ function maxOf(a: number | null, b: number | null): number | null {
   return b === null ? a : Math.max(a, b);
 }
 
-/** Pure: kg × reps for a set that contributes to volume, or null when weight/reps are not valid. */
+/** Pure: kg × reps for a set that contributes to volume, or null when weight/reps are not valid. Pass the set's `loadKg`. */
 export function volumeContributionKg(weightKg: number | null, reps: number | null): number | null {
   if (weightKg === null || !Number.isFinite(weightKg) || weightKg <= 0) return null;
   if (reps === null || !Number.isInteger(reps) || reps <= 0) return null;
   return weightKg * reps;
 }
 
+/** Pure: the logged weight and estimated 1RM a set can hold a record with; none for assisted exercises. */
+function liftOf(
+  assisted: boolean,
+  weightKg: number | null,
+  load: number | null,
+  reps: number | null,
+): { weightKg: number | null; e1rmKg: number | null } {
+  if (assisted) return { weightKg: null, e1rmKg: null };
+  return {
+    weightKg: weightKg !== null && Number.isFinite(weightKg) && weightKg > 0 ? weightKg : null,
+    e1rmKg: load !== null && reps !== null ? estimateOneRepMax(load, reps) : null,
+  };
+}
+
 /**
  * Pure: compares a finished (or ready-to-finish) workout against each exercise's immediately
  * preceding session and all-time bests. Unticked sets are excluded. Warmups can set a weight or
  * e1RM record (#145), but never count in volume or in the comparison with the preceding session.
+ * Volume and e1RM count body weight (#59). Assisted exercises only compare volume, and only with a
+ * known body weight; they never hold a record.
  */
 export function compareWorkoutWithHistory(
   workout: WorkoutView,
@@ -57,6 +73,7 @@ export function compareWorkoutWithHistory(
     string,
     {
       name: string;
+      assisted: boolean;
       volumeKg: number;
       topWeightKg: number | null;
       bestE1rmKg: number | null;
@@ -68,13 +85,15 @@ export function compareWorkoutWithHistory(
   >();
 
   for (const ex of workout.exercises) {
-    if (isAssisted(ex.type)) continue;
+    const assisted = isAssisted(ex.type);
+    if (assisted && workout.bodyWeightKg == null) continue;
     for (const s of ex.sets) {
       if (s.completedAt === null) continue;
       let entry = byExercise.get(ex.exerciseId);
       if (!entry) {
         entry = {
           name: ex.name,
+          assisted,
           volumeKg: 0,
           topWeightKg: null,
           bestE1rmKg: null,
@@ -84,26 +103,15 @@ export function compareWorkoutWithHistory(
         };
         byExercise.set(ex.exerciseId, entry);
       }
-      if (s.weightKg !== null && Number.isFinite(s.weightKg) && s.weightKg > 0) {
-        entry.recordWeightKg = maxOf(entry.recordWeightKg, s.weightKg);
-        entry.recordE1rmKg = maxOf(entry.recordE1rmKg, s.reps !== null ? estimateOneRepMax(s.weightKg, s.reps) : null);
-      }
+      const load = loadKg(ex.type, s.weightKg, workout.bodyWeightKg);
+      const lift = liftOf(assisted, s.weightKg, load, s.reps);
+      entry.recordWeightKg = maxOf(entry.recordWeightKg, lift.weightKg);
+      entry.recordE1rmKg = maxOf(entry.recordE1rmKg, lift.e1rmKg);
       if (!isWorkingSet(s)) continue;
       entry.workingSets += 1;
-
-      if (s.weightKg !== null && Number.isFinite(s.weightKg) && s.weightKg > 0) {
-        if (entry.topWeightKg === null || s.weightKg > entry.topWeightKg) {
-          entry.topWeightKg = s.weightKg;
-        }
-        const setVolumeKg = volumeContributionKg(s.weightKg, s.reps);
-        if (setVolumeKg !== null && s.reps !== null) {
-          entry.volumeKg += setVolumeKg;
-          const e1rm = estimateOneRepMax(s.weightKg, s.reps);
-          if (e1rm !== null && (entry.bestE1rmKg === null || e1rm > entry.bestE1rmKg)) {
-            entry.bestE1rmKg = e1rm;
-          }
-        }
-      }
+      entry.topWeightKg = maxOf(entry.topWeightKg, lift.weightKg);
+      entry.bestE1rmKg = maxOf(entry.bestE1rmKg, lift.e1rmKg);
+      entry.volumeKg += volumeContributionKg(load, s.reps) ?? 0;
     }
   }
 
@@ -145,6 +153,7 @@ export function compareWorkoutWithHistory(
       current.recordE1rmKg > best.bestE1rmKg;
 
     const isSessionVolumePr =
+      !current.assisted &&
       best !== null && best.bestSessionVolumeKg > 0 && round2(current.volumeKg) > round2(best.bestSessionVolumeKg);
 
     if (onlyWarmups && !isTopWeightPr && !isE1rmPr) continue;
@@ -240,12 +249,15 @@ export function loadWorkoutComparison(db: AppDb, userId: string, workout: Workou
       workoutId: workouts.id,
       startedAt: workouts.startedAt,
       exerciseId: workoutExercises.exerciseId,
+      exerciseType: exercises.type,
+      bodyWeightKg: setBodyWeightSql,
       setKind: sets.setKind,
       weightKg: sets.weightKg,
       reps: sets.reps,
     })
     .from(sets)
     .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
     .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
     .where(
       and(
@@ -266,10 +278,10 @@ export function loadWorkoutComparison(db: AppDb, userId: string, workout: Workou
 
   for (const row of rows) {
     const best = allTimeBest.get(row.exerciseId) ?? { bestWeightKg: null, bestE1rmKg: null, bestSessionVolumeKg: 0 };
-    if (row.weightKg !== null && Number.isFinite(row.weightKg) && row.weightKg > 0) {
-      best.bestWeightKg = maxOf(best.bestWeightKg, row.weightKg);
-      best.bestE1rmKg = maxOf(best.bestE1rmKg, row.reps !== null ? estimateOneRepMax(row.weightKg, row.reps) : null);
-    }
+    const load = loadKg(row.exerciseType, row.weightKg, row.bodyWeightKg);
+    const lift = liftOf(isAssisted(row.exerciseType), row.weightKg, load, row.reps);
+    best.bestWeightKg = maxOf(best.bestWeightKg, lift.weightKg);
+    best.bestE1rmKg = maxOf(best.bestE1rmKg, lift.e1rmKg);
     allTimeBest.set(row.exerciseId, best);
     // Volume and the preceding session count working sets only.
     if (row.setKind === 'warmup') continue;
@@ -295,19 +307,9 @@ export function loadWorkoutComparison(db: AppDb, userId: string, workout: Workou
     }
 
     session.workingSets += 1;
-
-    if (row.weightKg !== null && Number.isFinite(row.weightKg) && row.weightKg > 0) {
-      if (session.topWeightKg === null || row.weightKg > session.topWeightKg) {
-        session.topWeightKg = row.weightKg;
-      }
-      if (row.reps !== null && Number.isInteger(row.reps) && row.reps > 0) {
-        session.volumeKg += row.weightKg * row.reps;
-        const e1rm = estimateOneRepMax(row.weightKg, row.reps);
-        if (e1rm !== null && (session.bestE1rmKg === null || e1rm > session.bestE1rmKg)) {
-          session.bestE1rmKg = e1rm;
-        }
-      }
-    }
+    session.topWeightKg = maxOf(session.topWeightKg, lift.weightKg);
+    session.bestE1rmKg = maxOf(session.bestE1rmKg, lift.e1rmKg);
+    session.volumeKg += volumeContributionKg(load, row.reps) ?? 0;
   }
 
   const priorByExercise = new Map<string, PreviousExerciseSession>();

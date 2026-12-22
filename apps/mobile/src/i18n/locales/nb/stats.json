@@ -69,9 +69,11 @@
     "onePoint": "Grafen kommer når du har trent øvelsen i to økter.",
     "emptyPeriod": "Færre enn to økter i valgt periode.",
     "fewE1rm": "For få økter med 12 reps eller færre til en 1RM-graf i valgt periode.",
+    "fewHeaviest": "For få økter med ekstravekt til en graf i valgt periode.",
     "tapHint": "Trykk på grafen for å se verdi",
     "a11y": "{{metric}} fra {{from}} til {{to}}: fra {{first}} til {{last}} {{unitSpoken}}"
   },
+  "bodyWeightNote": "Estimert 1RM og volum regner med kroppsvekten din. 1RM {{total}} = {{body}} kroppsvekt + {{extra}}.",
   "notFound": "Ingen løft med vekt for denne øvelsen.",
   "periodPicker": {
     "title": "Velg periode",

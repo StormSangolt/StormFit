@@ -38,6 +38,8 @@ export function ExerciseRecordsCard({ summary }: Props) {
   };
   const keys: RecordKey[] = ['bestSet', 'e1rm', 'bestSetVolume', 'bestSessionVolume'];
 
+  const bodyWeightKg = summary?.e1rmBodyWeightKg ?? null;
+
   return (
     <View style={styles.grid}>
       {keys.map((key) => {
@@ -60,6 +62,15 @@ export function ExerciseRecordsCard({ summary }: Props) {
           </View>
         );
       })}
+      {summary?.bestE1rmKg != null && bodyWeightKg !== null ? (
+        <Text style={styles.note} testID="exercise-record-body-weight">
+          {t('bodyWeightNote', {
+            total: weight(summary.bestE1rmKg),
+            body: weight(bodyWeightKg),
+            extra: weight(summary.bestE1rmKg - bodyWeightKg),
+          })}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -80,4 +91,5 @@ const createStyles = (colors: ThemeColors) =>
     },
     label: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
     value: { fontSize: 17, fontWeight: '700', color: colors.text },
+    note: { flexBasis: '100%', fontSize: 12, lineHeight: 17, color: colors.textMuted },
   });
