@@ -269,13 +269,17 @@ Types: Db, AppDb
 - `setRules.ts` The one place for which sets count and how volume is summed, for both JS and SQL.
 - `supabase.ts` —
 - `theme.ts` —
+- `ui/Button.tsx` The app's button: filled for the main action, text only for the rest, in two sizes (#224).
+- `ui/Chip.tsx` The app's chip: a choice that is on or off, or a filter button that opens a list and can be cleared (#224).
 - `ui/ClearableTextInput.tsx` —
 - `ui/ConfirmDialog.tsx` App-styled confirmation dialog, and the imperative `confirm()` / `choose()` that open it.
 - `ui/DismissKeyboard.tsx` —
 - `ui/DragSheet.tsx` Bottom sheet body with a grab handle: drag it down to close, pull up and it gives like a rubber band (#39).
 - `ui/EmptyState.tsx` —
+- `ui/ListRow.tsx` The app's list row: picture, title, second line and value, without a box around it (#224).
 - `ui/MetricRow.tsx` —
 - `ui/PressableScale.tsx` —
+- `ui/ScreenHeader.tsx` The app's top bar: one action on each side and the screen's name in the middle (#224).
 - `ui/SegmentedControl.tsx` —
 - `ui/ShakeView.tsx` A view that shakes sideways each time `shakeKey` changes: invalid input or a failed save (#39).
 - `ui/index.ts` —
