@@ -9,7 +9,7 @@ import { safeBack, safePush } from '@/lib/navigation';
 import { repositoryDeps } from '@/lib/repositoryDeps';
 import { startWorkoutAgainAndOpen } from '@/wiring/startRoutine';
 import { useAuth } from '@/modules/auth';
-import { deleteWorkout, getWorkoutView, WORKOUT_ERRORS, WorkoutDetailScreen } from '@/modules/workout';
+import { deleteWorkout, getActiveWorkoutId, getWorkoutView, WORKOUT_ERRORS, WorkoutDetailScreen } from '@/modules/workout';
 
 const DETAIL_TABLES = ['workouts', 'workout_exercises', 'sets', 'exercises'] as const;
 
@@ -20,6 +20,9 @@ export default function WorkoutDetailRoute() {
   const { t } = useTranslation();
   const userId = useAuth().session?.user.id;
   const workout = useDbQuery(() => (id ? getWorkoutView(db, id) : null), [id], DETAIL_TABLES);
+  // From an exercise page during a workout the saved one is read-only: repeating it would stack a second active screen (#130).
+  const activeId = useDbQuery(() => (userId ? getActiveWorkoutId(db, userId) : null), [userId], ['workouts']);
+  const locked = openedFromExercise && activeId !== null;
 
   const handleDelete = (workoutId: string) => {
     if (!userId) return;
@@ -38,11 +41,15 @@ export default function WorkoutDetailRoute() {
     <WorkoutDetailScreen
       workout={workout}
       onBack={() => safeBack()}
-      onDelete={handleDelete}
-      onEdit={(workoutId) => safePush({ pathname: '/workout/edit', params: { id: workoutId } })}
-      onRepeat={(workoutId) => {
-        if (userId) startWorkoutAgainAndOpen(userId, workoutId);
-      }}
+      onDelete={locked ? undefined : handleDelete}
+      onEdit={locked ? undefined : (workoutId) => safePush({ pathname: '/workout/edit', params: { id: workoutId } })}
+      onRepeat={
+        locked
+          ? undefined
+          : (workoutId) => {
+              if (userId) startWorkoutAgainAndOpen(userId, workoutId);
+            }
+      }
       onOpenExercise={
         openedFromExercise
           ? undefined
