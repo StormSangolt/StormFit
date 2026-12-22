@@ -1,5 +1,4 @@
 import { createInstance } from 'i18next';
-import type { AlertButton } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
@@ -15,6 +14,7 @@ import {
   updateSet,
   WORKOUT_ERRORS,
 } from '@/modules/workout';
+import type { ConfirmChoice, ConfirmOptions } from '@/lib/ui';
 import { createTestDb } from '@/test/createTestDb';
 
 const USER = '00000000-0000-4000-8000-000000000001';
@@ -31,7 +31,7 @@ function sequentialIds(): () => string {
   return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 }
 
-type Shown = { title: string; message?: string; buttons: AlertButton[] };
+type Shown = ConfirmOptions & { answer: (choice: ConfirmChoice) => void };
 
 describe('start a new empty workout while one is active', () => {
   let db: AppDb;
@@ -59,31 +59,38 @@ describe('start a new empty workout while one is active', () => {
       t,
       onResume,
       onStartNew: () => startWorkoutFromPlan(deps, USER, EMPTY, { discardActive: true }),
-      alert: (title, message, buttons) => shown.push({ title, message, buttons }),
+      ask: (options) => new Promise((answer) => shown.push({ ...options, answer })),
     });
     return result;
   }
-  const tap = (text: string) => shown[0]!.buttons.find((b) => b.text === text)!.onPress!();
+  const tap = async (choice: ConfirmChoice) => {
+    shown[0]!.answer(choice);
+    await Promise.resolve();
+  };
 
   it('Given an active workout, when I tap «Start tom økt», then I get «Avbryt», «Fortsett pågående økt» and «Start ny økt», and it says the active one is discarded', () => {
     tapStartEmpty();
-    expect(shown[0]!.buttons.map((b) => b.text)).toEqual(['Avbryt', 'Fortsett pågående økt', 'Start ny økt']);
+    expect([shown[0]!.cancelLabel, shown[0]!.alternativeLabel, shown[0]!.confirmLabel]).toEqual([
+      'Avbryt',
+      'Fortsett pågående økt',
+      'Start ny økt',
+    ]);
     expect(shown[0]!.message).toBe('Fortsett den, eller start en ny tom økt. «Start ny økt» forkaster den pågående økten og alle settene i den.');
     expect(getActiveWorkoutId(db, USER)).toBe(activeId);
   });
 
-  it('Given the choice, when I tap «Start ny økt», then the active workout is discarded and an empty one starts', () => {
+  it('Given the choice, when I tap «Start ny økt», then the active workout is discarded and an empty one starts', async () => {
     tapStartEmpty();
-    tap('Start ny økt');
+    await tap('confirm');
     const newId = getActiveWorkoutId(db, USER);
     expect(newId).not.toBe(activeId);
     expect(getWorkoutView(db, activeId)).toBeNull();
     expect(getWorkoutView(db, newId!)).toMatchObject({ routineId: null, exercises: [] });
   });
 
-  it('Given the choice, when I tap «Fortsett pågående økt», then the active workout opens unchanged', () => {
+  it('Given the choice, when I tap «Fortsett pågående økt», then the active workout opens unchanged', async () => {
     tapStartEmpty();
-    tap('Fortsett pågående økt');
+    await tap('alternative');
     expect(onResume).toHaveBeenCalledTimes(1);
     expect(getActiveWorkoutId(db, USER)).toBe(activeId);
   });

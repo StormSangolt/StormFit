@@ -2,12 +2,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { useState } from 'react';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import { Alert, type AlertButton, Keyboard } from 'react-native';
+import { Alert, Keyboard } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { fail, type Result } from '@/lib/result';
+import { ConfirmDialogHost } from '@/lib/ui';
 import {
   ActiveWorkoutScreen,
   addExercisesToWorkout,
@@ -46,7 +47,7 @@ function sequentialIds(): () => string {
   return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 }
 
-type AlertCall = [string, string | undefined, AlertButton[] | undefined];
+type AlertCall = [string];
 
 // The first test pays for the cold start of the whole screen (module loading, database, i18n); on a
 // slow CI runner that exceeded Jest's 5 s default (it passed locally in ~1 s). Later tests are fast.
@@ -96,39 +97,42 @@ describe('«Fullfør» on the workout screen', () => {
     const refresh = () => setWorkout(getWorkoutView(db, workoutId)!);
     const timer = createRestTimer({ now: () => T0, alarm: { schedule: async () => null, cancel: async () => undefined } });
     return (
-      <ActiveWorkoutScreen
-        workout={workout}
-        previousSets={new Map()}
-        restTimer={timer}
-        restByExercise={{}}
-        onSetRest={() => ({ ok: true, value: undefined })}
-        onAddExercises={jest.fn()}
-        onMinimize={onMinimize}
-        onChangeSet={(setId, values, completed) => {
-          onSetSaved?.();
-          const result = updateSet(deps, setId, values, completed);
-          refresh();
-          return result;
-        }}
-        onChangeExerciseNotes={(weId, notes) => {
-          const result = updateExerciseNotes(deps, USER, weId, notes);
-          refresh();
-          return result;
-        }}
-        onAddSet={jest.fn()}
-        onDeleteSet={(setId) => {
-          const result = deleteSet(deps, setId);
-          refresh();
-          return result.ok ? result.value : null;
-        }}
-        onRestoreSet={(deleted) => {
-          restoreSet(deps, deleted);
-          refresh();
-        }}
-        onFinish={onFinish}
-        onDiscard={onDiscard}
-        onMoveExercise={jest.fn()}
-      />
+      <>
+        <ActiveWorkoutScreen
+          workout={workout}
+          previousSets={new Map()}
+          restTimer={timer}
+          restByExercise={{}}
+          onSetRest={() => ({ ok: true, value: undefined })}
+          onAddExercises={jest.fn()}
+          onMinimize={onMinimize}
+          onChangeSet={(setId, values, completed) => {
+            onSetSaved?.();
+            const result = updateSet(deps, setId, values, completed);
+            refresh();
+            return result;
+          }}
+          onChangeExerciseNotes={(weId, notes) => {
+            const result = updateExerciseNotes(deps, USER, weId, notes);
+            refresh();
+            return result;
+          }}
+          onAddSet={jest.fn()}
+          onDeleteSet={(setId) => {
+            const result = deleteSet(deps, setId);
+            refresh();
+            return result.ok ? result.value : null;
+          }}
+          onRestoreSet={(deleted) => {
+            restoreSet(deps, deleted);
+            refresh();
+          }}
+          onFinish={onFinish}
+          onDiscard={onDiscard}
+          onMoveExercise={jest.fn()}
+        />
+        <ConfirmDialogHost />
+      </>
     );
   }
 
@@ -147,7 +151,11 @@ describe('«Fullfør» on the workout screen', () => {
   const summary = () => within(screen.getByTestId('finish-summary'));
 
   const titles = () => (alert.mock.calls as AlertCall[]).map((c) => c[0]);
-  const lastButtons = () => ((alert.mock.calls.at(-1) as AlertCall)[2] ?? []).map((b) => b.text);
+  const dialogTitle = () => screen.getByTestId('confirm-dialog-title').props.children;
+  const dialogButtons = () => {
+    const dialog = within(screen.getByTestId('confirm-dialog'));
+    return [dialog.getByRole('button', { name: 'Avbryt' }), dialog.getByRole('button', { name: 'Forkast' })];
+  };
 
   it('Given every set is done, when I tap «Fullfør» and then «Fullfør», then the workout is saved and I see «Økt lagret»', async () => {
     tick(1);
@@ -263,7 +271,8 @@ describe('«Fullfør» on the workout screen', () => {
     await pressFinish();
     await fireEvent.press(sheet().getByRole('button', { name: 'Fjern Squat (Barbell)' }));
     await fireEvent.press(sheet().getByText('Fullfør økt'));
-    expect(titles().at(-1)).toBe('Ingen fullførte sett'); // «Avbryt» = do nothing
+    expect(dialogTitle()).toBe('Ingen fullførte sett');
+    await fireEvent.press(screen.getByTestId('confirm-dialog-cancel'));
 
     // Back on the workout and «Fullfør» again: nothing is left out any more.
     await fireEvent.press(screen.getByText('Fullfør'));
@@ -288,8 +297,8 @@ describe('«Fullfør» on the workout screen', () => {
     expect(sheet().getByText('Ingen fullførte sett')).toBeTruthy();
     await fireEvent.press(sheet().getByText('Fullfør økt'));
     expect(screen.queryByTestId('finish-summary')).toBeNull();
-    expect(titles().at(-1)).toBe('Ingen fullførte sett');
-    expect(lastButtons()).toEqual(['Avbryt', 'Forkast']);
+    expect(dialogTitle()).toBe('Ingen fullførte sett');
+    expect(dialogButtons()).toBeTruthy();
     expect(getWorkoutView(db, workoutId)!.exercises[0]!.sets).toHaveLength(2);
   });
 
@@ -316,9 +325,16 @@ describe('«Fullfør» on the workout screen', () => {
 
   it('Given no set is done, when I tap «Fullfør», then I am asked to discard as before and nothing is saved', async () => {
     await pressFinish();
-    expect(titles()).toEqual(['Ingen fullførte sett']);
-    expect(lastButtons()).toEqual(['Avbryt', 'Forkast']);
+    expect(dialogTitle()).toBe('Ingen fullførte sett');
+    expect(dialogButtons()).toBeTruthy();
     expect(getActiveWorkoutId(db, USER)).toBe(workoutId);
+  });
+
+  it('Given no set is done, when I tap «Fullfør» and then «Forkast», then the workout is discarded', async () => {
+    await pressFinish();
+    expect(onDiscard).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
+    expect(onDiscard).toHaveBeenCalledTimes(1);
   });
 
   it('Given saving fails, when I tap «Fullfør», then no «Økt lagret» is shown', async () => {
@@ -418,7 +434,7 @@ describe('«Fullfør» on the workout screen', () => {
 
     // Clearing reps un-ticked the only set -> 0 completed sets -> empty-workout alert, not summary sheet.
     expect(screen.queryByTestId('finish-summary')).toBeNull();
-    expect(titles()).toContain('Ingen fullførte sett');
+    expect(dialogTitle()).toBe('Ingen fullførte sett');
   });
 
   it('Given an invalid draft weight, when I tap «Fullfør» or «Lukk», then finish and minimize are blocked', async () => {

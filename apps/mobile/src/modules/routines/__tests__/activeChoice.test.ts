@@ -1,5 +1,4 @@
 import { createInstance } from 'i18next';
-import type { AlertButton } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
@@ -14,6 +13,7 @@ import {
   updateSet,
   WORKOUT_ERRORS,
 } from '@/modules/workout';
+import type { ConfirmChoice, ConfirmOptions } from '@/lib/ui';
 import { createTestDb } from '@/test/createTestDb';
 
 const USER = '00000000-0000-4000-8000-000000000001';
@@ -30,7 +30,7 @@ function sequentialIds(): () => string {
   return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 }
 
-type Shown = { title: string; message?: string; buttons: AlertButton[] };
+type Shown = ConfirmOptions & { answer: (choice: ConfirmChoice) => void };
 
 describe('1.13b choice when a workout is already active', () => {
   let db: AppDb;
@@ -69,30 +69,36 @@ describe('1.13b choice when a workout is already active', () => {
       t,
       onResume,
       onStartNew: () => startRoutine(deps, USER, routineId, { discardActive: true }),
-      alert: (title, message, buttons) => shown.push({ title, message, buttons }),
+      ask: (options) => new Promise((answer) => shown.push({ ...options, answer })),
     });
     return result;
   }
-  const tap = (dialog: Shown | undefined, text: string) => dialog!.buttons.find((b) => b.text === text)!.onPress!();
+  const tap = async (choice: ConfirmChoice) => {
+    shown[0]!.answer(choice);
+    await Promise.resolve();
+  };
 
   it('Given an active workout, when I start a routine, then I get «Avbryt», «Fortsett pågående økt» and «Start ny økt»', () => {
     tapStart();
     expect(shown).toHaveLength(1);
-    expect(shown[0]!.buttons.map((b) => b.text)).toEqual(['Avbryt', 'Fortsett pågående økt', 'Start ny økt']);
+    expect([shown[0]!.cancelLabel, shown[0]!.alternativeLabel, shown[0]!.confirmLabel]).toEqual([
+      'Avbryt',
+      'Fortsett pågående økt',
+      'Start ny økt',
+    ]);
   });
 
-  it('Given the choice, when I tap «Avbryt», then I stay where I am and nothing changes', () => {
+  it('Given the choice, when I tap «Avbryt», then I stay where I am and nothing changes', async () => {
     tapStart();
-    // «Avbryt» has no action: the dialog just closes.
-    expect(shown[0]!.buttons[0]!.onPress).toBeUndefined();
+    await tap('cancel');
     expect(onResume).not.toHaveBeenCalled();
     expect(getActiveWorkoutId(db, USER)).toBe(activeId);
     expect(getWorkoutView(db, activeId)!.exercises[0]!.sets[0]!.completedAt).not.toBeNull();
   });
 
-  it('Given the choice, when I tap «Fortsett pågående økt», then the active workout opens unchanged', () => {
+  it('Given the choice, when I tap «Fortsett pågående økt», then the active workout opens unchanged', async () => {
     tapStart();
-    tap(shown[0], 'Fortsett pågående økt');
+    await tap('alternative');
     expect(onResume).toHaveBeenCalledTimes(1);
     expect(getActiveWorkoutId(db, USER)).toBe(activeId);
     expect(shown).toHaveLength(1);
@@ -101,14 +107,14 @@ describe('1.13b choice when a workout is already active', () => {
   it('Given the choice, then it says plainly that «Start ny økt» discards the active workout', () => {
     tapStart();
     expect(shown[0]!.message).toContain('«Start ny økt» forkaster den pågående økten og alle settene i den');
-    expect(shown[0]!.buttons[2]!.style).toBe('destructive');
+    expect(shown[0]!.destructive).toBe(true);
   });
 
-  it('Given the choice, when I tap «Start ny økt», then the active workout is discarded and the routine starts', () => {
+  it('Given the choice, when I tap «Start ny økt», then the active workout is discarded and the routine starts', async () => {
     tapStart();
     expect(getActiveWorkoutId(db, USER)).toBe(activeId);
 
-    tap(shown[0], 'Start ny økt');
+    await tap('confirm');
 
     expect(shown).toHaveLength(1);
     const newId = getActiveWorkoutId(db, USER);
