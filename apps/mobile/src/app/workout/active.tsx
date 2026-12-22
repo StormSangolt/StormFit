@@ -9,7 +9,7 @@ import { finishWorkoutAndUpdateRoutine, getRoutine, ROUTINE_ERRORS, workoutChang
 import { loadWorkoutComparison, personalRecordSetIds, STATS_ERRORS } from '@/modules/stats';
 import { attempt, ok, type Result } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
-import { safeBack, safePush } from '@/lib/navigation';
+import { closeRoute, safeBack, safePush } from '@/lib/navigation';
 import { repositoryDeps } from '@/lib/repositoryDeps';
 import { appRestTimer } from '@/wiring/appRestTimer';
 import { loadLivePrBaselines, prNoticeForSetChange } from '@/wiring/livePersonalRecords';
@@ -109,7 +109,7 @@ export default function ActiveWorkoutRoute() {
   });
 
   useEffect(() => {
-    if (!workout) safeBack();
+    if (!workout) closeRoute();
   }, [workout]);
 
   // Run a write the user asked for; on failure, say so with the code instead of crashing.

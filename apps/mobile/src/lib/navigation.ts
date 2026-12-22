@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 /**
  * Guarding stack pushes for 350 ms (the #401 acceptance window) prevents rapid double-taps (or tapping two widgets
  * in quick succession, e.g. Calendar and Settings) from stacking two screens at once.
- * `safeBack` resets this guard immediately so backing out and opening a new screen feels instant.
+ * `safeBack` has the same cooldown so a double-tap goes back only one screen (#73). Each direction resets the
+ * other's guard, so backing out and opening a new screen, or the reverse, feels instant.
  */
 export const PUSH_COOLDOWN_MS = 350;
 
@@ -49,7 +50,48 @@ export function createPushGuard(
   };
 }
 
-const defaultGuard = createPushGuard((...args) => router.push(...args));
+export interface BackGuard {
+  back: (...args: BackArgs) => boolean;
+  /** Goes back even inside the cooldown; for a screen that closes itself because its content is gone. */
+  close: (...args: BackArgs) => void;
+  reset: () => void;
+}
+
+export function createBackGuard(
+  backFn: (...args: BackArgs) => void,
+  cooldownMs: number = PUSH_COOLDOWN_MS,
+  now: () => number = () => Date.now(),
+): BackGuard {
+  let lastBackAt = -Infinity;
+
+  const close = (...args: BackArgs) => {
+    lastBackAt = now();
+    backFn(...args);
+  };
+
+  return {
+    back(...args) {
+      const current = now();
+      if (current >= lastBackAt && current - lastBackAt < cooldownMs) return false;
+      close(...args);
+      return true;
+    },
+    close,
+    reset() {
+      lastBackAt = -Infinity;
+    },
+  };
+}
+
+const defaultBackGuard = createBackGuard((...args) => {
+  defaultGuard.reset();
+  router.back(...args);
+});
+
+const defaultGuard: PushGuard = createPushGuard((...args) => {
+  defaultBackGuard.reset();
+  router.push(...args);
+});
 
 /**
  * Navigates via `router.push` while ignoring rapid repeat pushes within `PUSH_COOLDOWN_MS`.
@@ -69,11 +111,19 @@ export function openRoute(...args: PushArgs): void {
 
 /**
  * Navigates back and immediately clears the push cooldown so backing out and
- * tapping another button right away is never blocked.
+ * tapping another button right away is never blocked. Repeat calls within
+ * `PUSH_COOLDOWN_MS` are ignored; returns `false` when suppressed.
  */
-export function safeBack(...args: BackArgs): void {
-  defaultGuard.reset();
-  router.back(...args);
+export function safeBack(...args: BackArgs): boolean {
+  return defaultBackGuard.back(...args);
+}
+
+/**
+ * Goes back without the cooldown, e.g. when the shown routine or workout no longer exists; a dropped call
+ * would leave an empty screen. Taps should use `safeBack`.
+ */
+export function closeRoute(...args: BackArgs): void {
+  defaultBackGuard.close(...args);
 }
 
 /**
@@ -104,7 +154,8 @@ export function navPressProps(href: PushArgs[0]): {
   };
 }
 
-/** Resets the shared push cooldown (for deterministic tests). */
+/** Resets the shared push and back cooldowns (for deterministic tests). */
 export function resetNavigationGuard(): void {
   defaultGuard.reset();
+  defaultBackGuard.reset();
 }

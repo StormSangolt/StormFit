@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 
 import {
+  closeRoute,
+  createBackGuard,
   createPushGuard,
   navPressProps,
   openRoute,
@@ -145,6 +147,51 @@ describe('navigation helpers (#401)', () => {
       expect(() => prefetchRoute('/settings')).not.toThrow();
     } finally {
       prefetchSpy.mockRestore();
+    }
+  });
+
+  test('Given a double-tap on back within the cooldown, when back is called twice, then only one screen is left', () => {
+    let clock = 10_000;
+    const backFn = jest.fn();
+    const guard = createBackGuard(backFn, PUSH_COOLDOWN_MS, () => clock);
+
+    expect(guard.back()).toBe(true);
+    clock += PUSH_COOLDOWN_MS - 1;
+    expect(guard.back()).toBe(false);
+    expect(backFn).toHaveBeenCalledTimes(1);
+
+    clock += 1;
+    expect(guard.back()).toBe(true);
+    expect(backFn).toHaveBeenCalledTimes(2);
+  });
+
+  test('Given a back and then a new screen, when back is tapped right away, then the cooldown is reset and it goes back', () => {
+    const pushSpy = jest.spyOn(router, 'push').mockImplementation(jest.fn());
+    const backSpy = jest.spyOn(router, 'back').mockImplementation(jest.fn());
+    try {
+      expect(safeBack()).toBe(true);
+      expect(safePush('/calendar')).toBe(true);
+      expect(safeBack()).toBe(true);
+      openRoute('/workout/active');
+      expect(safeBack()).toBe(true);
+      expect(backSpy).toHaveBeenCalledTimes(3);
+    } finally {
+      pushSpy.mockRestore();
+      backSpy.mockRestore();
+    }
+  });
+
+  test('Given a back just ran, when a screen closes itself because its content is gone, then it is not dropped', () => {
+    const backSpy = jest.spyOn(router, 'back').mockImplementation(jest.fn());
+    try {
+      safeBack();
+      closeRoute();
+      expect(backSpy).toHaveBeenCalledTimes(2);
+      // A tap right after the automatic close does not skip one more screen.
+      expect(safeBack()).toBe(false);
+      expect(backSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      backSpy.mockRestore();
     }
   });
 });
