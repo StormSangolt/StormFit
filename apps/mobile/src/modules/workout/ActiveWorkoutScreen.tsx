@@ -10,7 +10,7 @@ import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PressableScale } from '@/lib/ui';
+import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PANEL_ENTERING, PANEL_EXITING, PressableScale } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -281,7 +281,12 @@ const ExerciseCard = memo(
       : t('active.collapseExercise', { name: item.name });
 
     return (
-      <Animated.View testID={`exercise-card-${item.id}`} layout={LIST_LAYOUT} style={styles.card}>
+      <Animated.View
+        testID={`exercise-card-${item.id}`}
+        exiting={LIST_EXITING}
+        layout={LIST_LAYOUT}
+        style={styles.card}
+      >
         {/* The name has the whole line and wraps when it must, so it is never cut (#155). */}
         {onOpenExercise ? (
           // Name and artwork open the exercise page (#33); the chevron collapses, the handle drags.
@@ -871,9 +876,9 @@ export function ActiveWorkoutScreen({
         <RestTimerBar timer={restTimer} />
         {keypad && !showIncomplete && !showSummary ? (
           // Taps between the keys must not reach the wrapper that dismisses the keyboard.
-          <View onStartShouldSetResponder={() => true}>
+          <Animated.View entering={PANEL_ENTERING} exiting={PANEL_EXITING} onStartShouldSetResponder={() => true}>
             <NumberKeypad {...keypad.props} />
-          </View>
+          </Animated.View>
         ) : null}
         {showIncomplete && (
           <IncompleteSetsSheet

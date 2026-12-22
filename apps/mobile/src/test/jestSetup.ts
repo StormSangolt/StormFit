@@ -38,6 +38,8 @@ jest.mock('react-native-reanimated', () => {
     LinearTransition: makeLayoutAnim('LinearTransition'),
     FadeIn: makeLayoutAnim('FadeIn'),
     FadeOut: makeLayoutAnim('FadeOut'),
+    SlideInDown: makeLayoutAnim('SlideInDown'),
+    SlideOutDown: makeLayoutAnim('SlideOutDown'),
     useSharedValue,
     useAnimatedStyle: (fn: () => object) => fn(),
     useReducedMotion: jest.fn(() => false),
