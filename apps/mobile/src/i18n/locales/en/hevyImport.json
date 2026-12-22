@@ -39,6 +39,6 @@
     "change": "Change",
     "linked": "Linked to {{name}}",
     "search": "Search exercises",
-    "none": "No matches"
+    "none": "No matches that fit the sets in the file"
   }
 }

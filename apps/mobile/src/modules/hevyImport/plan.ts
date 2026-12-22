@@ -10,24 +10,39 @@ import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { OFFLINE_USER_ID } from '@/lib/offlineMode';
 import { starterReplacements } from '@/modules/exercises';
-import { findWorkoutIds, findWorkoutStartSeconds } from '@/modules/workout';
+import { findWorkoutIds, findWorkoutStartSeconds, hasRequiredValues } from '@/modules/workout';
 
 import { importedWorkoutId } from '@/lib/importedIds';
-import type { ExerciseLinks, HevyFile, ImportPlan, PlannedWorkout, SkipNote } from './types';
+import type { ExerciseLinks, HevyFile, HevySet, ImportPlan, PlannedWorkout, SkipNote } from './types';
 
 const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** Library exercises and the user's own. */
 const usableExercises = (db: AppDb, userId: string) =>
   db
-    .select({ id: exercises.id, name: exercises.name, isCustom: exercises.isCustom })
+    .select({ id: exercises.id, name: exercises.name, type: exercises.type, isCustom: exercises.isCustom })
     .from(exercises)
     .where(or(isNull(exercises.ownerId), eq(exercises.ownerId, userId)))
     .all();
 
-/** Names of the exercises `userId` may link an imported exercise to, by id. */
-export function linkableExerciseNames(db: AppDb, userId: string): Map<string, string> {
-  return new Map(usableExercises(db, userId).map((r) => [r.id, r.name]));
+/**
+ * The exercises `userId` may link a name in `file` to, as id → exercise name.
+ * Only types where every set with that name has the required values: a set
+ * without them is deleted the next time the workout is edited.
+ */
+export function linkableExercises(db: AppDb, userId: string, file: HevyFile): (title: string) => Map<string, string> {
+  const usable = usableExercises(db, userId);
+  const setsByName = new Map<string, HevySet[]>();
+  for (const e of file.workouts.flatMap((w) => w.exercises)) {
+    const key = normalize(e.title);
+    const sets = setsByName.get(key);
+    if (sets) sets.push(...e.sets);
+    else setsByName.set(key, [...e.sets]);
+  }
+  return (title) => {
+    const sets = setsByName.get(normalize(title)) ?? [];
+    return new Map(usable.filter((r) => sets.every((s) => hasRequiredValues(r.type, s))).map((r) => [r.id, r.name]));
+  };
 }
 
 /** Exercise ids by normalized name. */
@@ -60,13 +75,13 @@ function exerciseIdsByName(db: AppDb, userId: string): Map<string, string> {
  *
  * `links` holds the user's own choices for names the library does not have:
  * the name as written in the file → exercise id. A name that matches the
- * library ignores them.
+ * library ignores them, and so does a choice that does not fit the sets.
  */
 export function planHevyImport(db: AppDb, userId: string, file: HevyFile, links: ExerciseLinks = new Map()): ImportPlan {
   const byName = exerciseIdsByName(db, userId);
-  const linkable = linkableExerciseNames(db, userId);
+  const linkable = linkableExercises(db, userId, file);
   const linked = new Map<string, string>();
-  for (const [title, id] of links) if (linkable.has(id)) linked.set(normalize(title), id);
+  for (const [title, id] of links) if (linkable(title).has(id)) linked.set(normalize(title), id);
   const idFor = (title: string) => byName.get(normalize(title)) ?? linked.get(normalize(title));
   const unmatched = new Map<string, string>(); // normalized name -> name as first written
   const offlineId = (w: { sourceStart: string }) => importedWorkoutId(OFFLINE_USER_ID, w.sourceStart);

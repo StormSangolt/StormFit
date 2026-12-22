@@ -170,6 +170,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
               <ExerciseLinkList
                 db={deps.db}
                 userId={userId}
+                file={state.file}
                 titles={state.plan.unmatched}
                 links={links}
                 onLink={(title, id) => link(state.file, state.name, title, id)}

@@ -39,6 +39,6 @@
     "change": "Endre",
     "linked": "Kobles til {{name}}",
     "search": "Søk i øvelser",
-    "none": "Ingen treff"
+    "none": "Ingen treff som passer til settene i filen"
   }
 }

@@ -1,5 +1,5 @@
 /** The exercises of a Hevy file that the library does not have, each with a search to choose what it is. */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -7,8 +7,8 @@ import type { AppDb } from '@/db';
 import { radius, spacing, useTheme } from '@/lib/theme';
 import { searchExercises } from '@/modules/exercises';
 
-import { linkableExerciseNames } from './plan';
-import type { ExerciseLinks } from './types';
+import { linkableExercises } from './plan';
+import type { ExerciseLinks, HevyFile } from './types';
 
 const MAX_HITS = 8;
 
@@ -18,21 +18,23 @@ const firstQuery = (title: string) => title.replace(/\([^)]*\)/g, ' ').trim();
 interface Props {
   db: AppDb;
   userId: string;
+  file: HevyFile;
   titles: string[];
   links: ExerciseLinks;
   onLink: (title: string, exerciseId: string) => void;
 }
 
-export function ExerciseLinkList({ db, userId, titles, links, onLink }: Props) {
+export function ExerciseLinkList({ db, userId, file, titles, links, onLink }: Props) {
   const { t } = useTranslation('hevyImport');
   const { colors } = useTheme();
   const [open, setOpen] = useState<{ title: string; query: string } | null>(null);
+  const linkable = useMemo(() => linkableExercises(db, userId, file), [db, userId, file]);
   if (titles.length === 0) return null;
 
-  const names = linkableExerciseNames(db, userId);
-  const hits = open
+  const openNames = open ? linkable(open.title) : null;
+  const hits = open && openNames
     ? searchExercises(db, { query: open.query })
-        .filter((e) => names.has(e.id))
+        .filter((e) => openNames.has(e.id))
         .slice(0, MAX_HITS)
     : [];
 
@@ -45,7 +47,7 @@ export function ExerciseLinkList({ db, userId, titles, links, onLink }: Props) {
         return (
           <View key={title} style={[styles.item, { borderColor: colors.border }]}>
             <Text style={[styles.name, { color: colors.text }]}>{title}</Text>
-            {chosen ? <Text style={{ color: colors.textMuted }}>{t('link.linked', { name: names.get(chosen) })}</Text> : null}
+            {chosen ? <Text style={{ color: colors.textMuted }}>{t('link.linked', { name: linkable(title).get(chosen) })}</Text> : null}
             <Pressable
               style={[styles.button, { backgroundColor: colors.neutral }]}
               onPress={() => setOpen(isOpen ? null : { title, query: firstQuery(title) })}

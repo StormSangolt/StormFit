@@ -9,6 +9,9 @@ import {
   getWorkoutView,
   getWorkoutViews,
   saveWorkout,
+  saveWorkoutEdits,
+  changeDraftNotes,
+  draftFromView,
   listFinishedWorkoutIds,
   startWorkoutFromPlan,
   type RepositoryDeps,
@@ -239,6 +242,29 @@ describe('#85 import workouts from a Hevy CSV', () => {
     db.insert(exercises).values({ id: MYSTERY, name: 'Theirs', type: 'weight_reps', isCustom: true, ownerId: OTHER_USER }).run();
     const plan = planHevyImport(db, USER, parsedSample(), new Map([['Mystery Machine Press', MYSTERY]]));
     expect(plan.workouts.map((w) => w.title)).toEqual(['Push A', 'Push B']);
+  });
+
+  test('#27 Given sets with kg and reps, when the choice is a duration exercise, then the workout waits', () => {
+    const plank = library.find((e) => e.title === 'Plank')!.uuid;
+    const plan = planHevyImport(db, USER, parsedSample(), new Map([['Mystery Machine Press', plank]]));
+    expect(plan.workouts.map((w) => w.title)).toEqual(['Push A', 'Push B']);
+    expect(plan.skipped).toContainEqual(expect.objectContaining({ kind: 'deferred', title: 'Legs', missing: ['Mystery Machine Press'] }));
+  });
+
+  test('#27 Given one set of an unknown exercise without reps, when the choice needs reps, then the workout waits', () => {
+    const file = parsedSample();
+    const mystery = file.workouts.flatMap((w) => w.exercises).find((e) => e.title === 'Mystery Machine Press')!;
+    mystery.sets[1]!.reps = null;
+    const plan = planHevyImport(db, USER, file, new Map([['Mystery Machine Press', BENCH]]));
+    expect(plan.workouts.map((w) => w.title)).toEqual(['Push A', 'Push B']);
+  });
+
+  test('#27 Given a workout imported with a chosen exercise, when I edit a note and save, then all its sets are still there', () => {
+    importHevyWorkouts(deps, USER, parsedSample(), new Map([['Mystery Machine Press', BENCH]]));
+    const before = counts();
+    const legs = getWorkoutView(db, listFinishedWorkoutIds(db, USER)[1]!)!;
+    expect(saveWorkoutEdits(deps, USER, changeDraftNotes(draftFromView(legs), legs.exercises[0]!.id, 'Edited')).ok).toBe(true);
+    expect(counts()).toEqual(before);
   });
 
   test('#27 Given a file imported with a chosen exercise, when I import it again, then nothing is added twice', () => {
