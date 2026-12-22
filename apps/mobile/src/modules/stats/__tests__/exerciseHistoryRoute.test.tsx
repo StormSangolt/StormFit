@@ -97,15 +97,16 @@ async function seed() {
   };
 }
 
-const open = (exerciseId: string) => {
+const open = async (exerciseId: string) => {
   mockExerciseId = exerciseId;
-  return render(
+  await render(
     <I18nextProvider i18n={i18n}>
       <PreferencesProvider store={createPreferencesStore(store)}>
         <ExerciseDetailRoute />
       </PreferencesProvider>
     </I18nextProvider>,
   );
+  await fireEvent.press(screen.getByRole('radio', { name: 'Historikk' }));
 };
 
 describe('Exercise page history (#46)', () => {
@@ -117,7 +118,6 @@ describe('Exercise page history (#46)', () => {
     await open(SQUAT);
 
     const history = within(screen.getByTestId('exercise-detail-history'));
-    expect(history.getByText('Historikk')).toBeTruthy();
     const rows = history.getAllByTestId(/^exercise-history-(?!pr-)/).map((row) => row.props.testID);
     expect(rows).toEqual([`exercise-history-${newer}`, `exercise-history-${older}`]);
     // 110 kg beat the earlier 100 kg, so it carries the PR tag (#117); the first session does not.

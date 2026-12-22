@@ -8,7 +8,9 @@ import { useAuth } from '@/modules/auth';
 import { ExerciseDetailScreen, getExerciseListItem } from '@/modules/exercises';
 import {
   ExerciseHistoryList,
+  ExerciseProgressCard,
   ExerciseRecordsCard,
+  getExerciseProgress,
   loadExerciseHistory,
   loadExerciseRecordsSummary,
 } from '@/modules/stats';
@@ -32,13 +34,22 @@ export default function ExerciseDetailRoute() {
     HISTORY_TABLES,
   );
 
+  const progress = useDbQuery(
+    () => (id && userId ? getExerciseProgress(db, userId, id) : []),
+    [id, userId, retryKey],
+    HISTORY_TABLES,
+  );
+  // Assisted exercises log the helping weight (more is weaker), so graph, best set and 1RM would mislead.
+  const assisted = exercise?.type === 'bodyweight_assisted';
+
   return (
     <ExerciseDetailScreen
       exercise={exercise}
       onBack={() => safeBack()}
       onRetry={() => setRetryKey((n) => n + 1)}
-      // Assisted exercises log the helping weight (more is weaker), so best set and 1RM would mislead.
-      records={exercise?.type === 'bodyweight_assisted' ? undefined : <ExerciseRecordsCard summary={records} />}
+      // Without a logged weight (reps or time only) there is nothing to draw.
+      chart={assisted || progress.length === 0 ? undefined : <ExerciseProgressCard progress={progress} />}
+      records={assisted ? undefined : <ExerciseRecordsCard summary={records} />}
       history={
         <ExerciseHistoryList
           rows={history}

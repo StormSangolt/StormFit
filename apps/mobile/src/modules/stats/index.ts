@@ -96,6 +96,7 @@ export {
   type ExerciseRecordsSummary,
 } from './exerciseRecords';
 export { ExerciseStatsScreen } from './ExerciseStatsScreen';
+export { ExerciseProgressCard } from './ExerciseProgressCard';
 export {
   computeYAxisTicks,
   filterByChartPeriod,
