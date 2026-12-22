@@ -119,6 +119,14 @@ describe('values the server refuses, from Hevy imports before #160 (#166)', () =
     expect(setsOf(pullUp)[0]).toMatchObject({ weightKg: null, reps: 5, completedAt: END });
   });
 
+  test('Given a ticked set that already lacked a required value, when another value is emptied, then it stays ticked', () => {
+    const id = oldImport([{ reps: 5, distanceM: -1 }]);
+
+    clearRejectedValues(deps, USER);
+
+    expect(setsOf(id)[0]).toMatchObject({ reps: 5, distanceM: null, completedAt: END });
+  });
+
   test('Given a title over 200 characters, when cleared, then it is cut to 200 whole characters', () => {
     const id = oldImport([{ weightKg: 80, reps: 5 }], { title: LONG_TITLE });
     const allowed = oldImport([{ weightKg: 80, reps: 5 }], { title: '🏋'.repeat(200) });

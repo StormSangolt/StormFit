@@ -20,7 +20,7 @@ export interface ClearedValues {
 
 /**
  * Makes the user's queued rows acceptable to the server: a negative or too large number becomes
- * empty, and a title over 200 characters is cut. Nothing is deleted. A ticked set that then lacks a
+ * empty, and a title over 200 characters is cut. Nothing is deleted. A ticked set that loses a
  * required value is unticked, as in `updateSet`, so it does not count in the statistics.
  *
  * Reads only rows waiting in the outbox: the server never accepted these values, so a row with
@@ -52,7 +52,7 @@ export function clearRejectedValues(deps: RepositoryDeps, userId: string): Clear
         const value = next[field];
         if (value !== null && (value < 0 || value > SET_FIELD_MAX[field])) next[field] = null;
       }
-      if (!hasRequiredValues(type, next)) next.completedAt = null;
+      if (hasRequiredValues(type, set) && !hasRequiredValues(type, next)) next.completedAt = null;
       writeSet(tx, deps, set.workoutExerciseId, next);
     }
 
