@@ -27,7 +27,7 @@ export interface RemoteSnapshot {
   workoutExercises: Record<string, unknown>[];
   sets: Record<string, unknown>[];
   bodyMeasurements: Record<string, unknown>[];
-  /** Server-side deletion markers (`workouts.tombstones`): `{ entity_id, kind: 'workout' | 'routine' | 'body_measurement' }`. */
+  /** Server-side deletion markers (`workouts.tombstones`): `{ entity_id, kind }`, see `TOMBSTONE_KINDS`. */
   tombstones: Record<string, unknown>[];
 }
 
@@ -60,8 +60,9 @@ export interface PullResult {
   sets: number;
   bodyMeasurements: number;
   /**
-   * Workouts whose queued rows this pull made sendable: deleted on another phone but edited here,
-   * so queued again (#242), or started from a routine deleted on another phone (#65). Push them now.
+   * Rows this pull made sendable: workouts (#242) and workout exercises (#64) deleted on another
+   * phone but edited here, queued again so they come back, and workouts started from a routine
+   * deleted on another phone (#65). Push them now.
    */
   requeued: number;
   /** Changes queued before the outbox knew its user, now known to be this user's. Push them now. */
@@ -72,6 +73,15 @@ export interface PullResult {
 export const PULL_OVERLAP_MS = 2 * 60_000;
 /** A transaction in flight at a pull has committed after this long (PostgREST statements time out sooner). */
 const SETTLE_AFTER_MS = 30_000;
+
+/**
+ * Raised when pull starts using data it skipped before, so a cursor from an older app version
+ * counts as none and everything is pulled once. 2: tombstones for exercises and sets (#64).
+ */
+const CURSOR_VERSION = 2;
+
+const TOMBSTONE_KINDS = ['workout', 'routine', 'body_measurement', 'routine_exercise', 'workout_exercise', 'set'] as const;
+type TombstoneKind = (typeof TOMBSTONE_KINDS)[number];
 
 const cursorKey = (userId: string) => `pull_cursor:${userId}`;
 
@@ -93,7 +103,8 @@ function readPullCursor(db: Pick<AppDb, 'select'>, userId: string): PullCursor |
   const value = db.select({ value: appMeta.value }).from(appMeta).where(eq(appMeta.key, cursorKey(userId))).get()?.value;
   if (value === undefined) return null;
   try {
-    const parsed = JSON.parse(value) as { at?: unknown; settled?: unknown; seenAt?: unknown };
+    const parsed = JSON.parse(value) as { v?: unknown; at?: unknown; settled?: unknown; seenAt?: unknown };
+    if (parsed.v !== CURSOR_VERSION) return null;
     const at = typeof parsed.at === 'string' ? Date.parse(parsed.at) : NaN;
     if (Number.isNaN(at)) return null;
     return { at, settled: parsed.settled === true, seenAt: typeof parsed.seenAt === 'number' ? parsed.seenAt : 0 };
@@ -103,7 +114,7 @@ function readPullCursor(db: Pick<AppDb, 'select'>, userId: string): PullCursor |
 }
 
 function writePullCursor(tx: Pick<AppDb, 'insert'>, userId: string, cursor: PullCursor): void {
-  const value = JSON.stringify({ at: new Date(cursor.at).toISOString(), settled: cursor.settled, seenAt: cursor.seenAt });
+  const value = JSON.stringify({ v: CURSOR_VERSION, at: new Date(cursor.at).toISOString(), settled: cursor.settled, seenAt: cursor.seenAt });
   tx.insert(appMeta).values({ key: cursorKey(userId), value }).onConflictDoUpdate({ target: appMeta.key, set: { value } }).run();
 }
 
@@ -155,7 +166,8 @@ function newestServerTime(data: RemoteSnapshot, incremental: boolean): number | 
  *
  * Local rows are deleted only when the server has a tombstone for them. A row
  * that is merely missing from the response (empty project, RLS filter, paging
- * gap) is kept.
+ * gap) is kept. Exercises and sets under an active workout are not deleted yet:
+ * the cursor stays, so their tombstones come again until the workout is finished.
  *
  * Incremental (#178): after a pull, the newest server change time is kept in
  * `app_meta`, and the next pull asks only for rows the server changed after it
@@ -294,12 +306,28 @@ export async function pullOwnData(
       tx.insert(appMeta).values({ key: claimedKey(userId), value: '1' }).onConflictDoNothing().run();
     }
 
-    const tombstoned = { workout: new Set<string>(), routine: new Set<string>(), body_measurement: new Set<string>() };
+    const tombstoned = Object.fromEntries(TOMBSTONE_KINDS.map((kind) => [kind, new Set<string>()])) as Record<
+      TombstoneKind,
+      Set<string>
+    >;
     for (const raw of data.tombstones) {
       const id = raw.entity_id === null || raw.entity_id === undefined ? null : String(raw.entity_id);
-      const kind = raw.kind === null || raw.kind === undefined ? null : String(raw.kind);
-      if (id && (kind === 'workout' || kind === 'routine' || kind === 'body_measurement')) tombstoned[kind].add(id);
+      const kind = TOMBSTONE_KINDS.find((k) => k === raw.kind);
+      if (id && kind) tombstoned[kind].add(id);
     }
+
+    // Exercises and sets removed on another phone (#64). Before whole workouts, so
+    // a workout queued again below does not bring back a set that was removed.
+    const removed = removeTombstonedChildren(tx, {
+      userId,
+      tombstoned,
+      remoteIds,
+      pendingIds,
+      queuedAtStart,
+      deps: { newId, now: () => new Date(now()) },
+    });
+    counts.requeued += removed.requeued;
+    if (removed.deferred) incomplete = true;
 
     // Apply deletions made on another device: remove finished local workouts the
     // server marked as deleted, unless they have pending local changes.
@@ -443,4 +471,80 @@ function requeueWorkout(
 
   const rows = tx.select().from(sets).where(inArray(sets.workoutExerciseId, wes.map((we) => we.id))).all();
   for (const s of rows) queueUpsert(tx, deps, 'workouts.sets', s);
+}
+
+/**
+ * Deletes exercises and sets the server has a tombstone for (#64). Kept:
+ * - rows with unsent changes, which come back when they are pushed. A workout exercise
+ *   that was edited here, or has an edited set, is queued again with all its sets: the
+ *   server deleted those too, and would refuse the set without its exercise;
+ * - rows under an active workout, and rows sent while the answer was on its way.
+ *   Those are `deferred`: the same tombstones must be pulled again.
+ */
+function removeTombstonedChildren(
+  tx: Tx,
+  ctx: {
+    userId: string;
+    tombstoned: Record<TombstoneKind, Set<string>>;
+    remoteIds: Record<SyncedEntity, Set<string>>;
+    pendingIds: Set<string>;
+    queuedAtStart: Set<string>;
+    deps: { newId: () => string; now: () => Date };
+  },
+): { requeued: number; deferred: boolean } {
+  const { userId, tombstoned, remoteIds, pendingIds, queuedAtStart, deps } = ctx;
+  let requeued = 0;
+  let deferred = false;
+
+  for (const id of tombstoned.routine_exercise) {
+    if (remoteIds['workouts.routine_exercises'].has(id) || pendingIds.has(id)) continue;
+    const own = tx
+      .select({ id: routineExercises.id })
+      .from(routineExercises)
+      .innerJoin(routines, eq(routines.id, routineExercises.routineId))
+      .where(and(eq(routineExercises.id, id), eq(routines.ownerId, userId)))
+      .get();
+    if (!own) continue;
+    if (queuedAtStart.has(id)) deferred = true;
+    else tx.delete(routineExercises).where(eq(routineExercises.id, id)).run();
+  }
+
+  // `endedAt` is read here, after the merge: a workout finished in this answer is no longer active.
+  for (const id of tombstoned.set) {
+    if (remoteIds['workouts.sets'].has(id) || pendingIds.has(id)) continue;
+    const own = tx
+      .select({ endedAt: workouts.endedAt })
+      .from(sets)
+      .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
+      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+      .where(and(eq(sets.id, id), eq(workouts.userId, userId)))
+      .get();
+    if (!own) continue;
+    if (own.endedAt === null || queuedAtStart.has(id)) deferred = true;
+    else tx.delete(sets).where(eq(sets.id, id)).run();
+  }
+
+  for (const id of tombstoned.workout_exercise) {
+    if (remoteIds['workouts.workout_exercises'].has(id)) continue;
+    const own = tx
+      .select({ row: workoutExercises, endedAt: workouts.endedAt })
+      .from(workoutExercises)
+      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+      .where(and(eq(workoutExercises.id, id), eq(workouts.userId, userId)))
+      .get();
+    if (!own) continue;
+    const ownSets = tx.select().from(sets).where(eq(sets.workoutExerciseId, id)).all();
+    const ids = [id, ...ownSets.map((s) => s.id)];
+    if (ids.some((x) => pendingIds.has(x))) {
+      queueUpsert(tx, deps, 'workouts.workout_exercises', own.row);
+      for (const s of ownSets) queueUpsert(tx, deps, 'workouts.sets', s);
+      requeued++;
+    } else if (own.endedAt === null || ids.some((x) => queuedAtStart.has(x))) {
+      deferred = true;
+    } else {
+      tx.delete(workoutExercises).where(eq(workoutExercises.id, id)).run(); // Its sets cascade.
+    }
+  }
+
+  return { requeued, deferred };
 }

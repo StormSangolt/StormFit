@@ -138,7 +138,8 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   synced entity list and owner columns from `sync/entities.ts`; each remote row is parsed into
   a local row by `fromRemoteRow` from the same mapping, then merged.
 - Incremental cursor in `app_meta`: `server_updated_at` of the newest pulled change, with an
-  overlap window before it is settled (`PullCursor` in `pull.ts`).
+  overlap window before it is settled (`PullCursor` in `pull.ts`). Raise `CURSOR_VERSION` when pull
+  starts using data older app versions skipped; every phone then pulls everything once.
 - Merge rules in one transaction:
   - only the signed-in user's rows;
   - rows with pending local outbox changes are never overwritten; the queue is read in the merge
@@ -146,13 +147,16 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
   - a row that was queued when the request started but sent before the merge is left alone and the
     cursor stays, since the answer may be older than what was sent;
   - otherwise the server's version wins, whatever `updated_at` says. The server keeps the write that
-    reached it last, so phones agree on every row the server has. Exercises and sets deleted on
-    another phone have no tombstone and still stay here (#64);
+    reached it last, so phones agree on every row the server has;
   - a row merely missing from the response is kept; deletions apply only from
-    `workouts.tombstones`;
-  - an active workout is never deleted remotely;
+    `workouts.tombstones`. Triggers write one for each deleted workout, routine, body measurement,
+    routine exercise, workout exercise and set (#64). Rows that go because their parent was deleted
+    get none; the parent's covers them. Inserting the row again clears its tombstone;
+  - an active workout is never deleted remotely, and neither are its exercises and sets: the cursor
+    stays, so those tombstones are pulled again and applied once the workout is finished;
   - deleted on another phone but edited here → the whole workout is queued again and push runs
-    in the same sync round (#242);
+    in the same sync round (#242). Same for a deleted workout exercise that has unsent changes, or
+    a set with unsent changes: the exercise is queued again with all its sets (#64);
   - a routine deleted on another phone → its workouts here lose `routine_id`, in SQLite and in
     their waiting outbox upserts, which are due again and pushed in the same sync round (#65). A
     routine with its own change waiting keeps its workouts, since push brings it back;

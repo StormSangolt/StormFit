@@ -15,7 +15,7 @@ type Row = Record<string, unknown>;
 /** A server-side deletion marker, shaped like `workouts.tombstones`. */
 export interface FakeTombstone {
   entity_id: string;
-  kind: 'workout' | 'routine' | 'body_measurement';
+  kind: 'workout' | 'routine' | 'body_measurement' | 'routine_exercise' | 'workout_exercise' | 'set';
   user_id: unknown;
   deleted_at?: string;
   [key: string]: unknown;
@@ -34,7 +34,7 @@ export interface FakeCloudOptions {
   foreignKeys?: boolean;
   /** Delete child rows with their parent and clear workouts.routine_id when a routine is deleted. */
   cascade?: boolean;
-  /** Keep tombstones when workouts/routines/body measurements are deleted; re-inserting the row clears its tombstone. */
+  /** Keep a tombstone for each deleted row (not for rows that cascade with it); re-inserting the row clears it. */
   tombstones?: boolean;
   /** Start offline. */
   offline?: boolean;
@@ -81,6 +81,15 @@ export interface FakeCloud {
   /** Move the server clock by `ms` (for `server_updated_at` and tombstone times). */
   tick(ms: number): void;
 }
+
+const TOMBSTONE_KIND: Record<string, FakeTombstone['kind']> = {
+  'workouts.workouts': 'workout',
+  'workouts.routines': 'routine',
+  'workouts.body_measurements': 'body_measurement',
+  'workouts.routine_exercises': 'routine_exercise',
+  'workouts.workout_exercises': 'workout_exercise',
+  'workouts.sets': 'set',
+};
 
 const RLS_MESSAGE = 'new row violates row-level security policy';
 const NETWORK_MESSAGE = 'Network request failed';
@@ -254,14 +263,7 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
       for (const row of rows) {
         const id = String(row.id);
         const owner = actingUser ?? inferOwner(entity, row) ?? owners.get(key(entity, id));
-        const tombstoneKind =
-          entity === 'workouts.workouts'
-            ? 'workout'
-            : entity === 'workouts.routines'
-              ? 'routine'
-              : entity === 'workouts.body_measurements'
-                ? 'body_measurement'
-                : null;
+        const tombstoneKind = TOMBSTONE_KIND[entity];
         if (keepTombstones && tombstoneKind) {
           // Like clear_tombstone(): only the same owner's tombstone of the same kind.
           const tombstone = tombstones.get(id);
@@ -289,14 +291,7 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
           // RLS hides other users' rows from delete: nothing is deleted.
           if (owner !== undefined && owner !== actingUser) continue;
         }
-        const kind =
-          entity === 'workouts.workouts'
-            ? 'workout'
-            : entity === 'workouts.routines'
-              ? 'routine'
-              : entity === 'workouts.body_measurements'
-                ? 'body_measurement'
-                : null;
+        const kind = TOMBSTONE_KIND[entity];
         if (keepTombstones && row && kind) {
           const tombstone: FakeTombstone = {
             entity_id: id,
