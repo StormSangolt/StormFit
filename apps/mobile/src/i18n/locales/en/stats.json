@@ -87,6 +87,20 @@
     "to": "To",
     "apply": "Apply period"
   },
+  "dayCalendar": {
+    "back": "Back",
+    "pickFrom": "Choose start date",
+    "pickTo": "Choose end date",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "showMonths": "Choose month and year",
+    "showDays": "Show the days",
+    "trained": "workout",
+    "workouts_one": "{{count}} workout",
+    "workouts_other": "{{count}} workouts"
+  },
   "trendChart": {
     "empty": "The graph needs at least two points.",
     "a11y": "Trend chart from {{from}} to {{to}} with {{count}} points"

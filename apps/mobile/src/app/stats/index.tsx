@@ -8,6 +8,7 @@ import { useAuth } from '@/modules/auth';
 import {
   firstFinishedWorkoutAt,
   listExerciseRecords,
+  listWorkoutDates,
   loadExerciseTrends,
   loadLatestRecords,
   loadMuscleCountsForRange,
@@ -63,6 +64,7 @@ export default function StatsRoute() {
         : { counts: {}, normalized: {}, workingSets: 0, exercisesByMuscle: {} },
     [userId],
   );
+  const loadWorkoutDates = useCallback(() => (userId ? listWorkoutDates(db, userId) : []), [userId]);
   return (
     <StatsScreen
       records={records}
@@ -70,6 +72,7 @@ export default function StatsRoute() {
       trends={trends}
       loadWorkouts={loadWorkouts}
       loadMuscleStats={loadMuscleStats}
+      loadWorkoutDates={loadWorkoutDates}
       earliestWorkout={earliestWorkout}
       onBack={() => safeBack()}
       onOpenExercise={(exerciseId) => safePush({ pathname: '/stats/[exerciseId]', params: { exerciseId } })}

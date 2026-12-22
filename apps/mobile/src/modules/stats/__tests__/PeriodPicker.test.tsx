@@ -1,16 +1,11 @@
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import type { ReactElement } from 'react';
-import { Platform } from 'react-native';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
 import { PeriodPicker } from '@/modules/stats';
-
-const pick = (testID: string, date: Date) =>
-  act(() => screen.getByTestId(testID).props.onValueChange({ type: 'set' }, date));
 
 const i18n = createInstance();
 void i18n.use(initReactI18next).init({
@@ -37,6 +32,18 @@ const tree = (ui: ReactElement) => (
 );
 
 const TODAY = new Date(2026, 11, 16, 12, 0);
+const WORKOUTS = [new Date(2026, 11, 3, 18, 0), new Date(2026, 11, 7, 18, 0), new Date(2026, 9, 1, 18, 0), new Date(2025, 4, 20, 18, 0)];
+
+const press = (testID: string) => fireEvent.press(screen.getByTestId(testID));
+const field = (end: 'from' | 'to') => screen.getByTestId(`period-picker-${end}`).props.accessibilityLabel;
+const day = (n: number) => screen.getByTestId(`day-calendar-day-${n}`);
+const title = () => [screen.getByTestId('day-calendar-title')].map((n) => within(n).getByText(/20/).props.children)[0];
+
+async function openCustom(onChange = jest.fn()) {
+  await render(tree(<PeriodPicker value="3m" onChange={onChange} today={TODAY} loadWorkoutDates={() => WORKOUTS} />));
+  await press('period-picker-button');
+  await press('period-picker-option-custom');
+}
 
 describe('felles periodevelger (#54–#56)', () => {
   afterEach(() => jest.restoreAllMocks());
@@ -60,29 +67,63 @@ describe('felles periodevelger (#54–#56)', () => {
 
   test('Given Egendefinert, when I pick from and to in the calendar, then the range is passed on and from can never come after to (#109)', async () => {
     const onChange = jest.fn();
-    await render(tree(<PeriodPicker value="3m" onChange={onChange} today={TODAY} />));
+    await openCustom(onChange);
+    expect([field('from'), field('to')]).toEqual(['Fra: 1. okt. 2026', 'Til: 16. des. 2026']);
 
-    await fireEvent.press(screen.getByTestId('period-picker-button'));
-    await fireEvent.press(screen.getByTestId('period-picker-option-custom'));
-
-    expect(screen.getByTestId('period-picker-from').props.value).toEqual(new Date(2026, 9, 1));
-    expect(screen.getByTestId('period-picker-to').props.value).toEqual(new Date(2026, 11, 16));
-    expect(screen.getByTestId('period-picker-to').props.maximumDate).toEqual(TODAY);
-
-    await pick('period-picker-to', new Date(2026, 11, 1));
-    await pick('period-picker-from', new Date(2026, 11, 10));
+    await press('period-picker-to');
+    await press('day-calendar-day-1');
+    await press('period-picker-from');
+    await press('day-calendar-next');
+    await press('day-calendar-next');
+    await press('day-calendar-day-10');
     // The end follows a later start, and days before the start cannot be chosen as the end.
-    expect(screen.getByTestId('period-picker-to').props.value).toEqual(new Date(2026, 11, 10));
-    expect(screen.getByTestId('period-picker-to').props.minimumDate).toEqual(new Date(2026, 11, 10));
+    expect([field('from'), field('to')]).toEqual(['Fra: 10. des. 2026', 'Til: 10. des. 2026']);
+    await press('period-picker-to');
+    expect([9, 10, 16, 17].map((n) => day(n).props.accessibilityState.disabled)).toEqual([true, false, false, true]);
+    expect(screen.getByTestId('day-calendar-prev').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId('day-calendar-next').props.accessibilityState.disabled).toBe(true);
 
-    await pick('period-picker-to', new Date(2026, 11, 16));
-    await fireEvent.press(screen.getByTestId('period-picker-apply'));
-
+    await press('day-calendar-day-16');
+    await press('period-picker-apply');
     expect(onChange).toHaveBeenCalledWith('custom', {
       from: new Date(2026, 11, 10, 0, 0, 0, 0),
       to: new Date(2026, 11, 16, 23, 59, 59, 999),
     });
     expect(screen.queryByTestId('period-picker-sheet')).toBeNull();
+  });
+
+  test('Given workouts, when the calendar opens, then training days and the chosen day are marked and the week starts on Monday (#109)', async () => {
+    await openCustom();
+    await press('period-picker-to');
+
+    expect(title()).toBe('Desember 2026 ▾');
+    expect(screen.getAllByTestId('day-calendar-weekday').map((n) => n.props.children)).toEqual(['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn']);
+    expect(day(3).props.accessibilityLabel).toMatch(/3\. desember 2026, trening$/);
+    expect(day(4).props.accessibilityLabel).toMatch(/4\. desember 2026$/);
+    expect([15, 16].map((n) => day(n).props.accessibilityState.selected)).toEqual([false, true]);
+  });
+
+  test('Given the calendar, when I tap the month name, then I can jump to another month and year, but not past today (#109)', async () => {
+    await openCustom();
+    await press('period-picker-from');
+    await press('day-calendar-title');
+    expect(within(screen.getByTestId('day-calendar-month-12')).getByText('2 økter')).toBeTruthy();
+    expect(within(screen.getByTestId('day-calendar-month-10')).getByText('1 økt')).toBeTruthy();
+    expect(screen.getByTestId('day-calendar-next').props.accessibilityState.disabled).toBe(true);
+
+    await press('day-calendar-prev');
+    await press('day-calendar-month-5');
+    expect(title()).toBe('Mai 2025 ▾');
+    await press('day-calendar-day-20');
+    expect(field('from')).toBe('Fra: 20. mai 2025');
+  });
+
+  test('Given an open calendar, when I go back, then the dates are unchanged', async () => {
+    await openCustom();
+    await press('period-picker-from');
+    await press('day-calendar-prev');
+    await press('period-picker-back');
+    expect([field('from'), field('to')]).toEqual(['Fra: 1. okt. 2026', 'Til: 16. des. 2026']);
   });
 
   test('Given the selected period, when the picker renders, then the button shows it and a custom range prefills the fields', async () => {
@@ -105,54 +146,6 @@ describe('felles periodevelger (#54–#56)', () => {
     );
     expect(screen.getByText('Egendefinert ▾')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('period-picker-button'));
-    expect(screen.getByTestId('period-picker-from').props.value).toEqual(new Date(2026, 0, 5));
-    expect(screen.getByTestId('period-picker-to').props.value).toEqual(new Date(2026, 1, 10));
-  });
-
-  test('Given Android, when I tap a date and choose in the calendar dialog, then the dialog opens with the right limits and the date is set; cancelling changes nothing', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const open = jest.mocked(DateTimePickerAndroid.open);
-    open.mockClear();
-    const onChange = jest.fn();
-    await render(tree(<PeriodPicker value="3m" onChange={onChange} today={TODAY} />));
-    await fireEvent.press(screen.getByTestId('period-picker-button'));
-    await fireEvent.press(screen.getByTestId('period-picker-option-custom'));
-
-    await fireEvent.press(screen.getByTestId('period-picker-from'));
-    expect(open).toHaveBeenCalledTimes(1);
-    const args = open.mock.calls[0]![0];
-    expect(args.mode).toBe('date');
-    expect(args.value).toEqual(new Date(2026, 9, 1));
-    expect(args.maximumDate).toEqual(TODAY);
-
-    // Cancel: the dialog never calls onValueChange, so applying still gives the old range.
-    await fireEvent.press(screen.getByTestId('period-picker-apply'));
-    expect(onChange).toHaveBeenLastCalledWith('custom', {
-      from: new Date(2026, 9, 1, 0, 0, 0, 0),
-      to: new Date(2026, 11, 16, 23, 59, 59, 999),
-    });
-
-    await fireEvent.press(screen.getByTestId('period-picker-button'));
-    await fireEvent.press(screen.getByTestId('period-picker-option-custom'));
-    await fireEvent.press(screen.getByTestId('period-picker-from'));
-    await act(async () => open.mock.calls[1]![0].onValueChange?.({ type: 'set' } as never, new Date(2026, 10, 5)));
-    await fireEvent.press(screen.getByTestId('period-picker-apply'));
-    expect(onChange).toHaveBeenLastCalledWith('custom', {
-      from: new Date(2026, 10, 5, 0, 0, 0, 0),
-      to: new Date(2026, 11, 16, 23, 59, 59, 999),
-    });
-  });
-
-  test('Given Android, when I open the end date, then days before the start and after today cannot be chosen (#109)', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const open = jest.mocked(DateTimePickerAndroid.open);
-    open.mockClear();
-    await render(tree(<PeriodPicker value="3m" onChange={jest.fn()} today={TODAY} />));
-    await fireEvent.press(screen.getByTestId('period-picker-button'));
-    await fireEvent.press(screen.getByTestId('period-picker-option-custom'));
-
-    await fireEvent.press(screen.getByTestId('period-picker-to'));
-    expect(open.mock.calls[0]![0].minimumDate).toEqual(new Date(2026, 9, 1));
-    expect(open.mock.calls[0]![0].maximumDate).toEqual(TODAY);
+    expect([field('from'), field('to')]).toEqual(['Fra: 5. jan. 2026', 'Til: 10. feb. 2026']);
   });
 });

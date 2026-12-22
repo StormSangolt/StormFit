@@ -34,3 +34,13 @@ export function firstFinishedWorkoutAt(db: AppDb, userId: string): Date | null {
     .get();
   return row?.startedAt ?? null;
 }
+
+/** Start times of all the user's finished workouts, for marking training days in the calendar. */
+export function listWorkoutDates(db: AppDb, userId: string): Date[] {
+  return db
+    .select({ startedAt: workouts.startedAt })
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), isNotNull(workouts.endedAt)))
+    .all()
+    .map((row) => row.startedAt);
+}

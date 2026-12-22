@@ -87,6 +87,20 @@
     "to": "Til",
     "apply": "Bruk periode"
   },
+  "dayCalendar": {
+    "back": "Tilbake",
+    "pickFrom": "Velg fra-dato",
+    "pickTo": "Velg til-dato",
+    "prevMonth": "Forrige måned",
+    "nextMonth": "Neste måned",
+    "prevYear": "Forrige år",
+    "nextYear": "Neste år",
+    "showMonths": "Velg måned og år",
+    "showDays": "Vis dagene",
+    "trained": "trening",
+    "workouts_one": "{{count}} økt",
+    "workouts_other": "{{count}} økter"
+  },
   "trendChart": {
     "empty": "Grafen trenger minst to punkter.",
     "a11y": "Trendgraf fra {{from}} til {{to}} med {{count}} punkter"
