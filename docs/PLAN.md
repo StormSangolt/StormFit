@@ -17,7 +17,7 @@ Kort plan for hvem som bygger hva, og i hvilken rekkefølge. Detaljene står i h
 2. Kjør `npm run check` før PR-en åpnes. CI må være grønn.
 3. Copilot reviewer hvis tilgjengelig; den som tar PR-en retter funnene selv. Uten Copilot gjelder steg 5 som normalt – ikke bruk ekstra tokens på å kompensere.
 4. Når alle PR-ene i milepælen er grønne: Storm sier «M… er klar for sjekk» i Claude-tråden.
-5. Claude sjekker hver PR én gang (diff + issue + regler), og at `docs/ARCHITECTURE.md` er oppdatert hvis diffen endrer flyt. Full uavhengig review for PR-er som rører synk, outbox, skjema, migreringer, innlogging eller dataflyt – avgjør ut fra filene i diffen, ikke bare labelen. UI-PR-er får én Claude-sjekk.
+5. Claude sjekker hver PR én gang (diff + issue + regler), og at `docs/ARCHITECTURE.md` er oppdatert hvis diffen endrer flyt. Full uavhengig review for PR-er som rører synk, outbox, skjema, migreringer, innlogging eller dataflyt – avgjør ut fra filene i diffen, ikke bare labelen. UI-PR-er får én Claude-sjekk. Sjekk og review gjøres alltid av en annen modell enn den som skrev endringen.
 6. Claude lager én testgren for hele milepælen. Storm telefontester samlet og sier ja.
 7. Merge i rekkefølge, rebase på ny `main` mellom hver, squash-melding uten AI-attribusjon.
 
