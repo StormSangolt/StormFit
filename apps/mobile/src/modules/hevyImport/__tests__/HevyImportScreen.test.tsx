@@ -193,4 +193,28 @@ describe('#85 Hevy import screen', () => {
 
     expect(await screen.findByText('1 økt fra filen finnes allerede og hoppes over.')).toBeTruthy();
   });
+
+  it('#177 Given more than 50 workouts in the file, when imported, then the highlights cover all of them', async () => {
+    const rows = Array.from({ length: 60 }, (_, i) => {
+      const day = `${(i % 28) + 1} ${['Jan', 'Feb', 'Mar'][Math.floor(i / 28)]} 2026`;
+      return `Push,"${day}, 10:00","${day}, 11:00",Bench Press (Barbell),0,normal,80,5`;
+    });
+    await show([twice.split('\n')[0], ...rows].join('\n'));
+    await importAll('Importer 60 økter');
+
+    expect(await screen.findByText(/^60 økter · 0 rekorder · fra 1\. jan\. 2026$/)).toBeTruthy();
+    expect(screen.getByText(/Økt nummer 50/)).toBeTruthy();
+    expect(screen.getByText('60 ganger')).toBeTruthy();
+  });
+
+  it('#177 Given an earlier workout in the app, when a newer file is imported, then none of it is called the first workout', async () => {
+    await show(twice.split('\n').slice(0, 2).join('\n'));
+    await importAll('Importer 1 økt');
+    await show(twice);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Velg fil' }).at(-1)!);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Importer 2 økter' }));
+    await screen.findByText('1 økt fra filen finnes allerede og hoppes over.');
+
+    expect(screen.queryByText(/Første økt/)).toBeNull();
+  });
 });

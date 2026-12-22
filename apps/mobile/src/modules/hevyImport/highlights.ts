@@ -43,10 +43,12 @@ export function highlightsFromWorkouts(history: readonly WorkoutView[], imported
   // Newest first.
   const records = latestRecordsFromWorkouts(history, new Map(), Number.MAX_SAFE_INTEGER).filter((r) => importedIds.has(r.workoutId));
 
-  const timeline: TimelineEntry[] = [{ kind: 'first', date: first.startedAt, title: first.title ?? '' }];
+  // «First» and the numbers count the whole history, and are shown only for imported workouts.
+  const timeline: TimelineEntry[] = [];
+  if (history[0] === first) timeline.push({ kind: 'first', date: first.startedAt, title: first.title ?? '' });
   for (const number of MILESTONES) {
-    const workout = imported[number - 1];
-    if (workout) timeline.push({ kind: 'milestone', date: workout.startedAt, number });
+    const workout = history[number - 1];
+    if (workout && importedIds.has(workout.id)) timeline.push({ kind: 'milestone', date: workout.startedAt, number });
   }
   for (const record of records.slice(0, TIMELINE_RECORDS)) timeline.push({ kind: 'record', date: record.date, record });
   timeline.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -64,6 +66,6 @@ export function highlightsFromWorkouts(history: readonly WorkoutView[], imported
 }
 
 export function loadImportHighlights(db: AppDb, userId: string, importedIds: readonly string[]): ImportHighlights | null {
-  const history = getWorkoutViews(db, listFinishedWorkoutIds(db, userId)).sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
+  const history = getWorkoutViews(db, listFinishedWorkoutIds(db, userId, null)).sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
   return highlightsFromWorkouts(history, new Set(importedIds));
 }
