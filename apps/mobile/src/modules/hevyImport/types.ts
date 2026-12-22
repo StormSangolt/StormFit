@@ -68,6 +68,8 @@ export interface ImportPlan {
   alreadyImported: number;
   setCount: number;
   skipped: SkipNote[];
+  /** Exercise names in the file that the library does not have; the user can choose an exercise for each. */
+  unmatched: string[];
 }
 
 export interface PlannedWorkout {
@@ -79,3 +81,6 @@ export interface PlannedWorkout {
   notes: string | null;
   exercises: { exerciseId: string; notes: string | null; sets: HevySet[] }[];
 }
+
+/** The user's choice per exercise name in the file (as written there) → exercise id. */
+export type ExerciseLinks = ReadonlyMap<string, string>;

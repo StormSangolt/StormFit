@@ -51,8 +51,9 @@ Types: HevyExerciseTemplate, CustomExerciseEquipment, CustomExerciseErrorCode, C
 Hevy import: read a workout CSV exported from Hevy, preview what will be added, and save it as the user's finished work…
 
 Exports: parseCsv, HEVY_IMPORT_ERRORS, workoutsToCsv, parseHevyCsv, parseHevyDate, HevyImportScreen, importHevyWorkouts, pickTextFile, readTextFile, planHevyImport  
-Types: PickedFile, TextReader, HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote
+Types: PickedFile, TextReader, ExerciseLinks, HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote
 
+- `ExerciseLinkList.tsx` The exercises of a Hevy file that the library does not have, each with a search to choose what it is.
 - `HevyImportScreen.tsx` —
 - `csv.ts` A small RFC 4180 CSV reader: comma separated, fields may be quoted, a quote inside a quoted field is doubled, and quote…
 - `errors.ts` —
@@ -78,6 +79,7 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightRecord, MonthCalendarSummar
 - `bodyWeight.ts` —
 - `bodyWeightStorage.ts` Body weight log (#35): one weight per local day in `body_measurements`, written to SQLite and the outbox together.
 - `calendar.ts` —
+- `dataExport.ts` «Eksporter til JSON» (#27): everything the user has logged and made, read from local SQLite.
 - `dotGrid.tsx` —
 - `errors.ts` —
 - `history.ts` The user's own training history on Profil: finished workouts only, newest first, a page at a time.
@@ -164,7 +166,7 @@ Types: NewOutboxRow, OutboxRow, QueuedChange, AdoptResult, AdoptState, EntityDef
 
 Workout module: active workout, set logging, rest timer, notes, finish.
 
-Exports: formatElapsed, addExercisesToWorkout, deleteWorkout, discardWorkout, finishWorkout, finishWorkoutInTx, countFinishedWorkouts, findWorkoutIds, findWorkoutStartSeconds, listFinishedWorkoutIds, moveExercise, replaceExercise, countSetsLostByReplace, updateExerciseNotes, addSet, deleteSet, restoreSet, updateSet, updateSetKind, getActiveWorkoutId, getActiveWorkoutStart, getPreviousSets, getWorkout, getWorkoutView, getWorkoutViews, saveWorkout, saveWorkoutEdits, getExerciseInfos, startEmptyWorkout, startWorkoutAgain, startWorkoutFromPlan, detachRoutineFromWorkouts, WORKOUT_ERRORS, ActiveWorkoutScreen, ReplaceLosesSetsDialog, askStartOverActive, ResumeBubble, SetRow, UndoBar, UNDO_MS, PrNotice, PR_NOTICE_MS, createNotificationAlarm, notificationAlarm, formatRest, RestPicker, RestTimerBar, createRestTimer, endWorkoutAndStopRest, restSecondsFor, restStore, SET_FIELD_MAX, copyFromPrevious, formatDuration, formatField, fillFromPrevious, formatPreviousSet, isUnusuallyHeavyWeight, parseDecimal, parseDuration, parseField, planSetCommit, requiredFieldsFor, sanitizeFieldInput, setFieldsFor, SOFT_MAX_WEIGHT_KG, summarizeWorkout, WorkoutHistoryCard, WorkoutDetailScreen, WorkoutEditScreen, draftExerciseIds, pickForEdit, setDraftExercises, takePickedForEdit, addDraftExercises, addDraftSet, changeDraftNotes, changeDraftSet, draftFromView, removeDraftExercise, removeDraftSet, dropIndex, moveItem, planDrop, rowOffset, shiftFor, anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFullListStyle, applyKey, NumberKeypad, applyRestChoice, describeRestSelection, getRestSettings, restChoices, setExerciseRest, stepRest  
+Exports: formatElapsed, addExercisesToWorkout, deleteWorkout, discardWorkout, finishWorkout, finishWorkoutInTx, countFinishedWorkouts, findWorkoutIds, findWorkoutStartSeconds, listFinishedWorkoutIds, moveExercise, replaceExercise, countSetsLostByReplace, updateExerciseNotes, addSet, deleteSet, restoreSet, updateSet, updateSetKind, getActiveWorkoutId, getActiveWorkoutStart, getPreviousSets, getWorkout, getWorkoutView, getWorkoutViews, saveWorkout, saveWorkoutEdits, getExerciseInfos, startEmptyWorkout, startWorkoutAgain, startWorkoutFromPlan, detachRoutineFromWorkouts, WORKOUT_ERRORS, ActiveWorkoutScreen, ReplaceLosesSetsDialog, askStartOverActive, ResumeBubble, SetRow, UndoBar, UNDO_MS, PrNotice, PR_NOTICE_MS, createNotificationAlarm, notificationAlarm, formatRest, RestPicker, RestTimerBar, createRestTimer, endWorkoutAndStopRest, restSecondsFor, restStore, SET_FIELD_MAX, copyFromPrevious, formatDuration, formatField, fillFromPrevious, formatPreviousSet, hasRequiredValues, isUnusuallyHeavyWeight, parseDecimal, parseDuration, parseField, planSetCommit, requiredFieldsFor, sanitizeFieldInput, setFieldsFor, SOFT_MAX_WEIGHT_KG, summarizeWorkout, WorkoutHistoryCard, WorkoutDetailScreen, WorkoutEditScreen, draftExerciseIds, pickForEdit, setDraftExercises, takePickedForEdit, addDraftExercises, addDraftSet, changeDraftNotes, changeDraftSet, draftFromView, removeDraftExercise, removeDraftSet, dropIndex, moveItem, planDrop, rowOffset, shiftFor, anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFullListStyle, applyKey, NumberKeypad, applyRestChoice, describeRestSelection, getRestSettings, restChoices, setExerciseRest, stepRest  
 Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails, SetValues, Tx, WorkoutPlan, RepositoryDeps, Workout, WorkoutComparison, WorkoutExercise, ExerciseArtworkData, WorkoutExerciseView, WorkoutSet, WorkoutView, PrNoticeData, NotificationApi, RestAlarm, RestState, RestStore, RestTimer, SavedRest, SetCommit, SetField, WorkoutSummary, DraftExercise, EditDraft, ExerciseInfo, DragItem, KeypadDigit, KeypadKey, KeypadOptions, NumberKeypadProps
 
 - `ActiveWorkoutScreen.tsx` The active workout screen: exercises, set rows, rest timer, notes, reorder and finish.

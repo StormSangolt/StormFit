@@ -32,5 +32,13 @@
     "invalidSets_one": "«{{title}}» {{date}}: {{count}} sett hoppet over (negativt eller for stort tall)",
     "invalidSets_other": "«{{title}}» {{date}}: {{count}} sett hoppet over (negative eller for store tall)",
     "titleShortened": "«{{title}}» {{date}}: tittelen er forkortet til 200 tegn"
+  },
+  "link": {
+    "title": "Disse øvelsene kjenner vi ikke igjen. Velg hvilken øvelse de er, ellers venter øktene.",
+    "choose": "Velg øvelse",
+    "change": "Endre",
+    "linked": "Kobles til {{name}}",
+    "search": "Søk i øvelser",
+    "none": "Ingen treff som passer til settene i filen"
   }
 }

@@ -32,5 +32,13 @@
     "invalidSets_one": "«{{title}}» {{date}}: {{count}} set skipped (negative or too large number)",
     "invalidSets_other": "«{{title}}» {{date}}: {{count}} sets skipped (negative or too large numbers)",
     "titleShortened": "«{{title}}» {{date}}: title shortened to 200 characters"
+  },
+  "link": {
+    "title": "We do not recognise these exercises. Choose which exercise each one is, or the workouts wait.",
+    "choose": "Choose exercise",
+    "change": "Change",
+    "linked": "Linked to {{name}}",
+    "search": "Search exercises",
+    "none": "No matches that fit the sets in the file"
   }
 }

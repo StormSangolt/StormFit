@@ -4,7 +4,7 @@ import { type RepositoryDeps, saveWorkout } from '@/modules/workout';
 
 import { HEVY_IMPORT_ERRORS } from './errors';
 import { planHevyImport } from './plan';
-import type { HevyFile, ImportPlan } from './types';
+import type { ExerciseLinks, HevyFile, ImportPlan } from './types';
 
 /**
  * Imports the workouts of a parsed Hevy file as finished workouts of `userId`,
@@ -12,11 +12,12 @@ import type { HevyFile, ImportPlan } from './types';
  * already has are never added twice, also if an earlier import stopped
  * halfway. All ids follow from the file (see `@/lib/importedIds`).
  * Imported workouts are private and their sets are ticked at the workout's end.
+ * `links` are the user's choices for unknown names (see `planHevyImport`).
  * Returns what was imported.
  */
-export function importHevyWorkouts(deps: RepositoryDeps, userId: string, file: HevyFile): Result<ImportPlan> {
+export function importHevyWorkouts(deps: RepositoryDeps, userId: string, file: HevyFile, links?: ExerciseLinks): Result<ImportPlan> {
   return attempt(() => {
-    const plan = planHevyImport(deps.db, userId, file);
+    const plan = planHevyImport(deps.db, userId, file, links);
     for (const w of plan.workouts) {
       saveWorkout(deps, {
         id: w.id,

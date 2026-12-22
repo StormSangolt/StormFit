@@ -60,7 +60,7 @@ Cross-module imports in non-test source (generated from the code; `npm run docs:
 
 <!-- BEGIN GENERATED:module-graph -->
 - `hevyImport` → `exercises`, `workout`
-- `profile` → `auth`, `hevyImport`, `stats`, `sync`, `workout`
+- `profile` → `auth`, `hevyImport`, `routines`, `stats`, `sync`, `workout`
 - `routines` → `exercises`, `sync`, `workout`
 - `stats` → `exercises`, `workout`
 - `workout` → `exercises`, `sync`

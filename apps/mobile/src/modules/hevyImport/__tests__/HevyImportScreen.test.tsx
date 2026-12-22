@@ -64,6 +64,29 @@ describe('#85 Hevy import screen', () => {
     expect(listFinishedWorkoutIds(db, USER)).toHaveLength(2);
   });
 
+  it('#27 Given an unknown exercise, when I search and choose one, then the workout is included and imported', async () => {
+    await show();
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Velg øvelse: Mystery Machine Press' }));
+    await fireEvent.changeText(screen.getByLabelText('Søk i øvelser'), 'Squat');
+    await fireEvent.press(screen.getByRole('button', { name: 'Squat (Barbell)' }));
+
+    expect(screen.getByText('Kobles til Squat (Barbell)')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Importer 3 økter' }));
+    expect(await screen.findByText(/3 økter/)).toBeTruthy();
+    expect(listFinishedWorkoutIds(db, USER)).toHaveLength(3);
+  });
+
+  it('#27 Given an unknown exercise with kg and reps, when I search for a duration exercise, then it is not offered', async () => {
+    await show();
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Velg øvelse: Mystery Machine Press' }));
+    await fireEvent.changeText(screen.getByLabelText('Søk i øvelser'), 'Plank');
+
+    expect(screen.queryByRole('button', { name: 'Plank' })).toBeNull();
+    expect(screen.getByText('Ingen treff som passer til settene i filen')).toBeTruthy();
+  });
+
   it('Given an imported file, when I choose it again, then nothing new is offered', async () => {
     await show();
     await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
