@@ -185,13 +185,15 @@ export function finishWorkoutInTx(
     });
   }
 
+  // The phone's clock may have been set back during the workout; the server rejects an end before the start.
+  const now = deps.now();
   writeWorkout(tx, deps, {
     id: workout.id,
     userId: workout.userId,
     routineId: workout.routineId,
     title: details?.title !== undefined ? trimOrNull(details.title) : workout.title,
     startedAt: workout.startedAt,
-    endedAt: deps.now(),
+    endedAt: now < workout.startedAt ? workout.startedAt : now,
     notes: details?.notes !== undefined ? trimOrNull(details.notes) : workout.notes,
     visibility: workout.visibility,
   });

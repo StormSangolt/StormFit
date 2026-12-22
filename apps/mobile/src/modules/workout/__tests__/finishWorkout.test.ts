@@ -84,6 +84,17 @@ describe('1.8 finish and save the workout', () => {
     }
   });
 
+  it('Given the clock was set back to before the start, when I finish, then the workout ends at its start, also in the outbox (#68)', () => {
+    logSquat();
+    clock = new Date(T0.getTime() - 60_000);
+
+    expect(finishWorkout(deps, USER, workoutId)).toMatchObject({ ok: true });
+
+    expect(view().endedAt).toEqual(T0);
+    const queued = readOutbox(db).filter((r) => r.entity === 'workouts.workouts').at(-1)!;
+    expect(JSON.parse(queued.payload)).toMatchObject({ started_at: T0.toISOString(), ended_at: T0.toISOString() });
+  });
+
   it('drops unticked sets and exercises left without sets', () => {
     logSquat();
     const benchId = view().exercises[1]!.id;
