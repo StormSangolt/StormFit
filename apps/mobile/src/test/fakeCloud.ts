@@ -226,14 +226,14 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
             }
           }
           if (def.parent) {
-            const parentId = row[remoteColumn(entity, def.parent.field)];
-            if (parentId !== undefined && parentId !== null) {
-              const parentKey = key(def.parent.entity, String(parentId));
-              const parentRow = table(def.parent.entity).get(String(parentId));
-              const parentOwner = owners.get(parentKey) ?? (parentRow ? inferOwner(def.parent.entity, parentRow) : undefined);
-              if (parentOwner !== undefined && parentOwner !== actingUser) {
-                return { ok: false, message: RLS_MESSAGE, status: 403 };
-              }
+            // Like `with check (exists (...))`: the parent must exist and be owned by the acting user.
+            const parentId = String(row[remoteColumn(entity, def.parent.field)]);
+            const parentRow = table(def.parent.entity).get(parentId);
+            const parentOwner = parentRow
+              ? (owners.get(key(def.parent.entity, parentId)) ?? inferOwner(def.parent.entity, parentRow))
+              : undefined;
+            if (parentOwner !== actingUser) {
+              return { ok: false, message: RLS_MESSAGE, status: 403 };
             }
           }
         }
@@ -309,7 +309,10 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
         if (entity === 'workouts.routines' && cascade) {
           const routineColumn = remoteColumn('workouts.workouts', 'routineId');
           for (const workout of table('workouts.workouts').values()) {
-            if (String(workout[routineColumn]) === id) workout[routineColumn] = null;
+            if (String(workout[routineColumn]) !== id) continue;
+            workout[routineColumn] = null;
+            // ON DELETE SET NULL is an update, so workouts_stamp_server_updated_at fires.
+            if (serverUpdatedAt) workout.server_updated_at = stamp();
           }
         }
         if (cascade) {
@@ -368,7 +371,7 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
       for (const entity of SYNCED_ENTITIES) {
         const rows = [...table(entity).values()].filter((row) => {
           const owner = owners.get(key(entity, String(row.id))) ?? inferOwner(entity, row);
-          if (owner !== undefined && owner !== userId) return false;
+          if (owner !== userId) return false;
           if (after !== null) {
             const updatedAt = row.server_updated_at;
             if (typeof updatedAt !== 'string' || Date.parse(updatedAt) <= after) return false;
@@ -378,7 +381,7 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
         data[ENTITIES[entity].snapshotKey] = rows;
       }
       data.tombstones = [...tombstones.values()].filter((tombstone) => {
-        if (tombstone.user_id !== undefined && tombstone.user_id !== null && String(tombstone.user_id) !== userId) return false;
+        if (String(tombstone.user_id) !== userId) return false;
         if (after !== null && (typeof tombstone.deleted_at !== 'string' || Date.parse(tombstone.deleted_at) <= after)) return false;
         return true;
       });
