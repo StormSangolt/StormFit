@@ -223,6 +223,32 @@ describe('#85 import workouts from a Hevy CSV', () => {
     expect(counts()).toEqual({ workouts: 3, sets: 16 });
   });
 
+  test('#27 Given a file with an unknown exercise, when I choose an exercise for it and import, then the whole workout comes in linked to my choice', () => {
+    const links = new Map([['Mystery Machine Press', BENCH]]);
+    expect(planHevyImport(db, USER, parsedSample()).unmatched).toEqual(['Mystery Machine Press']);
+    const plan = planHevyImport(db, USER, parsedSample(), links);
+    expect(plan.workouts.map((w) => w.title)).toEqual(['Push A', 'Legs', 'Push B']);
+    expect(plan.unmatched).toEqual(['Mystery Machine Press']);
+
+    importHevyWorkouts(deps, USER, parsedSample(), links);
+    const legs = getWorkoutView(db, listFinishedWorkoutIds(db, USER)[1]!)!;
+    expect(legs.exercises.map((e) => e.name)).toEqual(['Squat (Barbell)', 'Bench Press (Barbell)', 'Plank']);
+  });
+
+  test('#27 Given a choice that is not an exercise of mine, when I preview, then the workout still waits', () => {
+    db.insert(exercises).values({ id: MYSTERY, name: 'Theirs', type: 'weight_reps', isCustom: true, ownerId: OTHER_USER }).run();
+    const plan = planHevyImport(db, USER, parsedSample(), new Map([['Mystery Machine Press', MYSTERY]]));
+    expect(plan.workouts.map((w) => w.title)).toEqual(['Push A', 'Push B']);
+  });
+
+  test('#27 Given a file imported with a chosen exercise, when I import it again, then nothing is added twice', () => {
+    importHevyWorkouts(deps, USER, parsedSample(), new Map([['Mystery Machine Press', BENCH]]));
+    const first = counts();
+    expect(planHevyImport(db, USER, parsedSample())).toMatchObject({ workouts: [], alreadyImported: 3, unmatched: [] });
+    importHevyWorkouts(deps, USER, parsedSample());
+    expect(counts()).toEqual(first);
+  });
+
   test('Given a file that is not a Hevy export, when I read it, then I get a clear error and nothing is imported', () => {
     expect(parseHevyCsv('name,amount\nmilk,2\n')).toEqual({ ok: false, code: HEVY_IMPORT_ERRORS.notHevyCsv.code });
     expect(parseHevyCsv('')).toEqual({ ok: false, code: HEVY_IMPORT_ERRORS.notHevyCsv.code });

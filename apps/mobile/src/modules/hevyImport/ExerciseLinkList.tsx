@@ -1,0 +1,100 @@
+/** The exercises of a Hevy file that the library does not have, each with a search to choose what it is. */
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import type { AppDb } from '@/db';
+import { radius, spacing, useTheme } from '@/lib/theme';
+import { searchExercises } from '@/modules/exercises';
+
+import { linkableExerciseNames } from './plan';
+import type { ExerciseLinks } from './types';
+
+const MAX_HITS = 8;
+
+/** «Bench Press (Barbell)» → «Bench Press», so the first search also finds other equipment. */
+const firstQuery = (title: string) => title.replace(/\([^)]*\)/g, ' ').trim();
+
+interface Props {
+  db: AppDb;
+  userId: string;
+  titles: string[];
+  links: ExerciseLinks;
+  onLink: (title: string, exerciseId: string) => void;
+}
+
+export function ExerciseLinkList({ db, userId, titles, links, onLink }: Props) {
+  const { t } = useTranslation('hevyImport');
+  const { colors } = useTheme();
+  const [open, setOpen] = useState<{ title: string; query: string } | null>(null);
+  if (titles.length === 0) return null;
+
+  const names = linkableExerciseNames(db, userId);
+  const hits = open
+    ? searchExercises(db, { query: open.query })
+        .filter((e) => names.has(e.id))
+        .slice(0, MAX_HITS)
+    : [];
+
+  return (
+    <View style={styles.list}>
+      <Text style={[styles.intro, { color: colors.text }]}>{t('link.title')}</Text>
+      {titles.map((title) => {
+        const chosen = links.get(title);
+        const isOpen = open?.title === title;
+        return (
+          <View key={title} style={[styles.item, { borderColor: colors.border }]}>
+            <Text style={[styles.name, { color: colors.text }]}>{title}</Text>
+            {chosen ? <Text style={{ color: colors.textMuted }}>{t('link.linked', { name: names.get(chosen) })}</Text> : null}
+            <Pressable
+              style={[styles.button, { backgroundColor: colors.neutral }]}
+              onPress={() => setOpen(isOpen ? null : { title, query: firstQuery(title) })}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isOpen }}
+              accessibilityLabel={`${t(chosen ? 'link.change' : 'link.choose')}: ${title}`}
+            >
+              <Text style={[styles.buttonText, { color: colors.text }]}>{t(chosen ? 'link.change' : 'link.choose')}</Text>
+            </Pressable>
+            {isOpen ? (
+              <>
+                <TextInput
+                  style={[styles.input, { borderColor: colors.border, color: colors.text }]}
+                  value={open.query}
+                  onChangeText={(query) => setOpen({ title, query })}
+                  placeholder={t('link.search')}
+                  placeholderTextColor={colors.textMuted}
+                  accessibilityLabel={t('link.search')}
+                  autoCorrect={false}
+                />
+                {hits.length === 0 ? <Text style={{ color: colors.textMuted }}>{t('link.none')}</Text> : null}
+                {hits.map((e) => (
+                  <Pressable
+                    key={e.id}
+                    style={[styles.button, { backgroundColor: colors.primarySoft }]}
+                    onPress={() => {
+                      onLink(title, e.id);
+                      setOpen(null);
+                    }}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.buttonText, { color: colors.primary }]}>{e.name}</Text>
+                  </Pressable>
+                ))}
+              </>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { gap: 8 },
+  intro: { lineHeight: 21 },
+  item: { borderWidth: 1, borderRadius: radius.md, padding: spacing.card, gap: 8 },
+  name: { fontWeight: '700' },
+  button: { minHeight: 44, borderRadius: radius.md, paddingHorizontal: 12, justifyContent: 'center' },
+  buttonText: { fontWeight: '700' },
+  input: { minHeight: 44, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12 },
+});

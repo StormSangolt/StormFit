@@ -9,10 +9,11 @@ import type { RepositoryDeps } from '@/modules/workout';
 
 import { HEVY_IMPORT_ERRORS } from './errors';
 import { parseHevyCsv } from './hevyCsv';
+import { ExerciseLinkList } from './ExerciseLinkList';
 import { importHevyWorkouts } from './importHevy';
 import type { PickedFile } from './pickFile';
 import { planHevyImport } from './plan';
-import type { HevyFile, ImportPlan, SkipNote } from './types';
+import type { ExerciseLinks, HevyFile, ImportPlan, SkipNote } from './types';
 
 interface Props {
   deps: RepositoryDeps;
@@ -41,8 +42,25 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
   const date = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+  const [links, setLinks] = useState<ExerciseLinks>(new Map());
+
+  const link = (file: HevyFile, name: string, title: string, exerciseId: string) => {
+    const next = new Map(links).set(title, exerciseId);
+    const plan = attempt(() => ok(planHevyImport(deps.db, userId, file, next)), HEVY_IMPORT_ERRORS.previewFailed, {
+      flow: 'hevyImport',
+      operation: 'link',
+    });
+    if (!plan.ok) {
+      setError(t('error', { code: plan.code }));
+      return;
+    }
+    setLinks(next);
+    setState({ step: 'preview', name, file, plan: plan.value });
+  };
+
   const choose = async () => {
     setError(null);
+    setLinks(new Map());
     setState({ step: 'reading' });
     const picked = await pickFile();
     if (!picked.ok || !picked.value) {
@@ -73,7 +91,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
   const runImport = (file: HevyFile) => {
     setImporting(true);
     setTimeout(() => {
-      const result = importHevyWorkouts(deps, userId, file);
+      const result = importHevyWorkouts(deps, userId, file, links);
       setImporting(false);
       if (!result.ok) {
         setError(t('error', { code: result.code }));
@@ -119,7 +137,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
+      <ScrollView style={styles.flex} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{t('title')}</Text>
         <View style={styles.card}>
           {error ? (
@@ -149,6 +167,13 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose }: Props) {
                 {t('preview.workouts', { count: state.plan.workouts.length })} {t('preview.sets', { count: state.plan.setCount })}
               </Text>
               {state.plan.alreadyImported > 0 ? <Text style={styles.body}>{t('preview.already', { count: state.plan.alreadyImported })}</Text> : null}
+              <ExerciseLinkList
+                db={deps.db}
+                userId={userId}
+                titles={state.plan.unmatched}
+                links={links}
+                onLink={(title, id) => link(state.file, state.name, title, id)}
+              />
               {skipped(state.plan)}
               {state.plan.workouts.length > 0 ? (
                 <View style={styles.list}>

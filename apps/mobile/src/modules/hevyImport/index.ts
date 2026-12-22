@@ -11,4 +11,4 @@ export { HevyImportScreen } from './HevyImportScreen';
 export { importHevyWorkouts } from './importHevy';
 export { pickTextFile, readTextFile, type PickedFile, type TextReader } from './pickFile';
 export { planHevyImport } from './plan';
-export type { HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote } from './types';
+export type { ExerciseLinks, HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote } from './types';

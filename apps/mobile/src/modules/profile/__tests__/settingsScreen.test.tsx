@@ -10,6 +10,7 @@ import { defaultNS, resources } from '@/i18n/resources';
 import { ok } from '@/lib/result';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
 import { SettingsScreen } from '@/modules/profile';
+import { saveRoutine } from '@/modules/routines';
 import {
   finishWorkout,
   formatField,
@@ -304,5 +305,33 @@ describe('Settings screen, theme, accent and kg/lbs (#155, #97)', () => {
     (Sharing.shareAsync as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
     await fireEvent.press(screen.getByTestId('settings-export-csv'));
     expect(await screen.findByText('Kunne ikke eksportere øktene (SP-PROFILE-001). Prøv igjen.')).toBeTruthy();
+  });
+
+  test('#27 Given workouts and routines, when I press Eksporter til JSON, then the file has all of mine and nothing of other users', async () => {
+    finishOneWorkout('Push A');
+    const other = '00000000-0000-4000-8000-0000000000ff';
+    const saved = saveRoutine(deps, USER, { name: 'My routine', exercises: [{ exerciseId: BENCH, targetSets: 3 }] });
+    const theirs = saveRoutine(deps, other, { name: 'Their routine', exercises: [{ exerciseId: BENCH, targetSets: 3 }] });
+    expect(saved.ok && theirs.ok).toBe(true);
+    const started = startWorkoutFromPlan(deps, other, { routineId: null, exercises: [{ exerciseId: BENCH, sets: 1 }] });
+    if (!started.ok) throw new Error(started.code);
+    finishWorkout(deps, other, started.value, { title: 'Their workout' });
+
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+          <SettingsScreen deps={deps} />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('settings-export-json'));
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+
+    const [uri, options] = (Sharing.shareAsync as jest.Mock).mock.calls[0]!;
+    expect(options).toEqual(expect.objectContaining({ mimeType: 'application/json' }));
+    const data = JSON.parse(new File(uri).textSync());
+    expect(data.workouts.map((w: { title: string }) => w.title)).toEqual(['Push A']);
+    expect(data.workouts[0].exercises[0].sets[0]).toMatchObject({ weightKg: 100, reps: 5 });
+    expect(data.routines.map((r: { name: string }) => r.name)).toEqual(['My routine']);
   });
 });

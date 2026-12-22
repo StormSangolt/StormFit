@@ -55,7 +55,9 @@
       "button": "Export to CSV",
       "empty": "No workouts to export",
       "failed": "Could not export the workouts ({{code}}). Try again.",
-      "unavailable": "Sharing is not available on this device."
+      "unavailable": "Sharing is not available on this device.",
+      "json": "Export to JSON (everything)",
+      "emptyJson": "Nothing to export yet."
     }
   },
   "calendar": {

@@ -24,13 +24,14 @@ import { workoutsToCsv } from '@/modules/hevyImport';
 import { useSyncStatus } from '@/modules/sync';
 import { getWorkoutViews, listFinishedWorkoutIds, type RepositoryDeps } from '@/modules/workout';
 
+import { buildDataExport } from './dataExport';
 import { PROFILE_ERRORS } from './errors';
 import { LanguagePicker } from './LanguagePicker';
 
 /**
  * Settings screen (`/settings`, opened from the Profile gear button):
  * Appearance (theme + accent), Training (kg/lbs, rest sound, language),
- * Data & Integrations (sync problems, Hevy import + CSV export), and Account.
+ * Data & Integrations (sync problems, Hevy import, CSV and JSON export), and Account.
  */
 export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
   const { t } = useTranslation('profile');
@@ -57,33 +58,34 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
   const [exporting, setExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState<{ kind: 'empty' | 'failed'; text: string } | null>(null);
 
-  const exportCsv = async () => {
+  /** Writes what `build` returns to a file and opens the share sheet; `null` means there is nothing to export. */
+  const shareExport = async (
+    operation: 'exportCsv' | 'exportJson',
+    target: { name: string; mimeType: string; UTI: string },
+    build: (userId: string) => string | null,
+  ) => {
     if (!userId || exporting) return;
     setExportNotice(null);
     setExporting(true);
     try {
-      const ids = listFinishedWorkoutIds(deps.db, userId, null);
-      if (ids.length === 0) {
-        setExportNotice({ kind: 'empty', text: t('settings.export.empty') });
+      const content = build(userId);
+      if (content === null) {
+        setExportNotice({ kind: 'empty', text: t(operation === 'exportCsv' ? 'settings.export.empty' : 'settings.export.emptyJson') });
         return;
       }
       if (!(await Sharing.isAvailableAsync())) {
         setExportNotice({ kind: 'failed', text: t('settings.export.unavailable') });
         return;
       }
-      const csv = workoutsToCsv(getWorkoutViews(deps.db, ids), preferences.weightUnit);
-      const file = new File(Paths.cache, 'stormfit-workouts.csv');
+      const file = new File(Paths.cache, target.name);
       file.create({ overwrite: true });
-      await file.write(csv);
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'text/csv',
-        UTI: 'public.comma-separated-values-text',
-      });
+      await file.write(content);
+      await Sharing.shareAsync(file.uri, { mimeType: target.mimeType, UTI: target.UTI });
     } catch (error) {
       log.error(PROFILE_ERRORS.exportFailed.meaning, {
         code: PROFILE_ERRORS.exportFailed.code,
         flow: 'profile',
-        operation: 'exportCsv',
+        operation,
         error,
       });
       setExportNotice({
@@ -94,6 +96,21 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
       setExporting(false);
     }
   };
+
+  const exportCsv = () =>
+    shareExport(
+      'exportCsv',
+      { name: 'stormfit-workouts.csv', mimeType: 'text/csv', UTI: 'public.comma-separated-values-text' },
+      (id) => {
+        const ids = listFinishedWorkoutIds(deps.db, id, null);
+        return ids.length === 0 ? null : workoutsToCsv(getWorkoutViews(deps.db, ids), preferences.weightUnit);
+      },
+    );
+
+  const exportJson = () =>
+    shareExport('exportJson', { name: 'stormfit-data.json', mimeType: 'application/json', UTI: 'public.json' }, (id) =>
+      buildDataExport(deps.db, id, deps.now()),
+    );
 
   return (
     <DismissKeyboard>
@@ -286,6 +303,19 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
                 accessibilityRole="button"
               >
                 <Text style={[styles.linkText, { color: colors.primary }]}>{t('settings.export.button')}</Text>
+              </Pressable>
+              <Pressable
+                testID="settings-export-json"
+                style={({ pressed }) => [
+                  styles.actionRow,
+                  { backgroundColor: pressed ? colors.surfaceMuted : colors.primarySoft },
+                  exporting && styles.disabled,
+                ]}
+                onPress={() => void exportJson()}
+                disabled={exporting}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.linkText, { color: colors.primary }]}>{t('settings.export.json')}</Text>
               </Pressable>
               {exportNotice ? (
                 <Text

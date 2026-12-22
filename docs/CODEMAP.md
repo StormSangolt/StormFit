@@ -51,8 +51,9 @@ Types: HevyExerciseTemplate, CustomExerciseEquipment, CustomExerciseErrorCode, C
 Hevy import: read a workout CSV exported from Hevy, preview what will be added, and save it as the user's finished work…
 
 Exports: parseCsv, HEVY_IMPORT_ERRORS, workoutsToCsv, parseHevyCsv, parseHevyDate, HevyImportScreen, importHevyWorkouts, pickTextFile, readTextFile, planHevyImport  
-Types: PickedFile, TextReader, HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote
+Types: PickedFile, TextReader, ExerciseLinks, HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote
 
+- `ExerciseLinkList.tsx` The exercises of a Hevy file that the library does not have, each with a search to choose what it is.
 - `HevyImportScreen.tsx` —
 - `csv.ts` A small RFC 4180 CSV reader: comma separated, fields may be quoted, a quote inside a quoted field is doubled, and quote…
 - `errors.ts` —
@@ -78,6 +79,7 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightRecord, MonthCalendarSummar
 - `bodyWeight.ts` —
 - `bodyWeightStorage.ts` Body weight log (#35): one weight per local day in `body_measurements`, written to SQLite and the outbox together.
 - `calendar.ts` —
+- `dataExport.ts` «Eksporter til JSON» (#27): everything the user has logged and made, read from local SQLite.
 - `dotGrid.tsx` —
 - `errors.ts` —
 - `history.ts` The user's own training history on Profil: finished workouts only, newest first, a page at a time.
