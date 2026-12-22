@@ -33,6 +33,8 @@ interface Props {
   set: WorkoutSet;
   fields: SetField[];
   required: SetField[];
+  /** The weight is help, not load (`bodyweight_assisted`, #61): the empty field reads «−kg». */
+  assisted?: boolean;
   /** The same set last time, or null if there was none. */
   previous: SetValues | null;
   /** Saves the set. On failure the row keeps what was typed and shows a short message. */
@@ -71,6 +73,7 @@ export const SetRow = memo(function SetRow({
   set,
   fields,
   required,
+  assisted = false,
   previous,
   onChange,
   onPressSetKind,
@@ -405,7 +408,7 @@ export const SetRow = memo(function SetRow({
       )}
       {fields.map((field, i) => {
         const hasNext = i < fields.length - 1 || hasNextSet;
-        const fieldPlaceholder = field === 'weight' ? weightUnit : t(`field.${field}`);
+        const fieldPlaceholder = field === 'weight' ? `${assisted ? '−' : ''}${weightUnit}` : t(`field.${field}`);
         const showHeavyBadge = field === 'weight' && pendingHeavyWeight !== null;
         const usesKeypad = onKeypad !== undefined && KEYPAD_STEP[field] !== undefined;
         return (

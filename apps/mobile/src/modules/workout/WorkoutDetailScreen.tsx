@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePreferences } from '@/lib/preferences';
-import { setNumbers } from '@/lib/setRules';
+import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { confirm } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
@@ -181,7 +181,7 @@ export function WorkoutDetailScreen({
               <View style={styles.setList}>
                 {exercise.sets.map((s, i) => {
                   const badge = s.setKind === 'normal' ? String(numbers[i]) : t(`set.kindShort.${s.setKind}`);
-                  const formatted = formatPreviousSet(fields, s, separator, true, weightUnit) || '–';
+                  const formatted = formatPreviousSet(fields, s, separator, true, weightUnit, isAssisted(exercise.type)) || '–';
                   return (
                     <View key={s.id} style={styles.setRow}>
                       <View style={[styles.badge, badgeBg[s.setKind]]}>

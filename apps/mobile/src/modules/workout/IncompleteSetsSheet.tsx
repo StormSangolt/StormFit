@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
+import { isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { DismissKeyboard, DragSheet, PressableScale } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
@@ -145,6 +146,7 @@ export function IncompleteSetsSheet({
                           set={set}
                           fields={fields}
                           required={requiredFieldsFor(exercise.type)}
+                          assisted={isAssisted(exercise.type)}
                           previous={previous[i] ?? null}
                           onChangeSet={onChangeSet}
                           onDeleteSet={onDeleteSet}
@@ -181,6 +183,7 @@ function IncompleteSetRow({
   set,
   fields,
   required,
+  assisted,
   previous,
   onChangeSet,
   onDeleteSet,
@@ -190,6 +193,7 @@ function IncompleteSetRow({
   set: WorkoutSet;
   fields: SetField[];
   required: SetField[];
+  assisted: boolean;
   previous: SetValues | null;
   onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
   onDeleteSet: (setId: string) => void;
@@ -211,6 +215,7 @@ function IncompleteSetRow({
       set={set}
       fields={fields}
       required={required}
+      assisted={assisted}
       previous={previous}
       canDelete
       onChange={onChange}

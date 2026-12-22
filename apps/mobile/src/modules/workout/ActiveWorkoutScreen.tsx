@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SetKind } from '@/db/schema';
 import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
-import { setNumbers } from '@/lib/setRules';
+import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PressableScale } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
@@ -73,6 +73,7 @@ interface BoundSetRowProps {
   set: WorkoutSet;
   fields: SetField[];
   required: SetField[];
+  assisted: boolean;
   previous: SetValues | null;
   canDelete: boolean;
   hasNextSet: boolean;
@@ -96,6 +97,7 @@ const BoundSetRow = memo(
     set,
     fields,
     required,
+    assisted,
     previous,
     canDelete,
     hasNextSet,
@@ -144,6 +146,7 @@ const BoundSetRow = memo(
         set={set}
         fields={fields}
         required={required}
+        assisted={assisted}
         previous={previous}
         canDelete={canDelete}
         hasNextSet={hasNextSet}
@@ -394,8 +397,8 @@ const ExerciseCard = memo(
                 {t('set.previous')}
               </Text>
               {fields.map((f) => (
-                <Text key={f} style={[styles.head, styles.flex]} numberOfLines={1}>
-                  {f === 'weight' ? weightUnit : t(`field.${f}`)}
+                <Text key={f} style={[styles.head, styles.flex]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {f !== 'weight' ? t(`field.${f}`) : isAssisted(item.type) ? t('field.assist', { unit: weightUnit }) : weightUnit}
                 </Text>
               ))}
               <Text style={[styles.head, styles.headCheck]}>✓</Text>
@@ -415,6 +418,7 @@ const ExerciseCard = memo(
                   set={set}
                   fields={fields}
                   required={required}
+                  assisted={isAssisted(item.type)}
                   previous={previous[i] ?? null}
                   canDelete={item.sets.length > 1}
                   hasNextSet={i < item.sets.length - 1}

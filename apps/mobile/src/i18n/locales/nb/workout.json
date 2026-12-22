@@ -58,6 +58,7 @@
   },
   "field": {
     "weight": "kg",
+    "assist": "Hjelp ({{unit}})",
     "reps": "Reps",
     "duration": "Tid",
     "distanceKm": "km",
