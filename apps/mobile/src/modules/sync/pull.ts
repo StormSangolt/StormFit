@@ -21,6 +21,8 @@ import { queueUpsert, upsertLocalRow } from './writes';
 
 /** Raw rows returned by Postgres (snake_case, ISO timestamps, numeric possibly string). */
 export interface RemoteSnapshot {
+  /** The user's own exercises; the library ships with the app. */
+  exercises: Record<string, unknown>[];
   routines: Record<string, unknown>[];
   routineExercises: Record<string, unknown>[];
   workouts: Record<string, unknown>[];
@@ -242,6 +244,7 @@ export async function pullOwnData(
 
     /** Rows stored here, so a child is applied only under a parent that exists. */
     const presentIds: Record<SyncedEntity, Set<string>> = {
+      'workouts.exercises': new Set(),
       'workouts.routines': new Set(localRoutines),
       'workouts.routine_exercises': new Set(),
       'workouts.workouts': new Set(localWorkouts.keys()),
@@ -250,6 +253,7 @@ export async function pullOwnData(
       'workouts.body_measurements': new Set(),
     };
     const remoteIds: Record<SyncedEntity, Set<string>> = {
+      'workouts.exercises': new Set(),
       'workouts.routines': new Set(),
       'workouts.routine_exercises': new Set(),
       'workouts.workouts': new Set(),
@@ -260,6 +264,7 @@ export async function pullOwnData(
 
     /** This user's rows, here or in the answer, also those deleted here: tells whose an old delete is. */
     const ownIds: Record<SyncedEntity, Set<string>> = {
+      'workouts.exercises': new Set(),
       'workouts.routines': new Set(localRoutines),
       'workouts.routine_exercises': new Set(),
       'workouts.workouts': new Set(localWorkouts.keys()),
@@ -291,6 +296,7 @@ export async function pullOwnData(
         }
         upsertLocalRow(tx, entity, row);
         presentIds[entity].add(row.id);
+        if (entity === 'workouts.exercises') knownExercises.add(row.id); // Before the rows that use it.
         if (def.countKey) counts[def.countKey]++;
       }
     }

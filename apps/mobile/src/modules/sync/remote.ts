@@ -120,6 +120,7 @@ export function supabaseRemote(client: SupabaseClient, takeRetryAfter: () => str
       // Until the server_updated_at migration (#178) is deployed, the column is missing: pull everything.
       if (since && results.some((r) => !r.ok && r.code === '42703')) results = await fetchSnapshot(null);
       const data: RemoteSnapshot = {
+        exercises: [],
         routines: [],
         routineExercises: [],
         workouts: [],

@@ -11,6 +11,8 @@ import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from 
 import { getExerciseDetails, RoutineEditorScreen, type RoutineView } from '@/modules/routines';
 import { createTestDb } from '@/test/createTestDb';
 
+jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-0000000000aa' }));
+
 const USER = '00000000-0000-4000-8000-000000000001';
 const BENCH = 'fee12acb-75aa-5991-ad21-fc490ba2b131';
 const SQUAT = 'cf74c86e-7c20-5f6a-a0fa-02be172fce15';
@@ -150,6 +152,20 @@ describe('New routine editor and multi-select exercise picker (M4b)', () => {
     await fireEvent.press(screen.getByTestId(`exercise-row-${BENCH}`));
 
     expect(screen.queryByLabelText('Fjern Bench Press (Barbell)')).toBeNull();
+  });
+
+  test('Given an exercise is missing in a new routine, when creating it from the picker, then it is added and shown in the list (#26)', async () => {
+    await renderEditor(() => ok('r-new'));
+
+    await fireEvent.press(screen.getByText('+ Opprett øvelse'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Navn'), 'Belt Squat');
+    await fireEvent.press(screen.getByText('Opprett'));
+
+    const created = db.select().from(exercises).all().find((e) => e.name === 'Belt Squat')!;
+    expect(created.ownerId).toBe(USER);
+    expect(screen.getByLabelText('Fjern Belt Squat')).toBeTruthy();
+    expect(screen.getByTestId(`exercise-row-${created.id}`)).toBeTruthy();
+    expect(screen.queryByText('Opprett')).toBeNull();
   });
 
   test('Given an existing routine, then the picker opens from the button as before', async () => {

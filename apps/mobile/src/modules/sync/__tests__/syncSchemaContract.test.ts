@@ -1,8 +1,8 @@
 import { getTableColumns } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
-import { bodyMeasurements, routineExercises, routines, sets, workoutExercises, workouts } from '@/db/schema';
-import { seedExerciseLibrary } from '@/modules/exercises';
+import { bodyMeasurements, exercises, routineExercises, routines, sets, workoutExercises, workouts } from '@/db/schema';
+import { createCustomExercise, seedExerciseLibrary } from '@/modules/exercises';
 import { saveRoutine, startRoutine, type RepositoryDeps } from '@/modules/routines';
 import { readOutbox, SYNCED_ENTITIES, writeAndQueue } from '@/modules/sync';
 import { finishWorkout, getWorkoutView, updateSet } from '@/modules/workout';
@@ -28,6 +28,7 @@ const T0 = new Date('2026-12-14T17:00:00.000Z');
 const library = TEST_EXERCISES;
 
 const LOCAL_TABLES = {
+  'workouts.exercises': exercises,
   'workouts.routines': routines,
   'workouts.routine_exercises': routineExercises,
   'workouts.workouts': workouts,
@@ -115,6 +116,7 @@ describe('Sync schema contract: outbox payloads, local tables and Postgres migra
       newId: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
     };
 
+    expect(createCustomExercise(deps, USER, { name: 'Belt Squat', type: 'weight_reps' }).ok).toBe(true);
     const saved = saveRoutine(deps, USER, { name: 'Push A', exercises: [{ exerciseId: BENCH, targetSets: 2 }] });
     if (!saved.ok) throw new Error(saved.code);
     const started = startRoutine(deps, USER, saved.value);

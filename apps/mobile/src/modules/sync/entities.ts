@@ -3,6 +3,8 @@ import type { AnySQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import {
   bodyMeasurements,
+  exercises,
+  exerciseTypes,
   routineExercises,
   routines,
   setKinds,
@@ -10,6 +12,7 @@ import {
   visibilities,
   workoutExercises,
   workouts,
+  type ExerciseType,
   type SetKind,
   type Visibility,
 } from '@/db/schema';
@@ -17,8 +20,10 @@ import {
 /**
  * Synced entities, parents first. Upserts in one window are sent in this
  * order, so a set never arrives before its workout.
+ * Of the exercises, only the user's own are queued and pulled; the library is not (#26).
  */
 export const SYNCED_ENTITIES = [
+  'workouts.exercises',
   'workouts.routines',
   'workouts.routine_exercises',
   'workouts.workouts',
@@ -30,6 +35,7 @@ export const SYNCED_ENTITIES = [
 export type SyncedEntity = (typeof SYNCED_ENTITIES)[number];
 
 export interface EntityRowMap {
+  'workouts.exercises': typeof exercises.$inferSelect;
   'workouts.routines': typeof routines.$inferSelect;
   'workouts.routine_exercises': typeof routineExercises.$inferSelect;
   'workouts.workouts': typeof workouts.$inferSelect;
@@ -44,9 +50,9 @@ export type SyncedRow<E extends SyncedEntity> = EntityRowMap[E];
 /** A remote row parsed into local column names. Every entity has an id and updatedAt. */
 export type ParsedRow = Record<string, unknown> & { id: string; updatedAt: Date };
 
-export type SnapshotKey = 'routines' | 'routineExercises' | 'workouts' | 'workoutExercises' | 'sets' | 'bodyMeasurements';
+export type SnapshotKey = 'exercises' | 'routines' | 'routineExercises' | 'workouts' | 'workoutExercises' | 'sets' | 'bodyMeasurements';
 
-type FieldKind = 'string' | 'number' | 'date' | 'visibility' | 'setKind';
+type FieldKind = 'string' | 'number' | 'date' | 'boolean' | 'stringList' | 'exerciseType' | 'visibility' | 'setKind';
 
 export interface EntityField {
   /** Property on the local Drizzle row. */
@@ -86,6 +92,26 @@ export interface EntityDefinition {
  * column or table is added in one place (plus its migration).
  */
 export const ENTITIES: Record<SyncedEntity, EntityDefinition> = {
+  'workouts.exercises': {
+    table: exercises,
+    idColumn: exercises.id,
+    snapshotKey: 'exercises',
+    ownerField: 'ownerId',
+    fields: [
+      { local: 'id', remote: 'id', kind: 'string', required: true },
+      { local: 'ownerId', remote: 'owner_id', kind: 'string', required: true },
+      { local: 'isCustom', remote: 'is_custom', kind: 'boolean' },
+      { local: 'hevyTemplateId', remote: 'hevy_template_id', kind: 'string' },
+      { local: 'name', remote: 'name', kind: 'string', required: true },
+      { local: 'type', remote: 'type', kind: 'exerciseType', required: true },
+      { local: 'primaryMuscles', remote: 'primary_muscles', kind: 'stringList' },
+      { local: 'secondaryMuscles', remote: 'secondary_muscles', kind: 'stringList' },
+      { local: 'equipment', remote: 'equipment', kind: 'string' },
+      { local: 'imageUrls', remote: 'image_urls', kind: 'stringList' },
+      { local: 'defaultRestSec', remote: 'default_rest_sec', kind: 'number', required: true },
+      { local: 'updatedAt', remote: 'updated_at', kind: 'date', required: true },
+    ],
+  },
   'workouts.routines': {
     table: routines,
     idColumn: routines.id,
@@ -251,7 +277,7 @@ export function fromRemoteRow(entity: SyncedEntity, raw: Record<string, unknown>
   const row: Record<string, unknown> = {};
   for (const field of ENTITIES[entity].fields) {
     const rawValue = raw[field.remote];
-    let value: string | number | Date | null;
+    let value: string | number | boolean | string[] | Date | null;
     switch (field.kind) {
       case 'date':
         value = asDate(rawValue);
@@ -259,6 +285,16 @@ export function fromRemoteRow(entity: SyncedEntity, raw: Record<string, unknown>
         break;
       case 'number':
         value = asNumber(rawValue);
+        if (field.required && value === null) return null;
+        break;
+      case 'boolean':
+        value = rawValue === true;
+        break;
+      case 'stringList':
+        value = Array.isArray(rawValue) ? rawValue.map(String) : [];
+        break;
+      case 'exerciseType':
+        value = (exerciseTypes as readonly unknown[]).includes(rawValue) ? (rawValue as ExerciseType) : null;
         if (field.required && value === null) return null;
         break;
       case 'visibility':

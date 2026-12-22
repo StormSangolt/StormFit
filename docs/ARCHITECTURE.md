@@ -46,7 +46,7 @@ events.
 | `sync` | Outbox queue, push, pull, remote (PostgREST), server health, sync status. |
 | `workout` | Active and saved workouts, sets, rest timer, finish/edit/delete. Finish drops unfinished sets and the exercises removed in the incomplete-sets sheet (outbox deletes in the same transaction). |
 | `routines` | Routine list/editor, start routine. |
-| `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker. |
+| `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker, own exercises («Opprett øvelse», `createCustomExercise` via `writeAndQueue`, #26). |
 | `profile` | Profile, history, calendar, settings, language, body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
 | `hevyImport` | Import workouts or body measurements from a Hevy CSV. |
@@ -59,13 +59,14 @@ Dependency rules:
 Cross-module imports in non-test source (generated from the code; `npm run docs:arch`):
 
 <!-- BEGIN GENERATED:module-graph -->
+- `exercises` → `sync`
 - `hevyImport` → `exercises`, `routines`, `stats`, `sync`, `workout`
 - `profile` → `auth`, `hevyImport`, `routines`, `stats`, `sync`, `workout`
 - `routines` → `exercises`, `sync`, `workout`
 - `stats` → `exercises`, `workout`
 - `workout` → `exercises`, `sync`
 
-Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
+Leaves (no imports from other modules): `auth`, `sync`.
 <!-- END GENERATED:module-graph -->
 
 ## Runtime flows
@@ -133,8 +134,8 @@ Leaves (no imports from other modules): `auth`, `exercises`, `sync`.
 
 ### Pull and conflicts
 
-- `sync/pull.ts` `pullOwnData` fetches own routines, workouts, exercises, sets and
-  body measurements plus tombstones via `RemoteStore`/`PullSource` (`sync/remote.ts` → PostgREST). The fetch reads the
+- `sync/pull.ts` `pullOwnData` fetches own custom exercises, routines, workouts, workout
+  exercises, sets and body measurements plus tombstones via `RemoteStore`/`PullSource` (`sync/remote.ts` → PostgREST). The fetch reads the
   synced entity list and owner columns from `sync/entities.ts`; each remote row is parsed into
   a local row by `fromRemoteRow` from the same mapping, then merged.
 - Incremental cursor in `app_meta`: `server_updated_at` of the newest pulled change, with an
@@ -242,6 +243,7 @@ Synced entities, in push order (generated from the code; `npm run docs:arch`):
 <!-- BEGIN GENERATED:synced-entities -->
 | Synced entity | Local SQLite table |
 | --- | --- |
+| `workouts.exercises` | `exercises` |
 | `workouts.routines` | `routines` |
 | `workouts.routine_exercises` | `routine_exercises` |
 | `workouts.workouts` | `workouts` |
@@ -250,7 +252,9 @@ Synced entities, in push order (generated from the code; `npm run docs:arch`):
 | `workouts.body_measurements` | `body_measurements` |
 <!-- END GENERATED:synced-entities -->
 
-- Local-only: `exercises` (seeded from `apps/mobile/assets/data/starter-exercises.json`, or from the gitignored local `apps/mobile/assets/data/hevy-exercises.json` when present via Metro resolver; see [LICENSE](../LICENSE) and [NOTICE](../NOTICE); `workouts.exercises` on the server must hold the same UUIDs: migrations seed only the starter list, a Hevy list is loaded with `npm run db:exercise-library`), `exercise_rest`, `app_meta` (pull
+- Of `exercises`, only the user's own are synced (both ways, no deletes yet); they go first, so rows
+  naming them never arrive before them.
+- Local-only: the exercise library (seeded from `apps/mobile/assets/data/starter-exercises.json`, or from the gitignored local `apps/mobile/assets/data/hevy-exercises.json` when present via Metro resolver; see [LICENSE](../LICENSE) and [NOTICE](../NOTICE); `workouts.exercises` on the server must hold the same UUIDs: migrations seed only the starter list, a Hevy list is loaded with `npm run db:exercise-library`), `exercise_rest`, `app_meta` (pull
   cursor, bookkeeping), `outbox`.
 - The column mapping between local and remote rows lives only in `sync/entities.ts`: one entry
   per synced entity (local table, field kinds, owner, parent, remote-only columns). Outbox

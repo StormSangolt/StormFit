@@ -264,6 +264,7 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
               userId={userId}
               selected={items.map((i) => i.exerciseId)}
               onToggle={togglePicked}
+              onCreated={togglePicked}
               hideFilters={keyboardOpen}
               onShowExercise={(exerciseId) => {
                 Keyboard.dismiss();

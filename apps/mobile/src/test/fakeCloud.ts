@@ -357,6 +357,7 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
       if (offline) return { ok: false, message: NETWORK_MESSAGE };
       const after = serverUpdatedAt && since ? Date.parse(since) : null;
       const data: RemoteSnapshot = {
+        exercises: [],
         routines: [],
         routineExercises: [],
         workouts: [],

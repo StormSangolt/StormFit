@@ -30,6 +30,7 @@ const MIN = 60_000;
 const library = TEST_EXERCISES;
 
 const EMPTY: RemoteSnapshot = {
+  exercises: [],
   routines: [],
   routineExercises: [],
   workouts: [],
