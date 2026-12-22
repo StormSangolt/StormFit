@@ -9,7 +9,7 @@
  */
 import type { SetKind } from '@/db/schema';
 import { fail, ok, type Result } from '@/lib/result';
-import { SET_FIELD_MAX } from '@/modules/workout';
+import { SET_FIELD_MAX, WORKOUT_TITLE_MAX } from '@/modules/workout';
 
 import { parseCsv } from './csv';
 import { HEVY_IMPORT_ERRORS } from './errors';
@@ -18,8 +18,6 @@ import type { HevyExercise, HevyFile, HevySet, HevyWorkout, SkipNote } from './t
 const REQUIRED = ['title', 'start_time', 'exercise_title', 'reps'] as const;
 const LB_IN_KG = 0.45359237;
 const MILE_IN_M = 1609.344;
-/** `workouts.title` on the server: `length(title) <= 200`, counted in characters. */
-const TITLE_MAX = 200;
 
 // English as Hevy writes it, plus Norwegian in case the export follows the phone's language.
 const MONTHS: Record<string, number> = {
@@ -167,8 +165,8 @@ export function parseHevyCsv(text: string): Result<HevyFile> {
       const endedAt = parseHevyDate(end, endOffset);
       const characters = Array.from(title);
       const workout: HevyWorkout = {
-        title: characters.slice(0, TITLE_MAX).join(''),
-        titleShortened: characters.length > TITLE_MAX,
+        title: characters.slice(0, WORKOUT_TITLE_MAX).join(''),
+        titleShortened: characters.length > WORKOUT_TITLE_MAX,
         invalidSets: 0,
         sourceStart: startTime.wallClock,
         startedAt,
