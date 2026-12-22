@@ -5,8 +5,6 @@ import type { AppDb } from '@/db';
 import { exercises, type SetKind, sets, workoutExercises, workouts } from '@/db/schema';
 import { isWorkingSet } from '@/lib/setRules';
 
-import { muscleBalance, type MuscleBalance } from './muscleBalance';
-
 export const PRIMARY_SET_WEIGHT = 1;
 export const SECONDARY_SET_WEIGHT = 0.5;
 
@@ -103,14 +101,6 @@ export function summarizeMuscleTraining(
     .sort((a, b) => (a.sets !== b.sets ? a.sets - b.sets : a.muscle.localeCompare(b.muscle)))
     .slice(0, size);
   return { most, least };
-}
-
-export { BALANCE_REGIONS, type BalanceRegion } from './muscleBalance';
-export type MuscleBalanceSummary = MuscleBalance;
-
-/** @deprecated Use `muscleBalance` from `./muscleBalance` instead. */
-export function summarizeMuscleBalance(counts: Readonly<MuscleCounts>): MuscleBalanceSummary {
-  return muscleBalance(counts);
 }
 
 export interface MuscleExerciseContribution {

@@ -1,11 +1,11 @@
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import {
+  muscleBalance,
   countMuscleSets,
   loadMuscleCountsForRange,
   normalizeMuscleCounts,
   rankMuscleCounts,
-  summarizeMuscleBalance,
   summarizeMuscleTraining,
 } from '@/modules/stats';
 import {
@@ -70,7 +70,7 @@ describe('4.1 Muscle set counting (#53)', () => {
       { muscle: 'triceps', sets: 5 },
     ]);
 
-    const balance = summarizeMuscleBalance(counts);
+    const balance = muscleBalance(counts);
     expect(balance.regions).toEqual({
       chest: 10,
       back: 10,

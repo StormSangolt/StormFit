@@ -6,7 +6,7 @@ import Svg, { Line, Polygon, Text as SvgText } from 'react-native-svg';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
 
-import { BALANCE_REGIONS, type BalanceRegion } from './muscleCounts';
+import { BALANCE_REGIONS, type BalanceRegion } from './muscleBalance';
 
 /** Sets per muscle group for one period (six values: chest, back, legs, shoulders, arms, core). */
 export type MuscleBalanceValues = Readonly<Record<BalanceRegion, number>>;

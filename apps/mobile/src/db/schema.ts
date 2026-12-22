@@ -42,7 +42,6 @@ export const outbox = sqliteTable(
 );
 
 export type OutboxRow = typeof outbox.$inferSelect;
-export type NewOutboxRow = typeof outbox.$inferInsert;
 
 /*
  * Workout data, mirroring the `workouts` schema in Postgres.
@@ -149,7 +148,6 @@ export const sets = sqliteTable(
 
 export type ExerciseRow = typeof exercises.$inferSelect;
 export type WorkoutRow = typeof workouts.$inferSelect;
-export type WorkoutExerciseRow = typeof workoutExercises.$inferSelect;
 export type SetRow = typeof sets.$inferSelect;
 
 /** Small local key/value store for app bookkeeping (e.g. which exercise list is seeded). */
@@ -212,8 +210,6 @@ export const routineExercises = sqliteTable(
   (t) => [index('routine_exercises_routine_idx').on(t.routineId)],
 );
 
-export type RoutineRow = typeof routines.$inferSelect;
-export type RoutineExerciseRow = typeof routineExercises.$inferSelect;
 
 /**
  * Body measurements (bodyweight and optional body-composition / circumference

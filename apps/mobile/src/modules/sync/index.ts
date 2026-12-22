@@ -3,7 +3,7 @@
  * upserts while the user is signed in. Pulling (feed, own history on a new
  * phone) comes later (#38).
  */
-export type { NewOutboxRow, OutboxRow } from '@/db/schema';
+export type { OutboxRow } from '@/db/schema';
 export { SYNC_ERRORS } from './errors';
 export {
   enqueue,

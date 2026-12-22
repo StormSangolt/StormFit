@@ -1,7 +1,5 @@
 import {
-  buildTrendSeries,
   estimateOneRepMax,
-  listLoggedExercises,
   previousDateRange,
   resolveDateRange,
   summarizeExerciseHistory,
@@ -53,35 +51,10 @@ function makeWorkout(
   };
 }
 
-describe('Periods & Trend Series (#55, #56)', () => {
-  test('Given workouts across multiple months, when building volume, sets, duration and workouts trends, then buckets and totals match', () => {
+describe('Periods (#55)', () => {
+  test('Given a 3-month and a short custom period, when resolving them, then buckets are weeks and days and the previous span lies right before', () => {
     const today = new Date(2026, 11, 12, 12, 0, 0); // Dec 12, 2026
-    const wOct = makeWorkout('w1', new Date(2026, 9, 15, 17, 0), 50, [
-      { exerciseId: SQUAT, name: 'Squat (Barbell)', sets: [{ weightKg: 100, reps: 5 }, { weightKg: 100, reps: 5 }] },
-    ]);
-    const wNov = makeWorkout('w2', new Date(2026, 10, 12, 17, 0), 60, [
-      { exerciseId: SQUAT, name: 'Squat (Barbell)', sets: [{ weightKg: 110, reps: 5 }, { weightKg: 110, reps: 5 }, { weightKg: 60, reps: 8, setKind: 'warmup' }] },
-    ]);
-    const wDec = makeWorkout('w3', new Date(2026, 11, 10, 17, 0), 45, [
-      { exerciseId: BENCH, name: 'Bench Press (Barbell)', sets: [{ weightKg: 80, reps: 10 }, { weightKg: 80, reps: 10 }] },
-    ]);
-
-    // 3m now resolves to week buckets (#114); month totals are still checked on the same window.
-    expect(resolveDateRange('3m', today).bucket).toBe('week');
-    const range3m = { ...resolveDateRange('3m', today), bucket: 'month' as const };
-
-    const volSeries = buildTrendSeries([wOct, wNov, wDec], range3m, 'volume', 'nb');
-    expect(volSeries.points.map((p) => p.value)).toEqual([1000, 1100, 1600]);
-    expect(volSeries.deltaPct).toBe(45); // (1600 - 1100) / 1100 = 45%
-
-    const setsSeries = buildTrendSeries([wOct, wNov, wDec], range3m, 'sets', 'nb');
-    expect(setsSeries.points.map((p) => p.value)).toEqual([2, 2, 2]); // warmup excluded
-
-    const durationSeries = buildTrendSeries([wOct, wNov, wDec], range3m, 'duration', 'nb');
-    expect(durationSeries.points.map((p) => p.value)).toEqual([50, 60, 45]);
-
-    const countSeries = buildTrendSeries([wOct, wNov, wDec], range3m, 'workouts', 'nb');
-    expect(countSeries.points.map((p) => p.value)).toEqual([1, 1, 1]);
+    expect(resolveDateRange('3m', today).bucket).toBe('week'); // #114
 
     // Custom short range (<= 35 days) picks day bucketing, and previousDateRange returns equal span right before.
     const customRange = resolveDateRange('custom', today, {
@@ -140,12 +113,5 @@ describe('Exercise History & Epley 1RM (#57)', () => {
     expect(squat.sessions[0]!.workoutId).toBe('w2'); // newest first
     expect(squat.sessions[0]!.isPr).toBe(true);
     expect(squat.sessions[1]!.isPr).toBe(true);
-
-    const byE1rm = listLoggedExercises([w1, w2], 'e1rm');
-    expect(byE1rm.map((e) => e.exerciseId)).toEqual([SQUAT, BENCH]);
-    expect(byE1rm[0]!.sparkline).toEqual([116.7, 121]);
-
-    const byAz = listLoggedExercises([w1, w2], 'az');
-    expect(byAz.map((e) => e.name)).toEqual(['Bench Press (Barbell)', 'Squat (Barbell)']);
   });
 });

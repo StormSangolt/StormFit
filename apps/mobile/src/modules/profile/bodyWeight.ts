@@ -52,19 +52,3 @@ export function summarizeBodyWeight(
     points,
   };
 }
-
-/** Returns the weight of the last measurement on or before `date` (full calendar day), or null if there is none. */
-export function weightOn(entries: readonly BodyWeightEntry[], date: Date): number | null {
-  const target = endOfDayMs(date);
-  let result: number | null = null;
-  let resultTime = -Infinity;
-
-  for (const entry of entries) {
-    const time = entry.date.getTime();
-    if (time <= target && time >= resultTime) {
-      result = entry.weightKg;
-      resultTime = time;
-    }
-  }
-  return result;
-}
