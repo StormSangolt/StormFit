@@ -16,6 +16,7 @@ export {
   type CustomExerciseValidation,
   type CustomExerciseValue,
 } from './customExercise';
+export { createCustomExercise, type CreateExerciseDeps } from './customExerciseStorage';
 export { BUNDLED_EXERCISES } from './bundledExercises';
 export { starterReplacements, type StarterReplacement } from './starterReplacements';
 export { useExerciseLibrarySeed } from './useExerciseLibrary';

@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ClearableTextInput, DismissKeyboard } from '@/lib/ui';
 
+import { CreateExerciseForm } from './CreateExerciseForm';
+import type { CreateExerciseDeps } from './customExerciseStorage';
 import { ExerciseArtwork } from './ExerciseArtwork';
 import { sortBySimilarity } from './similar';
 import { buildExercisePickerSections, getRecentExerciseUsage } from './recent';
@@ -31,11 +33,15 @@ interface ListProps {
   /** Picked exercise ids, in order; each shows its number. */
   selected: readonly string[];
   onToggle: (exerciseId: string) => void;
+  /** An own exercise was just made with «Opprett øvelse» (#26). */
+  onCreated: (exerciseId: string) => void;
+  /** Clock and ids for «Opprett øvelse»; tests pass fixed ones. */
+  createDeps?: Omit<CreateExerciseDeps, 'db'>;
   /** Hides the filter chips to leave room for results; a chosen filter still applies. */
   hideFilters?: boolean;
 }
 
-interface Props extends Omit<ListProps, 'selected' | 'onToggle'> {
+interface Props extends Omit<ListProps, 'selected' | 'onToggle' | 'onCreated'> {
   onConfirm: (exerciseIds: string[]) => void;
   onCancel: () => void;
 }
@@ -49,6 +55,8 @@ export function ExercisePickerList({
   onShowExercise,
   selected,
   onToggle,
+  onCreated,
+  createDeps,
   hideFilters,
 }: ListProps) {
   const { t } = useTranslation('exercises');
@@ -57,8 +65,16 @@ export function ExercisePickerList({
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
   const [equipment, setEquipment] = useState<Equipment | null>(null);
+  const [creating, setCreating] = useState(false);
+  /** Goes up for each exercise made here, so the list is read again. */
+  const [createdCount, setCreatedCount] = useState(0);
 
-  const results = useMemo(() => searchExercises(db, { query, muscle, equipment }), [db, query, muscle, equipment]);
+  const results = useMemo(
+    () => searchExercises(db, { query, muscle, equipment, userId }),
+    // `createdCount` is not used in the search; it makes the list read the database again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db, query, muscle, equipment, userId, createdCount],
+  );
   const recentUsage = useMemo(() => (userId ? getRecentExerciseUsage(db, userId) : []), [db, userId]);
   const sections = useMemo(
     () =>
@@ -99,6 +115,12 @@ export function ExercisePickerList({
         </>
       )}
 
+      {userId ? (
+        <Pressable style={styles.create} onPress={() => setCreating(true)} accessibilityRole="button">
+          <Text style={styles.link}>{t('create.open')}</Text>
+        </Pressable>
+      ) : null}
+
       <SectionList
         style={styles.flex}
         contentContainerStyle={styles.list}
@@ -132,6 +154,24 @@ export function ExercisePickerList({
           />
         )}
       />
+
+      {/* A modal over the list, so the search and filters are kept and Android back only closes the form. */}
+      {userId ? (
+        <Modal visible={creating} animationType="slide" onRequestClose={() => setCreating(false)}>
+          <CreateExerciseForm
+            db={db}
+            createDeps={createDeps}
+            userId={userId}
+            initialName={query}
+            onCreated={(id) => {
+              setCreating(false);
+              setCreatedCount((n) => n + 1);
+              onCreated(id);
+            }}
+            onCancel={() => setCreating(false)}
+          />
+        </Modal>
+      ) : null}
     </>
   );
 }
@@ -160,7 +200,12 @@ export function ExercisePickerScreen({ onConfirm, onCancel, ...list }: Props) {
           <View style={styles.headerSpacer} />
         </View>
 
-        <ExercisePickerList {...list} selected={selected} onToggle={toggle} />
+        <ExercisePickerList
+          {...list}
+          selected={selected}
+          onToggle={toggle}
+          onCreated={(id) => onConfirm(replacing ? [id] : [...selected, id])}
+        />
 
         {selected.length > 0 ? (
           <Pressable
@@ -345,6 +390,7 @@ const createStyles = (colors: ThemeColors) =>
     chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
     chipText: { fontSize: 13, fontWeight: '600', color: colors.text },
     chipTextActive: { color: colors.onPrimary, fontWeight: '700' },
+    create: { alignSelf: 'flex-start', marginHorizontal: spacing.screen, paddingVertical: 6 },
     list: { padding: spacing.screen, gap: 8 },
     sectionHeader: {
       fontSize: 13,

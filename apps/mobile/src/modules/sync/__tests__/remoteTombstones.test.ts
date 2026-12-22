@@ -27,7 +27,7 @@ describe('#173 pull before the tombstones migration is deployed', () => {
       const result = await supabaseRemote(stubClient({ code, message: 'relation does not exist' })).fetchOwnData(USER);
       expect(result).toEqual({
         ok: true,
-        data: { routines: [], routineExercises: [], workouts: [], workoutExercises: [], sets: [], bodyMeasurements: [], tombstones: [] },
+        data: { exercises: [], routines: [], routineExercises: [], workouts: [], workoutExercises: [], sets: [], bodyMeasurements: [], tombstones: [] },
       });
     }
   });

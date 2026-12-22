@@ -202,7 +202,7 @@ describe('#169 deletes that wait in the queue', () => {
     const source = {
       fetchOwnData: async () => ({
         ok: true as const,
-        data: { routines: [], routineExercises: [], workouts: [], workoutExercises: [], sets: leaked, bodyMeasurements: [], tombstones: [] },
+        data: { exercises: [], routines: [], routineExercises: [], workouts: [], workoutExercises: [], sets: leaked, bodyMeasurements: [], tombstones: [] },
       }),
     };
 

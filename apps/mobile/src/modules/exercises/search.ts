@@ -1,4 +1,4 @@
-import { and, type AnyColumn, asc, isNull, like, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, type AnyColumn, asc, eq, isNull, like, notInArray, or, sql, type SQL } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
 import { exercises, type ExerciseRow } from '@/db/schema';
@@ -52,6 +52,8 @@ export interface ExerciseFilter {
   /** Matches when the muscle is a primary muscle. */
   muscle?: MuscleGroup | null;
   equipment?: Equipment | null;
+  /** Leaves out other accounts' own exercises stored on this phone. */
+  userId?: string;
   limit?: number;
 }
 
@@ -70,6 +72,7 @@ export function searchExercises(db: AppDb, filter: ExerciseFilter = {}): Exercis
   // A starter exercise the Hevy list has replaced would show up twice (#142).
   const replaced = [...starterReplacements(db).keys()];
   if (replaced.length > 0) conditions.push(notInArray(exercises.id, replaced));
+  if (filter.userId) conditions.push(or(isNull(exercises.ownerId), eq(exercises.ownerId, filter.userId))!);
   const expandedGroups: string[][] = [];
 
   for (const word of (filter.query ?? '').trim().split(/\s+/).filter(Boolean)) {

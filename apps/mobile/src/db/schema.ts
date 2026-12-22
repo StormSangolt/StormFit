@@ -85,6 +85,8 @@ export const exercises = sqliteTable(
     defaultRestSec: integer('default_rest_sec').notNull().default(90),
     isCustom: integer('is_custom', { mode: 'boolean' }).notNull().default(false),
     ownerId: text('owner_id'),
+    /** Set on the user's own exercises, which sync; null for library rows. */
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
   },
   (t) => [index('exercises_name_idx').on(t.name)],
 );

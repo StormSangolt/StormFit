@@ -59,5 +59,30 @@
     "suspension": "Slynge (TRX)",
     "none": "Kroppsvekt",
     "other": "Annet"
+  },
+  "create": {
+    "open": "+ Opprett øvelse",
+    "title": "Ny øvelse",
+    "name": "Navn",
+    "typeLabel": "Type",
+    "equipmentLabel": "Utstyr",
+    "muscleLabel": "Primærmuskel (valgfritt)",
+    "save": "Opprett",
+    "type": {
+      "weight_reps": "kg × reps",
+      "reps_only": "Bare reps",
+      "bodyweight_weighted": "Kroppsvekt + kg",
+      "bodyweight_assisted": "Assistert kroppsvekt",
+      "duration": "Tid",
+      "distance_duration": "Distanse og tid",
+      "short_distance_weight": "Kg og distanse",
+      "floors_duration": "Etasjer og tid",
+      "steps_duration": "Skritt og tid"
+    },
+    "error": {
+      "name": "Navnet må ha {{min}}–{{max}} tegn.",
+      "type": "Velg en type.",
+      "duplicate": "Det finnes allerede en øvelse med det navnet."
+    }
   }
 }

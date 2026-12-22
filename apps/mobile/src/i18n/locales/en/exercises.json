@@ -59,5 +59,30 @@
     "suspension": "Suspension (TRX)",
     "none": "Bodyweight",
     "other": "Other"
+  },
+  "create": {
+    "open": "+ Create exercise",
+    "title": "New exercise",
+    "name": "Name",
+    "typeLabel": "Type",
+    "equipmentLabel": "Equipment",
+    "muscleLabel": "Primary muscle (optional)",
+    "save": "Create",
+    "type": {
+      "weight_reps": "kg × reps",
+      "reps_only": "Reps only",
+      "bodyweight_weighted": "Bodyweight + kg",
+      "bodyweight_assisted": "Assisted bodyweight",
+      "duration": "Time",
+      "distance_duration": "Distance and time",
+      "short_distance_weight": "Kg and distance",
+      "floors_duration": "Floors and time",
+      "steps_duration": "Steps and time"
+    },
+    "error": {
+      "name": "The name must be {{min}}–{{max}} characters.",
+      "type": "Pick a type.",
+      "duplicate": "An exercise with that name already exists."
+    }
   }
 }
