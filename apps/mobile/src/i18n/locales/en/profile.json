@@ -60,6 +60,21 @@
       "unavailable": "Sharing is not available on this device.",
       "json": "Export to JSON (everything)",
       "emptyJson": "Nothing to export yet."
+    },
+    "deleteAccount": {
+      "button": "Delete account",
+      "busy": "Deleting account …",
+      "title": "Delete your account?",
+      "message": "Workouts, routines, your own exercises, body weight and profile are deleted for good, on the server and on this phone. This cannot be undone. To keep anything, export it first.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "close": "OK",
+      "offlineTitle": "No connection",
+      "offline": "Deleting your account needs a connection. Nothing on this phone was deleted. Try again when you are online.",
+      "failedTitle": "Could not delete the account",
+      "failed": "Something went wrong on the server ({{code}}). Nothing on this phone was deleted. Try again.",
+      "localDataLeftTitle": "Account deleted",
+      "localDataLeft": "Some data was left on this phone ({{code}}). Remove it by deleting the app."
     }
   },
   "calendar": {

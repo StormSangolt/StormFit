@@ -15,6 +15,7 @@ export {
   type QueuedChange,
 } from './outbox';
 export { adoptLocalUser, type AdoptResult } from './adopt';
+export { clearLocalUser } from './clearUser';
 export { useAdoptLocalUser, type AdoptState } from './useAdoptLocalUser';
 export {
   ENTITIES,

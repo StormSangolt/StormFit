@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { log } from '@/lib/log';
+import { fail as failWith, ok, type Result } from '@/lib/result';
 import { supabase } from '@/lib/supabase';
 import { AUTH_ERRORS } from './errors';
 import { type AuthErrorKey, authErrorKey, cleanCode, normalizeEmail } from './form';
@@ -50,6 +51,19 @@ export async function verifySignUpCode(email: string, code: string): Promise<Aut
 export async function resendSignUpCode(email: string): Promise<AuthResult> {
   const { error } = await supabase.auth.resend({ email: normalizeEmail(email), type: 'signup' });
   return error ? fail(error, 'resendSignUpCode') : { ok: true, needsCode: true };
+}
+
+/**
+ * Deletes the signed-in user's account and everything it owns on the server (#28). Asking again
+ * after a lost answer is safe. The session on this phone stays; the caller signs out.
+ */
+export async function deleteAccount(client: Pick<SupabaseClient, 'rpc'> = supabase): Promise<Result> {
+  const { error, status } = await client.rpc('delete_own_account');
+  if (!error) return ok();
+  // supabase-js reports status 0 when the request never got an answer.
+  const reason = status === 0 ? AUTH_ERRORS.deleteAccountOffline : AUTH_ERRORS.deleteAccountFailed;
+  log.warn(reason.meaning, { code: reason.code, flow: 'auth', operation: 'deleteAccount', status: status || null, offline: status === 0 });
+  return failWith(reason);
 }
 
 /** How long «Logg ut» waits for the server before signing out this phone alone (#246). */

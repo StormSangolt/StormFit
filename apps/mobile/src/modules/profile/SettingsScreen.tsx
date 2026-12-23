@@ -18,21 +18,23 @@ import {
 } from '@/lib/preferences';
 import { log } from '@/lib/log';
 import { ACCENT_SWATCHES, radius, spacing, useTheme } from '@/lib/theme';
-import { DismissKeyboard, SegmentedControl } from '@/lib/ui';
+import { confirm, DismissKeyboard, SegmentedControl } from '@/lib/ui';
 import { WEIGHT_UNITS, type WeightUnit } from '@/lib/weight';
-import { signOut, useAuth } from '@/modules/auth';
+import { AUTH_ERRORS, signOut, useAuth } from '@/modules/auth';
 import { workoutsToCsv } from '@/modules/hevyImport';
 import { useSyncStatus } from '@/modules/sync';
 import { getWorkoutViews, listFinishedWorkoutIds, type RepositoryDeps } from '@/modules/workout';
 
 import { buildDataExport } from './dataExport';
+import { deleteAccountAndLocalData, EXPORT_FILES } from './deleteAccount';
 import { PROFILE_ERRORS } from './errors';
 import { LanguagePicker } from './LanguagePicker';
 
 /**
  * Settings screen (`/settings`, opened from the Profile gear button):
  * Appearance (theme + accent), Training (kg/lbs, rest sound, language),
- * Data & Integrations (sync problems, Hevy import, privacy statement, CSV and JSON export), and Account.
+ * Data & Integrations (sync problems, Hevy import, privacy statement, CSV and JSON export), and Account
+ * (sign out, delete the account).
  */
 export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
   const { t } = useTranslation('profile');
@@ -101,7 +103,7 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
   const exportCsv = () =>
     shareExport(
       'exportCsv',
-      { name: 'stormfit-workouts.csv', mimeType: 'text/csv', UTI: 'public.comma-separated-values-text' },
+      { name: EXPORT_FILES.csv, mimeType: 'text/csv', UTI: 'public.comma-separated-values-text' },
       (id) => {
         const ids = listFinishedWorkoutIds(deps.db, id, null);
         return ids.length === 0 ? null : workoutsToCsv(getWorkoutViews(deps.db, ids), preferences.weightUnit);
@@ -109,7 +111,7 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
     );
 
   const exportJson = () =>
-    shareExport('exportJson', { name: 'stormfit-data.json', mimeType: 'application/json', UTI: 'public.json' }, (id) =>
+    shareExport('exportJson', { name: EXPORT_FILES.json, mimeType: 'application/json', UTI: 'public.json' }, (id) =>
       buildDataExport(deps.db, id, deps.now(), {
         email: offline ? null : (session?.user.email ?? null),
         createdAt: offline ? null : (session?.user.created_at ?? null),
@@ -117,6 +119,31 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
         settings: preferences,
       }),
     );
+
+  const [deleting, setDeleting] = useState(false);
+
+  /** Results are dialogs, not text on the page: nothing moves, and they show after sign-out too. */
+  const askDeleteAccount = async () => {
+    if (!userId || deleting) return;
+    const sure = await confirm({
+      title: t('settings.deleteAccount.title'),
+      message: t('settings.deleteAccount.message'),
+      confirmLabel: t('settings.deleteAccount.confirm'),
+      cancelLabel: t('settings.deleteAccount.cancel'),
+      destructive: true,
+    });
+    if (!sure) return;
+    setDeleting(true);
+    const outcome = await deleteAccountAndLocalData(deps.db, userId).finally(() => setDeleting(false));
+    if (outcome.kind === 'deleted') return;
+    const text =
+      outcome.kind === 'localDataLeft' ? 'localDataLeft' : outcome.code === AUTH_ERRORS.deleteAccountOffline.code ? 'offline' : 'failed';
+    await confirm({
+      title: t(`settings.deleteAccount.${text}Title`),
+      message: t(`settings.deleteAccount.${text}`, { code: outcome.code }),
+      confirmLabel: t('settings.deleteAccount.close'),
+    });
+  };
 
   return (
     <DismissKeyboard>
@@ -369,11 +396,25 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
                       styles.signOut,
                       { backgroundColor: colors.dangerSoft },
                       pressed && styles.pressed,
+                      deleting && styles.disabled,
                     ]}
                     onPress={() => void signOut()}
+                    disabled={deleting}
                     accessibilityRole="button"
                   >
                     <Text style={[styles.signOutText, { color: colors.danger }]}>{tAuth('signOut')}</Text>
+                  </Pressable>
+                  <Pressable
+                    testID="settings-delete-account"
+                    style={({ pressed }) => [styles.deleteAccount, pressed && styles.pressed, deleting && styles.disabled]}
+                    onPress={() => void askDeleteAccount()}
+                    disabled={deleting}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: deleting, busy: deleting }}
+                  >
+                    <Text style={[styles.deleteAccountText, { color: colors.danger }]}>
+                      {t(deleting ? 'settings.deleteAccount.busy' : 'settings.deleteAccount.button')}
+                    </Text>
                   </Pressable>
                 </>
               )}
@@ -478,6 +519,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   signOutText: { fontSize: 15, fontWeight: '700' },
+  deleteAccount: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  deleteAccountText: { fontSize: 15, fontWeight: '500' },
   version: { fontSize: 12, textAlign: 'center', marginTop: 4 },
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.5 },
