@@ -263,7 +263,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   workout. `social.processed_events` makes a repeated event harmless; of several events about the
   same workout the newest wins. Private workouts get a row too, which RLS shows only to the owner.
   Handled messages are deleted; one that fails 60 times (about an hour) goes to
-  `pgmq.a_social_workout_events`. `workout.deleted.v1` waits in the same queue until #10.
+  `pgmq.a_social_workout_events`; after fixing the cause, send its `message` again with
+  `pgmq.send('social_workout_events', message)`. `workout.deleted.v1` waits in the same queue until #10.
 - Migrations are applied to cloud by the *Deploy database* workflow; see `OPERATIONS.md`.
 
 ## Local vs remote data
