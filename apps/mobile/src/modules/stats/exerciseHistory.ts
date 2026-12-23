@@ -2,7 +2,7 @@
 import type { WorkoutView } from '@/modules/workout';
 
 import { canHavePersonalRecord } from './prMarks';
-import { advancePrBaseline, detectSetPersonalRecords, emptyPrBaseline, type ExercisePrBaseline } from './records';
+import { detectSetPersonalRecords, emptyPrBaseline, type ExercisePrBaseline } from './records';
 
 export interface ExerciseHistorySet {
   weightKg: number | null;
@@ -47,7 +47,7 @@ export function exerciseHistory(
       const canPr = canHavePersonalRecord(exercise.type);
       for (const set of exercise.sets) {
         const check = detectSetPersonalRecords(set, state, exercise.type, workout.bodyWeightKg);
-        state = advancePrBaseline(state, set, exercise.type, workout.bodyWeightKg);
+        state = check.nextBaseline ?? state;
         const isPr = canPr && check.kinds.length > 0;
         if (set.completedAt === null || (set.setKind === 'warmup' && !isPr)) continue;
         sets.push({ weightKg: set.weightKg, reps: set.reps, isPr });

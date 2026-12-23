@@ -29,6 +29,7 @@ import {
   updateSet,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
+import { prNoticeForSetChange } from '@/wiring/livePersonalRecords';
 
 jest.mock('@/modules/auth', () => ({ useAuth: () => ({ session: null }) }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -95,6 +96,18 @@ describe('Body weight in volume and estimated 1RM (#59)', () => {
     const baselines = loadExercisePrBaselines(db, USER, [PULL_UP, ASSISTED], { before: view.startedAt });
     return detectWorkoutPersonalRecords(view, baselines).map((r) => r.kind);
   };
+
+  /** The PR marks of each set in the workout: live in the workout, and in the exercise's history. */
+  const marks = (id: string) => {
+    const view = getWorkoutView(db, id)!;
+    const live = personalRecordSetIds(view, loadExercisePrBaselines(db, USER, [PULL_UP], { before: view.startedAt }));
+    const rows = exerciseHistory(loadWorkoutsInRange(db, USER, { from: dec(1), to: dec(31) }), PULL_UP);
+    return {
+      live: view.exercises.flatMap((e) => e.sets.map((s) => live.has(s.id))),
+      history: rows.find((r) => r.workoutId === id)!.sets.map((s) => s.isPr),
+    };
+  };
+  const isE1rmPr = (id: string) => loadWorkoutComparison(db, USER, getWorkoutView(db, id)!).exercises[0]!.isE1rmPr;
 
   test('Given 78 kg logged on 10 December, when pull-ups +10 kg × 5 are logged that day or later, then the set counts as 88 kg × 5 in volume and 1RM', () => {
     weigh(dec(10, 12), 78);
@@ -185,6 +198,68 @@ describe('Body weight in volume and estimated 1RM (#59)', () => {
     const views = loadWorkoutsInRange(db, USER, { from: dec(1), to: dec(31) });
     expect(exerciseHistory(views, PULL_UP).map((r) => r.sets[0]!.isPr)).toEqual([true, false]);
     expect(loadLatestRecords(db, USER)).toMatchObject([{ kind: 'best_e1rm', value: 102.7 }]);
+  });
+
+  test('Given only weighted history, when 0 kg × 15 and 0 kg × 12 are logged in one workout, then the workout and the history mark the same sets (#223)', () => {
+    weigh(dec(9, 12), 78);
+    log(dec(10), [[PULL_UP, [{ weightKg: 10, reps: 5 }]]]);
+    const id = log(dec(14), [[PULL_UP, [{ weightKg: 0, reps: 15 }, { weightKg: 0, reps: 12 }]]]);
+
+    // 78 × 12 is a higher 1RM (109.2) than 88 × 5 (102.7); 15 reps give no estimate.
+    expect(marks(id)).toEqual({ live: [false, true], history: [false, true] });
+  });
+
+  test('Given an earlier set above 12 reps, when a set gives a better 1RM, then it is a 1RM record (#223)', () => {
+    weigh(dec(9, 12), 78);
+    log(dec(10), [[PULL_UP, [{ weightKg: 10, reps: 5 }, { weightKg: 10, reps: 15 }]]]);
+    const id = log(dec(14), [[PULL_UP, [{ weightKg: 10, reps: 8 }]]]);
+
+    expect(recordKinds(id)).toContain('best_e1rm');
+    expect(marks(id)).toEqual({ live: [true], history: [true] });
+    expect(isE1rmPr(id)).toBe(true);
+  });
+
+  test('Given a gain in body weight and no earlier set with as many reps, when the set is weaker at the same body weight, then it is no 1RM record (#223)', () => {
+    weigh(dec(9, 12), 78);
+    log(dec(10), [[PULL_UP, [{ weightKg: 10, reps: 5 }]]]);
+    weigh(dec(12, 12), 82);
+    // 87 × 6 = 104.4 beats the old 102.7, but +10 kg × 5 at 82 kg would be 107.3.
+    const id = log(dec(14), [[PULL_UP, [{ weightKg: 5, reps: 6 }]]]);
+
+    expect(recordKinds(id)).not.toContain('best_e1rm');
+    expect(marks(id)).toEqual({ live: [false], history: [false] });
+    expect(isE1rmPr(id)).toBe(false);
+  });
+
+  test('Given a 1RM that only body weight raised, when a better set is logged at a lower body weight, then it is a 1RM record everywhere (#223)', () => {
+    weigh(dec(9, 12), 78);
+    log(dec(10), [[PULL_UP, [{ weightKg: 10, reps: 5 }]]]);
+    weigh(dec(11, 12), 90);
+    const heavier = log(dec(12), [[PULL_UP, [{ weightKg: 10, reps: 5 }]]]);
+    weigh(dec(13, 12), 80);
+    const better = log(dec(14), [[PULL_UP, [{ weightKg: 10, reps: 6 }]]]);
+
+    expect(recordKinds(heavier)).not.toContain('best_e1rm');
+    // 90 × 6 = 108: below the 116.7 from 90 kg body weight, above the 102.7 that was the record.
+    const view = getWorkoutView(db, better)!;
+    const baselines = loadExercisePrBaselines(db, USER, [PULL_UP], { before: view.startedAt });
+    expect(detectWorkoutPersonalRecords(view, baselines).find((r) => r.kind === 'best_e1rm')).toMatchObject({
+      value: 108,
+      previousValue: 102.7,
+    });
+    expect(isE1rmPr(better)).toBe(true);
+  });
+
+  test('Given a set that is a record in both reps and 1RM, when it is shown, then the notice and the latest records name the same kind (#223)', () => {
+    log(dec(10), [[BENCH, [{ weightKg: 80, reps: 5 }]]]);
+    const id = log(dec(14), [[BENCH, [{ weightKg: 80, reps: 6 }]]]);
+    const view = getWorkoutView(db, id)!;
+    const set = view.exercises[0]!.sets[0]!;
+    const before = { ...view, exercises: view.exercises.map((e) => ({ ...e, sets: [{ ...set, completedAt: null }] })) };
+    const baselines = loadExercisePrBaselines(db, USER, [BENCH], { before: view.startedAt });
+
+    expect(prNoticeForSetChange(before, baselines, set.id, {}, true, dec(14))?.kind).toBe('most_reps_at_weight');
+    expect(loadLatestRecords(db, USER)[0]?.kind).toBe('most_reps_at_weight');
   });
 
   test('Given a workout older than the first measurement, when it is counted, then the first measurement after it is used', () => {

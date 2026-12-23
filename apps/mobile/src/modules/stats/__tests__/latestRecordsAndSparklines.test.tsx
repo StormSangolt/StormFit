@@ -102,7 +102,7 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
 
   /** The records.ts way, one workout at a time: baselines from everything before it. */
   function naiveLatest(ids: string[]): Pick<LatestRecord, 'workoutId' | 'exerciseId' | 'kind' | 'value'>[] {
-    const order = ['top_weight', 'best_e1rm', 'most_reps_at_weight', 'most_reps_without_weight', 'best_session_volume'];
+    const order = ['top_weight', 'most_reps_at_weight', 'most_reps_without_weight', 'best_e1rm', 'best_session_volume'];
     const out: Pick<LatestRecord, 'workoutId' | 'exerciseId' | 'kind' | 'value'>[] = [];
     for (const id of [...ids].reverse()) {
       const view = getWorkoutView(db, id)!;
@@ -142,7 +142,7 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
     expect(latest.map((r) => [r.workoutId, r.exerciseId, r.kind, r.value])).toEqual([
       [w6, SQUAT, 'top_weight', 110],
       [w5, BENCH, 'best_e1rm', 98],
-      [w4, SQUAT, 'best_e1rm', 126.7],
+      [w4, SQUAT, 'most_reps_at_weight', 8],
       [w4, BENCH, 'top_weight', 85],
       [w2, SQUAT, 'top_weight', 105],
     ]);
@@ -165,7 +165,7 @@ describe('Latest records and sparklines from local SQLite (#123)', () => {
     const latest = loadLatestRecords(db, USER, 20);
 
     expect(latest.map((r) => [r.workoutId, r.exerciseId, r.kind, r.value])).toEqual([
-      [ids[3], DIP, 'best_e1rm', 24],
+      [ids[3], DIP, 'most_reps_at_weight', 6],
       [ids[1], PULL_UP, 'most_reps_without_weight', 10],
     ]);
     expect(latest[1]).toMatchObject({ weightKg: null, reps: 10 });

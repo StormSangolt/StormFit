@@ -149,12 +149,12 @@ export function compareWorkoutWithHistory(
       current.recordWeightKg !== null &&
       current.recordWeightKg > best.bestWeightKg;
 
-    const isE1rmPr =
-      best !== null &&
-      best.bestE1rmKg !== null &&
-      current.recordE1rmKg !== null &&
-      current.recordE1rmKg > best.bestE1rmKg &&
-      (e1rmRecordIds?.has(exerciseId) ?? true);
+    const isE1rmPr = e1rmRecordIds
+      ? e1rmRecordIds.has(exerciseId)
+      : best !== null &&
+        best.bestE1rmKg !== null &&
+        current.recordE1rmKg !== null &&
+        current.recordE1rmKg > best.bestE1rmKg;
 
     const isSessionVolumePr =
       !current.assisted &&
