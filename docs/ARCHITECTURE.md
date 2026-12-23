@@ -258,6 +258,12 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   not exposed to the API). The key is stored only in Supabase Vault, `hevy.links` holds its id, and the
   functions answer yes/no or nothing, so no user can read a key back. A trigger on `hevy.links` deletes
   the secret when the link is replaced or removed, also when the account is deleted.
+- Feed (#9): pg_cron runs `social.consume_workout_events()` every minute. It reads
+  `workout.completed.v1` from `social_workout_events` and keeps one `social.feed_items` row per
+  workout. `social.processed_events` makes a repeated event harmless; of several events about the
+  same workout the newest wins. Private workouts get a row too, which RLS shows only to the owner.
+  Handled messages are deleted; one that fails 60 times (about an hour) goes to
+  `pgmq.a_social_workout_events`. `workout.deleted.v1` waits in the same queue until #10.
 - Migrations are applied to cloud by the *Deploy database* workflow; see `OPERATIONS.md`.
 
 ## Local vs remote data

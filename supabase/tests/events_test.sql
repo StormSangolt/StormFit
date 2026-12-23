@@ -22,7 +22,9 @@ select lives_ok(
   'publishing a versioned event works'
 );
 select is(
-  (select count(*)::int from pgmq.q_social_workout_events) - (select social_count from _events_test_before),
+  -- Only this message: the scheduled consumer (#9) may empty the rest of the queue meanwhile.
+  (select count(*)::int from pgmq.q_social_workout_events
+    where message -> 'payload' ->> 'workoutId' = '00000000-0000-0000-0000-000000000001'),
   1,
   'workout.completed.v1 adds one message to social_workout_events even with pre-existing messages'
 );
