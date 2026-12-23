@@ -1,7 +1,10 @@
 export {
+  bodyWeightTrend,
   summarizeBodyWeight,
   type BodyWeightEntry,
   type BodyWeightSummary,
+  type BodyWeightTrend,
+  type BodyWeightTrendPoint,
 } from './bodyWeight';
 export { BodyWeightScreen } from './BodyWeightScreen';
 export {

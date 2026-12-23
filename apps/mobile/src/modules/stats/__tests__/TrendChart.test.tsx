@@ -203,3 +203,38 @@ describe('TrendChart søyler (#114)', () => {
   });
 });
 
+describe('TrendChart with a smoothed trend (#212)', () => {
+  const swinging = [
+    { label: '1. des.', value: 80, trend: 80 },
+    { label: '2. des.', value: 82, trend: 81 },
+    { label: '3. des.', value: 78, trend: 80 },
+  ];
+  const trendLabels = { measured: 'Målt', trend: '7-dagers snitt', callout: (value: string) => `snitt ${value}` };
+
+  test('Given points with a trend, when it renders, then the bold line is the trend, the values are a thin line and the average line is gone', async () => {
+    await render(tree(<TrendChart points={swinging} trendLabels={trendLabels} />));
+    await fireEvent(screen.getByTestId('trend-chart-plot'), 'layout', {
+      nativeEvent: { layout: { width: 220, height: 180 } },
+    });
+
+    // Axis 78 to 82 over 160 px from y = 10: 80 is in the middle, 81 a quarter down.
+    expect(screen.getByTestId('trend-chart-area').props.d).toBe('M10,170 L10,90 L110,50 L210,90 L210,170 Z');
+    expect(screen.getByTestId('trend-chart-values')).toBeTruthy();
+    expect(screen.queryByTestId('trend-chart-average')).toBeNull();
+    const legend = within(screen.getByTestId('trend-chart-legend'));
+    expect(legend.getByText('Målt')).toBeTruthy();
+    expect(legend.getByText('7-dagers snitt')).toBeTruthy();
+  });
+
+  test('Given a point is tapped, when the chart has a trend, then both the value and its trend are shown', async () => {
+    await render(tree(<TrendChart points={swinging} trendLabels={trendLabels} />));
+    const plot = screen.getByTestId('trend-chart-plot');
+    await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 220, height: 180 } } });
+    await fireEvent(plot, 'responderGrant', { nativeEvent: { locationX: 110 } });
+
+    const callout = within(screen.getByTestId('trend-chart-callout'));
+    expect(callout.getByText('82')).toBeTruthy();
+    expect(callout.getByText('snitt 81')).toBeTruthy();
+    expect(callout.getByText('2. des.')).toBeTruthy();
+  });
+});
