@@ -16,7 +16,7 @@
   },
   "crash": {
     "title": "Error and crash reports",
-    "body": "When the app crashes or hits an unexpected error, it may send a report to Sentry in the EU (Frankfurt).\n\nThis is sent: error code and error type, which part of the app it concerned, the server's status code if any, whether the phone was without a network, app version, platform, a random session id that changes every time the app starts, and where in the code it happened.\n\nThis is not sent: email, username, user id, training data, body weight or error texts.\n\nSentry may derive an approximate country from the network connection. Reports are deleted after 90 days. No reports are sent in offline mode."
+    "body": "When the app crashes or hits an unexpected error, it may send a report to Sentry in the EU (Frankfurt).\n\nThis is sent: error code and error type, which part of the app it concerned, the server's status code if any, whether the phone was without a network, app version and build type, platform, a random session id that changes every time the app starts, and where in the code it happened.\n\nThis is not sent: email, username, user id, training data, body weight or error texts.\n\nSentry may derive an approximate country from the network connection. Reports are deleted after 90 days. No reports are sent in offline mode."
   },
   "updates": {
     "title": "App updates",
@@ -24,11 +24,11 @@
   },
   "export": {
     "title": "Take your data with you",
-    "body": "Choose “$t(profile:settings.export.json)” in Settings to get one file with your profile, workouts, routines, exercises and body data. You decide where the file is sent."
+    "body": "Choose “$t(profile:settings.export.json)” in Settings to get one file with your profile, finished workouts, routines, exercises and body data. You decide where the file is sent."
   },
   "delete": {
     "title": "Deleting data",
-    "body": "You can delete workouts, routines and body weight in the app. If you are signed in, they are also deleted from your account the next time the app syncs.\n\nUninstalling the app removes the data from the phone, but not from your account."
+    "body": "You can delete workouts, routines and body weight in the app. If you are signed in, they are also removed from the training data in your account the next time the app syncs. A technical copy of finished workouts may remain on the server.\n\nImported measurements and fat percentage cannot be deleted in the app yet.\n\nUninstalling the app removes the data from the phone, but not from your account."
   },
   "rights": {
     "title": "Your rights",

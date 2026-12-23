@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { router } from 'expo-router';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
@@ -405,5 +406,13 @@ describe('Settings screen, theme, accent and kg/lbs (#155, #97)', () => {
     await fireEvent.press(screen.getByTestId('settings-export-json'));
     expect(await screen.findByText('Ingenting å eksportere ennå.')).toBeTruthy();
     expect(Sharing.shareAsync).not.toHaveBeenCalled();
+  });
+
+  test('#36 Given Settings is open, when I press Personvernerklæring, then the privacy statement opens', async () => {
+    const push = jest.spyOn(router, 'push').mockImplementation(() => undefined);
+    await renderSettings();
+    await fireEvent.press(screen.getByText('Personvernerklæring'));
+    expect(push).toHaveBeenCalledWith('/privacy');
+    push.mockRestore();
   });
 });
