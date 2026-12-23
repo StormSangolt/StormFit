@@ -76,11 +76,19 @@ export function HevyKeyScreen({ api, onClose }: Props) {
     running.current = true;
     setBusy(true);
     setMessage(null);
-    const result = await action();
-    if (result.ok) onDone();
-    else setMessage({ kind: 'failed', text: errorText(result.code) });
-    running.current = false;
-    setBusy(false);
+    try {
+      const result = await action();
+      if (result.ok) {
+        onDone();
+        return;
+      }
+      // Without an answer the server may still have done it, so the old status is no longer certain.
+      if (result.code === HEVY_SYNC_ERRORS.offline.code) setStatus('unknown');
+      setMessage({ kind: 'failed', text: errorText(result.code) });
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
   };
 
   const canSave = key.trim().length > 0 && !busy && status !== 'loading';

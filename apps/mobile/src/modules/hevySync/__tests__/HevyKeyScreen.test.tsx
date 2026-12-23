@@ -82,6 +82,16 @@ describe('#18 Hevy key screen', () => {
     expect(screen.getByTestId('hevy-key-input').props.value).toBe('short');
   });
 
+  test('Given the answer to a save is lost, then the screen no longer claims that there is no key', async () => {
+    const api = { ...createApi(false), saveKey: jest.fn(async () => fail(HEVY_SYNC_ERRORS.offline)) };
+    await open(api);
+    await screen.findByText('Ingen nøkkel lagret');
+    await fireEvent.changeText(screen.getByTestId('hevy-key-input'), FAKE_KEY);
+    await fireEvent.press(screen.getByTestId('hevy-key-save'));
+    await screen.findByText('Vet ikke om en nøkkel er lagret');
+    expect(screen.queryByText('Ingen nøkkel lagret')).toBeNull();
+  });
+
   test('Given no network, when the screen opens, then it does not claim that there is no key, and I can try again', async () => {
     const api = createApi(true);
     api.hasKey.mockResolvedValueOnce(fail(HEVY_SYNC_ERRORS.offline) as never);
