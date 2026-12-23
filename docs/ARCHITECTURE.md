@@ -234,6 +234,8 @@ Leaves (no imports from other modules): `auth`, `sync`.
   are checked at commit, so the cascade can remove a custom exercise together with the rows that use
   it. Deleting only an exercise that is in use still fails (23503) (#231).
 - RLS is enabled on every table with explicit policies. Never a service-role key in the app.
+  A workout or routine exercise can only name a shared exercise or the user's own; anything else is
+  refused with 403, which push treats as a rejected row (#233).
 - Migrations are applied to cloud by the *Deploy database* workflow; see `OPERATIONS.md`.
 
 ## Local vs remote data
