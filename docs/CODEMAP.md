@@ -32,7 +32,7 @@ Types: HevyExerciseTemplate, CustomExerciseErrorCode, CustomExerciseInput, Custo
 - `ExerciseDetailScreen.tsx` —
 - `ExercisePickerScreen.tsx` The exercise picker: search, muscle and equipment filters, the list and «Ny øvelse».
 - `MuscleMap.tsx` —
-- `MusclePickerPage.tsx` Full page for choosing the main or secondary muscles of an exercise: a body map on top, every name below, without scrol…
+- `MusclePickerPage.tsx` Full page for choosing the main or secondary muscles of an exercise: a body map, and the names of one body part at a ti…
 - `OptionSheet.tsx` Bottom sheet with a list to choose one from: the filters, and the rarer things an exercise can log (#225).
 - `artworkData.ts` —
 - `bundledExercises.ts` —

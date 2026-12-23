@@ -8,7 +8,7 @@ import { defaultNS, resources } from '@/i18n/resources';
 import { createCustomExercise, ExercisePickerScreen, searchExercises } from '@/modules/exercises';
 import { COMMON_TYPES, EQUIPMENT_TILES, MORE_TYPES } from '../CreateExerciseForm';
 import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '../customExercise';
-import { MUSCLE_TILES } from '../MusclePickerPage';
+import { MUSCLE_SECTIONS } from '../MusclePickerPage';
 import { pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
 import { loadMuscleCountsForRange } from '@/modules/stats';
 import { addExercisesToWorkout, finishWorkout, getWorkoutView, startEmptyWorkout, updateSet } from '@/modules/workout';
@@ -114,11 +114,13 @@ describe('#26 create an exercise from the picker', () => {
 
     // Secondary first, then the same muscle as main muscle: it is moved, not counted twice.
     await fireEvent.press(screen.getByTestId('create-secondary-muscles'));
+    await fireEvent.press(screen.getByTestId('muscle-tab-legs'));
     for (const muscle of ['quadriceps', 'glutes', 'hamstrings']) {
       await fireEvent.press(screen.getByTestId(`muscle-${muscle}`));
     }
     await fireEvent.press(screen.getByText('Ferdig'));
     await fireEvent.press(screen.getByTestId('create-primary-muscle'));
+    await fireEvent.press(screen.getByTestId('muscle-tab-legs'));
     await fireEvent.press(screen.getByTestId('muscle-quadriceps'));
     await fireEvent.press(screen.getByText('Ferdig'));
     expect(screen.getByText('Sete, Lår (bakside)')).toBeTruthy();
@@ -143,7 +145,11 @@ describe('#26 create an exercise from the picker', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
     await fireEvent.press(screen.getByTestId('create-primary-muscle'));
+    // The names follow the map to the right body part.
+    await fireEvent.press(screen.getByTestId('muscle-tab-legs'));
+    expect(screen.queryByTestId('muscle-chest')).toBeNull();
     await fireEvent.press(screen.getByTestId('muscle-part-front-chest'));
+    expect(screen.getByTestId('chosen-muscles')).toHaveTextContent('Bryst');
     expect(screen.getByTestId('muscle-chest').props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(screen.getByText('Ferdig'));
     expect(screen.getByText('Bryst')).toBeTruthy();
@@ -162,7 +168,7 @@ describe('#26 create an exercise from the picker', () => {
     const withoutOther = (keys: readonly string[]) => keys.filter((key) => key !== 'other').sort();
     expect([...EQUIPMENT_TILES].sort()).toEqual(withoutOther(EQUIPMENT_OPTIONS));
     expect([...COMMON_TYPES, ...MORE_TYPES].sort()).toEqual([...exerciseTypes].sort());
-    expect([...MUSCLE_TILES].sort()).toEqual(withoutOther(MUSCLE_OPTIONS));
+    expect(MUSCLE_SECTIONS.flatMap(({ muscles }): readonly string[] => muscles).sort()).toEqual(withoutOther(MUSCLE_OPTIONS));
   });
 
   it('Given my own exercise with secondary muscles, when I log a set, then stats count 1 for the main muscle and 0.5 for each secondary muscle (#225)', () => {

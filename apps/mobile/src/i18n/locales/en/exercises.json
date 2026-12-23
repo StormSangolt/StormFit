@@ -85,6 +85,14 @@
     "optional": "optional",
     "primaryMuscle": "Main muscle",
     "secondaryMuscles": "Secondary muscles",
+    "muscleHint": "Tap a muscle",
+    "muscleSection": {
+      "upper": "Upper body",
+      "arms": "Arms",
+      "core": "Core",
+      "legs": "Legs",
+      "general": "General"
+    },
     "choose": "Choose",
     "done": "Done",
     "save": "Create",
