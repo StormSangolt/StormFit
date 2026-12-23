@@ -1,24 +1,29 @@
-/** Full page for choosing the main or secondary muscles of an exercise: a body map on top, grouped names below (#225). */
+/** Full page for choosing the main or secondary muscles of an exercise: a body map on top, every name below, without scrolling (#225). */
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button, Chip, ScreenHeader } from '@/lib/ui';
+import { radius, spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
+import { Button, ScreenHeader } from '@/lib/ui';
 
 import { MuscleMap } from './MuscleMap';
 import type { MuscleGroup } from './search';
 
-/** Every muscle group once, by body part. The last ones are not on the map. */
-export const MUSCLE_SECTIONS = [
-  { key: 'upper', muscles: ['chest', 'shoulders', 'lats', 'upper_back', 'traps', 'neck'] },
-  { key: 'arms', muscles: ['biceps', 'triceps', 'forearms'] },
-  { key: 'core', muscles: ['abdominals', 'lower_back'] },
-  { key: 'legs', muscles: ['quadriceps', 'hamstrings', 'glutes', 'calves', 'abductors', 'adductors'] },
-  { key: 'rest', muscles: ['full_body', 'cardio', 'other'] },
-] as const satisfies readonly { key: string; muscles: readonly MuscleGroup[] }[];
+/** Three to a row, so each row is one part of the body. `other` says no more than choosing nothing, so it is left out. */
+export const MUSCLE_TILES: readonly MuscleGroup[] = [
+  ...(['chest', 'shoulders', 'upper_back'] as const),
+  ...(['lats', 'traps', 'neck'] as const),
+  ...(['biceps', 'triceps', 'forearms'] as const),
+  ...(['abdominals', 'lower_back', 'glutes'] as const),
+  ...(['quadriceps', 'hamstrings', 'calves'] as const),
+  ...(['abductors', 'adductors', 'full_body'] as const),
+  'cardio',
+];
 
-const MAP_HEIGHT = 230;
+/** The map takes the height the names leave; both figures side by side fit a narrow phone at the largest. */
+const MAP_MIN_HEIGHT = 150;
+const MAP_MAX_HEIGHT = 300;
 
 interface Props {
   /** Which of the two the page changes; the map always shows both. */
@@ -33,6 +38,7 @@ interface Props {
 export function MusclePickerPage({ target, primary, secondary, onPick, onClose }: Props) {
   const { t } = useTranslation('exercises');
   const { colors } = useTheme();
+  const [mapHeight, setMapHeight] = useState(MAP_MIN_HEIGHT);
   const isSelected = (muscle: MuscleGroup) => (target === 'primary' ? muscle === primary : secondary.includes(muscle));
   // The main muscle is never a secondary muscle too.
   const isLocked = (muscle: MuscleGroup) => target === 'secondary' && muscle === primary;
@@ -44,38 +50,53 @@ export function MusclePickerPage({ target, primary, secondary, onPick, onClose }
           title={t(target === 'primary' ? 'create.primaryMuscle' : 'create.secondaryMuscles')}
           right={<Button label={t('create.done')} variant="text" size="small" onPress={onClose} />}
         />
-        <View style={[styles.map, { borderBottomColor: colors.border }]}>
-          <MuscleMap
-            primaryMuscles={primary ? [primary] : []}
-            secondaryMuscles={secondary}
-            height={MAP_HEIGHT}
-            onSelectMuscle={(muscle) => {
-              if (!isLocked(muscle)) onPick(muscle);
-            }}
-            getMuscleLabel={(muscle) => t(`muscle.${muscle}`)}
-          />
-        </View>
         <ScrollView contentContainerStyle={styles.body}>
-          {MUSCLE_SECTIONS.map(({ key, muscles }) => (
-            <View key={key} style={styles.section}>
-              <Text accessibilityRole="header" style={[typography.caption, { color: colors.textMuted }]}>
-                {t(`create.muscleSection.${key}`)}
-              </Text>
-              <View style={styles.chips}>
-                {muscles
-                  .filter((muscle) => !isLocked(muscle))
-                  .map((muscle) => (
-                    <Chip
-                      key={muscle}
-                      testID={`muscle-${muscle}`}
-                      label={t(`muscle.${muscle}`)}
-                      selected={isSelected(muscle)}
-                      onPress={() => onPick(muscle)}
-                    />
-                  ))}
-              </View>
+          <View
+            style={styles.map}
+            onLayout={({ nativeEvent }) =>
+              setMapHeight(Math.round(Math.min(MAP_MAX_HEIGHT, Math.max(MAP_MIN_HEIGHT, nativeEvent.layout.height))))
+            }
+          >
+            <View style={styles.mapFill}>
+              <MuscleMap
+                primaryMuscles={primary ? [primary] : []}
+                secondaryMuscles={secondary}
+                height={mapHeight}
+                onSelectMuscle={(muscle) => {
+                  if (!isLocked(muscle)) onPick(muscle);
+                }}
+                getMuscleLabel={(muscle) => t(`muscle.${muscle}`)}
+              />
             </View>
-          ))}
+          </View>
+          <View style={styles.names}>
+            {MUSCLE_TILES.map((muscle) => {
+              const selected = isSelected(muscle);
+              const disabled = isLocked(muscle);
+              return (
+                <View key={muscle} style={styles.cell}>
+                  <Pressable
+                    testID={`muscle-${muscle}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected, disabled }}
+                    disabled={disabled}
+                    onPress={() => onPick(muscle)}
+                    style={({ pressed }) => [
+                      styles.name,
+                      selected
+                        ? { backgroundColor: colors.primarySoft, borderColor: colors.primary }
+                        : { backgroundColor: colors.surface, borderColor: colors.border },
+                      (pressed || disabled) && styles.dimmed,
+                    ]}
+                  >
+                    <Text style={[typography.caption, styles.nameText, { color: selected ? colors.onPrimarySoft : colors.text }]}>
+                      {t(`muscle.${muscle}`)}
+                    </Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
         </ScrollView>
       </SafeAreaView>
     </Modal>
@@ -84,8 +105,21 @@ export function MusclePickerPage({ target, primary, secondary, onPick, onClose }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  map: { paddingTop: 4, paddingBottom: 14, borderBottomWidth: 1 },
-  body: { paddingHorizontal: spacing.screen, paddingVertical: 16, gap: 18 },
-  section: { gap: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  body: { flexGrow: 1, paddingBottom: 8 },
+  map: { flexGrow: 1, flexBasis: MAP_MIN_HEIGHT, marginBottom: 12 },
+  // Outside the layout, so the map's own height never changes the height it is given.
+  mapFill: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  names: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, paddingHorizontal: spacing.screen - 3 },
+  cell: { width: '33.333%', paddingHorizontal: 3 },
+  name: {
+    flexGrow: 1,
+    minHeight: TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1,
+    borderRadius: radius.md,
+  },
+  nameText: { fontWeight: '500', textAlign: 'center' },
+  dimmed: { opacity: 0.4 },
 });

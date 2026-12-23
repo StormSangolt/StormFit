@@ -42,33 +42,34 @@ export function EquipmentIcon({ equipment, size = 16, color }: EquipmentIconProp
     <Svg width={size} height={size} viewBox="0 0 24 24" testID={`equipment-icon-${kind}`}>
       {kind === 'barbell' ? (
         <>
-          <Rect x="1" y="11" width="22" height="2" rx="1" {...fill} />
-          <Rect x="2.8" y="8" width="2.4" height="8" rx="1" {...fill} />
-          <Rect x="6" y="5" width="3" height="14" rx="1.2" {...fill} />
-          <Rect x="15" y="5" width="3" height="14" rx="1.2" {...fill} />
-          <Rect x="18.8" y="8" width="2.4" height="8" rx="1" {...fill} />
+          {/* Long bar with tall plates far apart, so it is not taken for a dumbbell. */}
+          <Rect x="0" y="11.1" width="24" height="1.8" rx="0.9" {...fill} />
+          <Rect x="2.4" y="2.5" width="2.8" height="19" rx="1.2" {...fill} />
+          <Rect x="5.9" y="6.5" width="2" height="11" rx="0.9" {...fill} />
+          <Rect x="16.1" y="6.5" width="2" height="11" rx="0.9" {...fill} />
+          <Rect x="18.8" y="2.5" width="2.8" height="19" rx="1.2" {...fill} />
         </>
       ) : null}
 
       {kind === 'dumbbell' ? (
         <>
-          <G transform="rotate(-45 12 12)">
-            <Rect x="7" y="10.6" width="10" height="2.8" {...fill} />
-            <Rect x="1.4" y="8" width="2.6" height="8" rx="1.1" {...fill} />
-            <Rect x="4.7" y="5.8" width="3.8" height="12.4" rx="1.4" {...fill} />
-            <Rect x="15.5" y="5.8" width="3.8" height="12.4" rx="1.4" {...fill} />
-            <Rect x="20" y="8" width="2.6" height="8" rx="1.1" {...fill} />
+          {/* Two thick heads close together. */}
+          <G transform="rotate(-35 12 12)">
+            <Rect x="7" y="10.2" width="10" height="3.6" {...fill} />
+            <Rect x="1.5" y="6" width="7" height="12" rx="2.4" {...fill} />
+            <Rect x="15.5" y="6" width="7" height="12" rx="2.4" {...fill} />
           </G>
         </>
       ) : null}
 
       {kind === 'cable' ? (
         <>
-          {/* A tower with a pulley, the cable and a handle. */}
-          <Path d="M4.5 21V3H15M2 21h6" {...line(2.2)} />
-          <Circle cx="16" cy="4.6" r="2.8" {...fill} />
-          <Path d="M16 7v6" {...line(1.6)} />
-          <Path d="M16 13l-4.2 7h8.4Z" {...line(2.2)} />
+          {/* A pulley wheel under a beam, with the cable down to a wide pulldown bar. */}
+          <Path d="M5 2.2h14" {...line(2.4)} />
+          <Circle cx="12" cy="7" r="3.4" {...line(2.2)} />
+          <Circle cx="12" cy="7" r="1" {...fill} />
+          <Path d="M12 10.8v6.4" {...line(1.8)} />
+          <Path d="M2 21.2 5.2 17.8h13.6L22 21.2" {...line(2.6)} />
         </>
       ) : null}
 

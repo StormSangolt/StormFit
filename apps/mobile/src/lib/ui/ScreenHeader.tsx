@@ -26,7 +26,7 @@ export function ScreenHeader({ title, left, right }: ScreenHeaderProps) {
   );
 }
 
-const SIDE_WIDTH = 84;
+const SIDE_WIDTH = 72;
 
 const styles = StyleSheet.create({
   header: {

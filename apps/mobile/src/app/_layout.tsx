@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -51,7 +51,11 @@ function RootNavigator() {
         <Stack.Screen name="workout/[id]" />
         <Stack.Screen name="workout/edit" />
         <Stack.Screen name="exercise-picker" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="exercise/[id]" options={{ presentation: 'modal' }} />
+        {/* From the side on Android: often opened on top of the picker, which itself comes from below (#225). */}
+        <Stack.Screen
+          name="exercise/[id]"
+          options={{ presentation: 'modal', animation: Platform.OS === 'android' ? (reducedMotion ? 'none' : 'slide_from_right') : 'default' }}
+        />
         <Stack.Screen name="routine/[id]" />
         <Stack.Screen name="routine/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="import-hevy" options={{ presentation: 'modal' }} />

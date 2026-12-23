@@ -24,7 +24,7 @@ import type { Equipment, MuscleGroup } from './search';
 
 const defaultDeps = { now: () => new Date(), newId: () => randomUUID() };
 
-/** All of them, the most used first, so nothing is hidden behind a «more» button. */
+/** Every kind but `other`, which is what is saved when nothing is chosen. */
 export const EQUIPMENT_TILES: readonly Equipment[] = [
   'barbell',
   'dumbbell',
@@ -35,12 +35,14 @@ export const EQUIPMENT_TILES: readonly Equipment[] = [
   'resistance_band',
   'plate',
   'suspension',
-  'other',
 ];
-export const TYPE_TILES: readonly ExerciseType[] = [
+/** Shown at once; «Annet» is replaced by the rest when it is pressed. */
+export const COMMON_TYPES: readonly ExerciseType[] = [
   'weight_reps',
   'reps_only',
   'duration',
+];
+export const MORE_TYPES: readonly ExerciseType[] = [
   'distance_duration',
   'bodyweight_weighted',
   'bodyweight_assisted',
@@ -65,6 +67,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [name, setName] = useState(initialName);
   const [type, setType] = useState<ExerciseType>('weight_reps');
+  const [allTypes, setAllTypes] = useState(false);
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [primary, setPrimary] = useState<MuscleGroup | null>(null);
   const [secondary, setSecondary] = useState<readonly MuscleGroup[]>([]);
@@ -162,7 +165,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
           <View style={styles.group}>
             <Text style={styles.label}>{t('create.typeLabel')}</Text>
             <View style={styles.tiles}>
-              {TYPE_TILES.map((key) => (
+              {(allTypes ? [...COMMON_TYPES, ...MORE_TYPES] : COMMON_TYPES).map((key) => (
                 <Tile
                   key={key}
                   testID={`create-type-${key}`}
@@ -173,6 +176,15 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
                   colors={colors}
                 />
               ))}
+              {allTypes ? null : (
+                <Tile
+                  testID="create-type-more"
+                  label={t('create.typeOther')}
+                  onPress={() => setAllTypes(true)}
+                  styles={styles}
+                  colors={colors}
+                />
+              )}
             </View>
           </View>
 
@@ -226,28 +238,29 @@ function Tile({
   colors,
   testID,
 }: {
-  /** Shows its icon before the label. */
+  /** Shows its icon above the label, three tiles to a row; without it, two to a row. */
   equipment?: Equipment;
   label: string;
-  selected: boolean;
+  /** Left out for «Annet», which shows more choices and is not one itself. */
+  selected?: boolean;
   onPress: () => void;
   styles: Styles;
   colors: ThemeColors;
   testID: string;
 }) {
   return (
-    <View style={styles.cell}>
+    <View style={equipment ? styles.cellThird : styles.cellHalf}>
       <Pressable
-        style={({ pressed }) => [styles.tile, selected && styles.tileSelected, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.tile, equipment && styles.tileWithIcon, selected && styles.tileSelected, pressed && styles.pressed]}
         onPress={onPress}
         testID={testID}
         accessibilityRole="button"
-        accessibilityState={{ selected }}
+        accessibilityState={selected === undefined ? undefined : { selected }}
       >
         {equipment ? (
-          <EquipmentIcon equipment={equipment} size={24} color={selected ? colors.primary : colors.textMuted} />
+          <EquipmentIcon equipment={equipment} size={26} color={selected ? colors.primary : colors.textMuted} />
         ) : null}
-        <Text style={[styles.tileText, selected && styles.tileTextSelected]}>{label}</Text>
+        <Text style={[styles.tileText, equipment && styles.tileTextWithIcon, selected && styles.tileTextSelected]}>{label}</Text>
       </Pressable>
     </View>
   );
@@ -256,7 +269,7 @@ function Tile({
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.surface },
-    body: { paddingHorizontal: spacing.screen, paddingVertical: 14, gap: 26 },
+    body: { paddingHorizontal: spacing.screen, paddingVertical: 10, gap: 20 },
     name: {
       ...typography.display,
       minHeight: 52,
@@ -268,27 +281,29 @@ const createStyles = (colors: ThemeColors) =>
     },
     nameError: { borderBottomColor: colors.danger },
     error: { ...typography.caption, color: colors.danger, marginTop: 8 },
-    group: { gap: 10 },
+    group: { gap: 8 },
     label: { ...typography.label, fontWeight: '700', color: colors.text },
     optional: { fontWeight: '400', color: colors.textMuted },
     tiles: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 8 },
-    // Two to a row, so every label fits in the same text size; the padding makes the space between the tiles.
-    cell: { width: '50%', paddingHorizontal: 4 },
+    // The padding makes the space between the tiles.
+    cellThird: { width: '33.333%', paddingHorizontal: 4 },
+    cellHalf: { width: '50%', paddingHorizontal: 4 },
     tile: {
       flexGrow: 1,
       minHeight: 48,
-      flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      paddingHorizontal: 12,
+      justifyContent: 'center',
+      paddingHorizontal: 6,
       paddingVertical: 6,
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
+    tileWithIcon: { minHeight: 68, gap: 4 },
     tileSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-    tileText: { ...typography.label, flex: 1, color: colors.text },
+    tileText: { ...typography.label, textAlign: 'center', color: colors.text },
+    tileTextWithIcon: { ...typography.caption, fontWeight: '500' },
     tileTextSelected: { color: colors.onPrimarySoft },
     muscles: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden' },
     divider: { height: 1, marginLeft: spacing.screen, backgroundColor: colors.border },

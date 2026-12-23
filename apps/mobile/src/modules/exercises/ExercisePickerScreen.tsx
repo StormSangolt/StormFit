@@ -1,6 +1,6 @@
 /** The exercise picker: search, muscle and equipment filters, the list and «Ny øvelse». */
 import { SymbolView } from 'expo-symbols';
-import { type ReactNode, useMemo, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -94,6 +94,14 @@ export function ExercisePickerList({
         : buildExercisePickerSections(results, recentUsage, { query, muscle, equipment }),
     [results, recentUsage, query, muscle, equipment, replacing],
   );
+
+  // The same functions on every render, so choosing one exercise only draws its own row again.
+  const handlers = useRef({ onToggle, onShowExercise });
+  useEffect(() => {
+    handlers.current = { onToggle, onShowExercise };
+  });
+  const pressRow = useCallback((id: string) => handlers.current.onToggle(id), []);
+  const pressInfo = useCallback((id: string) => handlers.current.onShowExercise?.(id), []);
 
   const typed = query.trim();
   const filtered = muscle !== null || equipment !== null;
@@ -203,8 +211,8 @@ export function ExercisePickerList({
             showCheck={!replacing}
             inWorkout={alreadyInWorkoutIds?.has(item.id) ?? false}
             inWorkoutLabel={t('inWorkout')}
-            onPress={() => onToggle(item.id)}
-            onShowExercise={onShowExercise ? () => onShowExercise(item.id) : undefined}
+            onPress={pressRow}
+            onShowExercise={onShowExercise ? pressInfo : undefined}
             infoLabel={t('info', { name: item.name })}
             subtitle={[
               item.primaryMuscles
@@ -297,11 +305,16 @@ export function ExercisePickerScreen({ onConfirm, onCancel, ...list }: Props) {
           onCreated={(id) => onConfirm(replacing ? [id] : [...selected, id])}
         />
 
-        {selected.length > 0 ? (
+        {/* Always there, so the list does not jump when the first exercise is chosen. */}
+        {replacing ? null : (
           <View style={styles.bottomBar}>
-            <Button label={t('add', { count: selected.length })} onPress={() => onConfirm(selected)} />
+            <Button
+              label={selected.length > 0 ? t('add', { count: selected.length }) : t('addNone')}
+              disabled={selected.length === 0}
+              onPress={() => onConfirm(selected)}
+            />
           </View>
-        ) : null}
+        )}
       </SafeAreaView>
     </DismissKeyboard>
   );
@@ -319,7 +332,7 @@ function replaceSections(sorted: ExerciseListItem[], source: ExerciseListItem) {
 
 type Styles = ReturnType<typeof createStyles>;
 
-function ExerciseRow({
+const ExerciseRow = memo(function ExerciseRow({
   item,
   selectedIndex,
   showCheck,
@@ -336,8 +349,8 @@ function ExerciseRow({
   showCheck: boolean;
   inWorkout: boolean;
   inWorkoutLabel: string;
-  onPress: () => void;
-  onShowExercise?: () => void;
+  onPress: (exerciseId: string) => void;
+  onShowExercise?: (exerciseId: string) => void;
   infoLabel: string;
   subtitle: string;
   styles: Styles;
@@ -349,7 +362,7 @@ function ExerciseRow({
       testID={`exercise-row-${item.id}`}
       title={item.name}
       subtitle={subtitle}
-      onPress={onPress}
+      onPress={() => onPress(item.id)}
       disabled={inWorkout}
       selected={selected}
       leading={
@@ -375,7 +388,7 @@ function ExerciseRow({
           <Pressable
             testID={`exercise-info-${item.id}`}
             style={({ pressed }) => [styles.infoButton, pressed && styles.infoButtonPressed]}
-            onPress={onShowExercise}
+            onPress={() => onShowExercise(item.id)}
             accessibilityRole="button"
             accessibilityLabel={infoLabel}
           >
@@ -385,7 +398,7 @@ function ExerciseRow({
       }
     />
   );
-}
+});
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
