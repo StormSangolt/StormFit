@@ -42,5 +42,6 @@ export {
   type ProfileOverview,
   type WeekDayStatus,
 } from './overview';
+export { PrivacyScreen } from './PrivacyScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { SettingsScreen } from './SettingsScreen';

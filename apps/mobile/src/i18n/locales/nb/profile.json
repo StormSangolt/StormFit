@@ -51,6 +51,7 @@
       "title": "Hviletimer-varsel",
       "subtitle": "Varsle når hviletiden er ferdig"
     },
+    "privacy": "Personvernerklæring",
     "version": "StormFit · v{{version}}",
     "export": {
       "button": "Eksporter til CSV",

@@ -1,0 +1,38 @@
+{
+  "title": "Personvern",
+  "back": "Tilbake",
+  "intro": "Her står det hva StormFit lagrer om deg, hvor det ligger, og hva du kan gjøre med det.",
+  "stored": {
+    "title": "Hva vi lagrer",
+    "body": "Konto: e-postadressen din, et kryptert passord og språket du har valgt.\n\nTrening: økter med tidspunkt, øvelser, sett og notater, rutiner og øvelser du lager selv.\n\nKropp: kroppsvekt, og fettprosent og kroppsmål hvis du importerer dem.\n\nTema, vektenhet og pausetider lagres bare på telefonen."
+  },
+  "where": {
+    "title": "Hvor det ligger",
+    "body": "Alt lagres på telefonen, så appen virker uten nett. Er du logget inn, kopieres konto-, trenings- og kroppsdata til databasen vår hos Supabase, i EU.\n\nBruker du appen i frakoblet modus, blir treningen bare på telefonen.\n\nAndroid kan ta med appens data i sikkerhetskopien til Google-kontoen din hvis du har slått på det."
+  },
+  "access": {
+    "title": "Hvem som kan se det",
+    "body": "Andre brukere kan ikke se øktene, rutinene eller kroppsdataene dine. Innloggede brukere kan bare slå opp en profil med id, språk og dato for når den ble laget, ikke e-post.\n\nDen som driver StormFit, har teknisk tilgang til databasen for å drifte den. Vi selger ikke data og viser ikke reklame."
+  },
+  "crash": {
+    "title": "Feil- og krasjrapporter",
+    "body": "Når appen krasjer eller får en uventet feil, kan den sende en rapport til Sentry i EU (Frankfurt).\n\nDette sendes: feilkode og feiltype, hvilken del av appen det gjaldt, eventuell svarkode fra serveren, om telefonen var uten nett, appversjon, plattform, en tilfeldig økt-id som endres hver gang appen starter, og hvor i koden det skjedde.\n\nDette sendes ikke: e-post, brukernavn, bruker-id, treningsdata, kroppsvekt eller feiltekster.\n\nSentry kan utlede omtrentlig land fra nettverksforbindelsen. Rapportene slettes etter 90 dager. I frakoblet modus sendes ingen rapporter."
+  },
+  "updates": {
+    "title": "Oppdateringer av appen",
+    "body": "Appen spør tjenesten Expo om det finnes en ny versjon. Expo får da IP-adressen din, plattform, appversjon og en tilfeldig id for installasjonen, men ingen treningsdata."
+  },
+  "export": {
+    "title": "Ta med deg dataene",
+    "body": "Velg «$t(profile:settings.export.json)» i innstillingene for å få én fil med profilen, øktene, rutinene, øvelsene og kroppsdataene dine. Du velger selv hvor fila sendes."
+  },
+  "delete": {
+    "title": "Slette data",
+    "body": "Du kan slette økter, rutiner og kroppsvekt i appen. Er du logget inn, slettes de også fra kontoen neste gang appen synkroniserer.\n\nAvinstallerer du appen, forsvinner dataene fra telefonen, men ikke fra kontoen."
+  },
+  "rights": {
+    "title": "Rettighetene dine",
+    "body": "Du har rett til å få se, rette, slette og ta med deg opplysningene dine. Mener du at vi behandler dem feil, kan du klage til Datatilsynet."
+  },
+  "updated": "Sist endret 23. desember 2026"
+}

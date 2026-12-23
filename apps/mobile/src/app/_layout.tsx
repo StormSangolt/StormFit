@@ -63,6 +63,8 @@ function RootNavigator() {
       <Stack.Protected guard={session === null}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* Open with and without a session. Last, so the app never starts here: the first open screen is the start screen. */}
+      <Stack.Screen name="privacy" />
     </Stack>
   );
 }
