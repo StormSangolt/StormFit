@@ -111,3 +111,44 @@ describe('theme identity (#212)', () => {
     expect(resolveTheme('light', null, 'flame')).not.toBe(resolveTheme('light', null, 'blue'));
   });
 });
+
+describe('neutral base colors (#229)', () => {
+  const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const luminance = (hex: string) => {
+    const [r, g, b] = channels(hex).map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi! + 0.05) / (lo! + 0.05);
+  };
+
+  test('Given light mode, then background, surfaces and borders are neutral and blue is only in the accent', () => {
+    const { colors } = resolveTheme('light', null, 'blue');
+    for (const hex of [colors.background, colors.surface, colors.surfaceMuted, colors.border, colors.neutral]) {
+      expect(Math.max(...channels(hex)) - Math.min(...channels(hex))).toBeLessThanOrEqual(8);
+    }
+    expect(colors.primary).toBe('#0062E6');
+  });
+
+  test('Given dark mode, then the background is pure black and cards stand out by surface and border', () => {
+    const { colors } = resolveTheme('dark', null, 'blue');
+    expect(colors.background).toBe('#000000');
+    expect(luminance(colors.surface)).toBeGreaterThan(0);
+    expect(luminance(colors.border)).toBeGreaterThan(luminance(colors.surface));
+  });
+
+  test('Given both modes and every accent, then text, muted text and blue button text have at least 4.5:1 contrast', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      for (const accent of ACCENT_NAMES) {
+        const { colors } = resolveTheme(mode, null, accent);
+        for (const base of [colors.background, colors.surface, colors.surfaceMuted]) {
+          expect(contrast(colors.text, base)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(colors.textMuted, base)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      const { colors } = resolveTheme(mode, null, 'blue');
+      expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

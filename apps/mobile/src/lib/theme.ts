@@ -62,7 +62,7 @@ interface AccentTokens {
 
 /** Swatch preview colors shown in Settings for each accent. */
 export const ACCENT_SWATCHES: Record<AccentName, string> = {
-  blue: '#2468C9',
+  blue: '#0062E6',
   emerald: '#0F766E',
   flame: '#D9481E',
 };
@@ -70,11 +70,11 @@ export const ACCENT_SWATCHES: Record<AccentName, string> = {
 const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
   light: {
     blue: {
-      primary: '#2468C9',
-      primaryPressed: '#1E56A8',
-      primarySoft: '#E2EDFB',
+      primary: '#0062E6',
+      primaryPressed: '#004DB8',
+      primarySoft: '#E3EFFF',
       onPrimary: '#FFFFFF',
-      heatSteps: ['#CFE2FC', '#99C2F8', '#5B9BF0', '#2F78DF', '#1D56B3'],
+      heatSteps: ['#CFE2FC', '#99C2F8', '#5B9BF0', '#1F78EA', '#0055C8'],
     },
     emerald: {
       primary: '#0F766E',
@@ -93,11 +93,11 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
   },
   dark: {
     blue: {
-      primary: '#5B9BFF',
-      primaryPressed: '#3F84F0',
-      primarySoft: 'rgba(91, 155, 255, 0.16)',
-      onPrimary: '#0B1628',
-      heatSteps: ['#244678', '#2E62AD', '#4182DB', '#5B9BFF', '#8ABAFF'],
+      primary: '#4C9DFF',
+      primaryPressed: '#2F87F0',
+      primarySoft: 'rgba(76, 157, 255, 0.20)',
+      onPrimary: '#00142E',
+      heatSteps: ['#1F4578', '#2763AD', '#3882DB', '#4C9DFF', '#85BCFF'],
     },
     emerald: {
       primary: '#2DD4BF',
@@ -116,15 +116,16 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
   },
 };
 
+/** Neutral greys in light mode and pure black in dark mode, so the accent is the only color that means «press here» (#229). */
 const BASE_PALETTES: Record<ResolvedScheme, Omit<ThemeColors, 'primary' | 'primaryPressed' | 'primarySoft' | 'onPrimarySoft' | 'onPrimary'>> = {
   light: {
-    background: '#F2F6FB',
+    background: '#F4F5F6',
     surface: '#FFFFFF',
-    surfaceMuted: '#E7F0FC',
-    border: '#DCE5EF',
-    text: '#19273A',
-    textMuted: '#56657A',
-    placeholder: '#6E7D91',
+    surfaceMuted: '#ECEEF0',
+    border: '#DFE2E6',
+    text: '#15181C',
+    textMuted: '#5A616B',
+    placeholder: '#6D747E',
     success: '#2E855B',
     successSoft: '#E5F3EB',
     danger: '#B42318',
@@ -132,28 +133,28 @@ const BASE_PALETTES: Record<ResolvedScheme, Omit<ThemeColors, 'primary' | 'prima
     warningSoft: '#FFF4E5',
     warningBorder: '#F0A030',
     warningText: '#7A4D00',
-    neutral: '#E8EDF3',
-    neutralText: '#66758A',
-    backdrop: 'rgba(25, 39, 58, 0.42)',
-    overlayTint: 'rgba(242, 246, 251, 0.88)',
+    neutral: '#E9EBEE',
+    neutralText: '#5A616B',
+    backdrop: 'rgba(21, 24, 28, 0.42)',
+    overlayTint: 'rgba(244, 245, 246, 0.88)',
     onPrimaryFill: 'rgba(255, 255, 255, 0.18)',
     onPrimaryDivider: 'rgba(255, 255, 255, 0.4)',
     onPrimaryMuted: 'rgba(255, 255, 255, 0.85)',
     shadow: '#000000',
-    mapBackground: '#F7F8FA',
+    mapBackground: '#F4F5F6',
     mapOutline: '#7C8B9E',
     mapInactive: '#C9D2DC',
     mapNeutral: '#E2E8F0',
-    mapStroke: '#F7F8FA',
+    mapStroke: '#F4F5F6',
   },
   dark: {
-    background: '#0F1216',
-    surface: '#181B20',
-    surfaceMuted: '#222730',
-    border: '#2A303A',
-    text: '#F1F5F9',
-    textMuted: '#94A3B8',
-    placeholder: '#7A889B',
+    background: '#000000',
+    surface: '#0B0C0E',
+    surfaceMuted: '#1A1C20',
+    border: '#26292E',
+    text: '#FFFFFF',
+    textMuted: '#A0A6B0',
+    placeholder: '#828893',
     success: '#4ADE80',
     successSoft: 'rgba(74, 222, 128, 0.14)',
     danger: '#F87171',
@@ -161,20 +162,20 @@ const BASE_PALETTES: Record<ResolvedScheme, Omit<ThemeColors, 'primary' | 'prima
     warningSoft: 'rgba(245, 158, 11, 0.16)',
     warningBorder: '#F59E0B',
     warningText: '#FCD34D',
-    neutral: '#262C36',
-    neutralText: '#CBD5E1',
+    neutral: '#1C1F23',
+    neutralText: '#C9CED6',
     backdrop: 'rgba(0, 0, 0, 0.65)',
-    overlayTint: 'rgba(15, 18, 22, 0.86)',
+    overlayTint: 'rgba(0, 0, 0, 0.86)',
     onPrimaryFill: 'rgba(255, 255, 255, 0.18)',
     onPrimaryDivider: 'rgba(255, 255, 255, 0.4)',
     onPrimaryMuted: 'rgba(255, 255, 255, 0.85)',
     shadow: '#000000',
     // Elevated contrast so muscle silhouettes remain crisp in dark mode.
-    mapBackground: '#151920',
+    mapBackground: '#101215',
     mapOutline: '#708096',
     mapInactive: '#4A5568',
     mapNeutral: '#5B677B',
-    mapStroke: '#11141A',
+    mapStroke: '#101215',
   },
 };
 
