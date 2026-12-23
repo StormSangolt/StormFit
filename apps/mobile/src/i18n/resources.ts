@@ -6,6 +6,7 @@ import enPrivacy from './locales/en/privacy.json';
 import enHevySync from './locales/en/hevySync.json';
 import enProfile from './locales/en/profile.json';
 import enRoutines from './locales/en/routines.json';
+import enSocial from './locales/en/social.json';
 import enStats from './locales/en/stats.json';
 import enWorkout from './locales/en/workout.json';
 import nbAuth from './locales/nb/auth.json';
@@ -16,6 +17,7 @@ import nbPrivacy from './locales/nb/privacy.json';
 import nbHevySync from './locales/nb/hevySync.json';
 import nbProfile from './locales/nb/profile.json';
 import nbRoutines from './locales/nb/routines.json';
+import nbSocial from './locales/nb/social.json';
 import nbStats from './locales/nb/stats.json';
 import nbWorkout from './locales/nb/workout.json';
 
@@ -32,6 +34,7 @@ export const resources = {
     routines: enRoutines,
     hevyImport: enHevyImport,
     hevySync: enHevySync,
+    social: enSocial,
     stats: enStats,
   },
   nb: {
@@ -44,6 +47,7 @@ export const resources = {
     routines: nbRoutines,
     hevyImport: nbHevyImport,
     hevySync: nbHevySync,
+    social: nbSocial,
     stats: nbStats,
   },
 } as const;

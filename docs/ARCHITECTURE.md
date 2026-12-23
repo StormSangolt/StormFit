@@ -49,6 +49,7 @@ events.
 | `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker, own exercises («Ny øvelse», `createCustomExercise` via `writeAndQueue`, #26). |
 | `profile` | Profile, history, calendar, settings, language, data export, privacy statement (`/privacy`, also open without a session), body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
+| `social` | Find users by username and show a profile (#6). Read straight from `social.profiles` over PostgREST: needs the network, not stored in SQLite, not part of sync. |
 | `hevyImport` | Import workouts or body measurements from a Hevy CSV. |
 | `hevySync` | Save, replace and remove the user's Hevy key on the server (#18). Online only: the key is never in SQLite or the outbox. |
 
@@ -67,7 +68,7 @@ Cross-module imports in non-test source (generated from the code; `npm run docs:
 - `stats` → `exercises`, `workout`
 - `workout` → `exercises`, `sync`
 
-Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
+Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
 <!-- END GENERATED:module-graph -->
 
 ## Runtime flows
@@ -90,7 +91,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   changes and refreshes each screen once (`db/dbChanges.ts`, `db/useDbQuery.ts`). Outbox-only
   changes do not refresh screens.
 - Statistics, history and comparisons are pure local computations over SQLite (`modules/stats`).
-  Nothing on the read path needs the network.
+  Nothing on the read path needs the network. The exception is other users' profiles (`modules/social`),
+  which are read from the server and show a normal error without network.
 
 ### Writing (offline-first)
 
@@ -251,6 +253,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   the rows about them in Supabase Auth's log (`auth.audit_log_entries`, which has the email), then
   calls `events.forget_user`, which removes every message where a field directly in the payload is
   the user's id, from all queues and archives. Never nest user ids deeper in an event (#28).
+- `social.profiles`: every signed-in user can find every profile, but the column grant gives only id, username,
+  display name, avatar and whether it is private (#6). Workouts of others come only through `social.feed_items`.
 - RLS is enabled on every table with explicit policies. Never a service-role key in the app.
   A workout or routine exercise can only name a shared exercise or the user's own; anything else is
   refused with 403, which push treats as a rejected row (#233).

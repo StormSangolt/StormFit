@@ -1,0 +1,20 @@
+{
+  "back": "Back",
+  "search": {
+    "title": "Find people",
+    "placeholder": "Search by username",
+    "hint": "Type at least two characters of the username.",
+    "empty": "Found no usernames starting with “{{query}}”."
+  },
+  "profile": {
+    "title": "Profile",
+    "private": "Private profile",
+    "privateNote": "This profile is private. Its workouts are not shown.",
+    "noName": "No name",
+    "missing": "Profile not found"
+  },
+  "offline": {
+    "title": "Can't connect",
+    "description": "Check your connection and try again."
+  }
+}

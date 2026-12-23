@@ -47,6 +47,8 @@ function RootNavigator() {
         <Stack.Screen name="body-weight" />
         <Stack.Screen name="stats/index" />
         <Stack.Screen name="stats/[exerciseId]" />
+        <Stack.Screen name="users/index" />
+        <Stack.Screen name="users/[id]" />
         <Stack.Screen name="workout/active" options={{ animation: reducedMotion ? 'none' : 'slide_from_bottom' }} />
         <Stack.Screen name="workout/[id]" />
         <Stack.Screen name="workout/edit" />
