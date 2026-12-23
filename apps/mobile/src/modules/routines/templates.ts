@@ -132,6 +132,7 @@ export function templateToRoutineDraft(
 ): RoutineDraft {
   return {
     name,
+    templateDayId: day.id,
     exercises: day.exercises.map((exercise) => ({
       exerciseId: bundledExercise(exercise.hevyId, library).uuid,
       targetSets: exercise.sets,
@@ -139,7 +140,18 @@ export function templateToRoutineDraft(
   };
 }
 
-/** Pure: true when the user already has a routine with this name, so the template day counts as added. */
-export function isTemplateDayAdded(routineNames: readonly string[], dayName: string): boolean {
-  return isRoutineNameTaken(routineNames, dayName);
+/**
+ * Pure: true when one of the routines was copied from this template day, whatever it is called now (#75).
+ * A routine with the day's name also counts: copies from before `templateDayId` have only the name,
+ * and a copy with a taken name could not be saved anyway (#74).
+ */
+export function isTemplateDayAdded(
+  routines: readonly { name: string; templateDayId: string | null }[],
+  day: { id?: string | null; name: string },
+): boolean {
+  if (day.id && routines.some((r) => r.templateDayId === day.id)) return true;
+  return isRoutineNameTaken(
+    routines.map((r) => r.name),
+    day.name,
+  );
 }

@@ -107,6 +107,7 @@ Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateD
 - `RoutineList.tsx` —
 - `RoutineMenu.tsx` The «⋯» menu of one routine card: edit or delete it (#76).
 - `RoutinePreviewScreen.tsx` —
+- `TemplateBadge.tsx` Small «Ferdiglaget» mark on a routine copied from a ready-made program (#75).
 - `draft.ts` —
 - `errors.ts` —
 - `routineStorage.ts` —

@@ -37,10 +37,11 @@ describe('Sync entity mapping', () => {
       id: ROUTINE,
       ownerId: USER,
       name: 'Push A',
+      templateDayId: 'push',
       createdAt: T0,
       updatedAt: T1,
     });
-    expect(routine).toMatchObject({ id: ROUTINE, owner_id: USER, name: 'Push A', is_template: false, created_at: T0.toISOString() });
+    expect(routine).toMatchObject({ id: ROUTINE, owner_id: USER, name: 'Push A', template_day_id: 'push', is_template: false, created_at: T0.toISOString() });
 
     roundTrip('workouts.routine_exercises', {
       id: ROUTINE_EXERCISE,
@@ -187,6 +188,7 @@ describe('Sync entity mapping', () => {
       id: ROUTINE,
       ownerId: USER,
       name: 'Push A',
+      templateDayId: 'push',
       createdAt: T0,
       updatedAt: T1,
     };

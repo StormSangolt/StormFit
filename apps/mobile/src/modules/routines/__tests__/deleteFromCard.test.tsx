@@ -28,7 +28,7 @@ const exercise = (n: number): RoutineView['exercises'][number] => ({
   targetSets: 3,
 });
 
-const PUSH: RoutineView = { id: 'r1', name: 'Push', exercises: [exercise(0)] };
+const PUSH: RoutineView = { id: 'r1', name: 'Push', templateDayId: null, exercises: [exercise(0)] };
 
 async function renderList() {
   const onEdit = jest.fn();

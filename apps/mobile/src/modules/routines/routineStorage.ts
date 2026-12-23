@@ -33,6 +33,8 @@ export interface RoutineExerciseView {
 export interface RoutineView {
   id: string;
   name: string;
+  /** The ready-made day it was copied from (#75), or null. */
+  templateDayId: string | null;
   exercises: RoutineExerciseView[];
 }
 
@@ -70,7 +72,7 @@ function readExercises(db: AppDb | Tx, routineIds: string[]): (RoutineExerciseVi
 /** The user's routines, oldest first, each with its exercises in order. */
 export function listRoutines(db: AppDb, userId: string): RoutineView[] {
   const rows = db
-    .select({ id: routines.id, name: routines.name })
+    .select({ id: routines.id, name: routines.name, templateDayId: routines.templateDayId })
     .from(routines)
     .where(eq(routines.ownerId, userId))
     .orderBy(asc(routines.createdAt), asc(routines.id))
@@ -91,6 +93,7 @@ function readRoutine(db: AppDb | Tx, userId: string, routineId: string): Routine
   return {
     id: routine.id,
     name: routine.name,
+    templateDayId: routine.templateDayId,
     exercises: readExercises(db, [routine.id]).map(({ routineId: _r, ...e }) => e),
   };
 }
@@ -100,13 +103,12 @@ export function getRoutine(db: AppDb, userId: string, routineId: string): Routin
   return readRoutine(db, userId, routineId);
 }
 
-function readRoutineNames(db: AppDb | Tx, userId: string): string[] {
+function readRoutineOrigins(db: AppDb | Tx, userId: string): { name: string; templateDayId: string | null }[] {
   return db
-    .select({ name: routines.name })
+    .select({ name: routines.name, templateDayId: routines.templateDayId })
     .from(routines)
     .where(eq(routines.ownerId, userId))
-    .all()
-    .map((r) => r.name);
+    .all();
 }
 
 function saveRoutineInTx(tx: Tx, deps: RepositoryDeps, userId: string, draft: RoutineDraft): Result<string> {
@@ -119,10 +121,19 @@ function saveRoutineInTx(tx: Tx, deps: RepositoryDeps, userId: string, draft: Ro
 
   // Only a new or changed name is checked: duplicates from two offline devices are kept and can still be saved (#74).
   const renamed = !existing || !isRoutineNameTaken([existing.name], draft.name);
-  if (renamed && isRoutineNameTaken(readRoutineNames(tx, userId), draft.name)) return fail(ROUTINE_ERRORS.nameTaken);
+  const names = renamed ? readRoutineOrigins(tx, userId).map((r) => r.name) : [];
+  if (isRoutineNameTaken(names, draft.name)) return fail(ROUTINE_ERRORS.nameTaken);
 
   const id = existing?.id ?? deps.newId();
-  const row = { id, ownerId: userId, name: draft.name.trim(), createdAt: existing?.createdAt ?? now, updatedAt: now };
+  const row = {
+    id,
+    ownerId: userId,
+    name: draft.name.trim(),
+    // Where it came from never changes, also when the routine is renamed or edited (#75).
+    templateDayId: existing ? existing.templateDayId : (draft.templateDayId ?? null),
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+  };
   writeAndQueue(tx, deps, 'workouts.routines', row);
 
   const before = tx
@@ -166,7 +177,7 @@ export function saveRoutine(deps: RepositoryDeps, userId: string, draft: Routine
 }
 
 /**
- * Adds the drafts whose name the user does not have yet (`isTemplateDayAdded`),
+ * Adds the drafts the user does not have yet, by template day or name (`isTemplateDayAdded`),
  * in order, in one transaction: all of them or none. Running it again adds
  * nothing. Returns the ids of the new routines.
  */
@@ -174,17 +185,17 @@ export function addMissingRoutines(deps: RepositoryDeps, userId: string, drafts:
   const start = deps.now().getTime();
   try {
     return deps.db.transaction((tx): Result<string[]> => {
-      const names = readRoutineNames(tx, userId);
+      const added = readRoutineOrigins(tx, userId);
       const ids: string[] = [];
       for (const draft of drafts) {
-        if (isTemplateDayAdded(names, draft.name)) continue;
+        if (isTemplateDayAdded(added, { id: draft.templateDayId, name: draft.name })) continue;
         // One millisecond apart: the list is ordered by creation time, so the days keep their order.
         const createdAt = new Date(start + ids.length);
         const saved = saveRoutineInTx(tx, { ...deps, now: () => createdAt }, userId, draft);
         // Returning would commit the earlier days; only throwing rolls the transaction back.
         if (!saved.ok) throw new CodedError({ code: saved.code, meaning: 'A routine in the program could not be saved' });
         ids.push(saved.value);
-        names.push(draft.name);
+        added.push({ name: draft.name, templateDayId: draft.templateDayId ?? null });
       }
       return ok(ids);
     });

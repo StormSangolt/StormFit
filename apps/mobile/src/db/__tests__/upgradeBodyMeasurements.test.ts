@@ -47,7 +47,7 @@ describe('upgrading the local database to body_measurements (#136)', () => {
       );
       const outboxColumns = 'id, seq, entity, entity_id, op, payload, created_at, attempts, last_error, next_retry_at';
       const snapshot = () =>
-        [['workouts'], ['workout_exercises'], ['sets'], ['routines'], ['outbox', outboxColumns]].map(
+        [['workouts'], ['workout_exercises'], ['sets'], ['routines', 'id, owner_id, name, created_at, updated_at'], ['outbox', outboxColumns]].map(
           ([table, columns = '*']) => sqlite.exec(`SELECT ${columns} FROM ${table} ORDER BY id`)[0]?.values ?? [],
         );
       const beforeUpgrade = snapshot();

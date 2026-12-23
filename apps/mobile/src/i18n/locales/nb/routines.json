@@ -45,6 +45,7 @@
   },
   "templates": {
     "title": "Ferdiglagde",
+    "badge": "Ferdiglaget",
     "copy": "Kopier til mine rutiner",
     "copyNamed": "Kopier {{name}} til mine rutiner",
     "added": "Lagt til i mine rutiner ✓",

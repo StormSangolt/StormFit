@@ -61,6 +61,7 @@ describe('Remove rep targets from routines and workout cards (#222)', () => {
             routine={{
               id: ROUTINE_ID,
               name: 'Push',
+              templateDayId: null,
               exercises: [
                 {
                   id: ROUTINE_EX_ID,

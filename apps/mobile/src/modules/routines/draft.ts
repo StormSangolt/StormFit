@@ -20,6 +20,8 @@ export interface RoutineDraft {
   /** Missing for a new routine. */
   id?: string;
   name: string;
+  /** Set when a ready-made day is copied (#75). Only read for a new routine; a saved one keeps its own. */
+  templateDayId?: string | null;
   exercises: RoutineDraftExercise[];
 }
 

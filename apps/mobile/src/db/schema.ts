@@ -184,6 +184,8 @@ export const routines = sqliteTable(
     id: text('id').primaryKey(),
     ownerId: text('owner_id').notNull(),
     name: text('name').notNull(),
+    /** The ready-made day it was copied from, e.g. `push` (#75); null for the user's own and for copies from before this column. */
+    templateDayId: text('template_day_id'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },

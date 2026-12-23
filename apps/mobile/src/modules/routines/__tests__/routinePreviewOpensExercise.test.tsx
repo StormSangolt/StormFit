@@ -20,6 +20,7 @@ void i18n.use(initReactI18next).init({
 const ROUTINE: RoutineView = {
   id: '00000000-0000-4000-8000-000000000501',
   name: 'Push',
+  templateDayId: null,
   exercises: [
     {
       id: '00000000-0000-4000-8000-000000000502',
