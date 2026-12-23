@@ -97,7 +97,7 @@ async function seed() {
   };
 }
 
-const open = async (exerciseId: string) => {
+const openPage = async (exerciseId: string) => {
   mockExerciseId = exerciseId;
   await render(
     <I18nextProvider i18n={i18n}>
@@ -106,11 +106,29 @@ const open = async (exerciseId: string) => {
       </PreferencesProvider>
     </I18nextProvider>,
   );
-  await fireEvent.press(screen.getByRole('radio', { name: 'Historikk' }));
+};
+const openHistoryTab = () => fireEvent.press(screen.getByRole('radio', { name: 'Historikk' }));
+const open = async (exerciseId: string) => {
+  await openPage(exerciseId);
+  await openHistoryTab();
 };
 
 describe('Exercise page history (#46)', () => {
   beforeEach(() => mockPush.mockClear());
+
+  test('Given the page opens on the overview, then the history is not read until its tab is opened (#238)', async () => {
+    const { newer } = await seed();
+    // Only the history reads with `selectDistinct`.
+    const readHistory = jest.spyOn(mockDb, 'selectDistinct');
+
+    await openPage(SQUAT);
+    expect(screen.getByText('Squat (Barbell)')).toBeTruthy();
+    expect(readHistory).not.toHaveBeenCalled();
+    await openHistoryTab();
+
+    expect(readHistory).toHaveBeenCalled();
+    expect(screen.getByTestId(`exercise-history-${newer}`)).toBeTruthy();
+  });
 
   test('Given the exercise page, then ExerciseHistoryList shows the exercise’s earlier workouts newest first, read locally', async () => {
     const { older, newer, benchOnly, active, otherUser } = await seed();

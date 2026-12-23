@@ -22,12 +22,6 @@ export default function ExerciseDetailRoute() {
   const userId = useAuth().session?.user.id;
   const [retryKey, setRetryKey] = useState(0);
   const exercise = useDbQuery(() => (id ? getExerciseListItem(db, id) : null), [id, retryKey], ['exercises']);
-  // History is composed here: modules/stats imports modules/exercises, so the screen cannot import stats.
-  const history = useDbQuery(
-    () => (id && userId ? loadExerciseHistory(db, userId, id) : []),
-    [id, userId, retryKey],
-    HISTORY_TABLES,
-  );
   const records = useDbQuery(
     () => (id && userId ? loadExerciseRecordsSummary(db, userId, id) : null),
     [id, userId, retryKey],
@@ -50,15 +44,24 @@ export default function ExerciseDetailRoute() {
       // Without a logged weight (reps or time only) there is nothing to draw.
       chart={assisted || progress.length === 0 ? undefined : <ExerciseProgressCard progress={progress} />}
       records={assisted ? undefined : <ExerciseRecordsCard summary={records} />}
-      history={
-        <ExerciseHistoryList
-          rows={history}
-          // `from` tells the workout page not to link back here, so the stack cannot loop (#33).
-          onSelectWorkout={(workoutId) =>
-            safePush({ pathname: '/workout/[id]', params: { id: workoutId, from: 'exercise' } })
-          }
-        />
-      }
+      // Composed here: modules/stats imports modules/exercises, so the screen cannot import stats.
+      history={<ExerciseHistoryTab key={retryKey} exerciseId={id} userId={userId} />}
+    />
+  );
+}
+
+/** Reads up to 50 whole workouts, so it is a component of its own: the screen only mounts it when the tab is open (#238). */
+function ExerciseHistoryTab({ exerciseId, userId }: { exerciseId: string | undefined; userId: string | undefined }) {
+  const history = useDbQuery(
+    () => (exerciseId && userId ? loadExerciseHistory(db, userId, exerciseId) : []),
+    [exerciseId, userId],
+    HISTORY_TABLES,
+  );
+  return (
+    <ExerciseHistoryList
+      rows={history}
+      // `from` tells the workout page not to link back here, so the stack cannot loop (#33).
+      onSelectWorkout={(workoutId) => safePush({ pathname: '/workout/[id]', params: { id: workoutId, from: 'exercise' } })}
     />
   );
 }
