@@ -37,12 +37,21 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_email text;
 begin
   if v_uid is null then
     raise exception 'not signed in' using errcode = '42501';
   end if;
 
+  select lower(email) into v_email from auth.users where id = v_uid;
   delete from auth.users where id = v_uid;
+  -- Supabase Auth's own log has the email address and no foreign key to the user. Rows are matched
+  -- on the user id, and on the address for those written without one.
+  delete from auth.audit_log_entries
+  where payload ->> 'actor_id' = v_uid::text
+     or payload -> 'traits' ->> 'user_id' = v_uid::text
+     or lower(payload ->> 'actor_username') = v_email
+     or lower(payload -> 'traits' ->> 'user_email') = v_email;
   -- Last: the cascade publishes workout.deleted.v1 for each finished workout, and waits for a
   -- publish of the user's workouts that is under way.
   perform events.forget_user(v_uid);

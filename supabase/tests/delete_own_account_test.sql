@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(15);
 
 -- #28: a signed-in user deletes their own account, and only that one.
 insert into auth.users (id, email) values
@@ -27,6 +27,13 @@ where id in ('aaaaaaaa-0000-4000-8000-000000000028', 'bbbbbbbb-0000-4000-8000-00
 -- An event that names the user in another field.
 insert into pgmq.a_hevy_workout_events (msg_id, read_ct, enqueued_at, vt, message) values
   (-1, 1, now(), now(), '{"payload": {"followerId": "cccccccc-0000-4000-8000-000000000028", "followeeId": "aaaaaaaa-0000-4000-8000-000000000028"}}');
+
+-- Supabase Auth's log: by user id, by the email alone (other capitals), and as the target of an admin action.
+insert into auth.audit_log_entries (id, payload, created_at) values
+  ('aaaaaaaa-0000-4000-8000-000000000328', '{"action": "login", "actor_id": "aaaaaaaa-0000-4000-8000-000000000028", "actor_username": "leaving28@example.com"}', now()),
+  ('aaaaaaaa-0000-4000-8000-000000000428', '{"action": "user_repeated_signup", "actor_username": "Leaving28@example.com"}', now()),
+  ('aaaaaaaa-0000-4000-8000-000000000528', '{"action": "user_modified", "actor_id": "00000000-0000-0000-0000-000000000000", "traits": {"user_id": "aaaaaaaa-0000-4000-8000-000000000028", "user_email": "leaving28@example.com"}}', now()),
+  ('bbbbbbbb-0000-4000-8000-000000000328', '{"action": "login", "actor_id": "bbbbbbbb-0000-4000-8000-000000000028", "actor_username": "staying28@example.com"}', now());
 
 create function pg_temp.messages(p_user text) returns int language sql as $$
   select count(*)::int from (
@@ -74,6 +81,15 @@ select is(
   'no message about the user is left, not even the workout.deleted.v1 the deletion itself sends'
 );
 
+select is(
+  (select count(*)::int from auth.audit_log_entries
+    where payload::text ilike '%leaving28@example.com%' or payload::text like '%aaaaaaaa-0000-4000-8000-000000000028%'),
+  0, 'Supabase Auth''s log has neither the email address nor the user id'
+);
+select is(
+  (select count(*)::int from auth.audit_log_entries where id = 'bbbbbbbb-0000-4000-8000-000000000328'),
+  1, 'the log rows of the other user are kept'
+);
 select is(
   (select count(*)::int from auth.users where id = 'bbbbbbbb-0000-4000-8000-000000000028')
   + (select count(*)::int from auth.sessions where user_id = 'bbbbbbbb-0000-4000-8000-000000000028')

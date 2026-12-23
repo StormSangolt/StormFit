@@ -238,7 +238,8 @@ Leaves (no imports from other modules): `auth`, `sync`.
   `hevy`, tombstones included (not `hevy.exercise_mappings`, which has no owner). `routine_exercises.exercise_id` and `workout_exercises.exercise_id`
   are checked at commit, so the cascade can remove a custom exercise together with the rows that use
   it. Deleting only an exercise that is in use still fails (23503) (#231).
-- `public.delete_own_account()` takes no argument and deletes only the caller (`auth.uid()`), then
+- `public.delete_own_account()` takes no argument and deletes only the caller (`auth.uid()`) and
+  the rows about them in Supabase Auth's log (`auth.audit_log_entries`, which has the email), then
   calls `events.forget_user`, which removes every message where a field directly in the payload is
   the user's id, from all queues and archives. Never nest user ids deeper in an event (#28).
 - RLS is enabled on every table with explicit policies. Never a service-role key in the app.
