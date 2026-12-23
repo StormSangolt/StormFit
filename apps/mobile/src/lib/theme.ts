@@ -29,7 +29,7 @@ export interface ThemeColors {
   neutralText: string;
   backdrop: string;
   overlayTint: string;
-  /** White-based overlays drawn on top of `primary` (progress fill, subtle buttons, dividers, clock text). */
+  /** Overlays drawn on top of `primary` (progress fill, subtle buttons, dividers, clock text). White, except a darkening fill where text on a white one is unreadable. */
   onPrimaryFill: string;
   onPrimaryDivider: string;
   onPrimaryMuted: string;
@@ -59,6 +59,8 @@ interface AccentTokens {
   onPrimary: string;
   /** Only where the white default is unreadable on `primary`. */
   onPrimaryMuted?: string;
+  /** Only where text on the white default is unreadable. */
+  onPrimaryFill?: string;
   heatSteps: HeatSteps;
 }
 
@@ -84,6 +86,7 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
       primaryPressed: '#00535F',
       primarySoft: '#DCEFF2',
       onPrimary: '#FFFFFF',
+      onPrimaryFill: 'rgba(0, 0, 0, 0.18)',
       heatSteps: ['#C4E9EF', '#86D0DC', '#42AFC0', '#108A9C', '#00697A'],
     },
     flame: {
@@ -98,6 +101,7 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
       primaryPressed: '#781A55',
       primarySoft: '#F8E3F0',
       onPrimary: '#FFFFFF',
+      onPrimaryFill: 'rgba(0, 0, 0, 0.18)',
       heatSteps: ['#F5D3E8', '#E9A3CE', '#D66BAE', '#B8408C', '#97226B'],
     },
   },
@@ -244,6 +248,7 @@ export function resolveTheme(
       onPrimarySoft: scheme === 'light' ? accentTokens.primaryPressed : accentTokens.primary,
       onPrimary: accentTokens.onPrimary,
       onPrimaryMuted: accentTokens.onPrimaryMuted ?? BASE_PALETTES[scheme].onPrimaryMuted,
+      onPrimaryFill: accentTokens.onPrimaryFill ?? BASE_PALETTES[scheme].onPrimaryFill,
     },
     heatSteps: accentTokens.heatSteps,
   };

@@ -181,6 +181,11 @@ describe('neutral base colors (#229)', () => {
         }
         expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(colors.onPrimary, colors.primaryPressed)).toBeGreaterThanOrEqual(4.5);
+        // Rest timer buttons and the PR badge: one layer of fill, two where the progress bar lies under a button.
+        const oneLayer = over(colors.onPrimaryFill, colors.primary);
+        for (const fill of [oneLayer, over(colors.onPrimaryFill, oneLayer)]) {
+          expect(contrast(colors.onPrimary, fill)).toBeGreaterThanOrEqual(4.5);
+        }
         // The clock on the resume bubble; light mode's is translucent white.
         expect(contrast(over(colors.onPrimaryMuted, colors.primary), colors.primary)).toBeGreaterThanOrEqual(4.5);
       }
