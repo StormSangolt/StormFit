@@ -66,6 +66,7 @@ export {
   detectWorkoutPersonalRecords,
   emptyPrBaseline,
   loadExercisePrBaselines,
+  RECORD_KIND_ORDER,
   type ExercisePrBaseline,
   type PersonalRecordKind,
   type SetPrCheck,

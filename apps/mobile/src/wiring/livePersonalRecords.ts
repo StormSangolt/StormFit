@@ -6,12 +6,10 @@ import {
   detectWorkoutPersonalRecords,
   loadExercisePrBaselines,
   personalRecordSetIds,
+  RECORD_KIND_ORDER,
   STATS_ERRORS,
 } from '@/modules/stats';
 import type { PrNoticeData, SetValues, WorkoutView } from '@/modules/workout';
-
-// Several records from one set: the notice names the first of these.
-const NOTICE_ORDER = ['top_weight', 'most_reps_at_weight', 'most_reps_without_weight', 'best_e1rm'] as const;
 
 const NO_BASELINES: ReadonlyMap<string, ExercisePrBaseline> = new Map();
 
@@ -65,7 +63,8 @@ export function prNoticeForSetChange(
   };
   if (!personalRecordSetIds(saved, baselines).has(setId)) return null;
   const records = detectWorkoutPersonalRecords(saved, baselines).filter((r) => r.setId === setId);
-  const kind = NOTICE_ORDER.find((k) => records.some((r) => r.kind === k));
+  // Session volume belongs to no set, so it is never the notice's record.
+  const kind = RECORD_KIND_ORDER.filter((k) => k !== 'best_session_volume').find((k) => records.some((r) => r.kind === k));
   const e1rmKg = kind === 'best_e1rm' ? records.find((r) => r.kind === kind)?.value : undefined;
   return { setId, exerciseName: exercise.name, weightKg: next.weightKg, reps: next.reps, kind, e1rmKg };
 }

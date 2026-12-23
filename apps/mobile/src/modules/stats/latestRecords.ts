@@ -17,6 +17,7 @@ import {
   type ExercisePrBaseline,
   loadExercisePrBaselines,
   type PersonalRecordKind,
+  RECORD_KIND_ORDER,
   type WorkoutPersonalRecord,
 } from './records';
 
@@ -39,15 +40,6 @@ export interface LatestRecord {
   reps: number | null;
 }
 
-/** One record per exercise and workout: the first kind in this order wins. */
-const KIND_ORDER: readonly PersonalRecordKind[] = [
-  'top_weight',
-  'best_e1rm',
-  'most_reps_at_weight',
-  'most_reps_without_weight',
-  'best_session_volume',
-];
-
 /**
  * Pure: records in `workouts` (finished, oldest first) against `baselines` (the records before the
  * oldest one), newest first, at most `limit`. Baselines move forward workout by workout in memory
@@ -69,7 +61,7 @@ export function latestRecordsFromWorkouts(
   return found.slice(0, limit);
 }
 
-/** The main record of each exercise in one workout, in the workout's exercise order. */
+/** The main record of each exercise in one workout (the first kind in `RECORD_KIND_ORDER`), in the workout's exercise order. */
 function recordsPerExercise(workout: WorkoutView, records: readonly WorkoutPersonalRecord[]): LatestRecord[] {
   const out: LatestRecord[] = [];
   const seen = new Set<string>();
@@ -77,7 +69,7 @@ function recordsPerExercise(workout: WorkoutView, records: readonly WorkoutPerso
     if (seen.has(exercise.exerciseId) || !canHavePersonalRecord(exercise.type)) continue;
     seen.add(exercise.exerciseId);
     const own = records.filter((r) => r.exerciseId === exercise.exerciseId);
-    for (const kind of KIND_ORDER) {
+    for (const kind of RECORD_KIND_ORDER) {
       // Later records of a kind beat the earlier ones in the same workout.
       const best = own.filter((r) => r.kind === kind).at(-1);
       if (!best) continue;
