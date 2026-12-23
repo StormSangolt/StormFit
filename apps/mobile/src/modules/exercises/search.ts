@@ -47,7 +47,7 @@ export const equipmentTypes = [
 export type Equipment = (typeof equipmentTypes)[number];
 
 export interface ExerciseFilter {
-  /** Free text; every word must match the exercise name or a primary muscle group (case-insensitive). */
+  /** Free text; every word must match the exercise name or, for a muscle name, a primary muscle group (case-insensitive). */
   query?: string;
   /** Matches when the muscle is a primary muscle. */
   muscle?: MuscleGroup | null;
@@ -64,6 +64,15 @@ export type ExerciseListItem = Pick<
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
+/**
+ * The name has a word that starts with the muscle word (#240). Short words must be a whole word, so «ben» does not
+ * find «Bench Press». The word is a muscle name, so it has no LIKE wildcards.
+ */
+const nameHasWord = (word: string) => {
+  const spaced = sql`' ' || replace(replace(replace(replace(${exercises.name}, '(', ' '), ')', ' '), '-', ' '), '/', ' ') || ' '`;
+  return sql`${spaced} like ${`% ${word.toLowerCase()}${word.length <= 3 ? ' ' : ''}%`}`;
+};
+
 const hasMuscle = (column: AnyColumn, muscle: string) =>
   sql`exists (select 1 from json_each(${column}) where json_each.value = ${muscle})`;
 
@@ -78,11 +87,7 @@ export function searchExercises(db: AppDb, filter: ExerciseFilter = {}): Exercis
   for (const word of (filter.query ?? '').trim().split(/\s+/).filter(Boolean)) {
     const matchedMuscles = matchMuscleQuery(word);
     if (matchedMuscles.length > 0) {
-      if (matchedMuscles.length === 1) {
-        conditions.push(hasMuscle(exercises.primaryMuscles, matchedMuscles[0]!));
-      } else {
-        conditions.push(or(...matchedMuscles.map((m) => hasMuscle(exercises.primaryMuscles, m)))!);
-      }
+      conditions.push(or(nameHasWord(word), ...matchedMuscles.map((m) => hasMuscle(exercises.primaryMuscles, m)))!);
       continue;
     }
 
