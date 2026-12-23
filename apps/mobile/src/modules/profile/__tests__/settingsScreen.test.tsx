@@ -39,6 +39,7 @@ jest.mock('@/modules/auth', () => ({
   signOut: jest.fn(),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('../UsernameSetting', () => ({ UsernameSetting: () => null }));
 jest.mock('@/i18n', () => ({ LANGUAGE_CHOICES: ['system', 'nb', 'en'], setLanguage: jest.fn(), storedLanguageChoice: () => 'system' }));
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),

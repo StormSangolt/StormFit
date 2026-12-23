@@ -1,7 +1,7 @@
-import { authErrorKey, canResendCode, cleanCode, normalizeEmail, validateCode, validateSignIn, validateSignUp } from '../form';
+import { authErrorKey, canResendCode, cleanCode, normalizeEmail, normalizeUsername, validateCode, validateSignIn, validateSignUp, validateUsername } from '../form';
 
 describe('create account form', () => {
-  const ok = { email: 'Storm@Example.com ', password: 'langtpassord', confirmPassword: 'langtpassord' };
+  const ok = { email: 'Storm@Example.com ', username: 'storm', password: 'langtpassord', confirmPassword: 'langtpassord' };
 
   it('Given a valid email and two equal passwords of 8+ characters, when submitting, then it is accepted', () => {
     expect(validateSignUp(ok)).toBeNull();
@@ -64,5 +64,19 @@ describe('unconfirmed email', () => {
     expect(canResendCode('signIn', 'emailNotConfirmed')).toBe(true);
     expect(canResendCode('signIn', 'wrongCredentials')).toBe(false);
     expect(canResendCode('signUp', 'emailNotConfirmed')).toBe(false);
+  });
+});
+
+describe('username (#255)', () => {
+  it.each(['storm', ' @Storm_99 ', 'abc', 'a'.repeat(20)])('Given «%s», when submitting, then it is accepted', (name) => {
+    expect(validateUsername(name)).toBeNull();
+  });
+
+  it.each(['', 'ab', 'a'.repeat(21), 'bjørn', 'to ord', 'a-b-c', 'storm\n1'])('Given «%s», when submitting, then it is refused', (name) => {
+    expect(validateUsername(name)).toBe('usernameInvalid');
+  });
+
+  it('Given capitals and a leading @, when used, then it becomes the stored name', () => {
+    expect(normalizeUsername(' @Storm_99 ')).toBe('storm_99');
   });
 });

@@ -184,6 +184,9 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
 
 - Supabase Auth via `@supabase/supabase-js`; only the publishable/anon key is in the app. The
   session is stored in SQLite-backed localStorage under `sb-<project-ref>-auth-token`.
+- The username is chosen at sign-up and sent as metadata; `social.handle_new_user` stores it in the transaction
+  that creates the account, so a taken name (unique constraint) gives no account. Auth has no code for this, so the
+  app then asks `public.is_username_taken`. Accounts without one choose it in Settings (`auth/username.ts`, #255).
 - Expired saved sessions still start the app offline; token refresh runs only in the
   foreground. Sign-out works offline.
 - «Slett konto» (`profile/deleteAccount.ts`, #28) needs the network and goes in this order: the RPC

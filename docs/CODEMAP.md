@@ -8,7 +8,7 @@ Files without a top comment show `—` (93 now): add one sentence when you touch
 
 ## modules/auth
 
-Exports: AuthProvider, useAuth, deleteAccount, signIn, signOut, signUp, AUTH_ERRORS, SignInScreen, loadStartupSession, parseStoredSession, sessionAfterAuthEvent  
+Exports: AuthProvider, useAuth, deleteAccount, signIn, signOut, signUp, AUTH_ERRORS, SignInScreen, USERNAME_MAX_LENGTH, chooseUsername, loadUsername, loadStartupSession, parseStoredSession, sessionAfterAuthEvent  
 Types: AuthResult, StartupDeps
 
 - `AuthProvider.tsx` —
@@ -18,6 +18,7 @@ Types: AuthResult, StartupDeps
 - `errors.ts` —
 - `form.ts` Pure rules for the sign-in / create-account form.
 - `startup.ts` —
+- `username.ts` The user's own username (#255), for accounts made before it was part of sign-up.
 
 ## modules/exercises
 
@@ -97,6 +98,7 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint
 - `ProfileScreen.tsx` —
 - `ProfileWeekCard.tsx` —
 - `SettingsScreen.tsx` —
+- `UsernameSetting.tsx` Settings → Account (#255): the user's username, or a field to choose one for accounts made before sign-up asked.
 - `bodyWeight.ts` Pure body weight rules: the period summary, the 7-day average trend and the change per week (#212).
 - `bodyWeightStorage.ts` Body weight log (#35): one weight per local day in `body_measurements`, written to SQLite and the outbox together.
 - `calendar.ts` —

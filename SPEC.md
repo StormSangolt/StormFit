@@ -114,6 +114,7 @@ Regel: moduler snakker bare med hverandre via eksporterte funksjoner/typer, aldr
 - «Ferdig» lagrer lokalt og legger økten i outbox-køen.
 
 ### Sosialt
+- Brukernavn velges når kontoen opprettes: 3–20 tegn (a–z, 0–9, _), små bokstaver, unikt. Kontoer uten velger det i Innstillinger (#255).
 - Standard er åpen profil: man kan følge direkte.
 - Privat profil: følging blir en forespørsel som må godtas.
 - Feeden viser økter fra dem du følger (respekterer privat profil via RLS).

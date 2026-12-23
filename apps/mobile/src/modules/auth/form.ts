@@ -5,10 +5,14 @@
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const CODE_LENGTH = 6;
+export const USERNAME_MIN_LENGTH = 3;
+export const USERNAME_MAX_LENGTH = 20;
 
 /** i18n keys in the `auth` namespace, under `errors.` */
 export type AuthErrorKey =
   | 'invalidEmail'
+  | 'usernameInvalid'
+  | 'usernameTaken'
   | 'passwordRequired'
   | 'passwordTooShort'
   | 'passwordsDiffer'
@@ -24,6 +28,7 @@ export type AuthErrorKey =
   | 'unknown';
 
 export interface SignUpForm {
+  username: string;
   email: string;
   password: string;
   confirmPassword: string;
@@ -36,6 +41,16 @@ export function normalizeEmail(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
+/** Usernames are stored in lower case, so «Storm» and «storm» are the same name. A leading @ is dropped. */
+export function normalizeUsername(raw: string): string {
+  return raw.trim().replace(/^@/, '').toLowerCase();
+}
+
+/** Same rule as the check on `social.profiles.username`. */
+export function validateUsername(raw: string): AuthErrorKey | null {
+  return /^[a-z0-9_]{3,20}$/.test(normalizeUsername(raw)) ? null : 'usernameInvalid';
+}
+
 export function validateSignIn(email: string, password: string): AuthErrorKey | null {
   if (!EMAIL_PATTERN.test(normalizeEmail(email))) return 'invalidEmail';
   if (password.length === 0) return 'passwordRequired';
@@ -44,6 +59,7 @@ export function validateSignIn(email: string, password: string): AuthErrorKey | 
 
 export function validateSignUp(form: SignUpForm): AuthErrorKey | null {
   if (!EMAIL_PATTERN.test(normalizeEmail(form.email))) return 'invalidEmail';
+  if (validateUsername(form.username)) return 'usernameInvalid';
   if (form.password.length < MIN_PASSWORD_LENGTH) return 'passwordTooShort';
   if (form.password !== form.confirmPassword) return 'passwordsDiffer';
   return null;
