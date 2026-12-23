@@ -34,7 +34,7 @@ function render(ui: ReactElement, prefs: Record<string, string> = { 'settings.th
 const darkFlame = { 'settings.themeMode': 'dark', 'settings.accent': 'flame' };
 const flameLight = resolveTheme('light', null, 'flame');
 const flameDark = resolveTheme('dark', null, 'flame');
-const emeraldDark = resolveTheme('dark', null, 'emerald');
+const petrolDark = resolveTheme('dark', null, 'petrol');
 
 const argbOf = (hex: string) => (0xff000000 | parseInt(hex.slice(1), 16)) >>> 0;
 
@@ -129,19 +129,19 @@ describe('#167 exercise muscle maps and offline SVG artwork', () => {
     expect(fills[4]).toEqual(fills[5]);
   });
 
-  it('Given the user picked emerald in dark mode, when ExerciseArtwork and MuscleMap render, then card and muscle colors follow that accent and scheme', async () => {
+  it('Given the user picked petrol in dark mode, when ExerciseArtwork and MuscleMap render, then card and muscle colors follow that accent and scheme', async () => {
     await render(
       <ExerciseArtwork hevyTemplateId={null} primaryMuscles={['chest']} secondaryMuscles={['triceps']} equipment="barbell" size={48} />,
-      { 'settings.themeMode': 'dark', 'settings.accent': 'emerald' },
+      { 'settings.themeMode': 'dark', 'settings.accent': 'petrol' },
     );
 
     const tileStyle = screen.getByTestId('exercise-artwork').props.style;
     expect(tileStyle).toEqual(
-      expect.arrayContaining([expect.objectContaining({ backgroundColor: emeraldDark.colors.mapBackground })]),
+      expect.arrayContaining([expect.objectContaining({ backgroundColor: petrolDark.colors.mapBackground })]),
     );
     expect(screen.getByTestId('muscle-part-front-chest').props.fill).toEqual({
       type: 0,
-      payload: argbOf(emeraldDark.heatSteps[4]),
+      payload: argbOf(petrolDark.heatSteps[4]),
     });
     expect(screen.getByTestId('muscle-part-front-chest').props.fill).not.toEqual({
       type: 0,

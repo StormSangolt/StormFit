@@ -40,18 +40,18 @@ describe('weight unit conversion (#155)', () => {
 });
 
 describe('preferences persistence and theme resolution (#155, #97)', () => {
-  test('Given a user chooses dark mode, emerald accent and lbs, when the app restarts, then all choices persist', () => {
+  test('Given a user chooses dark mode, petrol accent and lbs, when the app restarts, then all choices persist', () => {
     const kv = memoryStore();
     const store1 = createPreferencesStore(kv);
     expect(store1.get()).toEqual(DEFAULT_PREFERENCES);
 
-    store1.set({ themeMode: 'dark', accent: 'emerald', weightUnit: 'lbs', restSoundEnabled: false });
+    store1.set({ themeMode: 'dark', accent: 'petrol', weightUnit: 'lbs', restSoundEnabled: false });
 
     // Simulate app restart with a fresh store backed by the same KV storage.
     const store2 = createPreferencesStore(kv);
     expect(store2.get()).toMatchObject({
       themeMode: 'dark',
-      accent: 'emerald',
+      accent: 'petrol',
       weightUnit: 'lbs',
       restSoundEnabled: false,
     });
@@ -66,6 +66,14 @@ describe('preferences persistence and theme resolution (#155, #97)', () => {
       'settings.restSoundEnabled': 'maybe',
     });
     expect(createPreferencesStore(kv).get()).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  test('Given a new user, then blue is the default accent', () => {
+    expect(createPreferencesStore(memoryStore()).get().accent).toBe('blue');
+  });
+
+  test('Given emerald was chosen, when the app is updated, then petrol is used', () => {
+    expect(createPreferencesStore(memoryStore({ 'settings.accent': 'emerald' })).get().accent).toBe('petrol');
   });
 
   test('Given restSoundEnabled is false or true, when scheduling a rest alarm, then scheduling is skipped or delegated accordingly', async () => {
@@ -150,5 +158,39 @@ describe('neutral base colors (#229)', () => {
       const { colors } = resolveTheme(mode, null, 'blue');
       expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  test('Given light and dark mode, when petrol or plum is chosen, then text, muted text, button text and selected fields have at least 4.5:1 contrast', () => {
+    // Dark mode's `primarySoft` is translucent, so it is blended with what it lies on.
+    const over = (soft: string, base: string) => {
+      if (!soft.startsWith('rgba')) return soft;
+      const [r, g, b, a] = soft.match(/[\d.]+/g)!.map(Number);
+      const under = channels(base);
+      return `#${[r!, g!, b!].map((c, i) => Math.round(c * a! + under[i]! * (1 - a!)).toString(16).padStart(2, '0')).join('')}`;
+    };
+    for (const mode of ['light', 'dark'] as const) {
+      for (const accent of ['petrol', 'plum'] as const) {
+        const { colors } = resolveTheme(mode, null, accent);
+        for (const base of [colors.background, colors.surface, colors.surfaceMuted]) {
+          expect(contrast(colors.text, base)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(colors.textMuted, base)).toBeGreaterThanOrEqual(4.5);
+          const selected = over(colors.primarySoft, base);
+          for (const label of [colors.primary, colors.onPrimarySoft, colors.text]) {
+            expect(contrast(label, selected)).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+        expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  test('Given petrol or plum, then only the light background is tinted, and blue and flame keep the neutral one', () => {
+    const background = (mode: 'light' | 'dark', accent: (typeof ACCENT_NAMES)[number]) =>
+      resolveTheme(mode, null, accent).colors.background;
+    expect(background('light', 'flame')).toBe(background('light', 'blue'));
+    expect(background('light', 'petrol')).not.toBe(background('light', 'blue'));
+    expect(background('light', 'plum')).not.toBe(background('light', 'blue'));
+    expect(background('light', 'plum')).not.toBe(background('light', 'petrol'));
+    for (const accent of ACCENT_NAMES) expect(background('dark', accent)).toBe('#000000');
   });
 });

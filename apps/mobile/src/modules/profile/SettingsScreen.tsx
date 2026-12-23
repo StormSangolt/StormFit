@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   accentOption: {
     flex: 1,
     paddingVertical: 10,
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
     borderRadius: radius.md,
     borderWidth: 1.5,
     alignItems: 'center',

@@ -124,14 +124,14 @@ describe('Muskelbalanse radar-kort (#55 del 2)', () => {
   });
 
   test('Given dark mode with another accent, when the card renders, then the radar uses the dark accent colors', async () => {
-    const emeraldDark = resolveTheme('dark', null, 'emerald');
+    const petrolDark = resolveTheme('dark', null, 'petrol');
     await renderCard(<MuscleBalanceCard current={current} previous={previous} ratios={ratios} />, {
       'settings.themeMode': 'dark',
-      'settings.accent': 'emerald',
+      'settings.accent': 'petrol',
     });
 
     const currentPolygon = screen.getByTestId('muscle-balance-current');
-    expect(currentPolygon.props.fill).toEqual({ type: 0, payload: argbOf(emeraldDark.colors.primary) });
-    expect(currentPolygon.props.stroke).toEqual({ type: 0, payload: argbOf(emeraldDark.colors.primary) });
+    expect(currentPolygon.props.fill).toEqual({ type: 0, payload: argbOf(petrolDark.colors.primary) });
+    expect(currentPolygon.props.stroke).toEqual({ type: 0, payload: argbOf(petrolDark.colors.primary) });
   });
 });
