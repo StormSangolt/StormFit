@@ -1,7 +1,8 @@
 import { count, eq } from 'drizzle-orm';
 
 import type { AppDb } from '@/db';
-import { sets, workoutExercises, workouts } from '@/db/schema';
+import { bodyMeasurements, sets, workoutExercises, workouts } from '@/db/schema';
+import { importedMeasurementId } from '@/lib/importedIds';
 import { OFFLINE_USER_ID } from '@/lib/offlineMode';
 import { seedExerciseLibrary } from '@/modules/exercises';
 import { type HevyFile, importHevyWorkouts, parseHevyCsv } from '@/modules/hevyImport';
@@ -183,5 +184,66 @@ describe('#205 / #204 Hevy workouts imported offline get the account ids when mo
 
     expect(listFinishedWorkoutIds(p.db, ALICE)).toHaveLength(3);
     expect(p.db.select({ w: sets.weightKg }).from(sets).all().map((r) => r.w)).toContain(123);
+  });
+
+  /** The account's own import differs from the offline one, so moving the offline copy keeps both. */
+  async function phoneAfterFirstMove() {
+    const p = await phone();
+    importHevyWorkouts(p.deps, ALICE, parsedSample());
+    for (const id of listFinishedWorkoutIds(p.db, ALICE)) {
+      updateSet(p.deps, getWorkoutView(p.db, id)!.exercises[0]!.sets[0]!.id, { weightKg: 123 }, true);
+    }
+    importHevyWorkouts(p.deps, OFFLINE_USER_ID, parsedSample());
+    adoptLocalUser(p.db, OFFLINE_USER_ID, ALICE);
+    expect(listFinishedWorkoutIds(p.db, ALICE)).toHaveLength(4);
+    return p;
+  }
+
+  test('Given both copies are kept from an earlier sign-in, when the same file is imported offline again and adopted, then it succeeds without another copy', async () => {
+    const p = await phoneAfterFirstMove();
+    const before = { counts: localCounts(p.db), ids: listFinishedWorkoutIds(p.db, ALICE).sort() };
+    importHevyWorkouts(p.deps, OFFLINE_USER_ID, parsedSample());
+
+    adoptLocalUser(p.db, OFFLINE_USER_ID, ALICE);
+
+    expect(localCounts(p.db)).toEqual(before.counts);
+    expect(listFinishedWorkoutIds(p.db, ALICE).sort()).toEqual(before.ids);
+    expect(listFinishedWorkoutIds(p.db, OFFLINE_USER_ID)).toEqual([]);
+  });
+
+  test('Given both copies are kept from an earlier sign-in, when the new offline import was edited too, then that edit is kept and everything syncs', async () => {
+    const p = await phoneAfterFirstMove();
+    importHevyWorkouts(p.deps, OFFLINE_USER_ID, parsedSample());
+    const [offlineWorkout] = listFinishedWorkoutIds(p.db, OFFLINE_USER_ID);
+    updateSet(p.deps, getWorkoutView(p.db, offlineWorkout!)!.exercises[0]!.sets[0]!.id, { weightKg: 77 }, true);
+
+    adoptLocalUser(p.db, OFFLINE_USER_ID, ALICE);
+
+    const weights = p.db.select({ w: sets.weightKg }).from(sets).all().map((r) => r.w);
+    expect(weights).toEqual(expect.arrayContaining([123, 77]));
+    expect(listFinishedWorkoutIds(p.db, ALICE)).toHaveLength(5);
+    const server = createFakeCloud();
+    const pushed = await pushOutbox(p.db, server.remoteFor(ALICE), undefined, ALICE);
+    expect(pushed.failedCode).toBeUndefined();
+    expect(readOutbox(p.db)).toHaveLength(0);
+    expect(server.countOf('workouts.workouts', ALICE)).toBe(5);
+    expect(server.countOf('workouts.sets', ALICE)).toBe(localCounts(p.db).sets);
+  });
+
+  test('Given measurements where both copies are kept from an earlier sign-in, when the same day is imported offline again and adopted, then it succeeds without another copy', async () => {
+    const p = await phone();
+    const day = '2026-12-01';
+    const measuredAt = new Date(2026, 11, 1, 12);
+    const measured = (userId: string, weightKg: number) =>
+      p.db.insert(bodyMeasurements).values({ id: importedMeasurementId(userId, day), userId, measuredAt, weightKg, updatedAt: TODAY }).run();
+    measured(ALICE, 81);
+    measured(OFFLINE_USER_ID, 80);
+    adoptLocalUser(p.db, OFFLINE_USER_ID, ALICE);
+    measured(OFFLINE_USER_ID, 80);
+
+    adoptLocalUser(p.db, OFFLINE_USER_ID, ALICE);
+
+    const rows = p.db.select().from(bodyMeasurements).all();
+    expect(rows.map((r) => [r.userId, r.weightKg]).sort()).toEqual([[ALICE, 80], [ALICE, 81]]);
   });
 });

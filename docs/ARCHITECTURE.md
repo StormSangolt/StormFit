@@ -186,7 +186,8 @@ Leaves (no imports from other modules): `auth`, `sync`.
 - `EXPO_PUBLIC_OFFLINE_MODE=1` uses a fixed local user (`OFFLINE_USER_ID`), never talks to
   Supabase, and never syncs. Data from offline mode is adopted by the account at first sign-in.
   Hevy imports (workouts and measurements) get the ids the account would have given them, so the
-  same file imported on two phones is one set of rows (`sync/adopt.ts`).
+  same file imported on two phones is one set of rows (`sync/adopt.ts`);
+  copies that differ are all kept, each with an id of its own, also when the file is moved again.
 
 ### Logging and crash reporting
 
