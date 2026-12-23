@@ -180,6 +180,9 @@ describe('neutral base colors (#229)', () => {
           }
         }
         expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(colors.onPrimary, colors.primaryPressed)).toBeGreaterThanOrEqual(4.5);
+        // The clock on the resume bubble; light mode's is translucent white.
+        expect(contrast(over(colors.onPrimaryMuted, colors.primary), colors.primary)).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

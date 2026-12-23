@@ -57,6 +57,8 @@ interface AccentTokens {
   primaryPressed: string;
   primarySoft: string;
   onPrimary: string;
+  /** Only where the white default is unreadable on `primary`. */
+  onPrimaryMuted?: string;
   heatSteps: HeatSteps;
 }
 
@@ -112,6 +114,7 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
       primaryPressed: '#23AFC0',
       primarySoft: 'rgba(60, 200, 217, 0.16)',
       onPrimary: '#00282E',
+      onPrimaryMuted: '#00282E',
       heatSteps: ['#12525C', '#187785', '#249FAF', '#3CC8D9', '#8AE3EE'],
     },
     flame: {
@@ -126,6 +129,7 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
       primaryPressed: '#F25FAE',
       primarySoft: 'rgba(255, 125, 194, 0.16)',
       onPrimary: '#38001F',
+      onPrimaryMuted: '#38001F',
       heatSteps: ['#5E1F45', '#8C2F66', '#C4488E', '#FF7DC2', '#FFB0DA'],
     },
   },
@@ -239,6 +243,7 @@ export function resolveTheme(
       primarySoft: accentTokens.primarySoft,
       onPrimarySoft: scheme === 'light' ? accentTokens.primaryPressed : accentTokens.primary,
       onPrimary: accentTokens.onPrimary,
+      onPrimaryMuted: accentTokens.onPrimaryMuted ?? BASE_PALETTES[scheme].onPrimaryMuted,
     },
     heatSteps: accentTokens.heatSteps,
   };
