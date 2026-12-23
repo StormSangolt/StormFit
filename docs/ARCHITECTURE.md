@@ -239,8 +239,8 @@ Leaves (no imports from other modules): `auth`, `sync`.
   are checked at commit, so the cascade can remove a custom exercise together with the rows that use
   it. Deleting only an exercise that is in use still fails (23503) (#231).
 - `public.delete_own_account()` takes no argument and deletes only the caller (`auth.uid()`), then
-  calls `events.forget_user`, which removes every message with that `payload.userId` from all queues
-  and archives. An event about a user must therefore carry `userId` in its payload (#28).
+  calls `events.forget_user`, which removes every message where a field directly in the payload is
+  the user's id, from all queues and archives. Never nest user ids deeper in an event (#28).
 - RLS is enabled on every table with explicit policies. Never a service-role key in the app.
   A workout or routine exercise can only name a shared exercise or the user's own; anything else is
   refused with 403, which push treats as a rejected row (#233).

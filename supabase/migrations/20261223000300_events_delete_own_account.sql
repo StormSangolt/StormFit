@@ -4,7 +4,8 @@
 -- workouts, social and hevy. Queued events are not rows with a foreign key, so they are removed
 -- here, through events only: no service reads or writes another service's tables.
 
--- Removes every message about a user from all queues and their archives.
+-- Removes every message about a user from all queues and their archives: those where any field
+-- directly in the payload is the user's id (userId, but also followerId and followeeId).
 create function events.forget_user(p_user_id uuid)
 returns void
 language plpgsql
@@ -15,10 +16,10 @@ declare
   v_queue text;
 begin
   for v_queue in select lower(queue_name) from pgmq.meta loop
-    execute format('delete from pgmq.%I where message -> ''payload'' ->> ''userId'' = $1', 'q_' || v_queue)
-      using p_user_id::text;
-    execute format('delete from pgmq.%I where message -> ''payload'' ->> ''userId'' = $1', 'a_' || v_queue)
-      using p_user_id::text;
+    execute format('delete from pgmq.%I where jsonb_path_exists(message -> ''payload'', ''$.* ? (@ == $id)'', $1)', 'q_' || v_queue)
+      using jsonb_build_object('id', p_user_id);
+    execute format('delete from pgmq.%I where jsonb_path_exists(message -> ''payload'', ''$.* ? (@ == $id)'', $1)', 'a_' || v_queue)
+      using jsonb_build_object('id', p_user_id);
   end loop;
 end;
 $$;

@@ -36,7 +36,14 @@ import { LanguagePicker } from './LanguagePicker';
  * Data & Integrations (sync problems, Hevy import, privacy statement, CSV and JSON export), and Account
  * (sign out, delete the account).
  */
-export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
+export function SettingsScreen({
+  deps,
+  forgetWorkouts,
+}: {
+  deps: RepositoryDeps;
+  /** Drops what the app remembers about these workouts outside the database, when the account is deleted. */
+  forgetWorkouts?: (workoutIds: readonly string[]) => void;
+}) {
   const { t } = useTranslation('profile');
   const { t: tAuth } = useTranslation('auth');
   const { session, offline } = useAuth();
@@ -134,7 +141,7 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
     });
     if (!sure) return;
     setDeleting(true);
-    const outcome = await deleteAccountAndLocalData(deps.db, userId).finally(() => setDeleting(false));
+    const outcome = await deleteAccountAndLocalData(deps.db, userId, forgetWorkouts).finally(() => setDeleting(false));
     if (outcome.kind === 'deleted') return;
     const text =
       outcome.kind === 'localDataLeft' ? 'localDataLeft' : outcome.code === AUTH_ERRORS.deleteAccountOffline.code ? 'offline' : 'failed';

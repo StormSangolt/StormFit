@@ -185,6 +185,13 @@ describe('save a workout as a routine from the app screens (#95)', () => {
     expect(saver.save(deps, USER, workout, 'Bein B').ok).toBe(true);
     expect(listRoutines(db, USER).map((r) => r.name)).toEqual(['Bein A']);
 
+    // Deleting the account forgets the name kept outside the database (#28).
+    const beforeForget = kv.getItemSync(`routineFromWorkout.${workout.id}`)!;
+    saver.forget([workout.id]);
+    expect(kv.getItemSync(`routineFromWorkout.${workout.id}`)).toBe('');
+    expect(saver.savedName(deps, USER, workout.id)).toBeNull();
+    kv.setItemSync(`routineFromWorkout.${workout.id}`, beforeForget);
+
     // Deleting that routine lets the workout be saved again.
     deleteRoutine(deps, USER, listRoutines(db, USER)[0]!.id);
     expect(saver.savedName(deps, USER, workout.id)).toBeNull();

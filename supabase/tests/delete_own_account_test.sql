@@ -24,6 +24,10 @@ select -row_number() over (), 1, now(), now(), jsonb_build_object('payload', jso
 from auth.users
 where id in ('aaaaaaaa-0000-4000-8000-000000000028', 'bbbbbbbb-0000-4000-8000-000000000028');
 
+-- An event that names the user in another field.
+insert into pgmq.a_hevy_workout_events (msg_id, read_ct, enqueued_at, vt, message) values
+  (-1, 1, now(), now(), '{"payload": {"followerId": "cccccccc-0000-4000-8000-000000000028", "followeeId": "aaaaaaaa-0000-4000-8000-000000000028"}}');
+
 create function pg_temp.messages(p_user text) returns int language sql as $$
   select count(*)::int from (
     select message from pgmq.q_social_workout_events
@@ -33,7 +37,7 @@ create function pg_temp.messages(p_user text) returns int language sql as $$
   ) m where message::text like '%' || p_user || '%';
 $$;
 
-select is(pg_temp.messages('aaaaaaaa-0000-4000-8000-000000000028'), 3, 'the leaving user has messages in the queues and an archive');
+select is(pg_temp.messages('aaaaaaaa-0000-4000-8000-000000000028'), 4, 'the leaving user has messages in the queues and an archive');
 select is(pg_temp.messages('bbbbbbbb-0000-4000-8000-000000000028'), 3, 'so does the other user');
 
 -- Who may call it.

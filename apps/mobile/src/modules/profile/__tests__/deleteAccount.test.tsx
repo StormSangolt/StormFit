@@ -4,7 +4,7 @@ import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import type { AppDb } from '@/db';
-import { bodyMeasurements, outbox } from '@/db/schema';
+import { bodyMeasurements, outbox, workouts } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, PreferencesProvider } from '@/lib/preferences';
 import { fail, ok } from '@/lib/result';
@@ -19,6 +19,7 @@ const T0 = new Date('2026-12-10T17:00:00.000Z');
 
 const mockDeleteAccount = jest.fn();
 const mockSignOut = jest.fn();
+const forgetWorkouts = jest.fn();
 jest.mock('@/modules/auth', () => ({
   AUTH_ERRORS: jest.requireActual('@/modules/auth/errors').AUTH_ERRORS,
   useAuth: () => ({ session: { user: { id: '00000000-0000-4000-8000-0000000000aa', email: 'test@example.com' } }, offline: false }),
@@ -57,7 +58,7 @@ describe('#28 «Slett konto» in Settings', () => {
     await render(
       <I18nextProvider i18n={i18n}>
         <PreferencesProvider store={createPreferencesStore({ getItemSync: () => null, setItemSync: () => undefined })}>
-          <SettingsScreen deps={deps} />
+          <SettingsScreen deps={deps} forgetWorkouts={forgetWorkouts} />
           <ConfirmDialogHost />
         </PreferencesProvider>
       </I18nextProvider>,
@@ -76,10 +77,12 @@ describe('#28 «Slett konto» in Settings', () => {
   test('Given I confirm and the server deletes the account, then local data and export files are gone and I am signed out', async () => {
     const exported = new File(Paths.cache, 'stormfit-data.json');
     exported.create({ overwrite: true });
+    db.insert(workouts).values({ id: 'w1', userId: USER, startedAt: T0, updatedAt: T0 }).run();
     mockDeleteAccount.mockResolvedValue(ok());
     await fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
     await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
     expect(localRows()).toBe(0);
+    expect(forgetWorkouts).toHaveBeenCalledWith(['w1']);
     expect(new File(Paths.cache, 'stormfit-data.json').exists).toBe(false);
     expect(screen.queryByTestId('confirm-dialog')).toBeNull();
   });
