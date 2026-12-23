@@ -87,9 +87,8 @@
     "secondaryMuscles": "Secondary muscles",
     "muscleHint": "Tap a muscle",
     "muscleSection": {
-      "upper": "Upper body",
-      "arms": "Arms",
-      "core": "Core",
+      "front": "Chest & arms",
+      "back": "Back & core",
       "legs": "Legs",
       "general": "General"
     },

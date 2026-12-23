@@ -87,9 +87,8 @@
     "secondaryMuscles": "Sekundærmuskler",
     "muscleHint": "Trykk på en muskel",
     "muscleSection": {
-      "upper": "Overkropp",
-      "arms": "Armer",
-      "core": "Kjerne",
+      "front": "Bryst & armer",
+      "back": "Rygg & mage",
       "legs": "Bein",
       "general": "Generelt"
     },

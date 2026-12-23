@@ -10,11 +10,10 @@ import { Button, ScreenHeader } from '@/lib/ui';
 import { MuscleMap } from './MuscleMap';
 import type { MuscleGroup } from './search';
 
-/** At most six each, so the names never need more than two rows. `other` says no more than choosing nothing, so it is left out. */
+/** Five or six to a tab, so the tabs look alike; the last two are not muscles. `other` says no more than choosing nothing, so it is left out. */
 export const MUSCLE_SECTIONS = [
-  { key: 'upper', muscles: ['chest', 'shoulders', 'neck', 'upper_back', 'lats', 'traps'] },
-  { key: 'arms', muscles: ['biceps', 'triceps', 'forearms'] },
-  { key: 'core', muscles: ['abdominals', 'lower_back'] },
+  { key: 'front', muscles: ['chest', 'shoulders', 'neck', 'biceps', 'triceps', 'forearms'] },
+  { key: 'back', muscles: ['upper_back', 'lats', 'traps', 'lower_back', 'abdominals'] },
   { key: 'legs', muscles: ['quadriceps', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors'] },
   { key: 'general', muscles: ['full_body', 'cardio'] },
 ] as const satisfies readonly { key: string; muscles: readonly MuscleGroup[] }[];
@@ -22,13 +21,14 @@ export const MUSCLE_SECTIONS = [
 type Section = (typeof MUSCLE_SECTIONS)[number];
 const has = (section: Section, muscle: MuscleGroup) => (section.muscles as readonly MuscleGroup[]).includes(muscle);
 const sectionOf = (muscle: MuscleGroup | null | undefined): Section['key'] =>
-  (muscle && MUSCLE_SECTIONS.find((section) => has(section, muscle))?.key) || 'upper';
+  (muscle && MUSCLE_SECTIONS.find((section) => has(section, muscle))?.key) || 'front';
 
 const MAP_MIN_HEIGHT = 150;
 const MAP_MAX_HEIGHT = 400;
 /** Width of the two figures and the space between them, per dp of height. */
 const MAP_WIDTH_RATIO = 1.06;
 const NAME_GAP = 8;
+const NAMES_PER_ROW = 3;
 
 interface Props {
   /** Which of the two the page changes; the map always shows both. */
@@ -48,7 +48,8 @@ export function MusclePickerPage({ target, primary, secondary, onPick, onClose }
   const [open, setOpen] = useState<Section['key']>(() => sectionOf(chosen[0] ?? primary));
   // The main muscle is never a secondary muscle too.
   const isLocked = (muscle: MuscleGroup) => target === 'secondary' && muscle === primary;
-  const section = MUSCLE_SECTIONS.find(({ key }) => key === open)!;
+  const names: readonly MuscleGroup[] = MUSCLE_SECTIONS.find(({ key }) => key === open)!.muscles;
+  const rows = [names.slice(0, NAMES_PER_ROW), names.slice(NAMES_PER_ROW)];
 
   return (
     <Modal animationType="slide" onRequestClose={onClose}>
@@ -115,30 +116,34 @@ export function MusclePickerPage({ target, primary, secondary, onPick, onClose }
           </ScrollView>
 
           <View style={styles.names}>
-            {section.muscles.map((muscle) => {
-              const selected = chosen.includes(muscle);
-              const disabled = isLocked(muscle);
-              return (
-                <View key={muscle} style={styles.cell}>
-                  <Pressable
-                    testID={`muscle-${muscle}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected, disabled }}
-                    disabled={disabled}
-                    onPress={() => onPick(muscle)}
-                    style={({ pressed }) => [
-                      styles.name,
-                      { backgroundColor: selected ? colors.primary : colors.surfaceMuted },
-                      (pressed || disabled) && styles.dimmed,
-                    ]}
-                  >
-                    <Text style={[typography.caption, styles.nameText, { color: selected ? colors.onPrimary : colors.text }]}>
-                      {t(`muscle.${muscle}`)}
-                    </Text>
-                  </Pressable>
-                </View>
-              );
-            })}
+            {rows.map((row, i) => (
+              <View key={i} style={styles.nameRow}>
+                {row.map((muscle) => {
+                  const selected = chosen.includes(muscle);
+                  const disabled = isLocked(muscle);
+                  return (
+                    <View key={muscle} style={styles.cell}>
+                      <Pressable
+                        testID={`muscle-${muscle}`}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected, disabled }}
+                        disabled={disabled}
+                        onPress={() => onPick(muscle)}
+                        style={({ pressed }) => [
+                          styles.name,
+                          { backgroundColor: selected ? colors.primary : colors.surfaceMuted },
+                          (pressed || disabled) && styles.dimmed,
+                        ]}
+                      >
+                        <Text style={[typography.caption, styles.nameText, { color: selected ? colors.onPrimary : colors.text }]}>
+                          {t(`muscle.${muscle}`)}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
+            ))}
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -155,21 +160,14 @@ const styles = StyleSheet.create({
   // Room for two lines always, so a second line does not move the map.
   chosen: { minHeight: 48, marginTop: 8, paddingHorizontal: spacing.screen, textAlign: 'center', textAlignVertical: 'center' },
   tabBar: { flexGrow: 0, borderBottomWidth: 1 },
-  tabs: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: spacing.screen },
+  tabs: { flexGrow: 1, justifyContent: 'space-between', gap: 12, paddingHorizontal: spacing.screen },
   tab: { minHeight: TOUCH_TARGET, minWidth: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2 },
   tabText: { fontWeight: '500' },
-  // The height of two rows also when there is one, so changing tab moves nothing.
-  names: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignContent: 'flex-start',
-    rowGap: NAME_GAP,
-    minHeight: 2 * TOUCH_TARGET + NAME_GAP,
-    marginTop: 12,
-    paddingHorizontal: spacing.screen - NAME_GAP / 2,
-  },
+  // Two rows of a fixed height also when there is one, so changing tab moves nothing and no box is ever larger.
+  names: { gap: NAME_GAP, marginTop: 12, paddingHorizontal: spacing.screen - NAME_GAP / 2 },
+  nameRow: { minHeight: TOUCH_TARGET, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start' },
   cell: { width: '33.333%', paddingHorizontal: NAME_GAP / 2 },
-  name: { flexGrow: 1, minHeight: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderRadius: radius.md },
+  name: { minHeight: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderRadius: radius.md },
   nameText: { fontWeight: '500', textAlign: 'center' },
   dimmed: { opacity: 0.4 },
 });
