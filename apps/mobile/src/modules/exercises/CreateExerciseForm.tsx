@@ -1,5 +1,6 @@
 /** The «Ny øvelse» form inside the exercise picker (#26, #225): name, equipment, what it logs and its muscles. */
 import { randomUUID } from 'expo-crypto';
+import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -19,12 +20,13 @@ import {
 import { type CreateExerciseDeps, createCustomExercise } from './customExerciseStorage';
 import { EquipmentIcon } from './EquipmentIcon';
 import { EXERCISES_ERRORS } from './errors';
-import { MusclePickerPage } from './MusclePickerPage';
+import { MuscleSheet } from './MuscleSheet';
+import { OptionSheet } from './OptionSheet';
 import type { Equipment, MuscleGroup } from './search';
 
 const defaultDeps = { now: () => new Date(), newId: () => randomUUID() };
 
-/** Every kind but `other`, which is what is saved when nothing is chosen. */
+/** Not `other`, which is what is saved when nothing is chosen, nor `suspension`, which few would look for. */
 export const EQUIPMENT_TILES: readonly Equipment[] = [
   'barbell',
   'dumbbell',
@@ -34,9 +36,8 @@ export const EQUIPMENT_TILES: readonly Equipment[] = [
   'kettlebell',
   'resistance_band',
   'plate',
-  'suspension',
 ];
-/** Shown at once; «Annet» is replaced by the rest when it is pressed. */
+/** Shown as tiles; the rest are in a sheet behind the last tile, so the page never changes height. */
 export const COMMON_TYPES: readonly ExerciseType[] = [
   'weight_reps',
   'reps_only',
@@ -67,11 +68,10 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [name, setName] = useState(initialName);
   const [type, setType] = useState<ExerciseType>('weight_reps');
-  const [allTypes, setAllTypes] = useState(false);
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [primary, setPrimary] = useState<MuscleGroup | null>(null);
   const [secondary, setSecondary] = useState<readonly MuscleGroup[]>([]);
-  const [musclePage, setMusclePage] = useState<'primary' | 'secondary' | null>(null);
+  const [sheet, setSheet] = useState<'type' | 'primary' | 'secondary' | null>(null);
   const [error, setError] = useState<CustomExerciseErrorCode | string | null>(null);
 
   const save = () => {
@@ -99,20 +99,13 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
         ? t(`create.error.${error}`, { min: CUSTOM_EXERCISE_NAME_MIN, max: CUSTOM_EXERCISE_NAME_MAX })
         : tCommon('error.withCode', { code: error });
 
-  const openMuscles = (target: 'primary' | 'secondary') => {
-    // The keyboard from the name field would cover the page.
+  const openSheet = (next: 'type' | 'primary' | 'secondary') => {
+    // The keyboard from the name field would cover the sheet.
     Keyboard.dismiss();
-    setMusclePage(target);
+    setSheet(next);
   };
-  const pickMuscle = (muscle: MuscleGroup) => {
-    if (musclePage === 'primary') {
-      setPrimary(muscle === primary ? null : muscle);
-      // One muscle is never both; the main muscle wins.
-      setSecondary((prev) => prev.filter((m) => m !== muscle));
-    } else {
-      setSecondary((prev) => (prev.includes(muscle) ? prev.filter((m) => m !== muscle) : [...prev, muscle]));
-    }
-  };
+  const closeSheet = () => setSheet(null);
+  const isRareType = MORE_TYPES.includes(type);
 
   return (
     <DismissKeyboard>
@@ -165,7 +158,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
           <View style={styles.group}>
             <Text style={styles.label}>{t('create.typeLabel')}</Text>
             <View style={styles.tiles}>
-              {(allTypes ? [...COMMON_TYPES, ...MORE_TYPES] : COMMON_TYPES).map((key) => (
+              {COMMON_TYPES.map((key) => (
                 <Tile
                   key={key}
                   testID={`create-type-${key}`}
@@ -176,15 +169,15 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
                   colors={colors}
                 />
               ))}
-              {allTypes ? null : (
-                <Tile
-                  testID="create-type-more"
-                  label={t('create.typeOther')}
-                  onPress={() => setAllTypes(true)}
-                  styles={styles}
-                  colors={colors}
-                />
-              )}
+              <Tile
+                testID="create-type-more"
+                label={isRareType ? t(`create.type.${type}`) : t('create.typeOther')}
+                selected={isRareType}
+                opensList
+                onPress={() => openSheet('type')}
+                styles={styles}
+                colors={colors}
+              />
             </View>
           </View>
 
@@ -199,7 +192,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
                 title={t('create.primaryMuscle')}
                 subtitle={primary ? t(`muscle.${primary}`) : t('create.choose')}
                 chevron
-                onPress={() => openMuscles('primary')}
+                onPress={() => openSheet('primary')}
               />
               <View style={styles.divider} />
               <ListRow
@@ -207,19 +200,51 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
                 title={t('create.secondaryMuscles')}
                 subtitle={secondary.length > 0 ? secondary.map((m) => t(`muscle.${m}`)).join(', ') : t('create.choose')}
                 chevron
-                onPress={() => openMuscles('secondary')}
+                onPress={() => openSheet('secondary')}
               />
             </View>
           </View>
         </ScrollView>
 
-        {musclePage ? (
-          <MusclePickerPage
-            target={musclePage}
-            primary={primary}
-            secondary={secondary}
-            onPick={pickMuscle}
-            onClose={() => setMusclePage(null)}
+        {sheet === 'type' ? (
+          <OptionSheet
+            title={t('create.typeLabel')}
+            options={MORE_TYPES.map((key) => ({ key, label: t(`create.type.${key}`) }))}
+            selected={type}
+            onPick={(key) => {
+              setType(key);
+              closeSheet();
+            }}
+            closeLabel={t('cancel')}
+            onClose={closeSheet}
+          />
+        ) : null}
+        {sheet === 'primary' ? (
+          <MuscleSheet
+            title={t('create.primaryMuscle')}
+            selected={primary ? [primary] : []}
+            onPick={(muscle) => {
+              // Pressing the chosen one again removes it.
+              setPrimary(muscle === primary ? null : muscle);
+              // One muscle is never both; the main muscle wins.
+              setSecondary((prev) => prev.filter((m) => m !== muscle));
+              closeSheet();
+            }}
+            closeLabel={t('cancel')}
+            onClose={closeSheet}
+          />
+        ) : null}
+        {sheet === 'secondary' ? (
+          <MuscleSheet
+            multiple
+            title={t('create.secondaryMuscles')}
+            selected={secondary}
+            disabled={primary}
+            onPick={(muscle) =>
+              setSecondary((prev) => (prev.includes(muscle) ? prev.filter((m) => m !== muscle) : [...prev, muscle]))
+            }
+            closeLabel={t('create.done')}
+            onClose={closeSheet}
           />
         ) : null}
       </SafeAreaView>
@@ -233,34 +258,43 @@ function Tile({
   equipment,
   label,
   selected,
+  opensList = false,
   onPress,
   styles,
   colors,
   testID,
 }: {
-  /** Shows its icon above the label, three tiles to a row; without it, two to a row. */
+  /** Shows its icon before the label. */
   equipment?: Equipment;
   label: string;
-  /** Left out for «Annet», which shows more choices and is not one itself. */
-  selected?: boolean;
+  selected: boolean;
+  /** Shows an arrow: the tile opens a list. */
+  opensList?: boolean;
   onPress: () => void;
   styles: Styles;
   colors: ThemeColors;
   testID: string;
 }) {
   return (
-    <View style={equipment ? styles.cellThird : styles.cellHalf}>
+    <View style={styles.cell}>
       <Pressable
-        style={({ pressed }) => [styles.tile, equipment && styles.tileWithIcon, selected && styles.tileSelected, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.tile, selected && styles.tileSelected, pressed && styles.pressed]}
         onPress={onPress}
         testID={testID}
         accessibilityRole="button"
-        accessibilityState={selected === undefined ? undefined : { selected }}
+        accessibilityState={{ selected }}
       >
         {equipment ? (
-          <EquipmentIcon equipment={equipment} size={26} color={selected ? colors.primary : colors.textMuted} />
+          <EquipmentIcon equipment={equipment} size={24} color={selected ? colors.primary : colors.textMuted} />
         ) : null}
-        <Text style={[styles.tileText, equipment && styles.tileTextWithIcon, selected && styles.tileTextSelected]}>{label}</Text>
+        <Text style={[styles.tileText, selected && styles.tileTextSelected]}>{label}</Text>
+        {opensList ? (
+          <SymbolView
+            name={{ ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }}
+            tintColor={selected ? colors.primary : colors.textMuted}
+            size={18}
+          />
+        ) : null}
       </Pressable>
     </View>
   );
@@ -286,24 +320,23 @@ const createStyles = (colors: ThemeColors) =>
     optional: { fontWeight: '400', color: colors.textMuted },
     tiles: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 8 },
     // The padding makes the space between the tiles.
-    cellThird: { width: '33.333%', paddingHorizontal: 4 },
-    cellHalf: { width: '50%', paddingHorizontal: 4 },
+    cell: { width: '50%', paddingHorizontal: 4 },
     tile: {
       flexGrow: 1,
       minHeight: 48,
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 6,
-      paddingVertical: 6,
+      gap: 10,
+      paddingHorizontal: 12,
+      // Low enough for two lines inside 48, so a longer label never moves the page.
+      paddingVertical: 3,
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
-    tileWithIcon: { minHeight: 68, gap: 4 },
     tileSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-    tileText: { ...typography.label, textAlign: 'center', color: colors.text },
-    tileTextWithIcon: { ...typography.caption, fontWeight: '500' },
+    tileText: { ...typography.label, flex: 1, color: colors.text },
     tileTextSelected: { color: colors.onPrimarySoft },
     muscles: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden' },
     divider: { height: 1, marginLeft: spacing.screen, backgroundColor: colors.border },

@@ -85,6 +85,13 @@
     "optional": "optional",
     "primaryMuscle": "Main muscle",
     "secondaryMuscles": "Secondary muscles",
+    "muscleSection": {
+      "upper": "Upper body",
+      "arms": "Arms",
+      "legs": "Legs",
+      "core": "Core",
+      "general": "General"
+    },
     "choose": "Choose",
     "done": "Done",
     "save": "Create",

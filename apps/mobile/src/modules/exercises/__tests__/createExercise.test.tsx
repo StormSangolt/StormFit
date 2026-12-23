@@ -8,7 +8,7 @@ import { defaultNS, resources } from '@/i18n/resources';
 import { createCustomExercise, ExercisePickerScreen, searchExercises } from '@/modules/exercises';
 import { COMMON_TYPES, EQUIPMENT_TILES, MORE_TYPES } from '../CreateExerciseForm';
 import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '../customExercise';
-import { MUSCLE_TILES } from '../MusclePickerPage';
+import { MUSCLE_COLUMNS } from '../MuscleSheet';
 import { pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
 import { loadMuscleCountsForRange } from '@/modules/stats';
 import { addExercisesToWorkout, finishWorkout, getWorkoutView, startEmptyWorkout, updateSet } from '@/modules/workout';
@@ -106,10 +106,11 @@ describe('#26 create an exercise from the picker', () => {
     await fireEvent.changeText(screen.getByLabelText('Navn på øvelsen'), 'Belt Squat');
 
     await fireEvent.press(screen.getByText('Vektskive'));
-    // «Annet» is replaced by the rarer types.
+    // The rarer types are behind the last tile, which then shows the choice.
     await fireEvent.press(screen.getByText('Annet'));
-    expect(screen.queryByText('Annet')).toBeNull();
     await fireEvent.press(screen.getByText('Kg og distanse'));
+    expect(screen.queryByText('Annet')).toBeNull();
+    expect(screen.getByText('Kg og distanse')).toBeTruthy();
 
     // Secondary first, then the same muscle as main muscle: it is moved, not counted twice.
     await fireEvent.press(screen.getByTestId('create-secondary-muscles'));
@@ -119,7 +120,6 @@ describe('#26 create an exercise from the picker', () => {
     await fireEvent.press(screen.getByText('Ferdig'));
     await fireEvent.press(screen.getByTestId('create-primary-muscle'));
     await fireEvent.press(screen.getByTestId('muscle-quadriceps'));
-    await fireEvent.press(screen.getByText('Ferdig'));
     expect(screen.getByText('Sete, Lår (bakside)')).toBeTruthy();
     await fireEvent.press(screen.getByText('Opprett'));
 
@@ -134,7 +134,7 @@ describe('#26 create an exercise from the picker', () => {
     ]);
   });
 
-  it('Given the muscle page, when I press the body map, then the muscle is chosen, and the main muscle cannot be secondary too (#225)', async () => {
+  it('Given a main muscle, when I open the lists again, then it cannot be secondary too, and pressing it again removes it (#225)', async () => {
     await render(
       <I18nextProvider i18n={i18n}>
         <ExercisePickerScreen db={db} userId={USER} createDeps={deps} onConfirm={jest.fn()} onCancel={jest.fn()} />
@@ -142,25 +142,24 @@ describe('#26 create an exercise from the picker', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
     await fireEvent.press(screen.getByTestId('create-primary-muscle'));
-    await fireEvent.press(screen.getByTestId('muscle-part-front-chest'));
-    expect(screen.getByTestId('muscle-chest').props.accessibilityState).toMatchObject({ selected: true });
-    await fireEvent.press(screen.getByText('Ferdig'));
+    await fireEvent.press(screen.getByTestId('muscle-chest'));
+    expect(screen.getByText('Bryst')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('create-secondary-muscles'));
     expect(screen.getByTestId('muscle-chest').props.accessibilityState).toMatchObject({ disabled: true });
-    await fireEvent.press(screen.getByTestId('muscle-part-front-chest'));
-    await fireEvent.press(screen.getByTestId('muscle-part-back-triceps'));
     await fireEvent.press(screen.getByText('Ferdig'));
 
-    expect(screen.getByText('Bryst')).toBeTruthy();
-    expect(screen.getByText('Triceps')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('create-primary-muscle'));
+    await fireEvent.press(screen.getByTestId('muscle-chest'));
+    expect(screen.queryByText('Bryst')).toBeNull();
   });
 
-  it('Given the form, then every equipment, type and muscle the app knows can be chosen, but «Annet» only by choosing nothing (#225)', () => {
-    const withoutOther = (keys: readonly string[]) => keys.filter((key) => key !== 'other').sort();
-    expect([...EQUIPMENT_TILES].sort()).toEqual(withoutOther(EQUIPMENT_OPTIONS));
+  it('Given the form, then every equipment, type and muscle can be chosen, except «Annet» and slings (#225)', () => {
+    const without = (keys: readonly string[], ...left: string[]) => keys.filter((key) => !left.includes(key)).sort();
+    expect([...EQUIPMENT_TILES].sort()).toEqual(without(EQUIPMENT_OPTIONS, 'other', 'suspension'));
     expect([...COMMON_TYPES, ...MORE_TYPES].sort()).toEqual([...exerciseTypes].sort());
-    expect([...MUSCLE_TILES].sort()).toEqual(withoutOther(MUSCLE_OPTIONS));
+    const muscles = MUSCLE_COLUMNS.flat().flatMap((section): readonly string[] => section.muscles);
+    expect([...muscles].sort()).toEqual(without(MUSCLE_OPTIONS, 'other'));
   });
 
   it('Given my own exercise with secondary muscles, when I log a set, then stats count 1 for the main muscle and 0.5 for each secondary muscle (#225)', () => {
