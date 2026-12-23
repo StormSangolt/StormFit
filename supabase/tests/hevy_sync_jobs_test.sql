@@ -1,5 +1,5 @@
 begin;
-select plan(18);
+select plan(20);
 
 -- #19: workout.completed.v1 becomes exactly one job in hevy.sync_jobs when Hevy sync is on.
 -- Also runs against the cloud database, so only this test's own rows are looked at.
@@ -41,6 +41,11 @@ select results_eq(
   $$ values ('aaaaaaaa-0000-4000-8000-000000000019'::uuid, 'queued', 0) $$,
   'sync on: the workout has one queued job for its owner'
 );
+select is(
+  (select payload from hevy.sync_jobs where workout_id = 'aaaaaaaa-0000-4000-8000-000000000119'),
+  (select message -> 'payload' from published),
+  'the job keeps the whole event payload'
+);
 select is(pg_temp.waiting(), 0, 'the handled event is gone from the queue');
 select is(
   (select count(*)::int from pgmq.a_hevy_workout_events where message::text like '%test19%'), 0,
@@ -48,7 +53,7 @@ select is(
 );
 
 -- The same event again, also after the job has moved on.
-update hevy.sync_jobs set status = 'succeeded', attempts = 1 where workout_id = 'aaaaaaaa-0000-4000-8000-000000000119';
+update hevy.sync_jobs set status = 'succeeded', attempts = 1, payload = null where workout_id = 'aaaaaaaa-0000-4000-8000-000000000119';
 select pgmq.send('hevy_workout_events', message) from published;
 select pgmq.send('hevy_workout_events', message) from published;
 select hevy.consume_workout_events(1000000);
@@ -56,6 +61,10 @@ select is(pg_temp.jobs('aaaaaaaa-0000-4000-8000-000000000119'), 1, 'the same eve
 select is(
   (select status from hevy.sync_jobs where workout_id = 'aaaaaaaa-0000-4000-8000-000000000119'), 'succeeded',
   'and it is not queued again'
+);
+select is(
+  (select payload from hevy.sync_jobs where workout_id = 'aaaaaaaa-0000-4000-8000-000000000119'), null,
+  'and a payload cleared after success is not filled in again'
 );
 
 -- The same event twice in one run, and a second event about the same workout.

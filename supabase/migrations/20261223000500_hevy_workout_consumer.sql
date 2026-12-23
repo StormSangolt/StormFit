@@ -3,6 +3,13 @@
 -- Reads only its own queue and its own schema. Nothing is sent to Hevy here; a later worker
 -- picks up the queued jobs.
 
+-- The event is the only place this service can get the workout's data from: it may not read the
+-- workouts schema, and a finished workout is published only once. It has the user's notes, so the
+-- worker must set it to null when the job has succeeded.
+alter table hevy.sync_jobs add column payload jsonb;
+comment on column hevy.sync_jobs.payload is
+  'Payload of the workout.completed event. Set to null when the job has succeeded.';
+
 -- Handles up to p_limit waiting events and returns how many new jobs were made.
 -- Whether sync is on is decided when the event is first handled: off then means no job, also if
 -- the same event is delivered again after sync is turned on.
@@ -37,15 +44,15 @@ begin
       on conflict (event_id) do nothing;
       if found then
         -- The primary key on workout_id also covers a new event about the same workout.
-        insert into hevy.sync_jobs (workout_id, user_id)
-        select (v_payload ->> 'workoutId')::uuid, l.user_id
+        insert into hevy.sync_jobs (workout_id, user_id, payload)
+        select (v_payload ->> 'workoutId')::uuid, l.user_id, v_payload
         from hevy.links l
         where l.user_id = (v_payload ->> 'userId')::uuid and l.enabled
         on conflict (workout_id) do nothing;
         get diagnostics v_new = row_count;
       end if;
 
-      -- Deleted, not archived: the payload has the user's notes and is not needed any more.
+      -- Deleted, not archived: the job keeps the payload, and without a job nobody needs the notes.
       perform pgmq.delete(c_queue, v_msg.msg_id);
       v_created := v_created + v_new;
     exception when others then

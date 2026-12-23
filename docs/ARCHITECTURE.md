@@ -238,7 +238,9 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
 - Hevy jobs (#19): pg_cron runs `hevy.consume_workout_events()` every minute. It reads
   `hevy_workout_events` and makes one `hevy.sync_jobs` row per workout when `hevy.links.enabled` is
   true for the user, otherwise none. `hevy.processed_events` and the primary key on `workout_id` make
-  repeated events harmless. Handled messages are deleted; one that fails 60 times
+  repeated events harmless. The job keeps the event's payload in `hevy.sync_jobs.payload`, because
+  `hevy` may not read `workouts` and the event is sent only once; the worker (#21) must set it to null
+  when the job has succeeded. Handled messages are deleted; one that fails 60 times
   (about an hour) goes to `pgmq.a_hevy_workout_events`; after fixing the cause, send its `message` again
   with `pgmq.send('hevy_workout_events', message)`. Nothing sends the jobs to Hevy yet.
 - Deleting a row in `auth.users` cascades to everything the user owns in `workouts`, `social` and
