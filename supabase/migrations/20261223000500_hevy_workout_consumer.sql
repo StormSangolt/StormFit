@@ -14,7 +14,7 @@ set search_path = ''
 as $$
 declare
   c_queue constant text := 'hevy_workout_events';
-  c_max_reads constant integer := 5;
+  c_max_reads constant integer := 60; -- about an hour, so a passing fault loses no job
   v_msg record;
   v_payload jsonb;
   v_new integer;

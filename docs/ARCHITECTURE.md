@@ -238,8 +238,9 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
 - Hevy jobs (#19): pg_cron runs `hevy.consume_workout_events()` every minute. It reads
   `hevy_workout_events` and makes one `hevy.sync_jobs` row per workout when `hevy.links.enabled` is
   true for the user, otherwise none. `hevy.processed_events` and the primary key on `workout_id` make
-  repeated events harmless. Handled messages are deleted; one that fails five times goes to the
-  queue's archive. Nothing sends the jobs to Hevy yet.
+  repeated events harmless. Handled messages are deleted; one that fails 60 times
+  (about an hour) goes to `pgmq.a_hevy_workout_events`; after fixing the cause, send its `message` again
+  with `pgmq.send('hevy_workout_events', message)`. Nothing sends the jobs to Hevy yet.
 - Deleting a row in `auth.users` cascades to everything the user owns in `workouts`, `social` and
   `hevy`, tombstones included (not `hevy.exercise_mappings`, which has no owner). `routine_exercises.exercise_id` and `workout_exercises.exercise_id`
   are checked at commit, so the cascade can remove a custom exercise together with the rows that use

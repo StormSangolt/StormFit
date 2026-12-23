@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(18);
 
 -- #19: workout.completed.v1 becomes exactly one job in hevy.sync_jobs when Hevy sync is on.
 -- Also runs against the cloud database, so only this test's own rows are looked at.
@@ -77,15 +77,22 @@ select pgmq.send('hevy_workout_events', pg_temp.event('00000000-0000-4000-8000-0
 select hevy.consume_workout_events(1000000);
 select is(pg_temp.jobs('bbbbbbbb-0000-4000-8000-000000000119'), 0, 'an event handled while sync was off makes no job when it is delivered again');
 
--- A broken message does not stop the others, and is set aside after five tries.
+-- A broken message does not stop the others, and is set aside after 60 tries.
 select pgmq.send('hevy_workout_events', pg_temp.event('not-a-uuid', 'aaaaaaaa-0000-4000-8000-000000000319', 'aaaaaaaa-0000-4000-8000-000000000019'));
 select pgmq.send('hevy_workout_events', pg_temp.event('00000000-0000-4000-8000-000000001931', 'aaaaaaaa-0000-4000-8000-000000000419', 'aaaaaaaa-0000-4000-8000-000000000019'));
 select hevy.consume_workout_events(1000000);
 select is(pg_temp.jobs('aaaaaaaa-0000-4000-8000-000000000419'), 1, 'the event after a broken one is handled');
 select is(pg_temp.waiting(), 1, 'the broken one waits for another try');
-update pgmq.q_hevy_workout_events set read_ct = 4, vt = now() - interval '1 second' where message::text like '%test19%';
+update pgmq.q_hevy_workout_events set read_ct = 58, vt = now() - interval '1 second' where message::text like '%test19%';
 select hevy.consume_workout_events(1000000);
-select is(pg_temp.waiting(), 0, 'after the fifth try it no longer waits');
+select is(pg_temp.waiting(), 1, 'it still waits after 59 tries');
+update pgmq.q_hevy_workout_events set vt = now() - interval '1 second' where message::text like '%test19%';
+select hevy.consume_workout_events(1000000);
+select is(pg_temp.waiting(), 0, 'after the 60th try it no longer waits');
+select is(
+  (select count(*)::int from pgmq.a_hevy_workout_events where message::text like '%test19%'), 1,
+  'but is kept in the archive'
+);
 
 select ok(
   not has_function_privilege('authenticated', 'hevy.consume_workout_events(integer)', 'execute')
