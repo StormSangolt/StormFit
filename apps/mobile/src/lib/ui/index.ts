@@ -7,7 +7,7 @@ export { DragSheet } from './DragSheet';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ListRow, type ListRowProps } from './ListRow';
 export { MetricRow, type MetricItem } from './MetricRow';
-export { LIST_ANIMATION_MS, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT } from './motion';
+export { FAST_MS, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, NORMAL_MS, SPRING } from './motion';
 export { PressableScale } from './PressableScale';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { SegmentedControl, type SegmentedOption } from './SegmentedControl';

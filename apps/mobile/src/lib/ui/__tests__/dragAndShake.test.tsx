@@ -2,12 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { StyleSheet, Text } from 'react-native';
 import { usePanGesture } from 'react-native-gesture-handler';
-import { withSequence, withSpring } from 'react-native-reanimated';
+import { withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, PreferencesProvider } from '@/lib/preferences';
-import { DragSheet, FLING_VELOCITY, releases, rubberBand, ShakeView } from '@/lib/ui';
+import { DragSheet, FAST_MS, FLING_VELOCITY, releases, rubberBand, ShakeView, SPRING } from '@/lib/ui';
 import { ResumeBubble } from '@/modules/workout';
 
 const i18n = createInstance();
@@ -70,7 +70,7 @@ describe('animations (#39)', () => {
 
     letGo(120, 500);
     expect(onDismiss).toHaveBeenCalledTimes(1);
-    expect(withSpring).toHaveBeenLastCalledWith(0, expect.objectContaining({ velocity: 500 }));
+    expect(withSpring).toHaveBeenLastCalledWith(0, { ...SPRING, velocity: 500 });
   });
 
   test('Given the active workout bubble, when I drag it up, then the workout opens, and dragging down does nothing', async () => {
@@ -89,7 +89,7 @@ describe('animations (#39)', () => {
     const resume = screen.getByRole('button', { name: i18n.t('resume', { ns: 'workout' }) });
 
     await fireEvent(resume, 'pressIn');
-    expect(withSpring).toHaveBeenLastCalledWith(0.97, expect.anything());
+    expect(withTiming).toHaveBeenLastCalledWith(0.97, { duration: FAST_MS });
     await fireEvent.press(resume);
     expect(onPress).toHaveBeenCalledTimes(1);
   });

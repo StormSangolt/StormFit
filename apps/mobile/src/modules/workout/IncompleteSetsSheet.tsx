@@ -5,22 +5,17 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
 import { isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard, DragSheet, PressableScale } from '@/lib/ui';
+import { DismissKeyboard, DragSheet, LIST_EXITING, LIST_LAYOUT, PressableScale } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import type { SetValues, WorkoutSet, WorkoutView } from './storage';
 import { SetRow } from './SetRow';
 import { requiredFieldsFor, type SetField, setFieldsFor } from './setFields';
-
-// Removed sets and exercises fade out and the rest glides up, instead of vanishing at once.
-const REMOVE_MS = 250;
-const LAYOUT = LinearTransition.duration(REMOVE_MS);
-const EXITING = FadeOut.duration(REMOVE_MS);
 
 interface Props {
   workout: WorkoutView;
@@ -115,11 +110,12 @@ export function IncompleteSetsSheet({
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             >
+              {/* Removed sets and exercises fade out and the rest glides up, instead of vanishing at once. */}
               {groups.map(({ exercise, open }) => {
                 const fields = setFieldsFor(exercise.type);
                 const previous = previousSets.get(exercise.exerciseId) ?? [];
                 return (
-                  <Animated.View key={exercise.id} style={styles.card} layout={LAYOUT} exiting={EXITING}>
+                  <Animated.View key={exercise.id} style={styles.card} layout={LIST_LAYOUT} exiting={LIST_EXITING}>
                     <View style={styles.exerciseHeader}>
                       <ExerciseArtwork {...exercise.artwork} size={40} />
                       <Text style={styles.exerciseName}>{exercise.name}</Text>
@@ -140,7 +136,7 @@ export function IncompleteSetsSheet({
                       )}
                     </View>
                     {open.map(({ set, i }) => (
-                      <Animated.View key={set.id} layout={LAYOUT} exiting={EXITING}>
+                      <Animated.View key={set.id} layout={LIST_LAYOUT} exiting={LIST_EXITING}>
                         <IncompleteSetRow
                           index={i}
                           set={set}

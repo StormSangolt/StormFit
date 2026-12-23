@@ -3,9 +3,10 @@ import { usePanGesture } from 'react-native-gesture-handler';
 import { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { SPRING } from './motion';
+
 /** A flick this fast (dp/s) releases even when the drag is short. */
 export const FLING_VELOCITY = 800;
-const SPRING = { damping: 22, stiffness: 260, mass: 0.6 } as const;
 
 /** How far the element moves when pulled `distance` past its edge: less and less, never more than `limit`. */
 export function rubberBand(distance: number, limit: number): number {

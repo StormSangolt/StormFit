@@ -286,7 +286,7 @@ Types: Db, AppDb
 - `ui/SegmentedControl.tsx` —
 - `ui/ShakeView.tsx` A view that shakes sideways each time `shakeKey` changes: invalid input or a failed save (#39).
 - `ui/index.ts` —
-- `ui/motion.ts` Shared layout animations for lists that grow and shrink.
+- `ui/motion.ts` The app's animation values (#214): fast, normal and one spring.
 - `ui/useDragRelease.ts` Vertical drag with a rubber band past the edge and a spring that keeps the thumb's speed on release (#39).
 - `ui/useShake.ts` —
 - `uuidv5.ts` Name-based UUIDs (RFC 9562 version 5, SHA-1): the same namespace and name always give the same UUID.

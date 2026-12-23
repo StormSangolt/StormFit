@@ -9,18 +9,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
+import { SPRING } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import type { RepositoryDeps } from '@/modules/workout';
 
 import { type CurrentWeekSummary, emptyWeekSummary, formatWeekRange, loadWeekSummary, type WeekDayStatus } from './overview';
 
 const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets', 'body_measurements'] as const;
-const SPRING_CONFIG = {
-  damping: 34,
-  stiffness: 300,
-  mass: 1,
-  overshootClamping: true,
-} as const;
 const SWIPE_VELOCITY_THRESHOLD = 450;
 const SWIPE_DISTANCE_RATIO = 0.25;
 const MIN_SWIPE_DISTANCE = 60;
@@ -234,7 +229,7 @@ export function ProfileWeekCard({
     offsetSV.set(targetOffset);
     const w = widthSV.get();
     if (w > 0) {
-      trackX.set(withSpring(-targetOffset * w, SPRING_CONFIG));
+      trackX.set(withSpring(-targetOffset * w, SPRING));
     }
     setWeekOffset(targetOffset);
   };
@@ -314,7 +309,7 @@ export function ProfileWeekCard({
         previewSV.set(0);
         trackX.set(
           withSpring(targetX, {
-            ...SPRING_CONFIG,
+            ...SPRING,
             velocity: e.velocityX,
           }),
         );
