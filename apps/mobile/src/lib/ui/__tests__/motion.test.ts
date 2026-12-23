@@ -7,7 +7,7 @@ const { readdirSync, readFileSync } = jest.requireActual('fs') as {
 const OWN_MOTION = ['lib/ui/motion.ts', 'lib/ui/useShake.ts', 'modules/workout/PrNotice.tsx'];
 const OWN_NUMBERS = [
   /\b(damping|stiffness|dampingRatio):\s*[\d.]/,
-  /with(Timing|Spring)\([^;]*\bduration:\s*\d/,
+  /with(Timing|Spring)\([^;]*\bduration:\s*(?!FAST_MS|NORMAL_MS)\w/,
   /\b(LinearTransition|Fade\w*|Slide\w*|Zoom\w*)\s*\.(duration|springify)\(/,
   /\bAnimated\.(timing|spring|Value)\b/,
 ];

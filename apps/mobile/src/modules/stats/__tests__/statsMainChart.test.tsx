@@ -126,7 +126,7 @@ describe('Statistikk hovedgraf (#45)', () => {
     expect(screen.getByTestId('trend-chart-line')).toBeTruthy();
   });
 
-  test('Given the graph, when I switch metric again mid-fade, then the new metric shows at once and Reanimated owns the fade (#214)', async () => {
+  test('Given the graph, when I switch metric twice in a row, then the last one shows at once and Reanimated owns the fade (#214)', async () => {
     jest.mocked(withTiming).mockClear();
     await wrap(screenWith(workouts));
 
