@@ -144,4 +144,46 @@ describe('1.5 pick exercises from the list', () => {
       }
     });
   });
+
+  describe('240 muscle words also match the name', () => {
+    let own: AppDb;
+    const add = (n: number, name: string, primaryMuscles: string[] = []) =>
+      own
+        .insert(exercises)
+        .values({
+          id: `f0000000-0000-4000-8000-00000000024${n}`,
+          name,
+          type: 'weight_reps',
+          primaryMuscles,
+          secondaryMuscles: [],
+          isCustom: true,
+        })
+        .run();
+    const found = (query: string) => searchExercises(own, { query }).map((r) => r.name);
+
+    beforeAll(async () => {
+      own = await createTestDb();
+      add(1, 'Biceps Blaster');
+      add(2, 'Preacher Curl', ['biceps']);
+      add(3, 'Leg Curl', ['hamstrings']);
+      add(4, 'Bench Press', ['chest']);
+      add(5, 'Ben (maskin)');
+    });
+
+    it('Given a custom exercise "Biceps Blaster" without a primary muscle, when I search "biceps", then it is shown', () => {
+      expect(found('biceps')).toContain('Biceps Blaster');
+    });
+
+    it('Given the search "biceps", then exercises with biceps as primary muscle are still shown', () => {
+      expect(found('biceps')).toEqual(['Biceps Blaster', 'Preacher Curl']);
+    });
+
+    it('Given the search "biceps curl", then both words must match, each on name or muscle', () => {
+      expect(found('biceps curl')).toEqual(['Preacher Curl']);
+    });
+
+    it('Given a short muscle word ("ben"), when searching, then it matches only a whole word in the name, not "Bench"', () => {
+      expect(found('ben')).toEqual(['Ben (maskin)', 'Leg Curl']);
+    });
+  });
 });
