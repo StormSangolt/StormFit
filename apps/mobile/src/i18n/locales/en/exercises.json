@@ -57,7 +57,7 @@
     "kettlebell": "Kettlebell",
     "plate": "Plate",
     "resistance_band": "Resistance band",
-    "suspension": "Hanging straps",
+    "suspension": "Suspension",
     "none": "Bodyweight",
     "other": "Other"
   },
@@ -85,13 +85,6 @@
     "optional": "optional",
     "primaryMuscle": "Main muscle",
     "secondaryMuscles": "Secondary muscles",
-    "muscleSection": {
-      "upper": "Upper body",
-      "arms": "Arms",
-      "legs": "Legs",
-      "core": "Core",
-      "general": "General"
-    },
     "choose": "Choose",
     "done": "Done",
     "save": "Create",

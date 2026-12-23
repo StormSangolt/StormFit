@@ -27,8 +27,6 @@ import {
 
 /** The first row in each filter list: no filter. */
 const ALL = 'all';
-/** Without `suspension` (TRX): too few exercises to be worth a row; they are found by name. */
-const FILTER_EQUIPMENT = equipmentTypes.filter((key) => key !== 'suspension');
 
 interface ListProps {
   db: AppDb;
@@ -245,7 +243,7 @@ export function ExercisePickerList({
       {openFilter === 'equipment' ? (
         <OptionSheet
           title={t('filter.equipment')}
-          options={[{ key: ALL, label: t('allEquipment') }, ...FILTER_EQUIPMENT.map((key) => ({ key, label: t(`equipment.${key}`) }))]}
+          options={[{ key: ALL, label: t('allEquipment') }, ...equipmentTypes.map((key) => ({ key, label: t(`equipment.${key}`) }))]}
           selected={equipment ?? ALL}
           onPick={(key) => {
             setEquipment(key === ALL ? null : key);

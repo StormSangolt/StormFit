@@ -173,11 +173,11 @@ describe('169 ExercisePickerScreen recent exercises', () => {
     expect(onConfirm).toHaveBeenCalledWith([SQUAT_ID, BENCH_ID]);
   });
 
-  it('Given the picker is open, when I look at the equipment filter, then «Kabel» is there, but not «Slynger» (#78, #225)', async () => {
+  it('Given the picker is open, when I look at the equipment filter, then «Kabel» and «Slynger» are there (#78)', async () => {
     await render(wrap(<ExercisePickerScreen db={db} userId={USER_ID} onConfirm={jest.fn()} onCancel={jest.fn()} />));
 
     await fireEvent.press(screen.getByText('Utstyr'));
     expect(screen.getByText('Kabel')).toBeTruthy();
-    expect(screen.queryByText('Slynger')).toBeNull();
+    expect(screen.getByText('Slynger')).toBeTruthy();
   });
 });

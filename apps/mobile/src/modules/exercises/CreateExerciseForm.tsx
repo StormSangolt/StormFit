@@ -20,13 +20,13 @@ import {
 import { type CreateExerciseDeps, createCustomExercise } from './customExerciseStorage';
 import { EquipmentIcon } from './EquipmentIcon';
 import { EXERCISES_ERRORS } from './errors';
-import { MuscleSheet } from './MuscleSheet';
+import { MusclePickerPage } from './MusclePickerPage';
 import { OptionSheet } from './OptionSheet';
 import type { Equipment, MuscleGroup } from './search';
 
 const defaultDeps = { now: () => new Date(), newId: () => randomUUID() };
 
-/** Not `other`, which is what is saved when nothing is chosen, nor `suspension`, which few would look for. */
+/** Every kind but `other`, which is what is saved when nothing is chosen. */
 export const EQUIPMENT_TILES: readonly Equipment[] = [
   'barbell',
   'dumbbell',
@@ -36,6 +36,7 @@ export const EQUIPMENT_TILES: readonly Equipment[] = [
   'kettlebell',
   'resistance_band',
   'plate',
+  'suspension',
 ];
 /** Shown as tiles; the rest are in a sheet behind the last tile, so the page never changes height. */
 export const COMMON_TYPES: readonly ExerciseType[] = [
@@ -105,6 +106,15 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
     setSheet(next);
   };
   const closeSheet = () => setSheet(null);
+  const pickMuscle = (muscle: MuscleGroup) => {
+    if (sheet === 'primary') {
+      setPrimary(muscle === primary ? null : muscle);
+      // One muscle is never both; the main muscle wins.
+      setSecondary((prev) => prev.filter((m) => m !== muscle));
+    } else {
+      setSecondary((prev) => (prev.includes(muscle) ? prev.filter((m) => m !== muscle) : [...prev, muscle]));
+    }
+  };
   const isRareType = MORE_TYPES.includes(type);
 
   return (
@@ -219,33 +229,8 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
             onClose={closeSheet}
           />
         ) : null}
-        {sheet === 'primary' ? (
-          <MuscleSheet
-            title={t('create.primaryMuscle')}
-            selected={primary ? [primary] : []}
-            onPick={(muscle) => {
-              // Pressing the chosen one again removes it.
-              setPrimary(muscle === primary ? null : muscle);
-              // One muscle is never both; the main muscle wins.
-              setSecondary((prev) => prev.filter((m) => m !== muscle));
-              closeSheet();
-            }}
-            closeLabel={t('cancel')}
-            onClose={closeSheet}
-          />
-        ) : null}
-        {sheet === 'secondary' ? (
-          <MuscleSheet
-            multiple
-            title={t('create.secondaryMuscles')}
-            selected={secondary}
-            disabled={primary}
-            onPick={(muscle) =>
-              setSecondary((prev) => (prev.includes(muscle) ? prev.filter((m) => m !== muscle) : [...prev, muscle]))
-            }
-            closeLabel={t('create.done')}
-            onClose={closeSheet}
-          />
+        {sheet === 'primary' || sheet === 'secondary' ? (
+          <MusclePickerPage target={sheet} primary={primary} secondary={secondary} onPick={pickMuscle} onClose={closeSheet} />
         ) : null}
       </SafeAreaView>
     </DismissKeyboard>
@@ -264,7 +249,7 @@ function Tile({
   colors,
   testID,
 }: {
-  /** Shows its icon before the label. */
+  /** Shows its icon above the label, three tiles to a row; without it, two to a row. */
   equipment?: Equipment;
   label: string;
   selected: boolean;
@@ -276,18 +261,18 @@ function Tile({
   testID: string;
 }) {
   return (
-    <View style={styles.cell}>
+    <View style={equipment ? styles.cellThird : styles.cellHalf}>
       <Pressable
-        style={({ pressed }) => [styles.tile, selected && styles.tileSelected, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.tile, equipment && styles.tileWithIcon, selected && styles.tileSelected, pressed && styles.pressed]}
         onPress={onPress}
         testID={testID}
         accessibilityRole="button"
         accessibilityState={{ selected }}
       >
         {equipment ? (
-          <EquipmentIcon equipment={equipment} size={24} color={selected ? colors.primary : colors.textMuted} />
+          <EquipmentIcon equipment={equipment} size={26} color={selected ? colors.primary : colors.textMuted} />
         ) : null}
-        <Text style={[styles.tileText, selected && styles.tileTextSelected]}>{label}</Text>
+        <Text style={[styles.tileText, equipment && styles.tileTextWithIcon, selected && styles.tileTextSelected]}>{label}</Text>
         {opensList ? (
           <SymbolView
             name={{ ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }}
@@ -320,7 +305,8 @@ const createStyles = (colors: ThemeColors) =>
     optional: { fontWeight: '400', color: colors.textMuted },
     tiles: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 8 },
     // The padding makes the space between the tiles.
-    cell: { width: '50%', paddingHorizontal: 4 },
+    cellThird: { width: '33.333%', paddingHorizontal: 4 },
+    cellHalf: { width: '50%', paddingHorizontal: 4 },
     tile: {
       flexGrow: 1,
       minHeight: 48,
@@ -335,8 +321,10 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
+    tileWithIcon: { minHeight: 68, flexDirection: 'column', justifyContent: 'center', gap: 4, paddingHorizontal: 6 },
     tileSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
     tileText: { ...typography.label, flex: 1, color: colors.text },
+    tileTextWithIcon: { ...typography.caption, flex: 0, fontWeight: '500', textAlign: 'center' },
     tileTextSelected: { color: colors.onPrimarySoft },
     muscles: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden' },
     divider: { height: 1, marginLeft: spacing.screen, backgroundColor: colors.border },

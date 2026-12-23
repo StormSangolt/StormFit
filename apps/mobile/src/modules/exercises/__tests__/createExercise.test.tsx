@@ -8,7 +8,7 @@ import { defaultNS, resources } from '@/i18n/resources';
 import { createCustomExercise, ExercisePickerScreen, searchExercises } from '@/modules/exercises';
 import { COMMON_TYPES, EQUIPMENT_TILES, MORE_TYPES } from '../CreateExerciseForm';
 import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '../customExercise';
-import { MUSCLE_COLUMNS } from '../MuscleSheet';
+import { MUSCLE_TILES } from '../MusclePickerPage';
 import { pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
 import { loadMuscleCountsForRange } from '@/modules/stats';
 import { addExercisesToWorkout, finishWorkout, getWorkoutView, startEmptyWorkout, updateSet } from '@/modules/workout';
@@ -120,6 +120,7 @@ describe('#26 create an exercise from the picker', () => {
     await fireEvent.press(screen.getByText('Ferdig'));
     await fireEvent.press(screen.getByTestId('create-primary-muscle'));
     await fireEvent.press(screen.getByTestId('muscle-quadriceps'));
+    await fireEvent.press(screen.getByText('Ferdig'));
     expect(screen.getByText('Sete, Lår (bakside)')).toBeTruthy();
     await fireEvent.press(screen.getByText('Opprett'));
 
@@ -134,7 +135,7 @@ describe('#26 create an exercise from the picker', () => {
     ]);
   });
 
-  it('Given a main muscle, when I open the lists again, then it cannot be secondary too, and pressing it again removes it (#225)', async () => {
+  it('Given the body map, when I press a muscle on it, then it is chosen, cannot be secondary too, and pressing it again removes it (#225)', async () => {
     await render(
       <I18nextProvider i18n={i18n}>
         <ExercisePickerScreen db={db} userId={USER} createDeps={deps} onConfirm={jest.fn()} onCancel={jest.fn()} />
@@ -142,7 +143,9 @@ describe('#26 create an exercise from the picker', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
     await fireEvent.press(screen.getByTestId('create-primary-muscle'));
-    await fireEvent.press(screen.getByTestId('muscle-chest'));
+    await fireEvent.press(screen.getByTestId('muscle-part-front-chest'));
+    expect(screen.getByTestId('muscle-chest').props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByText('Ferdig'));
     expect(screen.getByText('Bryst')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('create-secondary-muscles'));
@@ -151,15 +154,15 @@ describe('#26 create an exercise from the picker', () => {
 
     await fireEvent.press(screen.getByTestId('create-primary-muscle'));
     await fireEvent.press(screen.getByTestId('muscle-chest'));
+    await fireEvent.press(screen.getByText('Ferdig'));
     expect(screen.queryByText('Bryst')).toBeNull();
   });
 
-  it('Given the form, then every equipment, type and muscle can be chosen, except «Annet» and slings (#225)', () => {
-    const without = (keys: readonly string[], ...left: string[]) => keys.filter((key) => !left.includes(key)).sort();
-    expect([...EQUIPMENT_TILES].sort()).toEqual(without(EQUIPMENT_OPTIONS, 'other', 'suspension'));
+  it('Given the form, then every equipment, type and muscle can be chosen, but «Annet» only by choosing nothing (#225)', () => {
+    const withoutOther = (keys: readonly string[]) => keys.filter((key) => key !== 'other').sort();
+    expect([...EQUIPMENT_TILES].sort()).toEqual(withoutOther(EQUIPMENT_OPTIONS));
     expect([...COMMON_TYPES, ...MORE_TYPES].sort()).toEqual([...exerciseTypes].sort());
-    const muscles = MUSCLE_COLUMNS.flat().flatMap((section): readonly string[] => section.muscles);
-    expect([...muscles].sort()).toEqual(without(MUSCLE_OPTIONS, 'other'));
+    expect([...MUSCLE_TILES].sort()).toEqual(withoutOther(MUSCLE_OPTIONS));
   });
 
   it('Given my own exercise with secondary muscles, when I log a set, then stats count 1 for the main muscle and 0.5 for each secondary muscle (#225)', () => {

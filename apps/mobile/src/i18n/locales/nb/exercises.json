@@ -85,13 +85,6 @@
     "optional": "valgfritt",
     "primaryMuscle": "Hovedmuskel",
     "secondaryMuscles": "Sekundærmuskler",
-    "muscleSection": {
-      "upper": "Overkropp",
-      "arms": "Armer",
-      "legs": "Bein",
-      "core": "Mage og korsrygg",
-      "general": "Generelt"
-    },
     "choose": "Velg",
     "done": "Ferdig",
     "save": "Opprett",
