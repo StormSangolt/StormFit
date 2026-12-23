@@ -81,7 +81,7 @@ Regel: moduler snakker bare med hverandre via eksporterte funksjoner/typer, aldr
 
 ## Faner (MVP)
 
-1. **Hjem (feed):** økter fra folk du følger, med varighet, volum, øvelser og notater.
+1. **Hjem (feed):** økter fra folk du følger, med varighet, volum, øvelser og notater. Volumet andre ser, tar med kroppsvekten, men rundet til nærmeste 10 kg og flyttet tilfeldig inntil 5 kg, så den ikke kan regnes ut (#259).
 2. **Trening:** liste over egne planer og ferdiglagde planer → «Start rutine» → aktiv økt.
 3. **Profil:** profilbilde, statistikk-snarvei og alle egne økter når du blar nedover.
 
