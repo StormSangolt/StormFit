@@ -8,7 +8,7 @@ export const CUSTOM_EXERCISE_NAME_MAX = 60;
 /** Equipment choices for a custom exercise (translated under `exercises:equipment.<value>`). */
 export const EQUIPMENT_OPTIONS: readonly Equipment[] = equipmentTypes;
 
-/** Main and helper muscle choices for a custom exercise (translated under `exercises:muscle.<value>`). */
+/** Main and secondary muscle choices for a custom exercise (translated under `exercises:muscle.<value>`). */
 export const MUSCLE_OPTIONS: readonly MuscleGroup[] = muscleGroups;
 
 export interface CustomExerciseInput {

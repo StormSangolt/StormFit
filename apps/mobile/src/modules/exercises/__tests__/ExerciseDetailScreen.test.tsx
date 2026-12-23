@@ -50,7 +50,7 @@ describe('123 exercise detail page', () => {
     expect(screen.getByText('Utstyr: Stang')).toBeTruthy();
     expect(screen.getByText('Hovedmuskler')).toBeTruthy();
     expect(screen.getByText('Bryst')).toBeTruthy();
-    expect(screen.getByText('Hjelpemuskler')).toBeTruthy();
+    expect(screen.getByText('Sekundærmuskler')).toBeTruthy();
     expect(screen.getByText('Triceps')).toBeTruthy();
     expect(screen.getByText('Skuldre')).toBeTruthy();
   });

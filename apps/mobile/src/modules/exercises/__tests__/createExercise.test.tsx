@@ -3,9 +3,12 @@ import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import type { AppDb } from '@/db';
-import { exercises } from '@/db/schema';
+import { exercises, exerciseTypes } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { createCustomExercise, ExercisePickerScreen, searchExercises } from '@/modules/exercises';
+import { EQUIPMENT_TILES, TYPE_TILES } from '../CreateExerciseForm';
+import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '../customExercise';
+import { MUSCLE_SECTIONS } from '../MusclePickerPage';
 import { pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
 import { loadMuscleCountsForRange } from '@/modules/stats';
 import { addExercisesToWorkout, finishWorkout, getWorkoutView, startEmptyWorkout, updateSet } from '@/modules/workout';
@@ -93,7 +96,7 @@ describe('#26 create an exercise from the picker', () => {
     expect(screen.getByText('Belt Squat')).toBeTruthy();
   });
 
-  it('Given the form, when I choose equipment, what to log, a main muscle and helper muscles, then all of it is saved (#225)', async () => {
+  it('Given the form, when I choose equipment, what to log, a main muscle and secondary muscles, then all of it is saved (#225)', async () => {
     await render(
       <I18nextProvider i18n={i18n}>
         <ExercisePickerScreen db={db} userId={USER} createDeps={deps} onConfirm={jest.fn()} onCancel={jest.fn()} />
@@ -102,21 +105,19 @@ describe('#26 create an exercise from the picker', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
     await fireEvent.changeText(screen.getByLabelText('Navn på øvelsen'), 'Belt Squat');
 
-    expect(screen.queryByText('Vektskive')).toBeNull();
-    await fireEvent.press(screen.getByText('Flere'));
+    // Everything is on the page at once: no «Flere» or «Annet» to open first.
     await fireEvent.press(screen.getByText('Vektskive'));
-    // «Annet» is both the last equipment tile and the last segment.
-    await fireEvent.press(screen.getByRole('radio', { name: 'Annet' }));
-    await fireEvent.press(screen.getByTestId('option-short_distance_weight'));
+    await fireEvent.press(screen.getByText('Kg og distanse'));
 
-    // Helper first, then the same muscle as main muscle: it is moved, not counted twice.
-    await fireEvent.press(screen.getByTestId('create-helper-muscles'));
+    // Secondary first, then the same muscle as main muscle: it is moved, not counted twice.
+    await fireEvent.press(screen.getByTestId('create-secondary-muscles'));
     for (const muscle of ['quadriceps', 'glutes', 'hamstrings']) {
-      await fireEvent.press(screen.getByTestId(`option-${muscle}`));
+      await fireEvent.press(screen.getByTestId(`muscle-${muscle}`));
     }
     await fireEvent.press(screen.getByText('Ferdig'));
     await fireEvent.press(screen.getByTestId('create-primary-muscle'));
-    await fireEvent.press(screen.getByTestId('option-quadriceps'));
+    await fireEvent.press(screen.getByTestId('muscle-quadriceps'));
+    await fireEvent.press(screen.getByText('Ferdig'));
     expect(screen.getByText('Sete, Lår (bakside)')).toBeTruthy();
     await fireEvent.press(screen.getByText('Opprett'));
 
@@ -131,7 +132,35 @@ describe('#26 create an exercise from the picker', () => {
     ]);
   });
 
-  it('Given my own exercise with helper muscles, when I log a set, then stats count 1 for the main muscle and 0.5 for each helper muscle (#225)', () => {
+  it('Given the muscle page, when I press the body map, then the muscle is chosen, and the main muscle cannot be secondary too (#225)', async () => {
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <ExercisePickerScreen db={db} userId={USER} createDeps={deps} onConfirm={jest.fn()} onCancel={jest.fn()} />
+      </I18nextProvider>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
+    await fireEvent.press(screen.getByTestId('create-primary-muscle'));
+    await fireEvent.press(screen.getByTestId('muscle-part-front-chest'));
+    expect(screen.getByTestId('muscle-chest').props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByText('Ferdig'));
+
+    await fireEvent.press(screen.getByTestId('create-secondary-muscles'));
+    expect(screen.queryByTestId('muscle-chest')).toBeNull();
+    await fireEvent.press(screen.getByTestId('muscle-part-front-chest'));
+    await fireEvent.press(screen.getByTestId('muscle-part-back-triceps'));
+    await fireEvent.press(screen.getByText('Ferdig'));
+
+    expect(screen.getByText('Bryst')).toBeTruthy();
+    expect(screen.getByText('Triceps')).toBeTruthy();
+  });
+
+  it('Given the form, then every equipment, type and muscle the app knows can be chosen (#225)', () => {
+    expect([...EQUIPMENT_TILES].sort()).toEqual([...EQUIPMENT_OPTIONS].sort());
+    expect([...TYPE_TILES].sort()).toEqual([...exerciseTypes].sort());
+    expect(MUSCLE_SECTIONS.flatMap(({ muscles }) => [...muscles]).sort()).toEqual([...MUSCLE_OPTIONS].sort());
+  });
+
+  it('Given my own exercise with secondary muscles, when I log a set, then stats count 1 for the main muscle and 0.5 for each secondary muscle (#225)', () => {
     const created = createCustomExercise(deps, USER, {
       name: 'Belt Squat',
       type: 'weight_reps',

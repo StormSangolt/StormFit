@@ -25,7 +25,7 @@ describe('Custom exercise validation (#317)', () => {
     });
   });
 
-  test('Given the same muscle as main and helper muscle, when validating, then it is kept only as the main muscle (#225)', () => {
+  test('Given the same muscle as main and secondary muscle, when validating, then it is kept only as the main muscle (#225)', () => {
     const result = validateCustomExercise({
       name: 'Belt Squat',
       type: 'weight_reps',

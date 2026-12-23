@@ -1,4 +1,4 @@
-/** Bottom sheet with a list to choose one or several from: muscles, equipment or what an exercise logs (#225). */
+/** Bottom sheet with a list to choose one from: the muscle and equipment filters (#225). */
 import { SymbolView } from 'expo-symbols';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -10,16 +10,14 @@ import { Button, DragSheet, ListRow } from '@/lib/ui';
 interface Props<K extends string> {
   title: string;
   options: readonly { key: K; label: string }[];
-  selected: readonly K[];
-  /** One of the options (`radio`) or several of them (`checkbox`). */
-  multiple?: boolean;
+  selected: K;
   onPick: (key: K) => void;
   /** Text of the button that closes the sheet. */
   closeLabel: string;
   onClose: () => void;
 }
 
-export function OptionSheet<K extends string>({ title, options, selected, multiple = false, onPick, closeLabel, onClose }: Props<K>) {
+export function OptionSheet<K extends string>({ title, options, selected, onPick, closeLabel, onClose }: Props<K>) {
   const { colors } = useTheme();
 
   return (
@@ -36,13 +34,13 @@ export function OptionSheet<K extends string>({ title, options, selected, multip
             </View>
             <ScrollView style={styles.list}>
               {options.map(({ key, label }) => {
-                const isSelected = selected.includes(key);
+                const isSelected = key === selected;
                 return (
                   <ListRow
                     key={key}
                     testID={`option-${key}`}
                     title={label}
-                    role={multiple ? 'checkbox' : 'radio'}
+                    role="radio"
                     selected={isSelected}
                     onPress={() => onPick(key)}
                     trailing={
