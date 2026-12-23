@@ -19,8 +19,23 @@ describe('Custom exercise validation (#317)', () => {
         name: 'Nordic Hamstring Curl',
         type: 'bodyweight_weighted',
         primaryMuscle: 'hamstrings',
+        secondaryMuscles: [],
         equipment: 'barbell',
       },
+    });
+  });
+
+  test('Given the same muscle as main and secondary muscle, when validating, then it is kept only as the main muscle (#225)', () => {
+    const result = validateCustomExercise({
+      name: 'Belt Squat',
+      type: 'weight_reps',
+      primaryMuscle: 'quadriceps',
+      secondaryMuscles: ['glutes', 'quadriceps', 'glutes', 'hamstrings'],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: { primaryMuscle: 'quadriceps', secondaryMuscles: ['glutes', 'hamstrings'] },
     });
   });
 
@@ -67,13 +82,13 @@ describe('Custom exercise validation (#317)', () => {
       validateCustomExercise({ name: 'Push-Up Variant', type: 'reps_only', primaryMuscle: '  ', equipment: 'none' }),
     ).toEqual({
       ok: true,
-      value: { name: 'Push-Up Variant', type: 'reps_only', primaryMuscle: null, equipment: null },
+      value: { name: 'Push-Up Variant', type: 'reps_only', primaryMuscle: null, secondaryMuscles: [], equipment: null },
     });
     expect(
       validateCustomExercise({ name: 'Cable Fly Low', type: 'weight_reps', primaryMuscle: 'chest', equipment: 'cable' }),
     ).toEqual({
       ok: true,
-      value: { name: 'Cable Fly Low', type: 'weight_reps', primaryMuscle: 'chest', equipment: 'cable' },
+      value: { name: 'Cable Fly Low', type: 'weight_reps', primaryMuscle: 'chest', secondaryMuscles: [], equipment: 'cable' },
     });
   });
 
@@ -83,7 +98,10 @@ describe('Custom exercise validation (#317)', () => {
       'dumbbell',
       'cable',
       'machine',
+      'kettlebell',
+      'plate',
       'resistance_band',
+      'suspension',
       'none',
       'other',
     ]);

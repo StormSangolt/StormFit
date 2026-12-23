@@ -1,29 +1,30 @@
 import { exerciseTypes, type ExerciseType } from '@/db/schema';
 
-import { muscleGroups, type MuscleGroup } from './search';
+import { type Equipment, equipmentTypes, muscleGroups, type MuscleGroup } from './search';
 
 export const CUSTOM_EXERCISE_NAME_MIN = 2;
 export const CUSTOM_EXERCISE_NAME_MAX = 60;
 
 /** Equipment choices for a custom exercise (translated under `exercises:equipment.<value>`). */
-export const EQUIPMENT_OPTIONS = [
-  'barbell',
-  'dumbbell',
-  'cable',
-  'machine',
-  'resistance_band',
-  'none',
-  'other',
-] as const;
-export type CustomExerciseEquipment = (typeof EQUIPMENT_OPTIONS)[number];
+export const EQUIPMENT_OPTIONS: readonly Equipment[] = equipmentTypes;
 
-/** Primary muscle choices for a custom exercise (translated under `exercises:muscle.<value>`). */
+/** Main and secondary muscle choices for a custom exercise (translated under `exercises:muscle.<value>`). */
 export const MUSCLE_OPTIONS: readonly MuscleGroup[] = muscleGroups;
+
+/** Each one counts half a set in the statistics, so a long list makes the training look like more than it was. */
+export const SECONDARY_MUSCLES_MAX = 5;
+
+/** Pure: adds or removes a secondary muscle. A new one is left out when the list is full; one must be removed first. */
+export function toggleSecondaryMuscle(chosen: readonly MuscleGroup[], muscle: MuscleGroup): readonly MuscleGroup[] {
+  if (chosen.includes(muscle)) return chosen.filter((m) => m !== muscle);
+  return chosen.length < SECONDARY_MUSCLES_MAX ? [...chosen, muscle] : chosen;
+}
 
 export interface CustomExerciseInput {
   name: string;
   type: string;
   primaryMuscle?: string | null;
+  secondaryMuscles?: readonly string[];
   equipment?: string | null;
 }
 
@@ -31,6 +32,7 @@ export interface CustomExerciseValue {
   name: string;
   type: ExerciseType;
   primaryMuscle: string | null;
+  secondaryMuscles: string[];
   equipment: string | null;
 }
 
@@ -68,6 +70,8 @@ export function validateCustomExercise(
   }
 
   const primaryMuscle = input.primaryMuscle?.trim() || null;
+  // A muscle counts once per set: as the main muscle when it is chosen as both (#225).
+  const secondaryMuscles = [...new Set(input.secondaryMuscles ?? [])].filter((m) => m !== primaryMuscle);
   const rawEquipment = input.equipment?.trim() || null;
   // Bodyweight (`none`) is stored as null in the exercises table so `isNull(equipment)` filters match.
   const equipment = rawEquipment === 'none' ? null : rawEquipment;
@@ -78,6 +82,7 @@ export function validateCustomExercise(
       name,
       type: input.type as ExerciseType,
       primaryMuscle,
+      secondaryMuscles,
       equipment,
     },
   };

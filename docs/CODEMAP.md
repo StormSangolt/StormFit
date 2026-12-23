@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (94 now): add one sentence when you touch the file.
+Files without a top comment show `—` (93 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -24,14 +24,16 @@ Types: AuthResult, StartupDeps
 Exercises module: the local exercise library (Hevy's exercise templates), search and filter.
 
 Exports: EXERCISES_ERRORS, seedExerciseLibrary, toLibraryExercise, CUSTOM_EXERCISE_NAME_MAX, CUSTOM_EXERCISE_NAME_MIN, EQUIPMENT_OPTIONS, MUSCLE_OPTIONS, validateCustomExercise, createCustomExercise, BUNDLED_EXERCISES, starterReplacements, useExerciseLibrarySeed, equipmentTypes, muscleGroups, searchExercises, buildExercisePickerSections, DEFAULT_RECENT_EXERCISES_LIMIT, getRecentExerciseUsage, hasActiveExerciseFilter, rankRecentExercises, expandSearchTerm, matchMuscleQuery, normalizeSearchToken, searchMatchRank, ExercisePickerList, ExercisePickerScreen, ExerciseDetailScreen, getExerciseListItem, isSameMovement, sortBySimilarity, MuscleMap, ExerciseArtwork, EMPTY_EXERCISE_ARTWORK, exerciseArtworkColumns, toExerciseArtwork, withExerciseArtwork, EquipmentIcon, buildExerciseHighlights, buildMuscleHeatmap, MAP_MUSCLE_GROUPS, preferredBodySide  
-Types: HevyExerciseTemplate, CustomExerciseEquipment, CustomExerciseErrorCode, CustomExerciseInput, CustomExerciseValidation, CustomExerciseValue, CreateExerciseDeps, StarterReplacement, Equipment, ExerciseFilter, ExerciseListItem, MuscleGroup, ExercisePickerFilter, ExercisePickerSection, ExerciseUsage, MuscleMapProps, ExerciseArtworkProps, ExerciseArtworkData, EquipmentIconProps, BodySide
+Types: HevyExerciseTemplate, CustomExerciseErrorCode, CustomExerciseInput, CustomExerciseValidation, CustomExerciseValue, CreateExerciseDeps, StarterReplacement, Equipment, ExerciseFilter, ExerciseListItem, MuscleGroup, ExercisePickerFilter, ExercisePickerSection, ExerciseUsage, MuscleMapProps, ExerciseArtworkProps, ExerciseArtworkData, EquipmentIconProps, BodySide
 
-- `CreateExerciseForm.tsx` The «Opprett øvelse» form inside the exercise picker (#26): name, type, equipment and primary muscle.
+- `CreateExerciseForm.tsx` The «Ny øvelse» form inside the exercise picker (#26, #225): name, equipment, what it logs and its muscles.
 - `EquipmentIcon.tsx` —
 - `ExerciseArtwork.tsx` —
 - `ExerciseDetailScreen.tsx` —
-- `ExercisePickerScreen.tsx` —
+- `ExercisePickerScreen.tsx` The exercise picker: search, muscle and equipment filters, the list and «Ny øvelse».
 - `MuscleMap.tsx` —
+- `MusclePickerPage.tsx` Full page for choosing the main or secondary muscles of an exercise: a body map, and the names of one body part at a ti…
+- `OptionSheet.tsx` Bottom sheet with a list to choose one from: the filters, and the rarer things an exercise can log (#225).
 - `artworkData.ts` —
 - `bundledExercises.ts` —
 - `customExercise.ts` —

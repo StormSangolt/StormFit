@@ -360,7 +360,7 @@ const createStyles = (colors: ThemeColors) =>
     // zIndex: the dragged bubbles may reach below this short list, and must be drawn over the picker.
     chosen: { maxHeight: 210, zIndex: 1 },
     chosenKeyboard: { maxHeight: 112 },
-    picker: { flex: 1, borderTopWidth: 1, borderTopColor: colors.border },
+    picker: { flex: 1, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
