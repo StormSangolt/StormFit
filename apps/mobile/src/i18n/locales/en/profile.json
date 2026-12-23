@@ -9,6 +9,7 @@
     "emptyAction": "Start your first workout"
   },
   "importHevy": "Import workouts from Hevy",
+  "hevyKey": "Hevy key",
   "sync": {
     "stale_one": "1 change has not synced for over a day",
     "stale_other": "{{count}} changes have not synced for over a day",

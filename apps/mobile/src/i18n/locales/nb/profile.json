@@ -9,6 +9,7 @@
     "emptyAction": "Start din første økt"
   },
   "importHevy": "Importer økter fra Hevy",
+  "hevyKey": "Hevy-nøkkel",
   "sync": {
     "stale_one": "1 endring er ikke synket på over et døgn",
     "stale_other": "{{count}} endringer er ikke synket på over et døgn",
