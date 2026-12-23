@@ -86,6 +86,8 @@
     "primaryMuscle": "Hovedmuskel",
     "secondaryMuscles": "Sekundærmuskler",
     "muscleHint": "Trykk på en muskel",
+    "muscleCount": "{{count}} av {{max}}",
+    "muscleCountFull": "{{count}} av {{max}} – fjern en for å velge en ny",
     "muscleSection": {
       "front": "Bryst & armer",
       "back": "Rygg & mage",

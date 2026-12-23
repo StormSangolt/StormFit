@@ -16,6 +16,7 @@ import {
   CUSTOM_EXERCISE_NAME_MAX,
   CUSTOM_EXERCISE_NAME_MIN,
   type CustomExerciseErrorCode,
+  toggleSecondaryMuscle,
 } from './customExercise';
 import { type CreateExerciseDeps, createCustomExercise } from './customExerciseStorage';
 import { EquipmentIcon } from './EquipmentIcon';
@@ -112,7 +113,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
       // One muscle is never both; the main muscle wins.
       setSecondary((prev) => prev.filter((m) => m !== muscle));
     } else {
-      setSecondary((prev) => (prev.includes(muscle) ? prev.filter((m) => m !== muscle) : [...prev, muscle]));
+      setSecondary((prev) => toggleSecondaryMuscle(prev, muscle));
     }
   };
   const isRareType = MORE_TYPES.includes(type);

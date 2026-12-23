@@ -11,6 +11,15 @@ export const EQUIPMENT_OPTIONS: readonly Equipment[] = equipmentTypes;
 /** Main and secondary muscle choices for a custom exercise (translated under `exercises:muscle.<value>`). */
 export const MUSCLE_OPTIONS: readonly MuscleGroup[] = muscleGroups;
 
+/** Each one counts half a set in the statistics, so a long list makes the training look like more than it was. */
+export const SECONDARY_MUSCLES_MAX = 5;
+
+/** Pure: adds or removes a secondary muscle. A new one is left out when the list is full; one must be removed first. */
+export function toggleSecondaryMuscle(chosen: readonly MuscleGroup[], muscle: MuscleGroup): readonly MuscleGroup[] {
+  if (chosen.includes(muscle)) return chosen.filter((m) => m !== muscle);
+  return chosen.length < SECONDARY_MUSCLES_MAX ? [...chosen, muscle] : chosen;
+}
+
 export interface CustomExerciseInput {
   name: string;
   type: string;

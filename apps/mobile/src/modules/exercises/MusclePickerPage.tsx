@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { radius, spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
 import { Button, ScreenHeader } from '@/lib/ui';
 
+import { SECONDARY_MUSCLES_MAX } from './customExercise';
 import { MuscleMap } from './MuscleMap';
 import type { MuscleGroup } from './search';
 
@@ -46,8 +47,10 @@ export function MusclePickerPage({ target, primary, secondary, onPick, onClose }
   const [mapHeight, setMapHeight] = useState(MAP_MIN_HEIGHT);
   const chosen = target === 'primary' ? (primary ? [primary] : []) : secondary;
   const [open, setOpen] = useState<Section['key']>(() => sectionOf(chosen[0] ?? primary));
-  // The main muscle is never a secondary muscle too.
-  const isLocked = (muscle: MuscleGroup) => target === 'secondary' && muscle === primary;
+  const isFull = target === 'secondary' && secondary.length >= SECONDARY_MUSCLES_MAX;
+  // The main muscle is never a secondary muscle too, and a full list takes no more.
+  const isLocked = (muscle: MuscleGroup) =>
+    target === 'secondary' && (muscle === primary || (isFull && !secondary.includes(muscle)));
   const names: readonly MuscleGroup[] = MUSCLE_SECTIONS.find(({ key }) => key === open)!.muscles;
   const rows = [names.slice(0, NAMES_PER_ROW), names.slice(NAMES_PER_ROW)];
 
@@ -83,11 +86,15 @@ export function MusclePickerPage({ target, primary, secondary, onPick, onClose }
           <Text
             testID="chosen-muscles"
             accessibilityLiveRegion="polite"
-            numberOfLines={2}
             style={[typography.body, styles.chosen, { color: chosen.length > 0 ? colors.text : colors.textMuted }]}
           >
             {chosen.length > 0 ? chosen.map((muscle) => t(`muscle.${muscle}`)).join(', ') : t('create.muscleHint')}
           </Text>
+          {target === 'secondary' ? (
+            <Text accessibilityLiveRegion="polite" style={[typography.caption, styles.count, { color: colors.textMuted }]}>
+              {t(isFull ? 'create.muscleCountFull' : 'create.muscleCount', { count: secondary.length, max: SECONDARY_MUSCLES_MAX })}
+            </Text>
+          ) : null}
 
           <ScrollView
             horizontal
@@ -159,6 +166,7 @@ const styles = StyleSheet.create({
   mapFill: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   // Room for two lines always, so a second line does not move the map.
   chosen: { minHeight: 48, marginTop: 8, paddingHorizontal: spacing.screen, textAlign: 'center', textAlignVertical: 'center' },
+  count: { paddingHorizontal: spacing.screen, textAlign: 'center' },
   tabBar: { flexGrow: 0, borderBottomWidth: 1 },
   tabs: { flexGrow: 1, justifyContent: 'space-between', gap: 12, paddingHorizontal: spacing.screen },
   tab: { minHeight: TOUCH_TARGET, minWidth: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2 },

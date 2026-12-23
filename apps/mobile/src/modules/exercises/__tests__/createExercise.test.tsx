@@ -164,6 +164,28 @@ describe('#26 create an exercise from the picker', () => {
     expect(screen.queryByText('Bryst')).toBeNull();
   });
 
+  it('Given five secondary muscles, when I press a sixth by name or on the map, then it is not added until I remove one (#225)', async () => {
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <ExercisePickerScreen db={db} userId={USER} createDeps={deps} onConfirm={jest.fn()} onCancel={jest.fn()} />
+      </I18nextProvider>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
+    await fireEvent.press(screen.getByTestId('create-secondary-muscles'));
+    for (const muscle of ['chest', 'shoulders', 'neck', 'biceps']) await fireEvent.press(screen.getByTestId(`muscle-${muscle}`));
+    expect(screen.getByText('4 av 5')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('muscle-triceps'));
+    expect(screen.getByText('5 av 5 – fjern en for å velge en ny')).toBeTruthy();
+
+    expect(screen.getByTestId('muscle-forearms').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByTestId('muscle-part-front-abs'));
+    expect(screen.getByTestId('chosen-muscles')).toHaveTextContent('Bryst, Skuldre, Nakke, Biceps, Triceps');
+
+    await fireEvent.press(screen.getByTestId('muscle-part-front-chest'));
+    await fireEvent.press(screen.getByTestId('muscle-forearms'));
+    expect(screen.getByTestId('chosen-muscles')).toHaveTextContent('Skuldre, Nakke, Biceps, Triceps, Underarmer');
+  });
+
   it('Given the form, then every equipment, type and muscle can be chosen, but «Annet» only by choosing nothing (#225)', () => {
     const withoutOther = (keys: readonly string[]) => keys.filter((key) => key !== 'other').sort();
     expect([...EQUIPMENT_TILES].sort()).toEqual(withoutOther(EQUIPMENT_OPTIONS));

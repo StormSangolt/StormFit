@@ -86,6 +86,8 @@
     "primaryMuscle": "Main muscle",
     "secondaryMuscles": "Secondary muscles",
     "muscleHint": "Tap a muscle",
+    "muscleCount": "{{count}} of {{max}}",
+    "muscleCountFull": "{{count}} of {{max}} – remove one to pick another",
     "muscleSection": {
       "front": "Chest & arms",
       "back": "Back & core",
