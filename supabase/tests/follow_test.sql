@@ -1,6 +1,6 @@
 -- Following an open profile (#7), as the app does it: with the authenticated role.
 begin;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-0000-4000-8000-000000000007', 'follow-a@example.com'),
@@ -56,6 +56,16 @@ select results_eq(
   'the follower can stop following'
 );
 select is_empty($$ select 1 from social.follows $$, 'the follow is gone');
+
+-- The one being followed can remove a follower too.
+insert into social.follows (follower_id, followee_id)
+  values ('aaaaaaaa-0000-4000-8000-000000000007', 'bbbbbbbb-0000-4000-8000-000000000007');
+set local request.jwt.claims = '{"sub": "bbbbbbbb-0000-4000-8000-000000000007", "role": "authenticated"}';
+select results_eq(
+  $$ delete from social.follows where follower_id = 'aaaaaaaa-0000-4000-8000-000000000007' returning status $$,
+  $$ values ('accepted') $$,
+  'the followee can remove a follower'
+);
 
 select * from finish();
 rollback;
