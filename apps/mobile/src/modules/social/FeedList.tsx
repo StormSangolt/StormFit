@@ -39,7 +39,8 @@ export function FeedList({ load, onOpenUser, empty }: FeedListProps) {
     return result.ok ? null : result.code;
   }, [load]);
 
-  // Also when coming back to Hjem, for example after following someone. Workouts already shown stay meanwhile.
+  // Also when coming back to Hjem, for example after following someone. Workouts already shown stay,
+  // and a failure is silent then: without network a message on every visit to Hjem would only be noise.
   useFocusEffect(useCallback(() => void update(), [update]));
 
   const pull = async () => {

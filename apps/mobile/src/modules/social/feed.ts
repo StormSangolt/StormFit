@@ -27,7 +27,8 @@ interface FeedRow {
   started_at: string;
   ended_at: string;
   notes: string | null;
-  summary: WorkoutSummary;
+  /** The column defaults to `{}`; one such row must not take down the whole feed. */
+  summary: Partial<WorkoutSummary>;
   author: ProfileRow;
 }
 
@@ -39,10 +40,10 @@ function toFeedItem(row: FeedRow): FeedItem {
     endedAt,
     durationMin: Math.max(0, Math.round((endedAt.getTime() - new Date(row.started_at).getTime()) / 60_000)),
     notes: row.notes?.trim() || null,
-    sets: row.summary.totalSets,
-    volumeKg: row.summary.totalVolumeKg,
+    sets: row.summary.totalSets ?? 0,
+    volumeKg: row.summary.totalVolumeKg ?? 0,
     // An exercise with only warmups has no working sets to show.
-    exercises: row.summary.exercises.filter((e) => e.sets > 0).map(({ name, sets }) => ({ name, sets })),
+    exercises: (row.summary.exercises ?? []).filter((e) => e.sets > 0).map(({ name, sets }) => ({ name, sets })),
   };
 }
 

@@ -134,6 +134,11 @@ describe('#11 loadFeed', () => {
     expect(mockCalls).toContainEqual(['limit', FEED_LIMIT]);
   });
 
+  test('Given a row with an empty summary, then the feed still loads', async () => {
+    mockAnswer = answered([{ ...OLA_WORKOUT, summary: {} }]);
+    expect(await loadFeed(client(), ME)).toMatchObject({ ok: true, value: [{ sets: 0, volumeKg: 0, exercises: [] }] });
+  });
+
   test('Given the server refuses, then the answer is the feed error', async () => {
     mockAnswer = { data: null, error: { code: '42501' }, status: 403 };
     expect(await loadFeed(client(), ME)).toEqual({ ok: false, code: SOCIAL_ERRORS.feedFailed.code });
