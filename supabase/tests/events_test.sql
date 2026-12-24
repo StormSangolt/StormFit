@@ -15,8 +15,7 @@ $$;
 
 create temp table _events_test_before as
 select
-  (select count(*)::int from pgmq.q_social_workout_events) as social_count,
-  (select count(*)::int from pgmq.q_hevy_workout_events) as hevy_count;
+  (select count(*)::int from pgmq.q_social_workout_events) as social_count;
 
 select lives_ok(
   $$ select events.publish('workout.completed.v1', '{"workoutId": "00000000-0000-0000-0000-000000000001"}') $$,
@@ -28,7 +27,9 @@ select is(
   'workout.completed.v1 adds one message to social_workout_events even with pre-existing messages'
 );
 select is(
-  (select count(*)::int from pgmq.q_hevy_workout_events) - (select hevy_count from _events_test_before),
+  -- Only this message: the scheduled consumer (#19) may empty the rest of the queue meanwhile.
+  (select count(*)::int from pgmq.q_hevy_workout_events
+    where message -> 'payload' ->> 'workoutId' = '00000000-0000-0000-0000-000000000001'),
   1,
   'workout.completed.v1 adds one message to hevy_workout_events'
 );
