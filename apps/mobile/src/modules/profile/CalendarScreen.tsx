@@ -494,10 +494,15 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
 
   const monthSwipeGesture = usePanGesture(monthPanConfig);
 
-  const stepYear = (delta: number) => {
-    setCursorYear((y) => Math.min(today.getFullYear(), y + delta));
+  // Months after the current one are never opened, so the title, the grid and the stats always agree (#258).
+  const moveTo = (year: number, month: number) => {
+    const index = Math.min(todayMonthIndex, year * 12 + month);
+    setCursorYear(Math.floor(index / 12));
+    setCursorMonth(index % 12);
     setSelectedDay(null);
   };
+
+  const stepYear = (delta: number) => moveTo(cursorYear + delta, cursorMonth);
 
   const removeWorkout = (workoutId: string) => {
     if (!userId) return;
@@ -717,9 +722,8 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
                 trainedColor={colors.primary}
                 restColor={colors.neutral}
                 onSelectMonth={(mIdx) => {
-                  setCursorMonth(mIdx);
+                  moveTo(cursorYear, mIdx);
                   setZoom('month');
-                  setSelectedDay(null);
                 }}
               />
             </>
@@ -761,9 +765,8 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
                   trainedColor={colors.primary}
                   restColor={colors.neutral}
                   onSelectYear={(yr) => {
-                    setCursorYear(yr);
+                    moveTo(yr, cursorMonth);
                     setZoom('year');
-                    setSelectedDay(null);
                   }}
                 />
               ))}
