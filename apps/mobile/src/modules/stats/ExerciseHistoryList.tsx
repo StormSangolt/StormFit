@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { kgToDisplayWeight } from '@/lib/weight';
+import { formatPreviousSet, setFieldsFor } from '@/modules/workout';
 
 import type { ExerciseHistoryRow, ExerciseHistorySet } from './exerciseHistory';
 
@@ -15,7 +16,7 @@ interface Props {
   onSelectWorkout?: (workoutId: string) => void;
 }
 
-/** Previous sessions for one exercise: date and working sets (weight × reps) per row. */
+/** Previous sessions for one exercise: date and working sets per row, with the values its type has. */
 export function ExerciseHistoryList({ rows, onSelectWorkout }: Props) {
   const { t, i18n } = useTranslation('stats');
   const { weightUnit } = usePreferences().preferences;
@@ -42,7 +43,12 @@ export function ExerciseHistoryList({ rows, onSelectWorkout }: Props) {
     return <Text style={styles.empty}>{t('history.empty')}</Text>;
   }
 
-  const formatSet = (set: ExerciseHistorySet) => {
+  const formatSet = (type: ExerciseHistoryRow['type'], set: ExerciseHistorySet) => {
+    const fields = setFieldsFor(type);
+    // Time, distance, floors and steps are written like on the workout page (#257).
+    if (fields.some((field) => field !== 'weight' && field !== 'reps')) {
+      return formatPreviousSet(fields, set, i18n.language === 'nb' ? ',' : '.', true, weightUnit) || '–';
+    }
     const reps = set.reps !== null ? String(set.reps) : '–';
     if (set.weightKg === null) {
       return set.reps !== null ? t('history.repsOnly', { reps: set.reps }) : '–';
@@ -56,7 +62,7 @@ export function ExerciseHistoryList({ rows, onSelectWorkout }: Props) {
     <Text
       style={styles.sets}
       accessibilityLabel={row.sets
-        .map((set) => (set.isPr ? t('history.prLabel', { set: formatSet(set) }) : formatSet(set)))
+        .map((set) => (set.isPr ? t('history.prLabel', { set: formatSet(row.type, set) }) : formatSet(row.type, set)))
         .join(', ')}
     >
       {row.sets.map((set, i) => (
@@ -67,7 +73,7 @@ export function ExerciseHistoryList({ rows, onSelectWorkout }: Props) {
               {`${t('history.pr')} `}
             </Text>
           ) : null}
-          {formatSet(set)}
+          {formatSet(row.type, set)}
         </Text>
       ))}
     </Text>

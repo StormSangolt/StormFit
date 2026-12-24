@@ -158,8 +158,8 @@ describe('30 personal records marked live and in history', () => {
     finish(workoutId);
     const rows = historyFor(SQUAT);
     expect(rows.map((r) => r.sets)).toEqual([
-      [{ weightKg: 105, reps: 3, isPr: true }],
-      [{ weightKg: 100, reps: 5, isPr: false }],
+      [{ weightKg: 105, reps: 3, durationS: null, distanceM: null, isPr: true }],
+      [{ weightKg: 100, reps: 5, durationS: null, distanceM: null, isPr: false }],
     ]);
 
     await wrap(<ExerciseHistoryList rows={rows} />);
@@ -184,8 +184,8 @@ describe('30 personal records marked live and in history', () => {
     finish(workoutId);
     // Only a warmup that was a record is listed in history; the 60 kg one is not.
     expect(historyFor(SQUAT).flatMap((r) => r.sets)).toEqual([
-      { weightKg: 110, reps: 5, isPr: true },
-      { weightKg: 100, reps: 5, isPr: false },
+      { weightKg: 110, reps: 5, durationS: null, distanceM: null, isPr: true },
+      { weightKg: 100, reps: 5, durationS: null, distanceM: null, isPr: false },
     ]);
   });
 
@@ -194,7 +194,7 @@ describe('30 personal records marked live and in history', () => {
 
     expect(notice).toBeNull();
     finish(workoutId);
-    expect(historyFor(SQUAT).flatMap((r) => r.sets)).toEqual([{ weightKg: 60, reps: 8, isPr: false }]);
+    expect(historyFor(SQUAT).flatMap((r) => r.sets)).toEqual([{ weightKg: 60, reps: 8, durationS: null, distanceM: null, isPr: false }]);
   });
 
   test('Given an assisted exercise with earlier sessions, when I tick a warmup with more help, then it never gets a PR mark (#145)', () => {
