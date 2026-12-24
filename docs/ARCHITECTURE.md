@@ -238,7 +238,9 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
   `workouts.publish_workouts_completed` RPC after pushing a finished workout's rows, which stamps
   the server-guarded `workouts.workouts.completed_published_at` column atomically and fans out
   `workout.completed.v1` through `events.publish` to `social_workout_events` and
-  `hevy_workout_events` (#37). `social` and `events` are ready for phases 3–5 and the
+  `hevy_workout_events` (#37). Body weight counts in its `totalVolumeKg`, but rounded to 10 kg and moved by up to
+  5 kg at random (`workouts.shared_body_weight_kg`), so followers cannot work out the exact weight (#259).
+  The user's own screens use the exact, local number. `social` and `events` are ready for phases 3–5 and the
   future Edge Functions. Event shapes live in `services/contracts/src/events.ts`.
 - Hevy jobs (#19): pg_cron runs `hevy.consume_workout_events()` every minute. It reads
   `hevy_workout_events` and makes one `hevy.sync_jobs` row per workout when `hevy.links.enabled` is

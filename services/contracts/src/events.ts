@@ -34,6 +34,7 @@ export interface WorkoutCompletedV1Payload {
 
 export interface WorkoutSummary {
   totalSets: number;
+  /** Body weight counts on bodyweight exercises, but rounded and randomised (#259): never show it as exact. */
   totalVolumeKg: number;
   exercises: { exerciseId: Uuid; name: string; sets: number }[];
 }
