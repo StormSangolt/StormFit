@@ -25,6 +25,8 @@ export interface WorkoutRoutineSaver {
   save(deps: RepositoryDeps, userId: string, workout: WorkoutView, name: string): Result<string>;
   /** The name the workout was saved under, or null if it was not saved yet or that routine was deleted. */
   savedName(deps: RepositoryDeps, userId: string, workoutId: string): string | null;
+  /** Drops what is remembered about these workouts, when the account is deleted (#28). */
+  forget(workoutIds: readonly string[]): void;
 }
 
 interface SavedRoutine {
@@ -67,6 +69,9 @@ export function createWorkoutRoutineSaver(kv: KeyValueStore): WorkoutRoutineSave
       return result;
     },
     savedName: (deps, userId, workoutId) => current(deps, userId, workoutId)?.name ?? null,
+    forget: (workoutIds) => {
+      for (const id of workoutIds) if (kv.getItemSync(keyFor(id))) kv.setItemSync(keyFor(id), '');
+    },
   };
 }
 

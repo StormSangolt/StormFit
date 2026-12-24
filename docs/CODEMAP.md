@@ -8,7 +8,7 @@ Files without a top comment show `—` (93 now): add one sentence when you touch
 
 ## modules/auth
 
-Exports: AuthProvider, useAuth, signIn, signOut, signUp, AUTH_ERRORS, SignInScreen, loadStartupSession, parseStoredSession, sessionAfterAuthEvent  
+Exports: AuthProvider, useAuth, deleteAccount, signIn, signOut, signUp, AUTH_ERRORS, SignInScreen, loadStartupSession, parseStoredSession, sessionAfterAuthEvent  
 Types: AuthResult, StartupDeps
 
 - `AuthProvider.tsx` —
@@ -90,6 +90,7 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint
 - `bodyWeightStorage.ts` Body weight log (#35): one weight per local day in `body_measurements`, written to SQLite and the outbox together.
 - `calendar.ts` —
 - `dataExport.ts` «Eksporter til JSON» (#27): everything the user has logged and made, read from local SQLite.
+- `deleteAccount.ts` «Slett konto» (#28): the account on the server first, then this phone's data, then the sign-in.
 - `dotGrid.tsx` —
 - `errors.ts` —
 - `history.ts` The user's own training history on Profil: finished workouts only, newest first, a page at a time.
@@ -157,10 +158,11 @@ Types: ExerciseHeadline, ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, Exe
 
 Sync module: the outbox queue, and pushing it to Supabase with idempotent upserts while the user is signed in.
 
-Exports: SYNC_ERRORS, enqueue, readDueOutbox, readOutbox, resetFailedOutbox, rejectionError, resetTransportFailedOutbox, adoptLocalUser, useAdoptLocalUser, ENTITIES, fromRemoteRow, isSyncedEntity, remoteColumn, SYNCED_ENTITIES, toRemoteRow, BASE_RETRY_MS, MAX_RETRY_MS, planBatches, pushOutbox, retryDelayMs, PULL_OVERLAP_MS, pullOwnData, supabaseRemote, HEALTHY, nextServerHealth, parseRetryAfter, SERVER_FAILING_NOTICE_MS, SERVER_MAX_BACKOFF_MS, serverBackoffMs, notifySyncStatus, requestSyncNow, STALE_AFTER_MS, summarizeSyncProblems, useSyncStatus, workoutSyncProblem, useOutboxSync, queueWorkoutCompletedPublish, readPendingPublishes, removePendingPublishes, ownerOf, queueDelete, queueUpsert, writeAndQueue  
+Exports: SYNC_ERRORS, enqueue, readDueOutbox, readOutbox, resetFailedOutbox, rejectionError, resetTransportFailedOutbox, adoptLocalUser, clearLocalUser, useAdoptLocalUser, ENTITIES, fromRemoteRow, isSyncedEntity, remoteColumn, SYNCED_ENTITIES, toRemoteRow, BASE_RETRY_MS, MAX_RETRY_MS, planBatches, pushOutbox, retryDelayMs, PULL_OVERLAP_MS, pullOwnData, supabaseRemote, HEALTHY, nextServerHealth, parseRetryAfter, SERVER_FAILING_NOTICE_MS, SERVER_MAX_BACKOFF_MS, serverBackoffMs, notifySyncStatus, requestSyncNow, STALE_AFTER_MS, summarizeSyncProblems, useSyncStatus, workoutSyncProblem, useOutboxSync, queueWorkoutCompletedPublish, readPendingPublishes, removePendingPublishes, ownerOf, queueDelete, queueUpsert, writeAndQueue  
 Types: OutboxRow, QueuedChange, AdoptResult, AdoptState, EntityDefinition, EntityField, SyncedEntity, SyncedRow, PushResult, RemoteFailure, RemoteResult, RemoteStore, PullFailure, PullOutcome, PullResult, PullSource, RemoteSnapshot, RoundOutcome, ServerHealth, SyncProblem, SyncRemote, QueueDeps
 
 - `adopt.ts` Moves data logged offline as the local user over to the signed-in account; exact copies already there are dropped, edit…
+- `clearUser.ts` Removes everything a user has stored on this phone, after their account is deleted (#28).
 - `entities.ts` The synced entities in push order and how each maps between the local table and the server row.
 - `errors.ts` Error codes for the sync module (SP-SYNC-NNN).
 - `outbox.ts` The outbox queue: enqueue changes, read due rows, and classify server errors as retry or rejected.

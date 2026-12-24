@@ -183,6 +183,10 @@ Leaves (no imports from other modules): `auth`, `sync`.
   session is stored in SQLite-backed localStorage under `sb-<project-ref>-auth-token`.
 - Expired saved sessions still start the app offline; token refresh runs only in the
   foreground. Sign-out works offline.
+- «Slett konto» (`profile/deleteAccount.ts`, #28) needs the network and goes in this order: the RPC
+  `public.delete_own_account`, then `sync/clearUser.ts` removes the user's local rows, queue and
+  `app_meta` keys (`…:<user or row id>`), then sign-out, then the local removal once more in case a
+  pull was under way. Without a confirmed answer nothing local is touched; asking again is safe.
 - `EXPO_PUBLIC_OFFLINE_MODE=1` uses a fixed local user (`OFFLINE_USER_ID`), never talks to
   Supabase, and never syncs. Data from offline mode is adopted by the account at first sign-in.
   Hevy imports (workouts and measurements) get the ids the account would have given them, so the
@@ -234,6 +238,10 @@ Leaves (no imports from other modules): `auth`, `sync`.
   `hevy`, tombstones included (not `hevy.exercise_mappings`, which has no owner). `routine_exercises.exercise_id` and `workout_exercises.exercise_id`
   are checked at commit, so the cascade can remove a custom exercise together with the rows that use
   it. Deleting only an exercise that is in use still fails (23503) (#231).
+- `public.delete_own_account()` takes no argument and deletes only the caller (`auth.uid()`) and
+  the rows about them in Supabase Auth's log (`auth.audit_log_entries`, which has the email), then
+  calls `events.forget_user`, which removes every message where a field directly in the payload is
+  the user's id, from all queues and archives. Never nest user ids deeper in an event (#28).
 - RLS is enabled on every table with explicit policies. Never a service-role key in the app.
   A workout or routine exercise can only name a shared exercise or the user's own; anything else is
   refused with 403, which push treats as a rejected row (#233).

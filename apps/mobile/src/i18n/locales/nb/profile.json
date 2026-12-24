@@ -60,6 +60,21 @@
       "unavailable": "Deling er ikke tilgjengelig på denne enheten.",
       "json": "Eksporter til JSON (alt)",
       "emptyJson": "Ingenting å eksportere ennå."
+    },
+    "deleteAccount": {
+      "button": "Slett konto",
+      "busy": "Sletter kontoen …",
+      "title": "Slette kontoen?",
+      "message": "Økter, rutiner, egne øvelser, kroppsvekt og profil slettes for godt, på serveren og på denne telefonen. Det kan ikke angres. Vil du ta vare på noe, eksporter det først.",
+      "confirm": "Slett",
+      "cancel": "Avbryt",
+      "close": "OK",
+      "offlineTitle": "Fikk ikke kontakt",
+      "offline": "Å slette kontoen krever nett. Ingenting er slettet på telefonen. Prøv igjen når du er på nett.",
+      "failedTitle": "Kunne ikke slette kontoen",
+      "failed": "Noe gikk galt på serveren ({{code}}). Ingenting er slettet på telefonen. Prøv igjen.",
+      "localDataLeftTitle": "Kontoen er slettet",
+      "localDataLeft": "Noen data ble liggende på denne telefonen ({{code}}). Fjern dem ved å slette appen."
     }
   },
   "calendar": {
