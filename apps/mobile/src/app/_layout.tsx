@@ -58,6 +58,7 @@ function RootNavigator() {
         />
         <Stack.Screen name="routine/[id]" />
         <Stack.Screen name="routine/edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="hevy-key" />
         <Stack.Screen name="import-hevy" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={session === null}>

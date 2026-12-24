@@ -1,0 +1,26 @@
+{
+  "title": "Hevy-nøkkel",
+  "back": "Tilbake",
+  "intro": "Nøkkelen lagres kryptert på serveren og kan ikke vises igjen. Du finner den på hevy.com under Settings → Developer (krever Hevy Pro). Økter sendes ikke til Hevy ennå.",
+  "status": {
+    "loading": "Sjekker …",
+    "unknown": "Vet ikke om en nøkkel er lagret",
+    "none": "Ingen nøkkel lagret",
+    "saved": "Nøkkel lagret"
+  },
+  "inputLabel": "Hevy-nøkkel",
+  "placeholder": "Lim inn nøkkelen",
+  "placeholderReplace": "Lim inn en ny nøkkel",
+  "save": "Lagre",
+  "replace": "Bytt nøkkel",
+  "remove": "Fjern nøkkel",
+  "removeTitle": "Fjerne nøkkelen?",
+  "removeMessage": "Nøkkelen slettes fra serveren. Du kan legge den inn igjen senere.",
+  "cancel": "Avbryt",
+  "retry": "Prøv igjen",
+  "savedNow": "Nøkkelen er lagret.",
+  "removedNow": "Nøkkelen er fjernet.",
+  "invalid": "Dette ser ikke ut som en Hevy-nøkkel. Kopier hele nøkkelen og prøv igjen.",
+  "offline": "Fikk ikke kontakt med serveren. Prøv igjen når du er på nett.",
+  "failed": "Noe gikk galt ({{code}}). Prøv igjen."
+}

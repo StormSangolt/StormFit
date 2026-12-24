@@ -3,6 +3,7 @@ import enCommon from './locales/en/common.json';
 import enExercises from './locales/en/exercises.json';
 import enHevyImport from './locales/en/hevyImport.json';
 import enPrivacy from './locales/en/privacy.json';
+import enHevySync from './locales/en/hevySync.json';
 import enProfile from './locales/en/profile.json';
 import enRoutines from './locales/en/routines.json';
 import enStats from './locales/en/stats.json';
@@ -12,6 +13,7 @@ import nbCommon from './locales/nb/common.json';
 import nbExercises from './locales/nb/exercises.json';
 import nbHevyImport from './locales/nb/hevyImport.json';
 import nbPrivacy from './locales/nb/privacy.json';
+import nbHevySync from './locales/nb/hevySync.json';
 import nbProfile from './locales/nb/profile.json';
 import nbRoutines from './locales/nb/routines.json';
 import nbStats from './locales/nb/stats.json';
@@ -29,6 +31,7 @@ export const resources = {
     workout: enWorkout,
     routines: enRoutines,
     hevyImport: enHevyImport,
+    hevySync: enHevySync,
     stats: enStats,
   },
   nb: {
@@ -40,6 +43,7 @@ export const resources = {
     workout: nbWorkout,
     routines: nbRoutines,
     hevyImport: nbHevyImport,
+    hevySync: nbHevySync,
     stats: nbStats,
   },
 } as const;

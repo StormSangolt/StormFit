@@ -330,6 +330,21 @@ export function SettingsScreen({
                 <Text style={[styles.linkText, { color: colors.primary }]}>{t('importHevy')}</Text>
                 <Text style={[styles.chevron, { color: colors.primary }]}>›</Text>
               </Pressable>
+              {/* The key lives on the server only, so offline mode has nowhere to put it. */}
+              {offline ? null : (
+                <Pressable
+                  testID="settings-hevy-key"
+                  style={({ pressed }) => [
+                    styles.actionRow,
+                    { backgroundColor: pressed ? colors.surfaceMuted : colors.primarySoft },
+                  ]}
+                  {...navPressProps('/hevy-key')}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.linkText, { color: colors.primary }]}>{t('hevyKey')}</Text>
+                  <Text style={[styles.chevron, { color: colors.primary }]}>›</Text>
+                </Pressable>
+              )}
               <View style={[styles.divider, { backgroundColor: colors.border }]} />
               <Pressable
                 testID="settings-privacy"

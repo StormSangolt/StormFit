@@ -50,6 +50,7 @@ events.
 | `profile` | Profile, history, calendar, settings, language, data export, privacy statement (`/privacy`, also open without a session), body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
 | `hevyImport` | Import workouts or body measurements from a Hevy CSV. |
+| `hevySync` | Save, replace and remove the user's Hevy key on the server (#18). Online only: the key is never in SQLite or the outbox. |
 
 Dependency rules:
 
@@ -66,7 +67,7 @@ Cross-module imports in non-test source (generated from the code; `npm run docs:
 - `stats` → `exercises`, `workout`
 - `workout` → `exercises`, `sync`
 
-Leaves (no imports from other modules): `auth`, `sync`.
+Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
 <!-- END GENERATED:module-graph -->
 
 ## Runtime flows
@@ -245,6 +246,10 @@ Leaves (no imports from other modules): `auth`, `sync`.
 - RLS is enabled on every table with explicit policies. Never a service-role key in the app.
   A workout or routine exercise can only name a shared exercise or the user's own; anything else is
   refused with 403, which push treats as a rejected row (#233).
+- Hevy key (#18): the app calls `public.save_hevy_key`, `remove_hevy_key` and `has_hevy_key` (`hevy` is
+  not exposed to the API). The key is stored only in Supabase Vault, `hevy.links` holds its id, and the
+  functions answer yes/no or nothing, so no user can read a key back. A trigger on `hevy.links` deletes
+  the secret when the link is replaced or removed, also when the account is deleted.
 - Migrations are applied to cloud by the *Deploy database* workflow; see `OPERATIONS.md`.
 
 ## Local vs remote data

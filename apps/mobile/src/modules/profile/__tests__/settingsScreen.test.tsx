@@ -268,6 +268,21 @@ describe('Settings screen, theme, accent and kg/lbs (#155, #97)', () => {
     expect(Sharing.shareAsync).not.toHaveBeenCalled();
   });
 
+  test.each([
+    ['signed in', false],
+    ['offline mode', true],
+  ])('Given %s, when Settings is opened, then the Hevy key row is there only with an account (#18)', async (_name, offline) => {
+    mockOffline = offline;
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+          <SettingsScreen deps={deps} />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+    expect(screen.queryByTestId('settings-hevy-key') === null).toBe(offline);
+  });
+
   test('Given offline mode with a finished workout, when I press Eksporter til CSV, then the local workout is still shared', async () => {
     mockOffline = true;
     finishOneWorkout('Offline Push');

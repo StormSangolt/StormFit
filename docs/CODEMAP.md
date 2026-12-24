@@ -73,6 +73,17 @@ Types: MeasurementsPlan, HevyMeasurement, HevyMeasurementsFile, PickedFile, Text
 - `plan.ts` Turns a parsed Hevy file into what will be imported for one user: matches exercises to the library by name and leaves o…
 - `types.ts` Shapes of a Hevy export as the importer understands it.
 
+## modules/hevySync
+
+Hevy sync: the user's Hevy key, which is kept on the server only.
+
+Exports: HEVY_SYNC_ERRORS, hasHevyKey, removeHevyKey, saveHevyKey, HevyKeyScreen  
+Types: HevyKeyApi
+
+- `HevyKeyScreen.tsx` Hevy key screen (#18): save, replace or remove the key.
+- `errors.ts` Error codes for the hevySync module (SP-HEVY-NNN).
+- `hevyKey.ts` Save, replace and remove the user's Hevy key (#18): it goes straight to the server and is never kept on the phone.
+
 ## modules/profile
 
 Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, resolveMonthSwipeDelta, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen  
@@ -308,6 +319,7 @@ Types: Db, AppDb
 - `calendar.tsx` —
 - `exercise/[id].tsx` —
 - `exercise-picker.tsx` —
+- `hevy-key.tsx` Route for the Hevy key screen (#18).
 - `import-hevy.tsx` —
 - `privacy.tsx` —
 - `routine/[id].tsx` —

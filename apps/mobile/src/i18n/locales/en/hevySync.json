@@ -1,0 +1,26 @@
+{
+  "title": "Hevy key",
+  "back": "Back",
+  "intro": "The key is stored encrypted on the server and cannot be shown again. You find it on hevy.com under Settings → Developer (needs Hevy Pro). Workouts are not sent to Hevy yet.",
+  "status": {
+    "loading": "Checking …",
+    "unknown": "Not sure if a key is saved",
+    "none": "No key saved",
+    "saved": "Key saved"
+  },
+  "inputLabel": "Hevy key",
+  "placeholder": "Paste the key",
+  "placeholderReplace": "Paste a new key",
+  "save": "Save",
+  "replace": "Replace key",
+  "remove": "Remove key",
+  "removeTitle": "Remove the key?",
+  "removeMessage": "The key is deleted from the server. You can add it again later.",
+  "cancel": "Cancel",
+  "retry": "Try again",
+  "savedNow": "The key is saved.",
+  "removedNow": "The key is removed.",
+  "invalid": "This does not look like a Hevy key. Copy the whole key and try again.",
+  "offline": "Could not reach the server. Try again when you are online.",
+  "failed": "Something went wrong ({{code}}). Try again."
+}
