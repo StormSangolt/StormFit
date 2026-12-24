@@ -32,6 +32,8 @@ export function FollowRequestsScreen({ load, onAccept, onDecline, onOpen, onBack
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result<UserProfile[]> | null>(null);
   const [failedCode, setFailedCode] = useState<string | null>(null);
+  // Kept here and not in the row, which a long list may unmount while scrolling.
+  const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
 
   useEffect(() => {
     let current = true;
@@ -71,11 +73,20 @@ export function FollowRequestsScreen({ load, onAccept, onDecline, onOpen, onBack
       <FlatList
         style={styles.flex}
         contentContainerStyle={styles.content}
+        extraData={outcomes}
         data={result?.ok ? result.value : []}
         keyExtractor={(user) => user.id}
         ListEmptyComponent={empty}
         renderItem={({ item }) => (
-          <RequestRow profile={item} onAccept={onAccept} onDecline={onDecline} onOpen={onOpen} onFailed={setFailedCode} />
+          <RequestRow
+            profile={item}
+            outcome={outcomes[item.id] ?? null}
+            onOutcome={(outcome) => setOutcomes((all) => ({ ...all, [item.id]: outcome }))}
+            onAccept={onAccept}
+            onDecline={onDecline}
+            onOpen={onOpen}
+            onFailed={setFailedCode}
+          />
         )}
       />
       {/* Below the list, so an error does not move the rows. */}
@@ -94,15 +105,17 @@ export function FollowRequestsScreen({ load, onAccept, onDecline, onOpen, onBack
 
 interface RequestRowProps extends Pick<FollowRequestsScreenProps, 'onAccept' | 'onDecline' | 'onOpen'> {
   profile: UserProfile;
+  /** null until the request is answered. */
+  outcome: Outcome | null;
+  onOutcome: (outcome: Outcome) => void;
   /** The code of an answer that failed, or null when a new one starts. */
   onFailed: (code: string | null) => void;
 }
 
-function RequestRow({ profile, onAccept, onDecline, onOpen, onFailed }: RequestRowProps) {
+function RequestRow({ profile, outcome, onOutcome, onAccept, onDecline, onOpen, onFailed }: RequestRowProps) {
   const { t } = useTranslation('social');
   const { colors } = useTheme();
   const [busy, setBusy] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const name = profileName(profile) ?? t('profile.noName');
 
   const answer = async (send: Answer, whenGone: Outcome) => {
@@ -112,9 +125,9 @@ function RequestRow({ profile, onAccept, onDecline, onOpen, onFailed }: RequestR
     const result = await send(profile.id);
     setBusy(false);
     if (!result.ok) onFailed(result.code);
-    else if (result.value === 'accepted') setOutcome('accepted');
+    else if (result.value === 'accepted') onOutcome('accepted');
     // Still pending: withdrawn and sent again while answering, so the buttons stay.
-    else if (result.value === 'none') setOutcome(whenGone);
+    else if (result.value === 'none') onOutcome(whenGone);
   };
 
   return (

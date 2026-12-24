@@ -107,6 +107,15 @@ describe('#8 private profile in Settings', () => {
     expect(screen.getByText('Får ikke kontakt (SP-SOCIAL-001)')).toBeTruthy();
   });
 
+  test('Given the change was stored but its answer was lost, when I turn it off, then the switch shows what is stored', async () => {
+    const load = jest.fn(async () => ok(false)).mockResolvedValueOnce(ok(true));
+    await show(<PrivateProfileSetting load={load} onChange={async () => fail(SOCIAL_ERRORS.network)} />);
+    expect(theSwitch().props.value).toBe(true);
+    await act(async () => void fireEvent(theSwitch(), 'valueChange', false));
+    expect(theSwitch().props.value).toBe(false);
+    expect(screen.queryByText(/SP-SOCIAL-001/)).toBeNull();
+  });
+
   test('Given it cannot be read, then there is no switch to misread, and «Prøv igjen» loads it', async () => {
     const load = jest.fn(async (): Promise<Result<boolean>> => ok(true)).mockResolvedValueOnce(fail(SOCIAL_ERRORS.network));
     await show(<PrivateProfileSetting load={load} onChange={async (next) => ok(next)} />);

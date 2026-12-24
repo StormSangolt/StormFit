@@ -40,9 +40,14 @@ export function PrivateProfileSetting({ load, onChange }: PrivateProfileSettingP
     if (busy) return;
     setBusy(true);
     const result = await onChange(next);
-    setBusy(false);
     setFailedCode(result.ok ? null : result.code);
-    if (result.ok) setIsPrivate(result.value);
+    // The change may have been stored although its answer was lost, and a wrong «private» is worse than a wait.
+    const stored = result.ok ? result : await load();
+    if (stored.ok) {
+      setIsPrivate(stored.value);
+      if (stored.value === next) setFailedCode(null);
+    }
+    setBusy(false);
   };
 
   const failedText = failedCode
