@@ -95,7 +95,7 @@ describe('110 add a whole program', () => {
 });
 
 describe('110 the program button', () => {
-  const routine = (name: string): RoutineView => ({ id: name, name, exercises: [] });
+  const routine = (name: string): RoutineView => ({ id: name, name, templateDayId: null, exercises: [] });
   const list = (routines: RoutineView[], onAddProgram: jest.Mock) => (
     <I18nextProvider i18n={i18n}>
       <RoutineList

@@ -20,6 +20,7 @@ void i18n.use(initReactI18next).init({
 const PUSH: RoutineView = {
   id: 'r1',
   name: 'Push',
+  templateDayId: null,
   exercises: [{ id: 'e1', exerciseId: 'x1', name: 'Benkpress', type: 'weight_reps', artwork: { hevyTemplateId: null, primaryMuscles: [], secondaryMuscles: [], equipment: null }, position: 0, targetSets: 3 }],
 };
 

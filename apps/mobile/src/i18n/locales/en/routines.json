@@ -45,6 +45,7 @@
   },
   "templates": {
     "title": "Ready-made",
+    "badge": "Ready-made",
     "copy": "Copy to my routines",
     "copyNamed": "Copy {{name}} to my routines",
     "added": "Added to my routines ✓",

@@ -8,6 +8,7 @@ import { BUNDLED_EXERCISES, type HevyExerciseTemplate } from '@/modules/exercise
 
 import { RoutineMenu } from './RoutineMenu';
 import type { RoutineView } from './routineStorage';
+import { TemplateBadge } from './TemplateBadge';
 import {
   availableTemplates,
   isTemplateDayAdded,
@@ -50,19 +51,18 @@ export function RoutineList({
   const { t } = useTranslation('routines');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const routineNames = useMemo(() => routines.map((r) => r.name), [routines]);
   const templates = useMemo(() => availableTemplates(templateLibrary), [templateLibrary]);
   // Days copied since the routine list last changed: blocks a double tap before the new routine shows up.
   const copyingRef = useRef(new Set<TemplateDayId>());
   useEffect(() => {
     copyingRef.current.clear();
-  }, [routineNames]);
+  }, [routines]);
 
   const [menuFor, setMenuFor] = useState<RoutineView | null>(null);
   const [deleting, setDeleting] = useState<RoutineView | null>(null);
 
   const handleCopy = (day: RoutineTemplateDay, name: string) => {
-    if (!onCopyTemplate || copyingRef.current.has(day.id) || isTemplateDayAdded(routineNames, name)) return;
+    if (!onCopyTemplate || copyingRef.current.has(day.id) || isTemplateDayAdded(routines, { id: day.id, name })) return;
     copyingRef.current.add(day.id);
     if (onCopyTemplate(day, name) === false) copyingRef.current.delete(day.id);
   };
@@ -70,7 +70,7 @@ export function RoutineList({
   const handleAddProgram = (program: RoutineTemplateProgram) => {
     const missing = program.days
       .map((day) => ({ day, name: t(`templates.days.${day.id}`) }))
-      .filter(({ day, name }) => !copyingRef.current.has(day.id) && !isTemplateDayAdded(routineNames, name));
+      .filter(({ day, name }) => !copyingRef.current.has(day.id) && !isTemplateDayAdded(routines, { id: day.id, name }));
     if (!onAddProgram || missing.length === 0) return;
     missing.forEach(({ day }) => copyingRef.current.add(day.id));
     if (onAddProgram(missing) === false) missing.forEach(({ day }) => copyingRef.current.delete(day.id));
@@ -101,9 +101,12 @@ export function RoutineList({
               accessibilityRole="button"
             >
               <View style={styles.info}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {r.name}
-                </Text>
+                <View style={styles.nameRow}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {r.name}
+                  </Text>
+                  {r.templateDayId ? <TemplateBadge /> : null}
+                </View>
                 <Text style={styles.exercises} numberOfLines={2}>
                   {r.exercises.map((e) => e.name).join(', ')}
                 </Text>
@@ -144,7 +147,9 @@ export function RoutineList({
           <Text style={styles.title}>{t('templates.title')}</Text>
           {templates.map((program) => {
             const programName = t(`templates.programs.${program.id}`);
-            const allAdded = program.days.every((day) => isTemplateDayAdded(routineNames, t(`templates.days.${day.id}`)));
+            const allAdded = program.days.every((day) =>
+              isTemplateDayAdded(routines, { id: day.id, name: t(`templates.days.${day.id}`) }),
+            );
             return (
             <View key={program.id} style={styles.programCard} testID={`routine-template-${program.id}`}>
               <Text style={styles.programName}>{programName}</Text>
@@ -174,7 +179,7 @@ export function RoutineList({
               {program.days.map((day) => {
                 const dayName = t(`templates.days.${day.id}`);
                 const totalSets = day.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
-                const added = isTemplateDayAdded(routineNames, dayName);
+                const added = isTemplateDayAdded(routines, { id: day.id, name: dayName });
                 return (
                   <View key={day.id} style={styles.dayCard} testID={`routine-template-day-${day.id}`}>
                     <Text style={styles.dayName}>{dayName}</Text>
@@ -285,7 +290,9 @@ const createStyles = (colors: ThemeColors) =>
   },
   startPressed: { backgroundColor: colors.primaryPressed },
   startText: { color: colors.onPrimary, fontSize: 13, fontWeight: '700' },
-  name: { fontSize: 16, fontWeight: '700', color: colors.text },
+  // Wraps: next to a long name the badge goes on its own line instead of cutting the name shorter.
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
+  name: { maxWidth: '100%', fontSize: 16, fontWeight: '700', color: colors.text },
   exercises: { fontSize: 13, lineHeight: 18, color: colors.textMuted },
   templates: { gap: spacing.compact, marginTop: spacing.section },
   programCard: {

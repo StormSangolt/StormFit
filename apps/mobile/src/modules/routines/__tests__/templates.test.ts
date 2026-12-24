@@ -54,6 +54,7 @@ describe('34 ready-made programs', () => {
 
     expect(first).toEqual({
       name: 'Push',
+      templateDayId: 'push',
       exercises: PUSH_IDS.map((id) => ({ exerciseId: byHevyId(id).uuid, targetSets: 3 })),
     });
     expect(second).toEqual(first);
@@ -80,8 +81,9 @@ describe('34 ready-made programs', () => {
   });
 
   test('Given routine names, when checking a template day, then it counts as added only when a routine has the same name ignoring case and spaces', () => {
-    expect(isTemplateDayAdded(['Upper', ' push '], 'Push')).toBe(true);
-    expect(isTemplateDayAdded(['Push A', 'Pull'], 'Push')).toBe(false);
-    expect(isTemplateDayAdded([], 'Legs')).toBe(false);
+    const own = (name: string) => ({ name, templateDayId: null });
+    expect(isTemplateDayAdded([own('Upper'), own(' push ')], { id: 'push', name: 'Push' })).toBe(true);
+    expect(isTemplateDayAdded([own('Push A'), own('Pull')], { id: 'push', name: 'Push' })).toBe(false);
+    expect(isTemplateDayAdded([], { id: 'legs', name: 'Legs' })).toBe(false);
   });
 });

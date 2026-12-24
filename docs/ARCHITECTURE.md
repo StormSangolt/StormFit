@@ -268,6 +268,8 @@ Synced entities, in push order (generated from the code; `npm run docs:arch`):
   payloads (`toRemoteRow`), pull parsing (`fromRemoteRow`), `requeueWorkout`, stale-upsert
   pruning and push order all read it. A new synced column or table starts there, with its
   migration and the schema contract test.
+- `routines.template_day_id` (#75) names the ready-made day a routine was copied from (null for the
+  user's own). Set when it is created, kept through later edits, synced like any other column.
 - Local migrations: edit `schema.ts`, then `npm run db:generate -w @stormfit/mobile`.
   Remote migrations: add a timestamped file in `supabase/migrations/` and pgTAP tests in
   `supabase/tests/`.

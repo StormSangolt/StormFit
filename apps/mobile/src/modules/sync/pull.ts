@@ -79,8 +79,9 @@ const SETTLE_AFTER_MS = 30_000;
 /**
  * Raised when pull starts using data it skipped before, so a cursor from an older app version
  * counts as none and everything is pulled once. 2: tombstones for exercises and sets (#64).
+ * 3: `template_day_id` on routines (#75).
  */
-const CURSOR_VERSION = 2;
+const CURSOR_VERSION = 3;
 
 const TOMBSTONE_KINDS = ['workout', 'routine', 'body_measurement', 'routine_exercise', 'workout_exercise', 'set'] as const;
 type TombstoneKind = (typeof TOMBSTONE_KINDS)[number];

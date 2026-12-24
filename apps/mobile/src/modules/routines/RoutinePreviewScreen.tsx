@@ -8,6 +8,7 @@ import { ExerciseArtwork } from '@/modules/exercises';
 import { PressableScale } from '@/lib/ui';
 
 import type { RoutineView } from './routineStorage';
+import { TemplateBadge } from './TemplateBadge';
 
 interface Props {
   routine: RoutineView;
@@ -33,7 +34,10 @@ export function RoutinePreviewScreen({ routine, onStart, onEdit, onClose, onOpen
           <Text style={styles.link}>{t('preview.edit')}</Text>
         </Pressable>
       </View>
-      <Text style={styles.title}>{routine.name}</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{routine.name}</Text>
+        {routine.templateDayId ? <TemplateBadge /> : null}
+      </View>
       <FlatList
         style={styles.flex}
         contentContainerStyle={styles.list}
@@ -81,7 +85,16 @@ const createStyles = (colors: ThemeColors) =>
       borderBottomColor: colors.border,
     },
     link: { color: colors.primary, fontSize: 15, fontWeight: '600' },
-    title: { fontSize: 26, fontWeight: '700', letterSpacing: -0.4, paddingHorizontal: spacing.screen, paddingTop: 16, color: colors.text },
+    titleRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 10,
+      rowGap: 4,
+      paddingHorizontal: spacing.screen,
+      paddingTop: 16,
+    },
+    title: { maxWidth: '100%', fontSize: 26, fontWeight: '700', letterSpacing: -0.4, color: colors.text },
     list: { padding: spacing.screen, gap: spacing.compact },
     row: {
       flexDirection: 'row',

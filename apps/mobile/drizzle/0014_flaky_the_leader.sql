@@ -1,0 +1,1 @@
+ALTER TABLE `routines` ADD `template_day_id` text;

@@ -35,7 +35,7 @@ function renderEditor(onDelete: () => void) {
     <I18nextProvider i18n={i18n}>
       <PreferencesProvider store={createPreferencesStore(memoryStore())}>
         <RoutineEditorScreen
-          routine={{ id: 'r1', name: 'Push', exercises: [] }}
+          routine={{ id: 'r1', name: 'Push', templateDayId: null, exercises: [] }}
           db={{} as AppDb}
           userId={USER}
           exerciseDetails={() => new Map()}

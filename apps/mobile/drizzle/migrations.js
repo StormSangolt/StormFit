@@ -15,6 +15,7 @@ import m0010 from './0010_naive_killraven.sql';
 import m0011 from './0011_oval_tyrannus.sql';
 import m0012 from './0012_outbox_user.sql';
 import m0013 from './0013_aspiring_silver_samurai.sql';
+import m0014 from './0014_flaky_the_leader.sql';
 
   export default {
     journal,
@@ -32,7 +33,8 @@ m0009,
 m0010,
 m0011,
 m0012,
-m0013
+m0013,
+m0014
     }
   }
   

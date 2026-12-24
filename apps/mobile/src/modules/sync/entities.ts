@@ -122,6 +122,7 @@ export const ENTITIES: Record<SyncedEntity, EntityDefinition> = {
       { local: 'id', remote: 'id', kind: 'string', required: true },
       { local: 'ownerId', remote: 'owner_id', kind: 'string', required: true },
       { local: 'name', remote: 'name', kind: 'string', required: true },
+      { local: 'templateDayId', remote: 'template_day_id', kind: 'string' },
       { local: 'createdAt', remote: 'created_at', kind: 'date', required: true },
       { local: 'updatedAt', remote: 'updated_at', kind: 'date', required: true },
     ],

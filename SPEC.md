@@ -135,7 +135,7 @@ Regel: moduler snakker bare med hverandre via eksporterte funksjoner/typer, aldr
 - `profiles` (id = auth.uid, username, display_name, avatar_url, is_private)
 - `follows` (follower_id, followee_id, status: `pending` | `accepted`, created_at)
 - `exercises` (id, hevy_template_id null, name, type, primary_muscles[], secondary_muscles[], equipment, image_urls[], default_rest_sec, is_custom, owner_id null)
-- `routines` (id, owner_id, name, is_template)
+- `routines` (id, owner_id, name, is_template, template_day_id null)
 - `routine_exercises` (routine_id, exercise_id, position, target_sets)
 - `workouts` (id UUID generert på klienten, user_id, routine_id, title, started_at, ended_at, notes, visibility)
 - `workout_exercises` (id, workout_id, exercise_id, position, notes)
