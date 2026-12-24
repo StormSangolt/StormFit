@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import * as GestureHandler from 'react-native-gesture-handler';
@@ -446,5 +446,56 @@ describe('Workout calendar (#119)', () => {
     await fireEvent.press(screen.getByTestId('calendar-prev-month')); // February 2021: 4 rows
     expect(screen.getByTestId('calendar-month-title').props.children).toMatch(/februar 2021/i);
     expect(viewportHeight()).toBe(sixRowsHeight);
+  });
+
+  describe('#258 months that have not come yet', () => {
+    const open = async (today: Date) => {
+      await render(
+        <I18nextProvider i18n={i18n}>
+          <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+            <CalendarScreen deps={deps} today={today} />
+          </PreferencesProvider>
+        </I18nextProvider>,
+      );
+    };
+    const title = () => screen.getByTestId('calendar-month-title').props.children as string;
+    const zoomTo = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
+    const expectJanuary2027 = () => {
+      expect(title()).toBe('Januar 2027');
+      expect(screen.getByLabelText('31 Januar 2027, Trent')).toBeTruthy(); // The open month's own grid, not June's 30 days.
+    };
+
+    test('Given January 2027, when I press June 2027 in the year view, then no future month opens and title, grid and stats show January', async () => {
+      logWorkoutOn(2027, 0, 31, 'Januarøkt', 100, 5);
+      await open(new Date(2027, 0, 31, 20, 0, 0));
+      await zoomTo('År');
+      await fireEvent.press(screen.getByTestId('calendar-mini-month-5'));
+
+      expectJanuary2027();
+      expect(within(screen.getByTestId('calendar-stats-card')).getByText('500 kg')).toBeTruthy();
+    });
+
+    test('Given December 2026 is open in January 2027, when I step to 2027 and back to the month view, then January 2027 is shown', async () => {
+      logWorkoutOn(2027, 0, 31, 'Januarøkt', 100, 5);
+      await open(new Date(2027, 0, 31, 20, 0, 0));
+      await fireEvent.press(screen.getByTestId('calendar-prev-month'));
+      expect(title()).toBe('Desember 2026');
+      await zoomTo('År');
+      await fireEvent.press(screen.getByTestId('calendar-next-year'));
+      await zoomTo('Måned');
+
+      expectJanuary2027();
+    });
+
+    test('Given December 2026 is open in January 2027, when I pick 2027 in the multi-year view, then January 2027 is shown', async () => {
+      logWorkoutOn(2027, 0, 31, 'Januarøkt', 100, 5);
+      await open(new Date(2027, 0, 31, 20, 0, 0));
+      await fireEvent.press(screen.getByTestId('calendar-prev-month'));
+      await zoomTo('Flere');
+      await fireEvent.press(screen.getByTestId('calendar-multi-year-2027'));
+      await zoomTo('Måned');
+
+      expectJanuary2027();
+    });
   });
 });
