@@ -13,6 +13,12 @@
     "noName": "Uten navn",
     "missing": "Fant ikke profilen"
   },
+  "follow": {
+    "follow": "Følg",
+    "unfollow": "Slutt å følge",
+    "withdraw": "Trekk tilbake forespørselen",
+    "failed": "Det gikk ikke. Prøv igjen."
+  },
   "offline": {
     "title": "Får ikke kontakt",
     "description": "Sjekk at du har nett, og prøv igjen."

@@ -13,6 +13,12 @@
     "noName": "No name",
     "missing": "Profile not found"
   },
+  "follow": {
+    "follow": "Follow",
+    "unfollow": "Unfollow",
+    "withdraw": "Withdraw request",
+    "failed": "That did not work. Try again."
+  },
   "offline": {
     "title": "Can't connect",
     "description": "Check your connection and try again."

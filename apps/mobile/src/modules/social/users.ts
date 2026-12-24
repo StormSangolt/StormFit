@@ -1,10 +1,10 @@
 /** Finding users by username and reading one profile (#6). Needs the network; nothing is stored on the phone. */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { log } from '@/lib/log';
-import { type AppError, fail, ok, type Result } from '@/lib/result';
+import { fail, ok, type Result } from '@/lib/result';
 
 import { SOCIAL_ERRORS } from './errors';
+import { request, REQUEST_TIMEOUT_MS } from './request';
 
 export interface UserProfile {
   id: string;
@@ -15,8 +15,6 @@ export interface UserProfile {
 
 export const MIN_QUERY_LENGTH = 2;
 export const MAX_RESULTS = 20;
-/** Without network supabase-js can spend ~30 s renewing the session first; the user gets an answer sooner. */
-export const REQUEST_TIMEOUT_MS = 10_000;
 
 /** Only what it takes to recognize someone; the server grants few other columns. */
 const COLUMNS = 'id, username, display_name, is_private';
@@ -45,30 +43,6 @@ export function profileName(profile: UserProfile): string | null {
   return profile.displayName ?? (profile.username ? `@${profile.username}` : null);
 }
 
-interface Answer {
-  data: unknown;
-  error: { code?: string } | null;
-  status: number;
-}
-
-async function request(query: PromiseLike<Answer>, operation: string, timeoutMs: number): Promise<Result<unknown>> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), timeoutMs);
-  });
-  // A rejected request never got an answer either.
-  const answer = await Promise.race([Promise.resolve(query).catch(() => null), timeout]);
-  clearTimeout(timer);
-  // supabase-js reports status 0 when the request never got an answer.
-  if (!answer || (answer.error && answer.status === 0)) return fail(SOCIAL_ERRORS.network);
-  if (answer.error) {
-    const error: AppError = SOCIAL_ERRORS.readFailed;
-    log.warn(error.meaning, { code: error.code, flow: 'social', operation, status: answer.status });
-    return fail(error);
-  }
-  return ok(answer.data);
-}
-
 /** Users whose username starts with `rawQuery`, except the user searching. An exact match comes first. */
 export async function searchUsers(
   client: SupabaseClient,
@@ -90,6 +64,7 @@ export async function searchUsers(
       .order('username', { ascending: true })
       .limit(MAX_RESULTS),
     'searchUsers',
+    SOCIAL_ERRORS.readFailed,
     timeoutMs,
   );
   return result.ok ? ok(((result.value ?? []) as ProfileRow[]).map(toProfile)) : result;
@@ -103,6 +78,7 @@ export async function loadUserProfile(
   const result = await request(
     client.schema('social').from('profiles').select(COLUMNS).eq('id', id).maybeSingle(),
     'loadUserProfile',
+    SOCIAL_ERRORS.readFailed,
     timeoutMs,
   );
   if (!result.ok) return result;

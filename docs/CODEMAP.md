@@ -130,16 +130,19 @@ Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateD
 
 ## modules/social
 
-Social module: finding other users and showing their profile.
+Social module: finding other users, showing their profile and following them.
 
-Exports: SOCIAL_ERRORS, UserProfileScreen, loadUserProfile, searchUsers, UserSearchScreen  
-Types: UserProfile
+Exports: SOCIAL_ERRORS, followUser, loadProfileWithFollow, unfollowUser, UserProfileScreen, loadUserProfile, searchUsers, UserSearchScreen  
+Types: FollowState, ProfileWithFollow, UserProfile
 
+- `FollowButton.tsx` «Følg» / «Slutt å følge» on a profile (#7).
 - `LoadFailed.tsx` What a social screen shows when the server gave no profiles: the reason, the code and «Prøv igjen».
 - `ProfileAvatar.tsx` Round picture of a user: the first letter of the name until profile pictures exist (#2).
-- `UserProfileScreen.tsx` Another user's profile (#6): name and username, and that a private profile does not show its workouts.
+- `UserProfileScreen.tsx` Another user's profile (#6): name and username, that a private profile does not show its workouts, and the follow butto…
 - `UserSearchScreen.tsx` «Finn folk» (#6): search for users by username and open a profile.
 - `errors.ts` Error codes for the social module (SP-SOCIAL-NNN).
+- `follows.ts` Following another user (#7).
+- `request.ts` One request to the social schema: a time limit, and expected failures as return values.
 - `users.ts` Finding users by username and reading one profile (#6).
 
 ## modules/stats
