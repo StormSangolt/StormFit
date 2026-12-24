@@ -27,6 +27,7 @@ jest.mock('@/modules/auth', () => ({
   signOut: () => mockSignOut(),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('../UsernameSetting', () => ({ UsernameSetting: () => null }));
 jest.mock('@/i18n', () => ({ LANGUAGE_CHOICES: ['system', 'nb', 'en'], setLanguage: jest.fn(), storedLanguageChoice: () => 'system' }));
 jest.mock('expo-sqlite', () => ({
   ...jest.requireActual('expo-sqlite'),
