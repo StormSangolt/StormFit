@@ -6,4 +6,6 @@ export const SOCIAL_ERRORS = {
   readFailed: { code: 'SP-SOCIAL-002', meaning: 'The server refused or failed a request for profiles' },
   profileNotFound: { code: 'SP-SOCIAL-003', meaning: 'The profile to show does not exist' },
   followFailed: { code: 'SP-SOCIAL-004', meaning: 'The server refused or failed to read or change who the user follows' },
+  requestFailed: { code: 'SP-SOCIAL-005', meaning: 'The server refused or failed to read or answer the requests to follow the user' },
+  privacyFailed: { code: 'SP-SOCIAL-006', meaning: 'The server refused or failed to change whether the profile is private' },
 } as const satisfies Record<string, AppError>;

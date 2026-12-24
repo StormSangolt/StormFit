@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -35,15 +35,18 @@ import { UsernameSetting } from './UsernameSetting';
  * Settings screen (`/settings`, opened from the Profile gear button):
  * Appearance (theme + accent), Training (kg/lbs, rest sound, language),
  * Data & Integrations (sync problems, Hevy import, privacy statement, CSV and JSON export), and Account
- * (sign out, delete the account).
+ * (username, private profile, sign out, delete the account).
  */
 export function SettingsScreen({
   deps,
   forgetWorkouts,
+  privateProfile,
 }: {
   deps: RepositoryDeps;
   /** Drops what the app remembers about these workouts outside the database, when the account is deleted. */
   forgetWorkouts?: (workoutIds: readonly string[]) => void;
+  /** The switch for a private profile (#8), from the social module. Not shown in offline mode. */
+  privateProfile?: ReactNode;
 }) {
   const { t } = useTranslation('profile');
   const { t: tAuth } = useTranslation('auth');
@@ -415,6 +418,7 @@ export function SettingsScreen({
                     </Text>
                   ) : null}
                   {userId ? <UsernameSetting userId={userId} /> : null}
+                  {privateProfile}
                   <Pressable
                     style={({ pressed }) => [
                       styles.signOut,

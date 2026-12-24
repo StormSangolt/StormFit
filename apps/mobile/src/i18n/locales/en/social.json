@@ -11,13 +11,31 @@
     "private": "Private profile",
     "privateNote": "This profile is private. Its workouts are not shown.",
     "noName": "No name",
-    "missing": "Profile not found"
+    "missing": "Profile not found",
+    "privateNone": "This profile is private. Its workouts show once you are accepted as a follower.",
+    "privatePending": "Request sent. The workouts show once it is accepted.",
+    "privateAccepted": "This profile is private. You are accepted as a follower."
   },
   "follow": {
     "follow": "Follow",
     "unfollow": "Unfollow",
     "withdraw": "Withdraw request",
     "failed": "That did not work. Try again."
+  },
+  "requests": {
+    "title": "Follow requests",
+    "empty": "No requests right now",
+    "accept": "Accept",
+    "decline": "Decline",
+    "acceptName": "Accept {{name}}",
+    "declineName": "Decline {{name}}",
+    "accepted": "Accepted",
+    "declined": "Declined",
+    "withdrawn": "The request was withdrawn"
+  },
+  "privacy": {
+    "title": "Private profile",
+    "note": "You accept new followers before they can see your workouts."
   },
   "offline": {
     "title": "Can't connect",
