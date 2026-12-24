@@ -27,8 +27,25 @@ if [ "$base" != main ]; then
 fi
 behind="$(gh api "repos/{owner}/{repo}/compare/main...$sha" --jq .behind_by)"
 if [ "$behind" != 0 ]; then
-  echo "PR $pr is $behind commits behind main; run: gh pr update-branch $pr --rebase" >&2
-  exit 1
+  # Behind is fine only when main and the PR changed different files, and the PR has no migrations (AGENTS.md).
+  rebase="run: gh pr update-branch $pr --rebase"
+  if [ -n "$skip_main_ci" ]; then
+    echo "PR $pr is $behind commits behind main, so CI on main must be checked; drop --skip-main-ci or $rebase" >&2
+    exit 1
+  fi
+  # GitHub lists at most 300 files per comparison.
+  files='if (.files | length) >= 300 then error("too many files to compare") else .files[] | .filename, (.previous_filename // empty) end'
+  pr_files="$(gh api "repos/{owner}/{repo}/compare/main...$sha" --jq "$files" | sort -u)"
+  main_files="$(gh api "repos/{owner}/{repo}/compare/$sha...main" --jq "$files" | sort -u)"
+  if grep -qE '^(supabase/migrations|apps/mobile/drizzle)/' <<<"$pr_files"; then
+    echo "PR $pr has migrations and is $behind commits behind main; $rebase" >&2
+    exit 1
+  fi
+  shared="$(comm -12 <(printf '%s\n' "$pr_files") <(printf '%s\n' "$main_files"))"
+  if [ -n "$shared" ]; then
+    printf 'PR %s is %s commits behind main and both changed:\n%s\n%s\n' "$pr" "$behind" "$shared" "$rebase" >&2
+    exit 1
+  fi
 fi
 # Read all output first: with pipefail, `grep -q` closing the pipe early fails the pipeline.
 checks="$(gh pr checks "$pr" || true)"
