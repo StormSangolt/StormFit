@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
 import { isAssisted, isWorkingSet, loadKg, setBodyWeightSql } from '@/lib/setRules';
+import { roundWeightKg } from '@/lib/weight';
 import type { ExerciseComparison, ExerciseProgressDirection, WorkoutComparison, WorkoutView } from '@/modules/workout';
 
 import { estimateOneRepMax } from './exerciseStats';
@@ -53,7 +54,7 @@ function liftOf(
 ): { weightKg: number | null; e1rmKg: number | null } {
   if (assisted) return { weightKg: null, e1rmKg: null };
   return {
-    weightKg: weightKg !== null && Number.isFinite(weightKg) && weightKg > 0 ? weightKg : null,
+    weightKg: weightKg !== null && Number.isFinite(weightKg) && weightKg > 0 ? roundWeightKg(weightKg) : null,
     e1rmKg: load !== null && reps !== null ? estimateOneRepMax(load, reps) : null,
   };
 }

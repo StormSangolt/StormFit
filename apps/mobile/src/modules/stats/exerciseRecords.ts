@@ -8,7 +8,7 @@ import { and, asc, countDistinct, desc, eq, gt, isNotNull, max, min, sql } from 
 
 import type { AppDb } from '@/db';
 import { type ExerciseType, exercises, sets, workoutExercises, workouts } from '@/db/schema';
-import { assistedSql, isAssisted, loadSql, recordSetSql, setBodyWeightSql, workingSetSql } from '@/lib/setRules';
+import { assistedSql, isAssisted, loadSql, recordSetSql, setBodyWeightSql, setWeightSql, workingSetSql } from '@/lib/setRules';
 
 import { type ExerciseHistorySummary, MAX_1RM_REPS } from './exerciseStats';
 
@@ -33,7 +33,7 @@ function liftedSets(db: AppDb, userId: string, warmups: 'withWarmups' | 'without
       exerciseId: workoutExercises.exerciseId,
       workoutId: workouts.id,
       startedAt: workouts.startedAt,
-      weightKg: sql<number | null>`case when ${sets.weightKg} > 0 then ${sets.weightKg} end`.as('ws_weight_kg'),
+      weightKg: sql<number | null>`case when ${sets.weightKg} > 0 then ${setWeightSql} end`.as('ws_weight_kg'),
       reps: sets.reps,
       e1rm: e1rmSql.as('e1rm'),
     })
@@ -180,13 +180,13 @@ function listedSets(db: AppDb, userId: string, alias: string) {
       reps: sets.reps,
       durationS: sets.durationS,
       distanceM: sets.distanceM,
-      loadKg: sql<number | null>`case when not (${assistedSql}) and ${sets.weightKg} > 0 then ${sets.weightKg} end`.as(
+      loadKg: sql<number | null>`case when not (${assistedSql}) and ${sets.weightKg} > 0 then ${setWeightSql} end`.as(
         `${alias}_load_kg`,
       ),
       // Assisted exercises record the helping weight: more is weaker, so it is never a lift or an e1RM.
-      liftKg: sql<number | null>`case when ${liftedSql} then ${sets.weightKg} end`.as(`${alias}_lift_kg`),
+      liftKg: sql<number | null>`case when ${liftedSql} then ${setWeightSql} end`.as(`${alias}_lift_kg`),
       e1rm: sql<number | null>`case when ${loadedSql} then ${e1rmSql} end`.as(`${alias}_e1rm`),
-      assistKg: sql<number | null>`case when ${assistedSql} and ${sets.reps} > 0 then max(coalesce(${sets.weightKg}, 0), 0) end`.as(
+      assistKg: sql<number | null>`case when ${assistedSql} and ${sets.reps} > 0 then max(coalesce(${setWeightSql}, 0), 0) end`.as(
         `${alias}_assist_kg`,
       ),
     })
@@ -375,12 +375,12 @@ export function loadExerciseRecordsSummary(
   // Heaviest weight, then the most reps with it; on a full tie the earliest workout keeps the record.
   const repsOrZero = sql<number>`coalesce(${sets.reps}, 0)`;
   const best = db
-    .select({ weightKg: sets.weightKg, reps: repsOrZero, startedAt: workouts.startedAt })
+    .select({ weightKg: setWeightSql, reps: repsOrZero, startedAt: workouts.startedAt })
     .from(sets)
     .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
     .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
     .where(and(ticked, gt(sets.weightKg, 0)))
-    .orderBy(desc(sets.weightKg), desc(repsOrZero), asc(workouts.startedAt))
+    .orderBy(desc(setWeightSql), desc(repsOrZero), asc(workouts.startedAt))
     .limit(1)
     .get();
 

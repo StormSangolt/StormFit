@@ -4,6 +4,7 @@ import { and, asc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 import type { AppDb } from '@/db';
 import { exercises, type ExerciseType, sets, workoutExercises, workouts } from '@/db/schema';
 import { isAssisted, isWorkingSet, loadKg, setBodyWeightSql } from '@/lib/setRules';
+import { roundWeightKg, withRoundedWeight } from '@/lib/weight';
 import type { WorkoutSet, WorkoutView } from '@/modules/workout';
 
 import { estimateOneRepMax, MAX_1RM_REPS } from './exerciseStats';
@@ -44,7 +45,7 @@ export interface ExercisePrBaseline {
   /** The best estimated 1RM that was better by more than body weight (see `improvedE1rmKg`). */
   bestE1rmKg: number | null;
   bestSessionVolumeKg: number;
-  /** Highest completed reps per canonical weight (rounded to 3 decimals). */
+  /** Highest completed reps per weight, rounded like the server does (`roundWeightKg`). */
   bestRepsByWeight: ReadonlyMap<number, number>;
   /** Highest completed reps without extra weight (bodyweight exercises only), or null when none yet. */
   bestRepsWithoutWeight: number | null;
@@ -74,10 +75,6 @@ export interface WorkoutPersonalRecord {
   previousValue: number;
   weightKg: number | null;
   reps: number | null;
-}
-
-function normalizeWeightKey(weightKg: number): number {
-  return Math.round(weightKg * 1000) / 1000;
 }
 
 function round1(value: number): number {
@@ -152,7 +149,7 @@ function improvedE1rmKg(
 
 /** `map` with `reps` at `weightKg` when that is more than before, otherwise the same map. */
 function withMoreReps(map: ReadonlyMap<number, number>, weightKg: number, reps: number): ReadonlyMap<number, number> {
-  const key = normalizeWeightKey(weightKg);
+  const key = roundWeightKg(weightKg);
   return reps > (map.get(key) ?? 0) ? new Map(map).set(key, reps) : map;
 }
 
@@ -180,11 +177,12 @@ export function emptyPrBaseline(exerciseId: string): ExercisePrBaseline {
  */
 export function advancePrBaseline(
   baseline: ExercisePrBaseline,
-  set: PrSet,
+  logged: PrSet,
   exerciseType?: ExerciseType,
   bodyWeightKg?: number | null,
 ): ExercisePrBaseline {
-  if (set.completedAt === null) return baseline;
+  if (logged.completedAt === null) return baseline;
+  const set = withRoundedWeight(logged);
   const bodyweightReps = repsWithoutWeight(set, exerciseType);
   if (bodyweightReps === null && !hasWeight(set.weightKg)) return baseline;
 
@@ -214,11 +212,12 @@ export function advancePrBaseline(
  * e1RM only (#59), and a gain in body weight alone is never a record.
  */
 export function detectSetPersonalRecords(
-  set: PrSet,
+  logged: PrSet,
   baseline: ExercisePrBaseline | undefined,
   exerciseType?: ExerciseType,
   bodyWeightKg?: number | null,
 ): SetPrCheck {
+  const set = withRoundedWeight(logged);
   const empty: SetPrCheck = { kinds: [], weightKg: set.weightKg, reps: set.reps, e1rmKg: null, nextBaseline: baseline };
   if (!baseline || set.completedAt === null) return empty;
 
@@ -240,7 +239,7 @@ export function detectSetPersonalRecords(
   }
   if (judgesWeighted) {
     if (baseline.bestWeightKg !== null && weightKg > baseline.bestWeightKg) kinds.push('top_weight');
-    const priorReps = baseline.bestRepsByWeight.get(normalizeWeightKey(weightKg));
+    const priorReps = baseline.bestRepsByWeight.get(roundWeightKg(weightKg));
     if (reps !== null && priorReps !== undefined && reps > priorReps) kinds.push('most_reps_at_weight');
   }
   if (judgesE1rm && baseline.bestE1rmKg !== null && improvedE1rmKg(set, baseline, exerciseType, bodyWeightKg) !== null) {
@@ -267,7 +266,7 @@ function recordValues(
     case 'top_weight':
       return [set.weightKg, before.bestWeightKg];
     case 'most_reps_at_weight':
-      return [check.reps, before.bestRepsByWeight.get(normalizeWeightKey(set.weightKg ?? 0)) ?? null];
+      return [check.reps, before.bestRepsByWeight.get(roundWeightKg(set.weightKg ?? 0)) ?? null];
     case 'most_reps_without_weight':
       return [check.reps, before.bestRepsWithoutWeight];
     case 'best_e1rm':

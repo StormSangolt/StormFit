@@ -1,5 +1,6 @@
 /** Pure per-exercise stats: estimated 1RM, best sets, session stats and rep-range distribution. */
 import { isAssisted, isRecordSet, isWorkingSet, loadKg } from '@/lib/setRules';
+import { withRoundedWeight } from '@/lib/weight';
 import type { WorkoutView } from '@/modules/workout';
 
 /** Epley 1RM loses accuracy on very high-rep sets; cap at 12 reps to match Hevy/Strong conventions. */
@@ -126,7 +127,8 @@ export function summarizeExerciseHistory(
     let sessionMaxReps = 0;
     const setSummaries: ExerciseSessionStats['sets'] = [];
 
-    for (const s of counted) {
+    for (const counting of counted) {
+      const s = withRoundedWeight(counting);
       const load = loadKg(type, s.weightKg, w.bodyWeightKg);
       const reps = s.reps ?? 0;
       const setIsPr = recordSet(s.weightKg, load, reps);

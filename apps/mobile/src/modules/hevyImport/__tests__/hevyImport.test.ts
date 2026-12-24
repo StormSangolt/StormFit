@@ -492,3 +492,18 @@ describe('#167 import a StormFit export made in another time zone', () => {
     expect(workout.endedAt).toEqual(new Date(2026, 11, 1, 18, 30));
   });
 });
+
+test('Given a CSV weight with more than 2 decimals, when it is imported, then at most 2 decimals are stored, in kg and lbs (#256)', () => {
+  const weightOf = (column: string, value: string) => {
+    const parsed = parseHevyCsv(
+      [
+        `title,start_time,end_time,exercise_title,set_index,set_type,${column},reps`,
+        `"A","1 Dec 2026, 17:00","1 Dec 2026, 18:00","Bicep Curl (Dumbbell)",0,normal,${value},8`,
+      ].join('\n'),
+    );
+    return parsed.ok ? parsed.value.workouts[0]!.exercises[0]!.sets[0]!.weightKg : null;
+  };
+
+  expect(weightOf('weight_kg', '20.41166')).toBe(20.41);
+  expect(weightOf('weight_lbs', '45')).toBe(20.41);
+});
