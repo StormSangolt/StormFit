@@ -2,10 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
+import type { ExerciseType } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
 import { ExerciseHistoryList, exerciseHistory } from '@/modules/stats';
-import type { WorkoutView } from '@/modules/workout';
+import type { SetValues, WorkoutView } from '@/modules/workout';
 
 const SQUAT = 'f0000000-0000-4000-8000-000000000001';
 const BENCH = 'f0000000-0000-4000-8000-000000000002';
@@ -105,15 +106,17 @@ describe('123 exercise history', () => {
       {
         workoutId: 'w2',
         date: newer.startedAt,
+        type: 'weight_reps',
         sets: [
-          { weightKg: 110, reps: 3, isPr: true },
-          { weightKg: 90, reps: 8, isPr: false },
+          { weightKg: 110, reps: 3, durationS: null, distanceM: null, isPr: true },
+          { weightKg: 90, reps: 8, durationS: null, distanceM: null, isPr: false },
         ],
       },
       {
         workoutId: 'w1',
         date: older.startedAt,
-        sets: [{ weightKg: 100, reps: 5, isPr: false }],
+        type: 'weight_reps',
+        sets: [{ weightKg: 100, reps: 5, durationS: null, distanceM: null, isPr: false }],
       },
     ]);
   });
@@ -140,9 +143,10 @@ describe('123 exercise history', () => {
           {
             workoutId: 'w2',
             date: new Date(2026, 10, 20, 17, 0),
+            type: 'weight_reps',
             sets: [
-              { weightKg: 100, reps: 5, isPr: false },
-              { weightKg: 90, reps: 8, isPr: false },
+              { weightKg: 100, reps: 5, durationS: null, distanceM: null, isPr: false },
+              { weightKg: 90, reps: 8, durationS: null, distanceM: null, isPr: false },
             ],
           },
         ]}
@@ -160,7 +164,8 @@ describe('123 exercise history', () => {
           {
             workoutId: 'w2',
             date: new Date(2026, 10, 20, 17, 0),
-            sets: [{ weightKg: 100, reps: 5, isPr: false }],
+            type: 'weight_reps',
+            sets: [{ weightKg: 100, reps: 5, durationS: null, distanceM: null, isPr: false }],
           },
         ]}
       />,
@@ -168,6 +173,39 @@ describe('123 exercise history', () => {
     );
 
     expect(screen.getByText('220,5 lbs × 5')).toBeTruthy();
+  });
+
+  describe('#257 values other than weight and reps', () => {
+    const PLANK = 'f0000000-0000-4000-8000-000000000003';
+    const session = (type: ExerciseType, sets: Partial<SetValues>[]) => {
+      const workout = makeWorkout('w1', new Date(2026, 10, 20, 17, 0), [
+        { exerciseId: PLANK, name: 'Exercise', sets: sets.map(() => ({ weightKg: null, reps: null })) },
+      ]);
+      const exercise = workout.exercises[0]!;
+      const views = exercise.sets.map((set, i) => ({ ...set, ...sets[i] }));
+      return exerciseHistory([{ ...workout, exercises: [{ ...exercise, type, sets: views }] }], PLANK);
+    };
+
+    test('Given plank 3 × 60 s, when I open the history, then the time of each set is shown and read out', async () => {
+      await wrap(<ExerciseHistoryList rows={session('duration', [{ durationS: 60 }, { durationS: 60 }, { durationS: 60 }])} />);
+
+      expect(screen.getByText('1:00 · 1:00 · 1:00')).toBeTruthy();
+      expect(screen.getByLabelText('1:00, 1:00, 1:00')).toBeTruthy();
+    });
+
+    test.each<[ExerciseType, Partial<SetValues>, string]>([
+      ['distance_duration', { distanceM: 5250, durationS: 1500 }, '5,25 km × 25:00'],
+      ['distance_duration', { distanceM: 5000 }, '5 km'],
+      ['short_distance_weight', { weightKg: 40, distanceM: 30 }, '40 kg × 30 m'],
+      ['short_distance_weight', { distanceM: 30 }, '30 m'],
+      ['floors_duration', { reps: 12, durationS: 300 }, '12 × 5:00'],
+      ['duration', {}, '–'],
+    ])('Given a %s set with %j, then every value it has is shown and read out: %s', async (type, values, text) => {
+      await wrap(<ExerciseHistoryList rows={session(type, [values])} />);
+
+      expect(screen.getByText(text)).toBeTruthy();
+      expect(screen.getByLabelText(text)).toBeTruthy();
+    });
   });
 
   test('Given no history rows, when ExerciseHistoryList renders, then an empty-state text is shown', async () => {
@@ -184,7 +222,8 @@ describe('123 exercise history', () => {
           {
             workoutId: 'w2',
             date: new Date(2026, 10, 20, 17, 0),
-            sets: [{ weightKg: 100, reps: 5, isPr: false }],
+            type: 'weight_reps',
+            sets: [{ weightKg: 100, reps: 5, durationS: null, distanceM: null, isPr: false }],
           },
         ]}
         onSelectWorkout={onSelectWorkout}

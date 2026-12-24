@@ -167,10 +167,10 @@ describe('120 rep records for bodyweight exercises without extra weight', () => 
       },
     ]);
     expect(historyFor(PULL_UP).map((r) => r.sets)).toEqual([
-      [{ weightKg: null, reps: 10, isPr: true }],
+      [{ weightKg: null, reps: 10, durationS: null, distanceM: null, isPr: true }],
       [
-        { weightKg: null, reps: 8, isPr: false },
-        { weightKg: null, reps: 6, isPr: false },
+        { weightKg: null, reps: 8, durationS: null, distanceM: null, isPr: false },
+        { weightKg: null, reps: 6, durationS: null, distanceM: null, isPr: false },
       ],
     ]);
   });
@@ -198,8 +198,8 @@ describe('120 rep records for bodyweight exercises without extra weight', () => 
     finish(workoutId);
     expect(loadExercisePrBaselines(db, USER, [PULL_UP]).get(PULL_UP)!.bestRepsWithoutWeight).toBe(12);
     expect(historyFor(PULL_UP).flatMap((r) => r.sets)).toEqual([
-      { weightKg: null, reps: 12, isPr: true },
-      { weightKg: null, reps: 8, isPr: false },
+      { weightKg: null, reps: 12, durationS: null, distanceM: null, isPr: true },
+      { weightKg: null, reps: 8, durationS: null, distanceM: null, isPr: false },
     ]);
   });
 
