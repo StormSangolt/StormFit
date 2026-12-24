@@ -126,6 +126,20 @@ Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateD
 - `start.ts` —
 - `templates.ts` —
 
+## modules/social
+
+Social module: finding other users and showing their profile.
+
+Exports: SOCIAL_ERRORS, UserProfileScreen, loadUserProfile, searchUsers, UserSearchScreen  
+Types: UserProfile
+
+- `LoadFailed.tsx` What a social screen shows when the server gave no profiles: the reason, the code and «Prøv igjen».
+- `ProfileAvatar.tsx` Round picture of a user: the first letter of the name until profile pictures exist (#2).
+- `UserProfileScreen.tsx` Another user's profile (#6): name and username, and that a private profile does not show its workouts.
+- `UserSearchScreen.tsx` «Finn folk» (#6): search for users by username and open a profile.
+- `errors.ts` Error codes for the social module (SP-SOCIAL-NNN).
+- `users.ts` Finding users by username and reading one profile (#6).
+
 ## modules/stats
 
 Stats module: offline workout statistics computed locally from SQLite (muscle set counts, heatmaps, weekly/monthly char…
@@ -327,6 +341,8 @@ Types: Db, AppDb
 - `settings.tsx` —
 - `stats/[exerciseId].tsx` —
 - `stats/index.tsx` —
+- `users/[id].tsx` Route: another user's profile (#6).
+- `users/index.tsx` Route: search for users (#6).
 - `workout/[id].tsx` —
 - `workout/active.tsx` —
 - `workout/edit.tsx` —

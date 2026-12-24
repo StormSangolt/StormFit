@@ -1,0 +1,20 @@
+{
+  "back": "Tilbake",
+  "search": {
+    "title": "Finn folk",
+    "placeholder": "Søk på brukernavn",
+    "hint": "Skriv minst to tegn av brukernavnet.",
+    "empty": "Fant ingen med brukernavn som starter på «{{query}}»."
+  },
+  "profile": {
+    "title": "Profil",
+    "private": "Privat profil",
+    "privateNote": "Profilen er privat. Øktene vises ikke.",
+    "noName": "Uten navn",
+    "missing": "Fant ikke profilen"
+  },
+  "offline": {
+    "title": "Får ikke kontakt",
+    "description": "Sjekk at du har nett, og prøv igjen."
+  }
+}
