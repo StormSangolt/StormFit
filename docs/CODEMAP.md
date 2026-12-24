@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (93 now): add one sentence when you touch the file.
+Files without a top comment show `—` (94 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -75,13 +75,14 @@ Types: MeasurementsPlan, HevyMeasurement, HevyMeasurementsFile, PickedFile, Text
 
 ## modules/profile
 
-Exports: summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, resolveMonthSwipeDelta, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, ProfileScreen, SettingsScreen  
+Exports: summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, resolveMonthSwipeDelta, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen  
 Types: BodyWeightEntry, BodyWeightSummary, BodyWeightRecord, MonthCalendarSummary, WeekStreakSummary, YearCalendarSummary, ProfileHistory, CurrentWeekSummary, ProfileOverview, WeekDayStatus
 
 - `BodyWeightScreen.tsx` Body weight screen (#35): log a weight for a day, see the trend graph and the entries newest first.
 - `CalendarScreen.tsx` —
 - `LanguagePicker.tsx` —
 - `MonthPage.tsx` —
+- `PrivacyScreen.tsx` The privacy statement (#36), opened from Settings and from the sign-in screen, so it must work without a session.
 - `ProfileScreen.tsx` —
 - `ProfileWeekCard.tsx` —
 - `SettingsScreen.tsx` —
@@ -305,6 +306,7 @@ Types: Db, AppDb
 - `exercise/[id].tsx` —
 - `exercise-picker.tsx` —
 - `import-hevy.tsx` —
+- `privacy.tsx` —
 - `routine/[id].tsx` —
 - `routine/edit.tsx` —
 - `settings.tsx` —

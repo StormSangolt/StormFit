@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { safePush } from '@/lib/navigation';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard, ShakeView } from '@/lib/ui';
+import { Button, DismissKeyboard, ShakeView } from '@/lib/ui';
 import { type AuthResult, resendSignUpCode, signIn, signUp, verifySignUpCode } from './actions';
 import { AUTH_ERRORS } from './errors';
 import {
@@ -233,6 +234,14 @@ export function SignInScreen() {
             </Pressable>
           )}
         </ShakeView>
+        <Button
+          testID="sign-in-privacy"
+          label={t('privacy')}
+          variant="text"
+          size="small"
+          onPress={() => safePush('/privacy')}
+          style={styles.privacy}
+        />
       </SafeAreaView>
     </DismissKeyboard>
   );
@@ -263,6 +272,7 @@ const createStyles = (colors: ThemeColors) =>
   passwordInput: { paddingRight: 48 },
   eye: { position: 'absolute', right: 12, padding: 4 },
   codeInput: { fontSize: 24, letterSpacing: 8, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  privacy: { alignSelf: 'center' },
   hint: { color: colors.textMuted, fontSize: 14 },
   error: { color: colors.danger, fontSize: 14 },
   button: {

@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { router } from 'expo-router';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import type { AppDb } from '@/db';
-import { exercises } from '@/db/schema';
+import { bodyMeasurements, exerciseRest, exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { ok } from '@/lib/result';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
@@ -34,7 +35,7 @@ jest.mock('@/modules/auth', () => ({
   useAuth: () =>
     mockOffline
       ? { session: { user: { id: '00000000-0000-4000-8000-000000000001' } }, offline: true }
-      : { session: { user: { id: '00000000-0000-4000-8000-000000000001', email: 'test@example.com' } }, offline: false },
+      : { session: { user: { id: '00000000-0000-4000-8000-000000000001', email: 'test@example.com', created_at: '2026-12-01T08:00:00Z' } }, offline: false },
   signOut: jest.fn(),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -333,5 +334,85 @@ describe('Settings screen, theme, accent and kg/lbs (#155, #97)', () => {
     expect(data.workouts.map((w: { title: string }) => w.title)).toEqual(['Push A']);
     expect(data.workouts[0].exercises[0].sets[0]).toMatchObject({ weightKg: 100, reps: 5 });
     expect(data.routines.map((r: { name: string }) => r.name)).toEqual(['My routine']);
+  });
+
+  async function renderSettings() {
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+          <SettingsScreen deps={deps} />
+        </PreferencesProvider>
+      </I18nextProvider>,
+    );
+  }
+
+  async function exportedJson() {
+    await fireEvent.press(screen.getByTestId('settings-export-json'));
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+    return JSON.parse(new File((Sharing.shareAsync as jest.Mock).mock.calls[0]![0]).textSync());
+  }
+
+  test('#36 Given own exercises, rest times, body measurements and an account, when I export JSON, then the file has them and nothing of other users', async () => {
+    const other = '00000000-0000-4000-8000-0000000000ff';
+    const own = '00000000-0000-4000-8000-0000000000a1';
+    const theirs = '00000000-0000-4000-8000-0000000000a2';
+    db.insert(exercises)
+      .values([
+        { id: own, name: 'My press', type: 'weight_reps', isCustom: true, ownerId: USER },
+        { id: theirs, name: 'Their press', type: 'weight_reps', isCustom: true, ownerId: other },
+      ])
+      .run();
+    db.insert(exerciseRest)
+      .values([
+        { userId: USER, exerciseId: BENCH, restSec: 120, updatedAt: T0 },
+        { userId: other, exerciseId: BENCH, restSec: 30, updatedAt: T0 },
+      ])
+      .run();
+    const day2 = new Date('2026-12-09T12:00:00.000Z');
+    db.insert(bodyMeasurements)
+      .values([
+        { id: 'm1', userId: USER, measuredAt: T0, weightKg: 80.5, updatedAt: T0 },
+        { id: 'm2', userId: USER, measuredAt: day2, fatPercent: 15, waistCm: 82, updatedAt: T0 },
+        { id: 'm3', userId: other, measuredAt: T0, weightKg: 99, hipsCm: 101, updatedAt: T0 },
+      ])
+      .run();
+
+    await renderSettings();
+    const data = await exportedJson();
+
+    expect(data.profile).toEqual({
+      id: USER,
+      email: 'test@example.com',
+      createdAt: '2026-12-01T08:00:00Z',
+      language: 'system',
+      settings: { themeMode: 'system', accent: 'blue', weightUnit: 'kg', restSoundEnabled: true },
+    });
+    expect(data.customExercises.map((e: { name: string }) => e.name)).toEqual(['My press']);
+    expect(data.restTimes).toEqual([{ exerciseId: BENCH, name: 'Bench Press (Barbell)', restSec: 120 }]);
+    expect(data.bodyWeights).toEqual([{ date: T0.toISOString(), weightKg: 80.5 }]);
+    expect(data.bodyMeasurements).toEqual([{ date: day2.toISOString(), fatPercent: 15, waistCm: 82 }]);
+  });
+
+  test('#36 Given an account with nothing logged, when I export JSON, then the profile is still exported', async () => {
+    await renderSettings();
+    const data = await exportedJson();
+    expect(data.profile.email).toBe('test@example.com');
+    expect(data.workouts).toEqual([]);
+  });
+
+  test('#36 Given offline mode with nothing logged, when I export JSON, then I see a message and nothing is shared', async () => {
+    mockOffline = true;
+    await renderSettings();
+    await fireEvent.press(screen.getByTestId('settings-export-json'));
+    expect(await screen.findByText('Ingenting å eksportere ennå.')).toBeTruthy();
+    expect(Sharing.shareAsync).not.toHaveBeenCalled();
+  });
+
+  test('#36 Given Settings is open, when I press Personvernerklæring, then the privacy statement opens', async () => {
+    const push = jest.spyOn(router, 'push').mockImplementation(() => undefined);
+    await renderSettings();
+    await fireEvent.press(screen.getByText('Personvernerklæring'));
+    expect(push).toHaveBeenCalledWith('/privacy');
+    push.mockRestore();
   });
 });

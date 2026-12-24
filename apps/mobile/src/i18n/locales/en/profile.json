@@ -51,6 +51,7 @@
       "title": "Rest timer alert",
       "subtitle": "Notify when rest time is up"
     },
+    "privacy": "Privacy statement",
     "version": "StormFit · v{{version}}",
     "export": {
       "button": "Export to CSV",

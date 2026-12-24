@@ -1,0 +1,38 @@
+{
+  "title": "Privacy",
+  "back": "Back",
+  "intro": "This is what StormFit stores about you, where it is kept and what you can do with it.",
+  "stored": {
+    "title": "What we store",
+    "body": "Account: your email address, an encrypted password and the language you chose.\n\nTraining: workouts with times, exercises, sets and notes, routines and exercises you create.\n\nBody: body weight, and fat percentage and measurements if you import them.\n\nTheme, weight unit and rest times are stored on your phone only."
+  },
+  "where": {
+    "title": "Where it is kept",
+    "body": "Everything is stored on your phone, so the app works without a network. If you are signed in, account, training and body data is copied to our database at Supabase, in the EU.\n\nIf you use the app in offline mode, your training stays on the phone.\n\nAndroid may include the app's data in the backup to your Google account if you have turned that on."
+  },
+  "access": {
+    "title": "Who can see it",
+    "body": "Other users cannot see your workouts, routines or body data. Signed-in users can only look up a profile with its id, language and creation date, not your email.\n\nWhoever runs StormFit has technical access to the database in order to operate it. We do not sell data or show ads."
+  },
+  "crash": {
+    "title": "Error and crash reports",
+    "body": "When the app crashes or hits an unexpected error, it may send a report to Sentry in the EU (Frankfurt).\n\nThis is sent: error code and error type, which part of the app it concerned, the server's status code if any, whether the phone was without a network, app version and build type, platform, a random session id that changes every time the app starts, and where in the code it happened.\n\nThis is not sent: email, username, user id, training data, body weight or error texts.\n\nSentry may derive an approximate country from the network connection. Reports are deleted after 90 days. No reports are sent in offline mode."
+  },
+  "updates": {
+    "title": "App updates",
+    "body": "The app asks the service Expo whether there is a new version. Expo then receives your IP address, platform, app version and a random id for the installation, but no training data."
+  },
+  "export": {
+    "title": "Take your data with you",
+    "body": "Choose “$t(profile:settings.export.json)” in Settings to get one file with your profile, finished workouts, routines, exercises and body data. You decide where the file is sent."
+  },
+  "delete": {
+    "title": "Deleting data",
+    "body": "You can delete workouts, routines and body weight in the app. If you are signed in, they are also removed from the training data in your account the next time the app syncs. A technical copy of finished workouts may remain on the server.\n\nImported measurements and fat percentage cannot be deleted in the app yet.\n\nUninstalling the app removes the data from the phone, but not from your account."
+  },
+  "rights": {
+    "title": "Your rights",
+    "body": "You have the right to see, correct, delete and take with you the information about you. If you think we handle it wrongly, you can complain to the Norwegian Data Protection Authority (Datatilsynet)."
+  },
+  "updated": "Last changed 23 December 2026"
+}

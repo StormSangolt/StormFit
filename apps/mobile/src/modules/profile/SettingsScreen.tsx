@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { storedLanguageChoice } from '@/i18n';
 import { navPressProps, safeBack } from '@/lib/navigation';
 import {
   ACCENT_NAMES,
@@ -31,7 +32,7 @@ import { LanguagePicker } from './LanguagePicker';
 /**
  * Settings screen (`/settings`, opened from the Profile gear button):
  * Appearance (theme + accent), Training (kg/lbs, rest sound, language),
- * Data & Integrations (sync problems, Hevy import, CSV and JSON export), and Account.
+ * Data & Integrations (sync problems, Hevy import, privacy statement, CSV and JSON export), and Account.
  */
 export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
   const { t } = useTranslation('profile');
@@ -109,7 +110,12 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
 
   const exportJson = () =>
     shareExport('exportJson', { name: 'stormfit-data.json', mimeType: 'application/json', UTI: 'public.json' }, (id) =>
-      buildDataExport(deps.db, id, deps.now()),
+      buildDataExport(deps.db, id, deps.now(), {
+        email: offline ? null : (session?.user.email ?? null),
+        createdAt: offline ? null : (session?.user.created_at ?? null),
+        language: storedLanguageChoice(),
+        settings: preferences,
+      }),
     );
 
   return (
@@ -288,6 +294,19 @@ export function SettingsScreen({ deps }: { deps: RepositoryDeps }) {
                 accessibilityRole="button"
               >
                 <Text style={[styles.linkText, { color: colors.primary }]}>{t('importHevy')}</Text>
+                <Text style={[styles.chevron, { color: colors.primary }]}>›</Text>
+              </Pressable>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <Pressable
+                testID="settings-privacy"
+                style={({ pressed }) => [
+                  styles.actionRow,
+                  { backgroundColor: pressed ? colors.surfaceMuted : colors.primarySoft },
+                ]}
+                {...navPressProps('/privacy')}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.linkText, { color: colors.primary }]}>{t('settings.privacy')}</Text>
                 <Text style={[styles.chevron, { color: colors.primary }]}>›</Text>
               </Pressable>
               <View style={[styles.divider, { backgroundColor: colors.border }]} />
