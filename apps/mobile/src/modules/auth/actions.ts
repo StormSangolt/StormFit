@@ -4,7 +4,7 @@ import { log } from '@/lib/log';
 import { fail as failWith, ok, type Result } from '@/lib/result';
 import { supabase } from '@/lib/supabase';
 import { AUTH_ERRORS } from './errors';
-import { type AuthErrorKey, authErrorKey, cleanCode, normalizeEmail } from './form';
+import { type AuthErrorKey, authErrorKey, cleanCode, normalizeEmail, normalizeUsername } from './form';
 
 export type AuthResult = { ok: true; needsCode: boolean } | { ok: false; error: AuthErrorKey };
 
@@ -33,14 +33,33 @@ export async function signIn(email: string, password: string): Promise<AuthResul
 /**
  * Creates the account. The confirmation email carries a 6-digit code (see
  * supabase/templates/confirmation.html), which the user types in `verifySignUpCode`.
+ *
+ * The username goes along as metadata, and the server makes the profile in the same transaction:
+ * a name that is taken gives no account (#255).
  */
-export async function signUp(email: string, password: string): Promise<AuthResult> {
-  const { data, error } = await supabase.auth.signUp({ email: normalizeEmail(email), password });
-  if (error) return fail(error, 'signUp');
+export async function signUp(email: string, password: string, username: string): Promise<AuthResult> {
+  const name = normalizeUsername(username);
+  const { data, error } = await supabase.auth.signUp({
+    email: normalizeEmail(email),
+    password,
+    options: { data: { username: name } },
+  });
+  if (error) {
+    // Auth has no code of its own for a taken name: supabase-js reports the 500 as AuthRetryableFetchError,
+    // like no network (status 0), and other versions give a code. So on any such answer, ask the server.
+    const unclear = (error.status ?? 0) >= 500 || authErrorKey(error) === 'unknown';
+    if (unclear && (await isUsernameTaken(name))) return { ok: false, error: 'usernameTaken' };
+    return fail(error, 'signUp');
+  }
   // With email confirmation on, Supabase answers an already confirmed address
   // with a user that has no identities instead of an error.
   if (data.user && data.user.identities?.length === 0) return { ok: false, error: 'alreadyRegistered' };
   return { ok: true, needsCode: data.session === null };
+}
+
+async function isUsernameTaken(username: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('is_username_taken', { p_username: username });
+  return !error && data === true;
 }
 
 export async function verifySignUpCode(email: string, code: string): Promise<AuthResult> {

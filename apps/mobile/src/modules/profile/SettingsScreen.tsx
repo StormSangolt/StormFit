@@ -29,6 +29,7 @@ import { buildDataExport } from './dataExport';
 import { deleteAccountAndLocalData, EXPORT_FILES } from './deleteAccount';
 import { PROFILE_ERRORS } from './errors';
 import { LanguagePicker } from './LanguagePicker';
+import { UsernameSetting } from './UsernameSetting';
 
 /**
  * Settings screen (`/settings`, opened from the Profile gear button):
@@ -413,6 +414,7 @@ export function SettingsScreen({
                       {t('signedInAs', { email: session.user.email })}
                     </Text>
                   ) : null}
+                  {userId ? <UsernameSetting userId={userId} /> : null}
                   <Pressable
                     style={({ pressed }) => [
                       styles.signOut,

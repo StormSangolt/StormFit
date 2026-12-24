@@ -13,6 +13,7 @@ import {
   type AuthErrorKey,
   CODE_LENGTH,
   MIN_PASSWORD_LENGTH,
+  USERNAME_MAX_LENGTH,
   canResendCode,
   cleanCode,
   normalizeEmail,
@@ -32,6 +33,7 @@ export function SignInScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [code, setCode] = useState('');
@@ -40,6 +42,7 @@ export function SignInScreen() {
   const [error, setError] = useState<AuthErrorKey | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
+  const usernameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -72,7 +75,7 @@ export function SignInScreen() {
       mode === 'signIn'
         ? validateSignIn(email, password)
         : mode === 'signUp'
-          ? validateSignUp({ email, password, confirmPassword })
+          ? validateSignUp({ email, username, password, confirmPassword })
           : validateCode(code);
     if (invalid) {
       setError(invalid);
@@ -80,7 +83,7 @@ export function SignInScreen() {
       return;
     }
     if (mode === 'signIn') void run(() => signIn(email, password));
-    else if (mode === 'signUp') void run(() => signUp(email, password), () => switchMode('code'));
+    else if (mode === 'signUp') void run(() => signUp(email, password, username), () => switchMode('code'));
     else void run(() => verifySignUpCode(email, code));
   }
 
@@ -129,7 +132,7 @@ export function SignInScreen() {
                 textContentType="emailAddress"
                 keyboardType="email-address"
                 returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
+                onSubmitEditing={() => (mode === 'signUp' ? usernameRef : passwordRef).current?.focus()}
                 value={email}
                 onChangeText={(v) => {
                   setEmail(v);
@@ -137,6 +140,29 @@ export function SignInScreen() {
                 }}
                 accessibilityLabel={t('email')}
               />
+              {mode === 'signUp' ? (
+                <>
+                  <TextInput
+                    {...PLAIN}
+                    ref={usernameRef}
+                    style={styles.input}
+                    placeholder={t('username')}
+                    placeholderTextColor={colors.placeholder}
+                    autoComplete="username-new"
+                    textContentType="nickname"
+                    maxLength={USERNAME_MAX_LENGTH}
+                    returnKeyType="next"
+                    onSubmitEditing={() => passwordRef.current?.focus()}
+                    value={username}
+                    onChangeText={(v) => {
+                      setUsername(v);
+                      setError(null);
+                    }}
+                    accessibilityLabel={t('username')}
+                  />
+                  <Text style={styles.hint}>{t('usernameHint')}</Text>
+                </>
+              ) : null}
               <View style={styles.passwordRow}>
                 <TextInput
                   {...PLAIN}
