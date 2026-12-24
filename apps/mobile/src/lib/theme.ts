@@ -29,7 +29,7 @@ export interface ThemeColors {
   neutralText: string;
   backdrop: string;
   overlayTint: string;
-  /** White-based overlays drawn on top of `primary` (progress fill, subtle buttons, dividers, clock text). */
+  /** Overlays drawn on top of `primary` (progress fill, subtle buttons, dividers, clock text). White, except a darkening fill where text on a white one is unreadable. */
   onPrimaryFill: string;
   onPrimaryDivider: string;
   onPrimaryMuted: string;
@@ -57,14 +57,19 @@ interface AccentTokens {
   primaryPressed: string;
   primarySoft: string;
   onPrimary: string;
+  /** Only where the white default is unreadable on `primary`. */
+  onPrimaryMuted?: string;
+  /** Only where text on the white default is unreadable. */
+  onPrimaryFill?: string;
   heatSteps: HeatSteps;
 }
 
 /** Swatch preview colors shown in Settings for each accent. */
 export const ACCENT_SWATCHES: Record<AccentName, string> = {
   blue: '#0062E6',
-  emerald: '#0F766E',
+  petrol: '#00697A',
   flame: '#D9481E',
+  plum: '#97226B',
 };
 
 const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
@@ -76,12 +81,13 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
       onPrimary: '#FFFFFF',
       heatSteps: ['#CFE2FC', '#99C2F8', '#5B9BF0', '#1F78EA', '#0055C8'],
     },
-    emerald: {
-      primary: '#0F766E',
-      primaryPressed: '#115E59',
-      primarySoft: '#DEF4F1',
+    petrol: {
+      primary: '#00697A',
+      primaryPressed: '#00535F',
+      primarySoft: '#DCEFF2',
       onPrimary: '#FFFFFF',
-      heatSteps: ['#C2EFE9', '#82DDD1', '#3FC4B4', '#149A8E', '#0D6E66'],
+      onPrimaryFill: 'rgba(0, 0, 0, 0.18)',
+      heatSteps: ['#C4E9EF', '#86D0DC', '#42AFC0', '#108A9C', '#00697A'],
     },
     flame: {
       primary: '#D9481E',
@@ -89,6 +95,14 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
       primarySoft: '#FDECE6',
       onPrimary: '#FFFFFF',
       heatSteps: ['#FFE0B8', '#FFBD73', '#FF9A3C', '#FF7335', '#FF4D2E'],
+    },
+    plum: {
+      primary: '#97226B',
+      primaryPressed: '#781A55',
+      primarySoft: '#F8E3F0',
+      onPrimary: '#FFFFFF',
+      onPrimaryFill: 'rgba(0, 0, 0, 0.18)',
+      heatSteps: ['#F5D3E8', '#E9A3CE', '#D66BAE', '#B8408C', '#97226B'],
     },
   },
   dark: {
@@ -99,12 +113,13 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
       onPrimary: '#00142E',
       heatSteps: ['#1F4578', '#2763AD', '#3882DB', '#4C9DFF', '#85BCFF'],
     },
-    emerald: {
-      primary: '#2DD4BF',
-      primaryPressed: '#14B8A6',
-      primarySoft: 'rgba(45, 212, 191, 0.15)',
-      onPrimary: '#082926',
-      heatSteps: ['#17524D', '#1D7870', '#23A69A', '#2DD4BF', '#6EEBD9'],
+    petrol: {
+      primary: '#3CC8D9',
+      primaryPressed: '#23AFC0',
+      primarySoft: 'rgba(60, 200, 217, 0.16)',
+      onPrimary: '#00282E',
+      onPrimaryMuted: '#00282E',
+      heatSteps: ['#12525C', '#187785', '#249FAF', '#3CC8D9', '#8AE3EE'],
     },
     flame: {
       primary: '#FF6B45',
@@ -112,6 +127,14 @@ const ACCENTS: Record<ResolvedScheme, Record<AccentName, AccentTokens>> = {
       primarySoft: 'rgba(255, 107, 69, 0.16)',
       onPrimary: '#FFFFFF',
       heatSteps: ['#A84E24', '#D96E2B', '#FF9A3C', '#FF7335', '#FF4D2E'],
+    },
+    plum: {
+      primary: '#FF7DC2',
+      primaryPressed: '#F25FAE',
+      primarySoft: 'rgba(255, 125, 194, 0.16)',
+      onPrimary: '#38001F',
+      onPrimaryMuted: '#38001F',
+      heatSteps: ['#5E1F45', '#8C2F66', '#C4488E', '#FF7DC2', '#FFB0DA'],
     },
   },
 };
@@ -179,6 +202,20 @@ const BASE_PALETTES: Record<ResolvedScheme, Omit<ThemeColors, 'primary' | 'prima
   },
 };
 
+/** Faintly tinted light background of the accents that have one (#234). */
+const LIGHT_BACKGROUNDS: Partial<Record<AccentName, string>> = {
+  petrol: '#F0F6F7',
+  plum: '#F9F3F7',
+};
+
+function basePalette(scheme: ResolvedScheme, accent: AccentName) {
+  const base = BASE_PALETTES[scheme];
+  const tint = scheme === 'light' ? LIGHT_BACKGROUNDS[accent] : undefined;
+  if (!tint) return base;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16));
+  return { ...base, background: tint, mapBackground: tint, mapStroke: tint, overlayTint: `rgba(${r}, ${g}, ${b}, 0.88)` };
+}
+
 export function resolveScheme(mode: ThemeMode, systemScheme: string | null | undefined): ResolvedScheme {
   if (mode === 'light' || mode === 'dark') return mode;
   return systemScheme === 'dark' ? 'dark' : 'light';
@@ -204,12 +241,14 @@ export function resolveTheme(
     scheme,
     accent,
     colors: {
-      ...BASE_PALETTES[scheme],
+      ...basePalette(scheme, accent),
       primary: accentTokens.primary,
       primaryPressed: accentTokens.primaryPressed,
       primarySoft: accentTokens.primarySoft,
       onPrimarySoft: scheme === 'light' ? accentTokens.primaryPressed : accentTokens.primary,
       onPrimary: accentTokens.onPrimary,
+      onPrimaryMuted: accentTokens.onPrimaryMuted ?? BASE_PALETTES[scheme].onPrimaryMuted,
+      onPrimaryFill: accentTokens.onPrimaryFill ?? BASE_PALETTES[scheme].onPrimaryFill,
     },
     heatSteps: accentTokens.heatSteps,
   };

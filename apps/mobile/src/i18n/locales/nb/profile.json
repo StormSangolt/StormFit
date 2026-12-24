@@ -37,8 +37,9 @@
       "title": "Aksentfarge",
       "subtitle": "Styrer knapper, grafer, kalender og muskelkart",
       "blue": "Blå",
-      "emerald": "Smaragd",
-      "flame": "Varme"
+      "petrol": "Petrol",
+      "flame": "Varme",
+      "plum": "Plomme"
     },
     "unit": {
       "title": "Vektenhet",

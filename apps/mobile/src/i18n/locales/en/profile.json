@@ -37,8 +37,9 @@
       "title": "Accent color",
       "subtitle": "Applies to buttons, charts, calendar and muscle maps",
       "blue": "Blue",
-      "emerald": "Emerald",
-      "flame": "Flame"
+      "petrol": "Petrol",
+      "flame": "Flame",
+      "plum": "Plum"
     },
     "unit": {
       "title": "Weight unit",

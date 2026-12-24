@@ -63,15 +63,15 @@ describe('54 muscle heatmap card', () => {
   });
 
   test('Given heat levels in dark mode with another accent, when the card renders, then the colors follow the dark accent palette', async () => {
-    const emeraldDark = resolveTheme('dark', null, 'emerald');
+    const petrolDark = resolveTheme('dark', null, 'petrol');
     await renderCard(<MuscleHeatmapCard levels={{ chest: 4, quadriceps: 1 }} />, {
       'settings.themeMode': 'dark',
-      'settings.accent': 'emerald',
+      'settings.accent': 'petrol',
     });
 
-    expectFill('muscle-part-front-chest', emeraldDark.heatSteps[4]);
-    expectFill('muscle-part-front-quadriceps', emeraldDark.heatSteps[1]);
-    expectFill('muscle-part-front-deltoids', emeraldDark.colors.mapInactive);
+    expectFill('muscle-part-front-chest', petrolDark.heatSteps[4]);
+    expectFill('muscle-part-front-quadriceps', petrolDark.heatSteps[1]);
+    expectFill('muscle-part-front-deltoids', petrolDark.colors.mapInactive);
   });
 
   test('Given empty levels, when the card renders, then the map has no color and the empty text is shown', async () => {

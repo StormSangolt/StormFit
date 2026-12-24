@@ -135,7 +135,7 @@ describe('Settings screen, theme, accent and kg/lbs (#155, #97)', () => {
     expect(getWorkoutView(db, started.value)!.exercises[0]!.sets[0]!.weightKg).toBe(100);
   });
 
-  test('Given a user picks Dark mode and Emerald accent in Settings, when the store is reloaded, then both choices persist and removed options are absent', async () => {
+  test('Given a user picks Dark mode and Petrol accent in Settings, when the store is reloaded, then both choices persist and removed options are absent', async () => {
     const kv = memoryStore();
     const store = createPreferencesStore(kv);
 
@@ -152,11 +152,11 @@ describe('Settings screen, theme, accent and kg/lbs (#155, #97)', () => {
     expect(screen.queryByTestId('settings-keep-awake')).toBeNull();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Mørk' }));
-    await fireEvent.press(screen.getByTestId('settings-accent-emerald'));
+    await fireEvent.press(screen.getByTestId('settings-accent-petrol'));
 
     const reloaded = createPreferencesStore(kv);
     expect(reloaded.get().themeMode).toBe('dark');
-    expect(reloaded.get().accent).toBe('emerald');
+    expect(reloaded.get().accent).toBe('petrol');
   });
 
   test('Given lbs mode and a set stored as 100 kg, when ticking the set without editing weight, then canonical 100 kg is preserved without rounding drift', async () => {

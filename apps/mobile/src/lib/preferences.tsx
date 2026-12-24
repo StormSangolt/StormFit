@@ -4,10 +4,10 @@ import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStor
 import { WEIGHT_UNITS, type WeightUnit } from './weight';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
-export type AccentName = 'blue' | 'emerald' | 'flame';
+export type AccentName = 'blue' | 'petrol' | 'flame' | 'plum';
 
 export const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
-export const ACCENT_NAMES: readonly AccentName[] = ['blue', 'emerald', 'flame'];
+export const ACCENT_NAMES: readonly AccentName[] = ['blue', 'petrol', 'flame', 'plum'];
 
 export interface AppPreferences {
   themeMode: ThemeMode;
@@ -47,10 +47,15 @@ function parseBool(raw: string | null, fallback: boolean): boolean {
   return fallback;
 }
 
+/** Emerald was replaced by the near-identical petrol (#234). */
+function renamedAccent(raw: string | null): string | null {
+  return raw === 'emerald' ? 'petrol' : raw;
+}
+
 export function readPreferences(store: KeyValueStore): AppPreferences {
   return {
     themeMode: parseEnum(store.getItemSync(KEYS.themeMode), THEME_MODES, DEFAULT_PREFERENCES.themeMode),
-    accent: parseEnum(store.getItemSync(KEYS.accent), ACCENT_NAMES, DEFAULT_PREFERENCES.accent),
+    accent: parseEnum(renamedAccent(store.getItemSync(KEYS.accent)), ACCENT_NAMES, DEFAULT_PREFERENCES.accent),
     weightUnit: parseEnum(store.getItemSync(KEYS.weightUnit), WEIGHT_UNITS, DEFAULT_PREFERENCES.weightUnit),
     restSoundEnabled: parseBool(store.getItemSync(KEYS.restSoundEnabled), DEFAULT_PREFERENCES.restSoundEnabled),
   };
