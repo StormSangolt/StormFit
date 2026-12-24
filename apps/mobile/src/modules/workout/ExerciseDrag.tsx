@@ -7,13 +7,13 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { type ThemeColors, useTheme } from '@/lib/theme';
+import { FAST_MS, NORMAL_MS } from '@/lib/ui';
 
 import { dropIndex, moveItem, planDrop, rowOffset } from './reorder';
 
 const ROW_HEIGHT = 48;
 const GAP = 8;
 const STEP = ROW_HEIGHT + GAP;
-const ZOOM_MS = 180;
 
 /**
  * Top of the dragged overlay row (in overlay coordinates) so that its center
@@ -95,7 +95,7 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
           anchorY.set(anchorTop(fingerY, oy, fingerToCenter));
         }
       });
-      zoom.set(withTiming(1, { duration: ZOOM_MS }));
+      zoom.set(withTiming(1, { duration: NORMAL_MS }));
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     },
     [anchorY, overlayTop, anchorIndex, active, target, dragY, zoom],
@@ -127,8 +127,8 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
         target.set(-1);
         dragY.set(0);
       }
-      zoom.set(withTiming(0, { duration: ZOOM_MS }));
-      setTimeout(() => setOrder(null), ZOOM_MS);
+      zoom.set(withTiming(0, { duration: NORMAL_MS }));
+      setTimeout(() => setOrder(null), NORMAL_MS);
     },
     [active, target, dragY, zoom],
   );
@@ -229,7 +229,7 @@ function OverlayRow({ name, index, drag, styles }: { name: string; index: number
       top: anchorY.get(),
       zIndex: dragging ? 10 : 1,
       transform: [
-        { translateY: dragging ? dragY.get() : held < 0 ? offset : withTiming(offset, { duration: 150 }) },
+        { translateY: dragging ? dragY.get() : held < 0 ? offset : withTiming(offset, { duration: FAST_MS }) },
         { scale: dragging ? 1.06 : 0.96 + 0.04 * zoom.get() },
       ],
       shadowOpacity: dragging ? 0.25 : 0.08,

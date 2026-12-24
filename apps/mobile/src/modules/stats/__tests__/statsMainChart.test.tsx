@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { withTiming } from 'react-native-reanimated';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
+import { NORMAL_MS } from '@/lib/ui';
 import { StatsScreen } from '@/modules/stats';
 import type { WorkoutView } from '@/modules/workout';
 
@@ -122,6 +124,21 @@ describe('Statistikk hovedgraf (#45)', () => {
 
     expect(screen.queryByTestId('trend-chart-bar')).toBeNull();
     expect(screen.getByTestId('trend-chart-line')).toBeTruthy();
+  });
+
+  test('Given the graph, when I switch metric twice in a row, then the last one shows at once and Reanimated owns the fade (#214)', async () => {
+    jest.mocked(withTiming).mockClear();
+    await wrap(screenWith(workouts));
+
+    await act(async () => fireEvent.press(screen.getByText('Sett')));
+    await act(async () => fireEvent.press(screen.getByText('Økter')));
+
+    expect(screen.getAllByTestId('trend-chart-y-tick').map((n) => String(n.props.children))).toContain('1');
+    // No `reduceMotion` override: Reanimated then follows the phone's «reduce motion» and skips the fade.
+    expect(jest.mocked(withTiming).mock.calls).toEqual([
+      [1, { duration: NORMAL_MS }],
+      [1, { duration: NORMAL_MS }],
+    ]);
   });
 
   test('Given lbs as weight unit, when I view volume, then the graph is in lbs', async () => {

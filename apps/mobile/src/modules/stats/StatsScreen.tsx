@@ -1,13 +1,14 @@
 /** Stats overview screen: one row per logged exercise with its best value (heaviest set, reps, time or least help) and best estimated 1RM; search, sort and muscle filter; tapping opens that exercise. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, EmptyState, SegmentedControl } from '@/lib/ui';
+import { ClearableTextInput, EmptyState, NORMAL_MS, SegmentedControl } from '@/lib/ui';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
 import { formatDuration, type WorkoutView } from '@/modules/workout';
@@ -399,7 +400,6 @@ function ChipRow<K extends string>({
 
 const TREND_TABLES = ['workouts', 'workout_exercises', 'sets', 'body_measurements'] as const;
 const TREND_TABLES_WITH_EXERCISES = [...TREND_TABLES, 'exercises'] as const;
-const FADE_MS = 280;
 
 /** The main graph: all four metrics are computed once per period, so switching only swaps what is shown. */
 function MainTrendSection({
@@ -416,7 +416,8 @@ function MainTrendSection({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [metric, setMetric] = useState<BucketMetric>('volume');
   const number = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }), [i18n.language]);
-  const [fade] = useState(() => new Animated.Value(1));
+  const fade = useSharedValue(1);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
 
   // The range travels with its workouts, so a new period never pairs with the previous period's data.
   const loaded = useDbQuery(() => ({ range, workouts: loadWorkouts(range) }), [loadWorkouts, range], TREND_TABLES);
@@ -435,8 +436,8 @@ function MainTrendSection({
   const chooseMetric = (next: BucketMetric) => {
     if (next === metric) return;
     setMetric(next);
-    fade.setValue(0.35);
-    Animated.timing(fade, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
+    fade.set(0.35);
+    fade.set(withTiming(1, { duration: NORMAL_MS }));
   };
 
   const formatValue = (value: number) =>
@@ -452,7 +453,7 @@ function MainTrendSection({
     <View style={styles.chartCard} testID="stats-main-chart">
       <Text style={styles.chartTitle}>{t('trend.title')}</Text>
       <SegmentedControl testID="stats-metric" options={metricOptions} value={metric} onChange={chooseMetric} />
-      <Animated.View style={{ opacity: fade }}>
+      <Animated.View style={fadeStyle}>
         <TrendChart
           points={series[metric]}
           formatValue={formatValue}

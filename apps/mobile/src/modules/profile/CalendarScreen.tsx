@@ -22,7 +22,7 @@ import { notify } from '@/lib/ErrorView';
 import { safeBack, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { SegmentedControl } from '@/lib/ui';
+import { SegmentedControl, SPRING } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
 import {
@@ -51,12 +51,6 @@ import { MONTH_ROW_HEIGHT, MonthPage } from './MonthPage';
 
 type CalendarZoom = 'month' | 'year' | 'multi';
 
-const MONTH_SPRING = {
-  damping: 34,
-  stiffness: 300,
-  mass: 1,
-  overshootClamping: true,
-} as const;
 const RUBBER_BAND_FACTOR = 0.2;
 const RUBBER_BAND_MAX_PX = 36;
 
@@ -363,7 +357,7 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
     openRelSV.set(openRel);
     const w = widthSV.get();
     if (w > 0) {
-      trackX.set(distance === 1 ? withSpring(-openRel * w, MONTH_SPRING) : -openRel * w);
+      trackX.set(distance === 1 ? withSpring(-openRel * w, SPRING) : -openRel * w);
     }
   }, [openRel, maxRel, maxRelSV, openRelSV, trackX, widthSV]);
 
@@ -486,7 +480,7 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
         previewSV.set(0);
         trackX.set(
           withSpring(targetX, {
-            ...MONTH_SPRING,
+            ...SPRING,
             velocity: e.velocityX,
           }),
         );

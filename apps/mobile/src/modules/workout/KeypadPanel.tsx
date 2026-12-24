@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { LIST_ANIMATION_MS } from '@/lib/ui';
+import { NORMAL_MS } from '@/lib/ui';
 
 export function KeypadPanel({ children }: { children: ReactNode }) {
   const height = useSharedValue(0);
@@ -15,7 +15,7 @@ export function KeypadPanel({ children }: { children: ReactNode }) {
         style={styles.content}
         // Taps between the keys must not reach the wrapper that dismisses the keyboard.
         onStartShouldSetResponder={() => true}
-        onLayout={(e) => height.set(withTiming(e.nativeEvent.layout.height, { duration: LIST_ANIMATION_MS }))}
+        onLayout={(e) => height.set(withTiming(e.nativeEvent.layout.height, { duration: NORMAL_MS }))}
       >
         {children}
       </View>
