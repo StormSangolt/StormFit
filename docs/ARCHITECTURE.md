@@ -49,7 +49,7 @@ events.
 | `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker, own exercises («Ny øvelse», `createCustomExercise` via `writeAndQueue`, #26). |
 | `profile` | Profile, history, calendar, settings, language, data export, privacy statement (`/privacy`, also open without a session), body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
-| `social` | Find users by username, show a profile (#6), follow it (#7), make the own profile private and answer follow requests (#8). Goes straight to `social.profiles` and `social.follows` over PostgREST: needs the network, not stored in SQLite, not part of sync. |
+| `social` | Find users by username, show a profile (#6), follow it (#7), make the own profile private and answer follow requests (#8), and the feed on Hjem (#11). Goes straight to `social.profiles`, `social.follows` and `social.feed_items` over PostgREST: needs the network, not stored in SQLite, not part of sync. |
 | `hevyImport` | Import workouts or body measurements from a Hevy CSV. |
 | `hevySync` | Save, replace and remove the user's Hevy key on the server (#18). Online only: the key is never in SQLite or the outbox. |
 
@@ -91,7 +91,7 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
   changes and refreshes each screen once (`db/dbChanges.ts`, `db/useDbQuery.ts`). Outbox-only
   changes do not refresh screens.
 - Statistics, history and comparisons are pure local computations over SQLite (`modules/stats`).
-  Nothing on the read path needs the network. The exception is other users' profiles (`modules/social`),
+  Nothing on the read path needs the network. The exception is other users' profiles and the feed (`modules/social`),
   which are read from the server and show a normal error without network. Following (#7) is also online
   only, never in the outbox: the server decides the status (`accepted` or `pending`) and the button shows its answer.
   The same goes for the private-profile switch and the answers to follow requests (#8).

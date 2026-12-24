@@ -6,6 +6,15 @@
     "hint": "Skriv minst to tegn av brukernavnet.",
     "empty": "Fant ingen med brukernavn som starter på «{{query}}»."
   },
+  "feed": {
+    "minutes": "{{count}} min",
+    "hours": "{{hours}} t {{minutes}} min",
+    "volume": "ca. {{volume}} {{unit}}",
+    "sets_one": "{{count}} sett",
+    "sets_other": "{{count}} sett",
+    "openProfile": "Åpne profilen til {{name}}",
+    "refreshFailed": "Fikk ikke oppdatert feeden ({{code}})."
+  },
   "profile": {
     "title": "Profil",
     "private": "Privat profil",

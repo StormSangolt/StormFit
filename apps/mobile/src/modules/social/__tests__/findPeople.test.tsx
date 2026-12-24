@@ -28,7 +28,9 @@ function mockAnswer(filters: { like?: string; eq?: string }): Answer {
   if (!mockHasNetwork) return { data: null, error: { message: 'Network request failed' }, status: 0 };
   const rows: Row[] = [OLA, OLGA];
   if (filters.eq) return { data: rows.find((r) => r.id === filters.eq) ?? null, error: null, status: 200 };
-  const start = filters.like!.replace('%', '');
+  // The feed on Hjem has neither filter; it is tested in feed.test.tsx.
+  if (!filters.like) return { data: [], error: null, status: 200 };
+  const start = filters.like.replace('%', '');
   return { data: rows.filter((r) => r.username.startsWith(start)), error: null, status: 200 };
 }
 

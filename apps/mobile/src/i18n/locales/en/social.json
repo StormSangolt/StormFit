@@ -6,6 +6,15 @@
     "hint": "Type at least two characters of the username.",
     "empty": "Found no usernames starting with “{{query}}”."
   },
+  "feed": {
+    "minutes": "{{count}} min",
+    "hours": "{{hours}} h {{minutes}} min",
+    "volume": "approx. {{volume}} {{unit}}",
+    "sets_one": "{{count}} set",
+    "sets_other": "{{count}} sets",
+    "openProfile": "Open {{name}}'s profile",
+    "refreshFailed": "Could not refresh the feed ({{code}})."
+  },
   "profile": {
     "title": "Profile",
     "private": "Private profile",
