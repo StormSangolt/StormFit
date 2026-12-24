@@ -3,6 +3,8 @@ import { and, isNotNull, ne, not, or, sql } from 'drizzle-orm';
 
 import { exercises, type ExerciseType, type SetKind, sets } from '@/db/schema';
 
+import { roundWeightKg } from './weight';
+
 interface CountedSet {
   setKind: SetKind;
   completedAt: Date | null;
@@ -24,7 +26,8 @@ export function isAssisted(type: ExerciseType): boolean {
  * Without a known body weight the extra weight counts alone and assisted sets have no load (#293).
  * «Heaviest weight» and «most reps at a weight» use the logged weight, never this.
  */
-export function loadKg(type: ExerciseType | undefined, weightKg: number | null, bodyWeightKg: number | null | undefined): number | null {
+export function loadKg(type: ExerciseType | undefined, loggedKg: number | null, bodyWeightKg: number | null | undefined): number | null {
+  const weightKg = loggedKg === null ? null : roundWeightKg(loggedKg);
   if (type === 'bodyweight_assisted') return bodyWeightKg == null ? null : Math.max(0, bodyWeightKg - (weightKg ?? 0));
   if (type === 'bodyweight_weighted' && bodyWeightKg != null) return bodyWeightKg + Math.max(0, weightKg ?? 0);
   return weightKg;
@@ -66,11 +69,14 @@ export const setBodyWeightSql = sql<
   number | null
 >`case when ${exercises.type} in ('bodyweight_weighted', 'bodyweight_assisted') then ${bodyWeightSql} end`;
 
+/** `roundWeightKg` for the set's weight. Older sets on the phone can have 3 decimals, so compare and show records with this (#256). */
+export const setWeightSql = sql<number | null>`(round(round(${sets.weightKg} * 100, 4)) / 100.0)`;
+
 /** `loadKg` for the joined set. Needs `workouts` and `exercises` joined. */
 export const loadSql = sql<number | null>`case ${exercises.type}
-  when 'bodyweight_assisted' then max(${bodyWeightSql} - coalesce(${sets.weightKg}, 0), 0)
-  when 'bodyweight_weighted' then coalesce(${bodyWeightSql} + max(coalesce(${sets.weightKg}, 0), 0), ${sets.weightKg})
-  else ${sets.weightKg} end`;
+  when 'bodyweight_assisted' then max(${bodyWeightSql} - coalesce(${setWeightSql}, 0), 0)
+  when 'bodyweight_weighted' then coalesce(${bodyWeightSql} + max(coalesce(${setWeightSql}, 0), 0), ${setWeightSql})
+  else ${setWeightSql} end`;
 
 /** Load × reps summed over the joined sets, 0 without any. Needs `workouts` and `exercises` joined and `workingSetSql` as a condition. */
 export const volumeSumSql = sql<number>`coalesce(sum(${loadSql} * ${sets.reps}), 0)`;

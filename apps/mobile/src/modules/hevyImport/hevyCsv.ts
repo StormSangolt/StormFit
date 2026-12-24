@@ -9,6 +9,7 @@
  */
 import type { SetKind } from '@/db/schema';
 import { fail, ok, type Result } from '@/lib/result';
+import { roundWeightKg } from '@/lib/weight';
 import { SET_FIELD_MAX, WORKOUT_TITLE_MAX } from '@/modules/workout';
 
 import { parseCsv } from './csv';
@@ -195,7 +196,7 @@ export function parseHevyCsv(text: string): Result<HevyFile> {
     const duration = num(col(row, 'duration_seconds'));
     const set: HevySet = {
       kind: setKind(col(row, 'set_type')),
-      weightKg: kg ?? (lbs === null ? null : round(lbs * LB_IN_KG, 2)),
+      weightKg: kg !== null ? roundWeightKg(kg) : lbs !== null ? roundWeightKg(lbs * LB_IN_KG) : null,
       reps: reps === null ? null : Math.round(reps),
       durationS: duration === null ? null : Math.round(duration),
       distanceM: km !== null ? round(km * 1000, 1) : miles !== null ? round(miles * MILE_IN_M, 1) : null,
