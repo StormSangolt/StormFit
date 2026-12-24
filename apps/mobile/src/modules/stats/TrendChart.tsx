@@ -21,6 +21,16 @@ const BAR_FILL = 0.65;
 export interface TrendChartPoint {
   label: string;
   value: number;
+  /** Smoothed value at this point; drawn only when the chart gets `trendLabels`. */
+  trend?: number;
+}
+
+interface TrendLabels {
+  /** Legend names for the thin line of values and the bold trend line. */
+  measured: string;
+  trend: string;
+  /** Text beside the value when a point is tapped, from the formatted trend value. */
+  callout: (value: string) => string;
 }
 
 interface Props {
@@ -33,6 +43,11 @@ interface Props {
   formatTick?: (value: number) => string;
   /** `bar` for totals per bucket (volume, sets, workouts): bars from zero. Defaults to `line`. */
   variant?: 'line' | 'bar';
+  /**
+   * Line variant only: makes each point's `trend` the bold line, with the values thin behind it, a legend
+   * and no average line (#212). Trend values must lie within the range of the values, as an average does.
+   */
+  trendLabels?: TrendLabels;
 }
 
 function sanitize(value: number): number {
@@ -66,9 +81,9 @@ function pickLabelIndices(count: number, max = MAX_X_LABELS): number[] {
 
 /**
  * Shared trend chart (#56): area/line or bar graph for a time series, with three Y
- * ticks, at most six X labels, a dashed average line and tap-to-inspect points.
+ * ticks, at most six X labels, a dashed average line (or a smoothed trend) and tap-to-inspect points.
  */
-export function TrendChart({ points, average: averageProp, formatValue, formatTick, variant = 'line' }: Props) {
+export function TrendChart({ points, average: averageProp, formatValue, formatTick, variant = 'line', trendLabels }: Props) {
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -96,6 +111,7 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
 
   const values = useMemo(() => points.map((point) => sanitize(point.value)), [points]);
   const bars = variant === 'bar';
+  const smoothed = trendLabels !== undefined && !bars;
   const lineTicks = computeYAxisTicks(values);
   // Bars always grow from zero, so their heights compare honestly.
   const barTop = barAxisTop(values);
@@ -109,6 +125,19 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
         [bottomTick, topTick],
       ),
     [points, values, width, bottomTick, topTick],
+  );
+
+  const trendLaid = useMemo(
+    () =>
+      smoothed
+        ? layoutPoints(
+            points.map((point, index) => ({ x: index, y: sanitize(point.trend ?? point.value) })),
+            width,
+            HEIGHT,
+            [bottomTick, topTick],
+          )
+        : laid,
+    [smoothed, points, laid, width, bottomTick, topTick],
   );
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
@@ -144,13 +173,15 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
   const maxTickChars = Math.max(...yTickLabels.map((label) => label.length));
   const yAxisWidth = Math.min(MAX_Y_AXIS_WIDTH, Math.max(MIN_Y_AXIS_WIDTH, maxTickChars * 7 + 4));
 
-  const polylineStr = laid.map((p) => `${p.px},${p.py}`).join(' ');
+  // The bold line: the trend when there is one, otherwise the values themselves.
+  const polylineStr = trendLaid.map((p) => `${p.px},${p.py}`).join(' ');
   const areaPath =
-    laid.length >= 2
-      ? `M${laid[0]!.px},${HEIGHT - PAD} ${laid.map((p) => `L${p.px},${p.py}`).join(' ')} L${
-          laid[laid.length - 1]!.px
+    trendLaid.length >= 2
+      ? `M${trendLaid[0]!.px},${HEIGHT - PAD} ${trendLaid.map((p) => `L${p.px},${p.py}`).join(' ')} L${
+          trendLaid[trendLaid.length - 1]!.px
         },${HEIGHT - PAD} Z`
       : '';
+  const valueColor = smoothed ? colors.textMuted : colors.primary;
   const showAllDots = !bars && laid.length <= 14;
   const slot = laid.length > 0 ? (width - 2 * PAD) / laid.length : 0;
   const barWidth = Math.max(2, slot * BAR_FILL);
@@ -173,6 +204,11 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
         {selectedPoint !== undefined && selectedValue !== undefined ? (
           <View style={styles.calloutBadge} testID="trend-chart-callout">
             <Text style={styles.calloutValue}>{format(selectedValue)}</Text>
+            {smoothed ? (
+              <Text style={styles.calloutLabel}>
+                {trendLabels.callout(format(sanitize(selectedPoint.trend ?? selectedPoint.value)))}
+              </Text>
+            ) : null}
             <Text style={styles.calloutLabel}>{selectedPoint.label}</Text>
           </View>
         ) : (
@@ -224,17 +260,29 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
                     />
                   ))
                 : null}
-              <Line
-                testID="trend-chart-average"
-                x1={PAD}
-                x2={width - PAD}
-                y1={averageY}
-                y2={averageY}
-                stroke={colors.textMuted}
-                strokeWidth={1}
-                strokeDasharray="4,4"
-                strokeOpacity={0.8}
-              />
+              {smoothed ? (
+                <Polyline
+                  testID="trend-chart-values"
+                  points={laid.map((p) => `${p.px},${p.py}`).join(' ')}
+                  fill="none"
+                  stroke={valueColor}
+                  strokeWidth={1}
+                  strokeOpacity={0.6}
+                  strokeLinejoin="round"
+                />
+              ) : (
+                <Line
+                  testID="trend-chart-average"
+                  x1={PAD}
+                  x2={width - PAD}
+                  y1={averageY}
+                  y2={averageY}
+                  stroke={colors.textMuted}
+                  strokeWidth={1}
+                  strokeDasharray="4,4"
+                  strokeOpacity={0.8}
+                />
+              )}
               {!bars ? (
                 <Polyline
                   testID="trend-chart-line"
@@ -252,8 +300,8 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
                       key={i}
                       cx={p.px}
                       cy={p.py}
-                      r={selectedIndex === i ? 5 : 3}
-                      fill={colors.primary}
+                      r={selectedIndex === i ? 5 : smoothed ? 2 : 3}
+                      fill={valueColor}
                       stroke={selectedIndex === i ? colors.surface : 'none'}
                       strokeWidth={selectedIndex === i ? 2 : 0}
                     />
@@ -276,7 +324,7 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
                       cx={selectedCoords.px}
                       cy={selectedCoords.py}
                       r={5}
-                      fill={colors.primary}
+                      fill={valueColor}
                       stroke={colors.surface}
                       strokeWidth={2}
                     />
@@ -294,6 +342,14 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
           </Text>
         ))}
       </View>
+      {smoothed ? (
+        <View style={styles.legend} testID="trend-chart-legend">
+          <View style={[styles.legendLine, { height: 1, backgroundColor: valueColor }]} />
+          <Text style={styles.axisText}>{trendLabels.measured}</Text>
+          <View style={[styles.legendLine, styles.legendTrend]} />
+          <Text style={styles.axisText}>{trendLabels.trend}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -336,5 +392,8 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'space-between',
       marginTop: 6,
     },
+    legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10 },
+    legendLine: { width: 14 },
+    legendTrend: { height: 3, borderRadius: 2, backgroundColor: colors.primary, marginLeft: 10 },
     axisText: { fontSize: 11, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   });

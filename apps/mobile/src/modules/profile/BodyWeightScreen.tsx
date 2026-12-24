@@ -19,7 +19,7 @@ import { useAuth } from '@/modules/auth';
 import { TrendChart } from '@/modules/stats';
 import { parseDecimal } from '@/modules/workout';
 
-import { summarizeBodyWeight } from './bodyWeight';
+import { bodyWeightTrend, summarizeBodyWeight } from './bodyWeight';
 import {
   BODY_WEIGHT_MAX_KG,
   BODY_WEIGHT_MIN_KG,
@@ -58,14 +58,28 @@ export function BodyWeightScreen({ deps }: Props) {
     [i18n.language],
   );
   const show = (kg: number) => t('bodyWeight.value', { value: number.format(kgToDisplayWeight(kg, unit)), unit });
+  /** A change with its sign; rounded first, so a tiny change reads «0» and never «-0» or «+0». */
+  const showChange = (kg: number) => {
+    const value = Math.round(kgToDisplayWeight(kg, unit) * 10) / 10 || 0;
+    return `${value > 0 ? '+' : ''}${t('bodyWeight.value', { value: number.format(value), unit })}`;
+  };
 
   const summary = useMemo(
     () => summarizeBodyWeight(entries.map((e) => ({ date: e.date, weightKg: e.weightKg })), deps.now()),
     [entries, deps],
   );
+  const trend = useMemo(
+    () => bodyWeightTrend(entries.map((e) => ({ date: e.date, weightKg: e.weightKg })), deps.now()),
+    [entries, deps],
+  );
   const points = useMemo(
-    () => summary.points.map((p) => ({ label: shortDate.format(p.date), value: kgToDisplayWeight(p.weightKg, unit) })),
-    [summary, shortDate, unit],
+    () =>
+      trend.points.map((p) => ({
+        label: shortDate.format(p.date),
+        value: kgToDisplayWeight(p.weightKg, unit),
+        trend: kgToDisplayWeight(p.trendKg, unit),
+      })),
+    [trend, shortDate, unit],
   );
 
   const errorText = (code: string, u: WeightUnit): string => {
@@ -167,16 +181,35 @@ export function BodyWeightScreen({ deps }: Props) {
             { label: t('bodyWeight.latest'), value: summary.latest !== null ? show(summary.latest) : t('bodyWeight.noValue'), accent: true },
             {
               label: t('bodyWeight.change'),
-              value:
-                summary.changeKg !== null
-                  ? `${summary.changeKg > 0 ? '+' : ''}${show(summary.changeKg)}`
-                  : t('bodyWeight.noValue'),
+              value: summary.changeKg !== null ? showChange(summary.changeKg) : t('bodyWeight.noValue'),
             },
             { label: t('bodyWeight.entries'), value: String(entries.length) },
           ]}
         />
+        <MetricRow
+          testID="body-weight-trend"
+          items={[
+            {
+              label: t('bodyWeight.average'),
+              value: trend.latestTrendKg !== null ? show(trend.latestTrendKg) : t('bodyWeight.noValue'),
+            },
+            {
+              label: t('bodyWeight.perWeek'),
+              value: trend.weeklyChangeKg !== null ? showChange(trend.weeklyChangeKg) : t('bodyWeight.noValue'),
+            },
+          ]}
+        />
         <View testID="body-weight-chart">
-          <TrendChart points={points} formatValue={(v) => t('bodyWeight.value', { value: number.format(v), unit })} formatTick={(v) => number.format(v)} />
+          <TrendChart
+            points={points}
+            formatValue={(v) => t('bodyWeight.value', { value: number.format(v), unit })}
+            formatTick={(v) => number.format(v)}
+            trendLabels={{
+              measured: t('bodyWeight.measured'),
+              trend: t('bodyWeight.average'),
+              callout: (value) => t('bodyWeight.averageValue', { value }),
+            }}
+          />
         </View>
       </View>
 

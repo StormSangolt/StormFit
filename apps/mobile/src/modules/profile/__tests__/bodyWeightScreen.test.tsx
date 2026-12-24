@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { eq } from 'drizzle-orm';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
@@ -223,5 +223,48 @@ describe('Body weight log (#35)', () => {
 
     expect(list.map((entry) => entry.weightKg)).toEqual([79, 80]);
   });
-});
 
+  test('Given entries more than a week apart, when I open body weight, then the 7-day average and the change per week are shown in kg', async () => {
+    logBodyWeight(deps, USER, { date: DEC_1, weightKg: 80 });
+    logBodyWeight(deps, USER, { date: new Date(2026, 11, 8, 8), weightKg: 79 });
+
+    await renderScreen(deps);
+
+    const trend = within(screen.getByTestId('body-weight-trend'));
+    expect(trend.getByText('7-dagers snitt')).toBeTruthy();
+    expect(trend.getByText('79 kg')).toBeTruthy();
+    expect(trend.getByText('Per uke, siste 4 uker')).toBeTruthy();
+    expect(trend.getByText(/^[-−]1 kg$/)).toBeTruthy();
+    expect(screen.getByTestId('trend-chart-legend')).toBeTruthy();
+  });
+
+  test('Given unit lbs, when I open body weight, then the average and the change per week are in lbs', async () => {
+    logBodyWeight(deps, USER, { date: DEC_1, weightKg: 80 });
+    logBodyWeight(deps, USER, { date: new Date(2026, 11, 8, 8), weightKg: 81 });
+
+    await renderScreen(deps, 'lbs');
+
+    const trend = within(screen.getByTestId('body-weight-trend'));
+    expect(trend.getByText('178,6 lbs')).toBeTruthy();
+    expect(trend.getByText('+2,2 lbs')).toBeTruthy();
+  });
+
+  test('Given a change that rounds to nothing, when I open body weight, then it reads 0 without a sign', async () => {
+    logBodyWeight(deps, USER, { date: DEC_1, weightKg: 80 });
+    logBodyWeight(deps, USER, { date: new Date(2026, 11, 8, 8), weightKg: 79.98 });
+
+    await renderScreen(deps);
+
+    expect(within(screen.getByTestId('body-weight-trend')).getByText('0 kg')).toBeTruthy();
+  });
+
+  test('Given one entry, when I open body weight, then the change per week is a dash', async () => {
+    logBodyWeight(deps, USER, { date: DEC_10, weightKg: 78 });
+
+    await renderScreen(deps);
+
+    const trend = within(screen.getByTestId('body-weight-trend'));
+    expect(trend.getByText('78 kg')).toBeTruthy();
+    expect(trend.getByText('–')).toBeTruthy();
+  });
+});
