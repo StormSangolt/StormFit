@@ -49,10 +49,13 @@ Blue theme (not indigo); compact, calm UI. History only on Profile. Notes follow
 
 ## PRs and merging
 - No AI attribution (Co-Authored-By, «Generated with», session links) in commits, PRs or issues. Commits and PRs are authored by the user.
-- Evidence: UI PRs include before/after screenshots (or why not); sync/db PRs include a short before/after test output.
+- Evidence: screenshots are optional; take them when the user or the agent finds them useful. Sync/db PRs include a short before/after test output.
 - A model never reviews its own change: work written by Opus is reviewed by Sonnet, and the other way round. The builder fixes the findings, so the reviewer stays independent.
 - Review findings are high (data loss or corruption, broken sync, security/RLS, acceptance criteria not met), medium or low. Fix every high; list medium and low in the PR description.
-- Docs-only PRs and test-only PRs (`npm run pr:guard -- <PR>` says `auto-merge ok`) may be merged when CI is green. Code PRs need the user's yes, collected per milestone after a phone test. Before each merge: rebase on `main` and wait for green CI. The only required check is `CI OK`.
+- Docs-only PRs and test-only PRs (`npm run pr:guard -- <PR>` says `auto-merge ok`) may be merged when CI is green. Other code PRs fall in two groups:
+  - Low risk (no sync, outbox, schema, migrations, auth, data flow, dependency or native changes, and no larger UI change): may be merged when CI is green and the other model's check has no open high findings. The user phone-tests them together per milestone; problems are fixed in a new PR.
+  - Everything else: needs the user's yes, collected per milestone. Larger UI changes, sync and auth are phone-tested before the merge. When in doubt, use this group.
+- Rebase on `main` and wait for new green CI before a merge only when the PR has conflicts, touches the same files as something merged after its last CI run, or contains migrations. The only required check is `CI OK`.
 - Agents other than Claude do not touch sync, outbox, schema, migrations or auth (label `claude`): write it in the issue and stop.
 
 ## Communication

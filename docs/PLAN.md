@@ -9,7 +9,7 @@ Kort plan for hvem som bygger hva, og i hvilken rekkefølge. Detaljene står i h
 | Alle | Alle oppgaver i issues og milepæler; fordeles fritt | – |
 | Claude | Planer, issues, synk/databaseinnhold og sluttsjekk per PR | `claude` |
 | Copilot | Review når tilgjengelig (bonus, ikke port) | – |
-| Storm | Velger når det er uklart, telefontester samlet, sier ja til merge | – |
+| Storm | Velger når det er uklart, telefontester samlet, sier ja til PR-er som ikke er lavrisiko | – |
 
 ## Flyt for én milepæl
 
@@ -18,8 +18,8 @@ Kort plan for hvem som bygger hva, og i hvilken rekkefølge. Detaljene står i h
 3. Copilot reviewer hvis tilgjengelig; den som tar PR-en retter funnene selv. Uten Copilot gjelder steg 5 som normalt – ikke bruk ekstra tokens på å kompensere.
 4. Når alle PR-ene i milepælen er grønne: Storm sier «M… er klar for sjekk» i Claude-tråden.
 5. Claude sjekker hver PR én gang (diff + issue + regler), og at `docs/ARCHITECTURE.md` er oppdatert hvis diffen endrer flyt. Full uavhengig review for PR-er som rører synk, outbox, skjema, migreringer, innlogging eller dataflyt – avgjør ut fra filene i diffen, ikke bare labelen. UI-PR-er får én Claude-sjekk. Sjekk og review gjøres alltid av en annen modell enn den som skrev endringen.
-6. Claude lager én testgren for hele milepælen. Storm telefontester samlet og sier ja.
-7. Merge i rekkefølge, rebase på ny `main` mellom hver, squash-melding uten AI-attribusjon.
+6. PR-er med lav risiko (definert i `AGENTS.md`) merges når CI og sjekken er i orden, og telefontestes samlet etterpå. For resten lager Claude én testgren for milepælen, og Storm sier ja. Større UI-endringer, synk og innlogging telefontestes før merge.
+7. Merge i rekkefølge, squash-melding uten AI-attribusjon. Rebase og ny CI bare ved konflikt, når PR-en rører samme filer som noe nylig merget, eller når den har migreringer.
 
 ## Regler for oppgaver
 
@@ -51,7 +51,7 @@ Idébank (ikke planlagt): #13, #23, #31, #32, #37, #52–#58. Storm flytter en s
 ## Bevis i PR og fast revisjon
 
 **Bevis i PR-en.** Storm skal slippe å teste alt selv.
-- UI-PR: før- og etter-skjermbilder i PR-beskrivelsen, eller én setning om hvorfor det ikke er mulig.
+- UI-PR: skjermbilder er valgfrie. Storm eller agenten tar dem når det er nyttig.
 - Synk/db-PR: en kort før/etter-test eller testutdata (f.eks. pgTAP eller Jest) som viser at oppførselen er endret.
 
 **Fast revisjon.** Ved slutten av hver milepæl, eller ca. hver 50. PR (det som kommer først), kjøres én helhetsgjennomgang av koden: dårlig kode, døde eller meningsløse tester og opprydding. Funn blir issues (med milepæl, og label `idé` for ideer), ikke direkte endringer.

@@ -15,7 +15,7 @@ Første gang må `.worktrees/phone/apps/mobile/.env.local` finnes, med `EXPO_PUB
 
 ## Merge og PR-tekst
 
-- `npm run merge:pr -- <PR> "<tittel>" "<melding>"`: squash-merger når `CI OK` er grønn, og venter på CI på main. Med `--skip-main-ci` først (bolk-merge) venter den ikke på main: PR-en er da 0 bak main og testet grønt, så squash-commiten har samme kode.
+- `npm run merge:pr -- <PR> "<tittel>" "<melding>"`: squash-merger når `CI OK` er grønn, og venter på CI på main. Med `--skip-main-ci` først (bolk-merge) venter den ikke på main: PR-en er da 0 bak main og testet grønt, så squash-commiten har samme kode. Ligger PR-en bak main, merger skriptet bare når den ikke har migreringer og ingen av filene er endret på main i mellomtiden; ellers ber det om rebase.
 - `npm run scrub:attribution -- <nr> [...]`: fjerner AI-footer og sesjonslenker fra PR- eller issue-tekst.
 
 ## Sentry (krasjrapportering — valgfritt / self-hosting)
