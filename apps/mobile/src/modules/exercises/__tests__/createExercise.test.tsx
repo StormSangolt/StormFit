@@ -12,9 +12,10 @@ import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '../customExercise';
 import { MUSCLE_SECTIONS } from '../MusclePickerPage';
 import { pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
 import { loadMuscleCountsForRange } from '@/modules/stats';
-import { addExercisesToWorkout, finishWorkout, getWorkoutView, startEmptyWorkout, updateSet } from '@/modules/workout';
+import { addExercisesToWorkout, finishWorkout, getWorkoutView, updateSet } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
 import { createFakeCloud } from '@/test/fakeCloud';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const i18n = createInstance();
 void i18n.use(initReactI18next).init({

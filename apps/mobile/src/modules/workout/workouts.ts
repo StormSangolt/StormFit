@@ -11,7 +11,7 @@ import { queueDelete, queueWorkoutCompletedPublish } from '@/modules/sync';
 
 import type { EditDraft } from './editDraft';
 import { WORKOUT_ERRORS } from './errors';
-import { getActiveWorkoutId, getLatestExerciseNotes, getWorkoutView } from './reads';
+import { getLatestExerciseNotes, getWorkoutView } from './reads';
 import { hasRequiredValues } from './setFields';
 import type { FinishDetails, RepositoryDeps, Tx, Workout, WorkoutPlan } from './types';
 import { emptySet, readOwnActiveWorkout, removeWorkout, toWorkoutSet, writeSet, writeWorkout, writeWorkoutExercise } from './writes';
@@ -26,26 +26,6 @@ export function saveWorkout(deps: RepositoryDeps, workout: Workout): void {
       for (const s of setList) writeSet(tx, deps, e.id, s);
     }
   });
-}
-
-/** Starts an empty workout now, or returns the one already in progress. */
-export function startEmptyWorkout(deps: RepositoryDeps, userId: string): string {
-  const existing = getActiveWorkoutId(deps.db, userId);
-  if (existing) return existing;
-
-  const id = deps.newId();
-  deps.db.transaction((tx) => {
-    writeWorkout(tx, deps, {
-      id,
-      userId,
-      routineId: null,
-      startedAt: deps.now(),
-      endedAt: null,
-      notes: null,
-      visibility: 'followers',
-    });
-  });
-  return id;
 }
 
 /**

@@ -8,10 +8,10 @@ import {
   addExercisesToWorkout,
   getExerciseInfos,
   getWorkoutView,
-  startEmptyWorkout,
   WorkoutHistoryCard,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
+import { startEmptyWorkout } from '@/test/workouts';
 
 // The pictures are decorative and hidden from screen readers on purpose; queries must still see them.
 configure({ defaultIncludeHiddenElements: true });

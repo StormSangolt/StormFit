@@ -13,9 +13,10 @@ import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { seedExerciseLibrary } from '@/modules/exercises';
 import { HevyImportScreen } from '@/modules/hevyImport';
 import { saveRoutine } from '@/modules/routines';
-import { getWorkout, listFinishedWorkoutIds, type RepositoryDeps } from '@/modules/workout';
+import { listFinishedWorkoutIds, type RepositoryDeps } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
 import { TEST_BENCH_ID, TEST_EXERCISES } from '@/test/exerciseFixture';
+import { getWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const { readFileSync } = jest.requireActual('fs') as { readFileSync: (path: string, encoding: 'utf8') => string };

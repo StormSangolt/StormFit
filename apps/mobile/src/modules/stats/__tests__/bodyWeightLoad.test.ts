@@ -21,15 +21,14 @@ import {
   addExercisesToWorkout,
   addSet,
   finishWorkout,
-  getWorkout,
   getWorkoutView,
   type RepositoryDeps,
-  startEmptyWorkout,
   summarizeWorkout,
   updateSet,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
 import { prNoticeForSetChange } from '@/wiring/livePersonalRecords';
+import { getWorkout, startEmptyWorkout } from '@/test/workouts';
 
 jest.mock('@/modules/auth', () => ({ useAuth: () => ({ session: null }) }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
