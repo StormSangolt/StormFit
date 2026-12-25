@@ -7,7 +7,7 @@ import { bodyWeightSql } from '@/lib/setRules';
 import { exerciseArtworkColumns, withExerciseArtwork } from '@/modules/exercises';
 
 import type { ExerciseInfo } from './editDraft';
-import type { SetValues, Workout, WorkoutView } from './types';
+import type { SetValues, WorkoutView } from './types';
 
 /** The user's unfinished workout, if any (the newest one if there are several). */
 export function getActiveWorkoutId(db: AppDb, userId: string): string | null {
@@ -140,17 +140,6 @@ function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[
     else groups.set(k, [row]);
   }
   return groups;
-}
-
-/** Reads a workout in its stored shape (without display fields). */
-export function getWorkout(db: AppDb, id: string): Workout | null {
-  const view = getWorkoutView(db, id);
-  if (!view) return null;
-  const { bodyWeightKg: _bodyWeight, ...stored } = view;
-  return {
-    ...stored,
-    exercises: view.exercises.map(({ name: _name, type: _type, defaultRestSec: _rest, artwork: _artwork, ...e }) => e),
-  };
 }
 
 /**

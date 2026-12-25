@@ -16,13 +16,13 @@ import {
   getWorkoutView,
   type RepositoryDeps,
   setExerciseRest,
-  startEmptyWorkout,
   updateSet,
 } from '@/modules/workout';
 import { createFakeCloud } from '@/test/fakeCloud';
 import { createTestDb } from '@/test/createTestDb';
 
 import { moveStarterExercises, tryMoveStarterExercises, useMoveStarterExercises } from '../moveStarterExercises';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-0000000000aa';
 const OTHER_USER = '00000000-0000-4000-8000-0000000000bb';

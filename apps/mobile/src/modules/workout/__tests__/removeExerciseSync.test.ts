@@ -8,12 +8,12 @@ import {
   finishWorkout,
   getWorkoutView,
   type RepositoryDeps,
-  startEmptyWorkout,
   updateSet,
   WORKOUT_ERRORS,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
 import { createFakeCloud } from '@/test/fakeCloud';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const SQUAT = 'f0000000-0000-4000-8000-000000000001';

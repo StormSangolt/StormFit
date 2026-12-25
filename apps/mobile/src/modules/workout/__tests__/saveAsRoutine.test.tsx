@@ -14,7 +14,6 @@ import {
   addSet,
   finishWorkout,
   getWorkoutView,
-  startEmptyWorkout,
   updateSet,
   WorkoutDetailScreen,
   type RepositoryDeps,
@@ -23,6 +22,7 @@ import {
 import { createTestDb } from '@/test/createTestDb';
 
 import { FinishSummarySheet } from '../FinishSummarySheet';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const SQUAT = 'f0000000-0000-4000-8000-000000000001';

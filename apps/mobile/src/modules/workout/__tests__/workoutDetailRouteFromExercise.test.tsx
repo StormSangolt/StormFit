@@ -6,8 +6,9 @@ import WorkoutDetailRoute from '@/app/workout/[id]';
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
-import { addExercisesToWorkout, finishWorkout, getWorkoutView, startEmptyWorkout, updateSet } from '@/modules/workout';
+import { addExercisesToWorkout, finishWorkout, getWorkoutView, updateSet } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const BENCH = 'f0000000-0000-4000-8000-000000000002';

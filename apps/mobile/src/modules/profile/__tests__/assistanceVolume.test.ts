@@ -7,11 +7,11 @@ import {
   finishWorkout,
   getWorkoutView,
   type RepositoryDeps,
-  startEmptyWorkout,
   summarizeWorkout,
   updateSet,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const BENCH = '00000000-0000-4000-8000-000000000101';

@@ -13,12 +13,12 @@ import {
   finishWorkout,
   getWorkoutView,
   type RepositoryDeps,
-  startEmptyWorkout,
   updateSet,
   updateSetKind,
 } from '@/modules/workout';
 import { loadExerciseRecordsSummary } from '@/modules/stats';
 import { createTestDb } from '@/test/createTestDb';
+import { startEmptyWorkout } from '@/test/workouts';
 
 configure({ defaultIncludeHiddenElements: true });
 

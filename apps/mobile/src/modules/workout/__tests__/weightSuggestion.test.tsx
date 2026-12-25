@@ -18,11 +18,11 @@ import {
   replaceExercise,
   type RepositoryDeps,
   SetRow,
-  startEmptyWorkout,
   updateSet,
   type WorkoutSet,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const i18n = createInstance();
 void i18n.use(initReactI18next).init({

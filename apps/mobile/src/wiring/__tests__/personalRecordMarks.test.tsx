@@ -17,12 +17,12 @@ import {
   PrNotice,
   type RepositoryDeps,
   SetRow,
-  startEmptyWorkout,
   updateSet,
   updateSetKind,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
 import { loadLivePrBaselines, prNoticeForSetChange } from '@/wiring/livePersonalRecords';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const SQUAT = '00000000-0000-4000-8000-000000000101';
