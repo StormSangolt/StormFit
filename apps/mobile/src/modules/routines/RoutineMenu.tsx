@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { Sheet, useSheetInsets } from '@/lib/ui';
+import { type CloseSheet, Sheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   routineName: string;
@@ -19,15 +19,17 @@ export function RoutineMenu({ routineName, onEdit, onDelete, onClose }: Props) {
   const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const option = (testID: string, label: string, onPress: () => void, destructive = false) => (
+  const option = (close: CloseSheet, testID: string, label: string, onPress: () => void, destructive = false) => (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
-      onPress={() => {
-        onClose();
-        onPress();
-      }}
+      onPress={() =>
+        close(() => {
+          onClose();
+          onPress();
+        })
+      }
     >
       <Text style={[styles.label, destructive && styles.destructive]}>{label}</Text>
     </Pressable>
@@ -35,13 +37,13 @@ export function RoutineMenu({ routineName, onEdit, onDelete, onClose }: Props) {
 
   return (
     <Sheet onClose={onClose} closeLabel={t('menu.close')} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="routine-menu">
-      {() => (
+      {(close) => (
         <>
             <Text style={styles.title} numberOfLines={1}>
               {routineName}
             </Text>
-            {option('routine-menu-edit', t('menu.edit'), onEdit)}
-            {option('routine-menu-delete', t('menu.delete'), onDelete, true)}
+            {option(close, 'routine-menu-edit', t('menu.edit'), onEdit)}
+            {option(close, 'routine-menu-delete', t('menu.delete'), onDelete, true)}
         </>
       )}
     </Sheet>

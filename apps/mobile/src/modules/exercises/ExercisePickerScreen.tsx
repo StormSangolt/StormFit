@@ -232,10 +232,7 @@ export function ExercisePickerList({
           title={t('filter.muscle')}
           options={[{ key: ALL, label: t('allMuscles') }, ...muscleGroups.map((key) => ({ key, label: t(`muscle.${key}`) }))]}
           selected={muscle ?? ALL}
-          onPick={(key) => {
-            setMuscle(key === ALL ? null : key);
-            setOpenFilter(null);
-          }}
+          onPick={(key) => setMuscle(key === ALL ? null : key)}
           closeLabel={t('cancel')}
           onClose={() => setOpenFilter(null)}
         />
@@ -245,10 +242,7 @@ export function ExercisePickerList({
           title={t('filter.equipment')}
           options={[{ key: ALL, label: t('allEquipment') }, ...equipmentTypes.map((key) => ({ key, label: t(`equipment.${key}`) }))]}
           selected={equipment ?? ALL}
-          onPick={(key) => {
-            setEquipment(key === ALL ? null : key);
-            setOpenFilter(null);
-          }}
+          onPick={(key) => setEquipment(key === ALL ? null : key)}
           closeLabel={t('cancel')}
           onClose={() => setOpenFilter(null)}
         />

@@ -28,7 +28,7 @@ export function OptionSheet<K extends string>({ title, options, selected, onPick
                 <Text accessibilityRole="header" style={[typography.heading, styles.flex, { color: colors.text }]}>
                   {title}
                 </Text>
-                <Button label={closeLabel} variant="text" size="small" onPress={close} />
+                <Button label={closeLabel} variant="text" size="small" onPress={() => close()} />
               </View>
               <ScrollView style={styles.list}>
                 {options.map(({ key, label }) => {
@@ -40,7 +40,10 @@ export function OptionSheet<K extends string>({ title, options, selected, onPick
                       title={label}
                       role="radio"
                       selected={isSelected}
-                      onPress={() => onPick(key)}
+                      onPress={() => {
+                        onPick(key);
+                        close();
+                      }}
                       trailing={
                         isSelected ? (
                           <SymbolView

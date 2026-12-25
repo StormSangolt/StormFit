@@ -97,6 +97,28 @@ describe('Sheet (#214)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  test('Given a choice that opens something else, when I tap it, then that opens when the sheet is gone, instead of onClose', async () => {
+    const { end } = holdAnimations();
+    const onClose = jest.fn();
+    const openNext = jest.fn();
+    await render(
+      <Sheet onClose={onClose}>
+        {(close) => (
+          <Pressable onPress={() => close(openNext)}>
+            <Text>Slett</Text>
+          </Pressable>
+        )}
+      </Sheet>,
+    );
+
+    await fireEvent.press(screen.getByText('Slett'));
+    expect(openNext).not.toHaveBeenCalled();
+    await end();
+
+    expect(openNext).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   test('Given a sheet with its own rule, when I tap outside, press back or drag down, then it is told how and stays open', async () => {
     const onClose = jest.fn();
     const how: SheetDismissal[] = [];

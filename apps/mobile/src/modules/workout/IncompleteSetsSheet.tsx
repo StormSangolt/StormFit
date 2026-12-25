@@ -9,7 +9,7 @@ import Animated from 'react-native-reanimated';
 import type { Result } from '@/lib/result';
 import { isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard, LIST_EXITING, LIST_LAYOUT, PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
+import { type CloseSheet, DismissKeyboard, LIST_EXITING, LIST_LAYOUT, PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import { KeypadPanel } from './KeypadPanel';
@@ -78,13 +78,13 @@ export function IncompleteSetsSheet({
       scrollRef.current?.scrollTo({ y: Math.max(0, y - SCROLL_MARGIN), animated: true }),
     );
   };
-  const handleClose = (close: () => void) => {
+  const handleClose = (close: CloseSheet) => {
     if (!flushPendingEdits()) return;
     close();
   };
-  const handleFinish = () => {
+  const handleFinish = (close: CloseSheet) => {
     if (!flushPendingEdits()) return;
-    onFinish();
+    close(onFinish);
   };
   const groups = workout.exercises
     .map((e) => ({ exercise: e, open: e.sets.map((s, i) => ({ set: s, i })).filter(({ set }) => set.completedAt === null) }))
@@ -201,7 +201,7 @@ export function IncompleteSetsSheet({
               </Pressable>
               <PressableScale
                 style={({ pressed }) => [styles.button, styles.primary, pressed && styles.primaryPressed]}
-                onPress={handleFinish}
+                onPress={() => handleFinish(close)}
                 accessibilityRole="button"
               >
                 <Text style={styles.primaryText}>{t('finish.confirm')}</Text>

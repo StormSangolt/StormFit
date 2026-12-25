@@ -293,7 +293,7 @@ export function FinishSummarySheet({
             <View style={styles.buttons}>
               <Pressable
                 style={({ pressed }) => [styles.button, styles.secondary, pressed && styles.pressedSoft]}
-                onPress={close}
+                onPress={() => close()}
                 accessibilityRole="button"
               >
                 <Text style={styles.secondaryText}>{t('finish.back')}</Text>

@@ -13,6 +13,9 @@ import { FAST_MS, NORMAL_MS } from './motion';
 import { useSheetInsets } from './safeArea';
 import { ModalToastHost } from './Toast';
 
+/** Slides the sheet away, then runs `then` or else `onClose`; whichever runs must unmount the sheet. */
+export type CloseSheet = (then?: () => void) => void;
+
 /** How the user asked to leave: a tap outside, Android's back, or dragging the panel down. */
 export type SheetDismissal = 'backdrop' | 'back' | 'drag';
 
@@ -20,7 +23,7 @@ interface Props {
   /** Unmount the sheet here. Called when the panel has slid away. */
   onClose: () => void;
   /** Takes over what a dismissal does; call `close` to let the sheet go. Closes when left out. */
-  onDismiss?: (how: SheetDismissal, close: () => void) => void;
+  onDismiss?: (how: SheetDismissal, close: CloseSheet) => void;
   /** What a screen reader says for the area outside the panel. Without it the area is skipped. */
   closeLabel?: string;
   testID?: string;
@@ -32,8 +35,11 @@ interface Props {
   backdrop?: ReactNode;
   /** Moves the panel above the system keyboard. */
   keyboardBehavior?: KeyboardAvoidingViewProps['behavior'];
-  /** `close` slides the sheet away. Save first and close after, so the animation never delays a choice. */
-  children: (close: () => void) => ReactNode;
+  /**
+   * Save a choice first and `close` after, so the animation never delays it. What opens next (a sheet, a question)
+   * goes in `then`, so it does not come up while this sheet is still on its way out.
+   */
+  children: (close: CloseSheet) => ReactNode;
 }
 
 export function Sheet({
@@ -55,14 +61,14 @@ export function Sheet({
   const away = useSharedValue(1);
   const leaving = useSharedValue(false);
 
-  const close = () => {
+  const close: CloseSheet = (then = onClose) => {
     if (leaving.get()) return;
     leaving.set(true);
     away.set(
       withTiming(1, { duration: FAST_MS }, (finished) => {
         'worklet';
         // Not finished means the sheet was already unmounted.
-        if (finished) scheduleOnRN(onClose);
+        if (finished) scheduleOnRN(then);
       }),
     );
   };
