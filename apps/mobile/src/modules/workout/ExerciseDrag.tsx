@@ -1,7 +1,7 @@
 /** Drag-to-reorder for exercises in the active workout (gesture, overlay and position math). */
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
-import { type ComponentRef, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -72,8 +72,18 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
     dragY.set(0);
   }, [order, active, target, dragY]);
 
+  const clearOrderTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelClearOrder = useCallback(() => {
+    if (clearOrderTimer.current !== null) {
+      clearTimeout(clearOrderTimer.current);
+      clearOrderTimer.current = null;
+    }
+  }, []);
+  useEffect(() => cancelClearOrder, [cancelClearOrder]);
+
   const start = useCallback(
     (index: number, fingerY: number, fingerToCenter: number, handleView?: ComponentRef<typeof View> | null) => {
+      cancelClearOrder();
       Keyboard.dismiss();
       anchorY.set(anchorTop(fingerY, overlayTop.get(), fingerToCenter));
       anchorIndex.set(index);
@@ -98,7 +108,7 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
       zoom.set(withTiming(1, { duration: NORMAL_MS }));
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     },
-    [anchorY, overlayTop, anchorIndex, active, target, dragY, zoom],
+    [cancelClearOrder, anchorY, overlayTop, anchorIndex, active, target, dragY, zoom],
   );
 
   const update = useCallback(
@@ -128,9 +138,13 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
         dragY.set(0);
       }
       zoom.set(withTiming(0, { duration: NORMAL_MS }));
-      setTimeout(() => setOrder(null), NORMAL_MS);
+      cancelClearOrder();
+      clearOrderTimer.current = setTimeout(() => {
+        clearOrderTimer.current = null;
+        setOrder(null);
+      }, NORMAL_MS);
     },
-    [active, target, dragY, zoom],
+    [cancelClearOrder, active, target, dragY, zoom],
   );
 
   return useMemo(
