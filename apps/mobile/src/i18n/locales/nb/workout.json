@@ -172,6 +172,8 @@
   },
   "keypad": {
     "next": "Neste",
+    "done": "Ferdig",
+    "dismiss": "Lukk tastatur",
     "backspace": "Slett tegn",
     "decimal": "Desimaltegn",
     "stepUp": "Øk med {{step}}",
