@@ -127,6 +127,12 @@ describe('dismiss keyboard in the two workout sheets (#297)', () => {
     expect(kg().props.value).toBe('9');
     expect(screen.queryByText('Fullfør økt')).toBeNull();
 
+    // iOS has no back button: a tap outside the fields closes the keypad too, though no system keyboard is open.
+    dismiss.mockClear();
+    await fireEvent(screen.getByText('1 sett er ikke ferdig'), 'responderRelease');
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockClear();
+
     await fireEvent(screen.getByTestId('incomplete-sets-modal'), 'requestClose');
     expect(dismiss).toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();

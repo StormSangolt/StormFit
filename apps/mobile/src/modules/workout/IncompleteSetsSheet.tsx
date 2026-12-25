@@ -67,7 +67,7 @@ export function IncompleteSetsSheet({
     if (allOk) Keyboard.dismiss();
     return allOk;
   };
-  const { keypad, onKeypad } = useKeypad();
+  const { keypad, onKeypad, dismissKeypad } = useKeypad();
   const contentRef = useRef<ComponentRef<typeof View>>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const rowsRef = useRef(new Map<string, ComponentRef<typeof View>>());
@@ -109,7 +109,7 @@ export function IncompleteSetsSheet({
         : null;
 
   return (
-    <AppModal testID="incomplete-sets-modal" transparent animationType="fade" onRequestClose={keypad ? () => Keyboard.dismiss() : handleClose}>
+    <AppModal testID="incomplete-sets-modal" transparent animationType="fade" onRequestClose={keypad ? dismissKeypad : handleClose}>
       <GestureHandlerRootView style={styles.root}>
       {/* Same frosted look as moving exercises; Android's blur hides what is under it, so a tint there. */}
       {Platform.OS === 'ios' ? (
@@ -124,7 +124,11 @@ export function IncompleteSetsSheet({
         <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} accessibilityLabel={t('finish.continue')} />
         <View style={styles.sheetArea} pointerEvents="box-none">
         <DragSheet onDismiss={handleClose} style={styles.sheet} testID="incomplete-sets">
-          <DismissKeyboard style={[styles.sheetContent, { paddingBottom: Math.max(24, insets.bottom + 12) }]}>
+          <DismissKeyboard
+            active={Platform.OS === 'ios' && keypad !== null}
+            onDismiss={keypad ? dismissKeypad : undefined}
+            style={[styles.sheetContent, { paddingBottom: Math.max(24, insets.bottom + 12) }]}
+          >
             <Text style={styles.title}>{title}</Text>
             {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
             <ScrollView
