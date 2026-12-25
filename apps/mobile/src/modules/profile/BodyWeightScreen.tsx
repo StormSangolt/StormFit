@@ -1,9 +1,9 @@
 /** Body weight screen (#35): log a weight for a day, see the trend graph and the entries newest first. */
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import type { RepositoryDeps } from '@/lib/deps';
@@ -12,10 +12,10 @@ import { safeBack } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, MetricRow, PRESSED, ScreenSafeArea, ShakeView } from '@/lib/ui';
+import { confirm, DismissKeyboard, MetricRow, PRESSED, ScreenSafeArea, ShakeView, Sheet, useSheetInsets } from '@/lib/ui';
 import { displayWeightToKg, kgToDisplayWeight, type WeightUnit } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
-import { TrendChart } from '@/modules/stats';
+import { DayCalendar, TrendChart } from '@/modules/stats';
 import { parseDecimal } from '@/modules/workout';
 
 import { bodyWeightTrend, summarizeBodyWeight } from './bodyWeight';
@@ -272,6 +272,7 @@ export function BodyWeightScreen({ deps }: Props) {
 
 type Styles = ReturnType<typeof createStyles>;
 
+/** iPhone keeps Apple's date picker. Android's own follows the phone, not the app's theme and language (#323). */
 function DateField({
   label,
   value,
@@ -289,26 +290,47 @@ function DateField({
   styles: Styles;
   accent: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const insets = useSheetInsets();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       {Platform.OS === 'android' ? (
-        <Pressable
-          testID="body-weight-date"
-          accessibilityRole="button"
-          accessibilityLabel={`${label}: ${shown}`}
-          style={({ pressed }) => [styles.input, pressed && styles.pressed]}
-          onPress={() =>
-            DateTimePickerAndroid.open({
-              value,
-              mode: 'date',
-              maximumDate,
-              onValueChange: (_event, next) => onChange(next),
-            })
-          }
-        >
-          <Text style={styles.inputText}>{shown}</Text>
-        </Pressable>
+        <>
+          <Pressable
+            testID="body-weight-date"
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${shown}`}
+            style={({ pressed }) => [styles.input, pressed && styles.pressed]}
+            onPress={() => {
+              Keyboard.dismiss();
+              setOpen(true);
+            }}
+          >
+            <Text style={styles.inputText}>{shown}</Text>
+          </Pressable>
+          {open ? (
+            <Sheet
+              testID="body-weight-date-sheet"
+              onClose={() => setOpen(false)}
+              style={[styles.dateSheet, { paddingBottom: Math.max(26, insets.bottom + 12) }]}
+            >
+              {(close) => (
+                <>
+                  <Text style={styles.cardTitle}>{label}</Text>
+                  <DayCalendar
+                    value={value}
+                    maximumDate={maximumDate}
+                    onPick={(day) => {
+                      onChange(day);
+                      close();
+                    }}
+                  />
+                </>
+              )}
+            </Sheet>
+          ) : null}
+        </>
       ) : (
         <DateTimePicker
           testID="body-weight-date"
@@ -337,6 +359,7 @@ function createStyles(colors: ThemeColors) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
+    dateSheet: { gap: 8 },
     // iOS draws the compact picker 8 points in from its own edge.
     iosDate: { alignSelf: 'flex-start', marginLeft: -8 },
     backButton: {
