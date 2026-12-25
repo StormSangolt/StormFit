@@ -107,7 +107,10 @@ export function createHevyClient({ apiKey, baseUrl, fetch, timeoutMs = 15_000 }:
     },
 
     async createCustomExercise(exercise: HevyCustomExercise): Promise<string> {
-      const answer = await request('POST', '/v1/exercise_templates', { exercise });
+      const answer = await request('POST', '/v1/exercise_templates', { exercise }).catch((error: unknown) => {
+        // Here 403 means too many custom exercises, not a wrong key.
+        throw error instanceof HevyError && error.status === 403 ? new HevyError(422) : error;
+      });
       // The documentation says `{ id }`; a bare id is accepted too.
       const id = typeof answer === 'object' && answer !== null ? (answer as { id?: unknown }).id : answer;
       if ((typeof id !== 'string' && typeof id !== 'number') || String(id).trim() === '') throw new HevyError(null);

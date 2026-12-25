@@ -211,6 +211,13 @@ describe('sending workouts to Hevy', () => {
     assert.deepEqual(refused.results, [{ outcome: 'failed', error: 'workout_rejected', notSent: true }]);
   });
 
+  test('Given the account has no room for more custom exercises, then the key is not blamed', async () => {
+    const job = createStore([custom]);
+    hevy.failNext('POST /v1/exercise_templates', { status: 403 });
+    await run(job.store);
+    assert.deepEqual(job.results, [{ outcome: 'failed', error: 'workout_rejected', notSent: false }]);
+  });
+
   test('Given too many requests, then the job waits and nothing is uncertain', async () => {
     const job = createStore([bench]);
     hevy.failNext('POST /v1/workouts', { status: 429 });

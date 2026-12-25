@@ -1,5 +1,5 @@
 begin;
-select plan(39);
+select plan(47);
 
 -- #20, #21, #22: from a finished workout to a job the worker can send, and what the app sees of it.
 -- Also runs against the cloud database, so only this test's own rows are looked at, and real jobs are
@@ -207,6 +207,46 @@ select is(
   'without a key nothing waits to be sent'
 );
 select is(hevy.wake_worker(), false, 'and the worker is not started');
+
+-- Given Hevy may have a workout, when the key is removed and saved again, then it is not sent twice.
+select pg_temp.ola($$ select save_hevy_key('FAKE-HEVY-KEY-FOR-TESTS-0003') $$);
+select pg_temp.workout('dddddddd-0000-4000-8000-000000000026', now());
+select pg_temp.publish('dddddddd-0000-4000-8000-000000000026');
+create temp table unclear as select * from hevy.claim_job();
+select hevy.mark_sending(workout_id, claim_id) from unclear;
+select pg_temp.ola('select remove_hevy_key()');
+select is((pg_temp.job('dddddddd-0000-4000-8000-000000000026')).payload, null, 'without a key the notes of an unclear job are gone');
+select pg_temp.ola($$ select save_hevy_key('FAKE-HEVY-KEY-FOR-TESTS-0003') $$);
+update workouts.workouts set notes = 'test21 again' where id = 'dddddddd-0000-4000-8000-000000000026';
+select pg_temp.later();
+select pg_temp.publish('dddddddd-0000-4000-8000-000000000026');
+select is((pg_temp.job('dddddddd-0000-4000-8000-000000000026')).status, 'skipped', 'and a change with a new key does not send it again');
+
+-- Given a run that prepares a workout, when the workout changes, then no other run starts for the user.
+select pg_temp.workout('dddddddd-0000-4000-8000-000000000027', now());
+select pg_temp.publish('dddddddd-0000-4000-8000-000000000027');
+create temp table preparing as select * from hevy.claim_job();
+select pg_temp.later();
+update workouts.workouts set notes = 'test21 newer' where id = 'dddddddd-0000-4000-8000-000000000027';
+select pg_temp.publish('dddddddd-0000-4000-8000-000000000027');
+select ok(not hevy.mark_sending((select workout_id from preparing), (select claim_id from preparing)), 'the run with the old version may not send it');
+select is((select count(*)::int from hevy.claim_job()), 0, 'and another run waits until the lock is over');
+
+-- A key that was replaced while the old one was in use.
+update hevy.sync_jobs set locked_until = null where workout_id = 'dddddddd-0000-4000-8000-000000000027';
+create temp table old_key as select * from hevy.claim_job();
+update hevy.links set updated_at = now() + interval '1 second' where user_id = 'aaaaaaaa-0000-4000-8000-000000000021';
+select hevy.finish_job(workout_id, claim_id, 'failed', null, 'key_rejected', true) from old_key;
+select is((pg_temp.job('dddddddd-0000-4000-8000-000000000027')).status, 'queued', 'a refusal of the old key does not stop the job');
+
+-- Given runs that die, then the app is told, and after 20 tries it stops.
+update hevy.sync_jobs set status = 'running', attempts = 19, last_error = null, locked_until = now() - interval '1 second'
+where workout_id = 'dddddddd-0000-4000-8000-000000000027';
+select is((select count(*)::int from hevy.claim_job()), 1, 'a dead run is followed by a new one');
+select is((pg_temp.job('dddddddd-0000-4000-8000-000000000027')).last_error, 'unexpected', 'and the app can tell');
+update hevy.sync_jobs set locked_until = now() - interval '1 second' where workout_id = 'dddddddd-0000-4000-8000-000000000027';
+select hevy.claim_job();
+select is((pg_temp.job('dddddddd-0000-4000-8000-000000000027')).status, 'failed', 'but not after the 20th');
 
 -- Access.
 select ok(

@@ -270,7 +270,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   Hevy has no idempotency key. `mark_sending` therefore sets `uncertain_since`, which only a refusal (4xx) or success
   clears; while it is set, the next try first looks for the workout in Hevy's `/v1/workouts/events` by its times.
   Network faults, 429 and 5xx are tried again after 1, 2, 4 … minutes (at most 6 hours, 20 tries). 401/403 and other
-  4xx fail at once; a new key starts those stopped by the old one. The payload is null once the workout is sent.
+  4xx fail at once; a new key starts those stopped by the old one. Removing the key deletes the jobs that are not sent,
+  but one Hevy may have is kept as `skipped` without its payload, so it is never sent twice. The payload is null once the workout is sent.
 - Hevy status (#22): the app asks `public.hevy_sync_status()` for the workouts Hevy did not get at the first try, when
   Profile or the Hevy screen shows, and `public.retry_hevy_sync()` makes them due now. Nothing is stored on the phone.
 - Deleting a row in `auth.users` cascades to everything the user owns in `workouts`, `social` and

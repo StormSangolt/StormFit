@@ -73,6 +73,7 @@ begin
         -- - workouts that came from Hevy: the import gives them ids made from the file (version 5);
         -- - workouts from before sync was turned on, with a day's margin, so editing an old one does
         --   not put it in Hevy.
+        -- locked_until stays: a run that had the job may still be making exercises in Hevy.
         -- An event about a job that is sent, or may be, changes nothing: Hevy would get it twice.
         insert into hevy.sync_jobs as j (workout_id, user_id, payload, payload_at)
         select (v_payload ->> 'workoutId')::uuid, l.user_id, v_payload, v_at
@@ -83,7 +84,7 @@ begin
           and (v_payload ->> 'endedAt')::timestamptz > l.created_at - interval '1 day'
         on conflict (workout_id) do update
           set status = 'queued', payload = excluded.payload, payload_at = excluded.payload_at,
-              attempts = 0, last_error = null, next_attempt_at = now(), claim_id = null, locked_until = null,
+              attempts = 0, last_error = null, next_attempt_at = now(), claim_id = null,
               updated_at = now()
           where j.user_id = excluded.user_id
             and j.status <> 'succeeded'
@@ -98,7 +99,7 @@ begin
         where l.user_id = (v_payload ->> 'userId')::uuid
         on conflict (workout_id) do update
           set status = 'skipped', payload = null, payload_at = excluded.payload_at,
-              claim_id = null, locked_until = null, last_error = null, updated_at = now()
+              claim_id = null, last_error = null, updated_at = now()
           where j.user_id = excluded.user_id
             and j.status <> 'succeeded'
             and (j.payload_at is null or j.payload_at <= excluded.payload_at);
@@ -124,8 +125,9 @@ end;
 $$;
 
 -- Gives the caller one job that is due, with the user's Hevy key, or no row.
--- One job at a time per user, so two runs never create the same custom exercise. A job whose run
--- died is given out again when its lock has expired.
+-- One job at a time per user, so two runs never create the same custom exercise; the lock counts also
+-- when the job has been taken from the run that set it. A job whose run died is given out again when its
+-- lock has expired, and has failed after 20 tries.
 create function hevy.claim_job()
 returns table (workout_id uuid, user_id uuid, claim_id uuid, payload jsonb, uncertain_since timestamptz, api_key text)
 language plpgsql
@@ -138,6 +140,10 @@ declare
 begin
   perform pg_advisory_xact_lock(hashtextextended('hevy.claim_job', 0));
 
+  update hevy.sync_jobs j
+     set status = 'failed', last_error = 'unexpected', claim_id = null, locked_until = null, updated_at = now()
+   where j.status = 'running' and j.locked_until <= now() and j.attempts >= 20;
+
   select j.workout_id into v_workout_id
   from hevy.sync_jobs j
   join hevy.links l on l.user_id = j.user_id and l.enabled
@@ -147,7 +153,7 @@ begin
       or (j.status = 'running' and j.locked_until <= now()))
     and not exists (
       select 1 from hevy.sync_jobs other
-      where other.user_id = j.user_id and other.status = 'running' and other.locked_until > now()
+      where other.user_id = j.user_id and other.locked_until > now()
     )
   order by j.next_attempt_at, j.workout_id
   limit 1
@@ -160,7 +166,9 @@ begin
   with claimed as (
     update hevy.sync_jobs j
        set status = 'running', attempts = j.attempts + 1, claim_id = gen_random_uuid(),
-           locked_until = now() + interval '5 minutes', updated_at = now()
+           locked_until = now() + interval '5 minutes', updated_at = now(),
+           -- The last run died without an answer: the app may tell.
+           last_error = case when j.status = 'running' then 'unexpected' else j.last_error end
      where j.workout_id = v_workout_id
     returning j.*
   )
@@ -181,7 +189,7 @@ set search_path = ''
 as $$
 begin
   update hevy.sync_jobs j
-     set uncertain_since = coalesce(j.uncertain_since, now()), updated_at = now()
+     set uncertain_since = coalesce(j.uncertain_since, now()), locked_until = now() + interval '5 minutes', updated_at = now()
    where j.workout_id = p_workout_id and j.claim_id = p_claim_id and j.status = 'running'
      and exists (select 1 from hevy.links l where l.user_id = j.user_id and l.enabled);
   return found;
@@ -190,6 +198,7 @@ $$;
 
 -- Stores how a run ended: 'succeeded', 'skipped', 'retry' or 'failed'. p_not_sent is true when it is
 -- certain that Hevy does not have the workout. False when the job is no longer this run's.
+-- A key refused after the user has saved a new one is a retry.
 -- A retry waits 1, 2, 4 … minutes, at most 6 hours, and gives up after 20 tries (about three days).
 create function hevy.finish_job(
   p_workout_id uuid, p_claim_id uuid, p_outcome text, p_hevy_workout_id text, p_error text, p_not_sent boolean
@@ -202,6 +211,14 @@ as $$
 begin
   if p_outcome not in ('succeeded', 'skipped', 'retry', 'failed') then
     raise exception 'unknown outcome';
+  end if;
+  if p_error = 'key_rejected' and exists (
+    select 1 from hevy.sync_jobs j
+    join hevy.links l on l.user_id = j.user_id
+    where j.workout_id = p_workout_id and j.claim_id = p_claim_id
+      and l.updated_at > j.locked_until - interval '5 minutes'
+  ) then
+    p_outcome := 'retry';
   end if;
   update hevy.sync_jobs j
      set status = case
@@ -240,7 +257,8 @@ create trigger links_requeue_after_new_key
   for each row when (old.vault_secret_id is distinct from new.vault_secret_id)
   execute function hevy.requeue_after_new_key();
 
--- No key: nothing more is sent, and the notes in the waiting jobs are not kept.
+-- No key: nothing more is sent, and the notes in the waiting jobs are not kept. A job that Hevy may
+-- have is remembered without them, so the workout is not sent again with a later key.
 create function hevy.drop_unsent_jobs()
 returns trigger
 language plpgsql
@@ -248,7 +266,10 @@ security definer
 set search_path = ''
 as $$
 begin
-  delete from hevy.sync_jobs where user_id = old.user_id and status <> 'succeeded';
+  delete from hevy.sync_jobs where user_id = old.user_id and status <> 'succeeded' and uncertain_since is null;
+  update hevy.sync_jobs
+     set status = 'skipped', payload = null, claim_id = null, locked_until = null, last_error = null, updated_at = now()
+   where user_id = old.user_id and status <> 'succeeded';
   return null;
 end;
 $$;
