@@ -3,14 +3,13 @@ import { BlurView } from 'expo-blur';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
 import { isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { AppModal, DismissKeyboard, DragSheet, LIST_EXITING, LIST_LAYOUT, ModalToastHost, PressableScale, useSheetInsets } from '@/lib/ui';
+import { type CloseSheet, DismissKeyboard, LIST_EXITING, LIST_LAYOUT, PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import { KeypadPanel } from './KeypadPanel';
@@ -79,13 +78,13 @@ export function IncompleteSetsSheet({
       scrollRef.current?.scrollTo({ y: Math.max(0, y - SCROLL_MARGIN), animated: true }),
     );
   };
-  const handleClose = () => {
+  const handleClose = (close: CloseSheet) => {
     if (!flushPendingEdits()) return;
-    onClose();
+    close();
   };
-  const handleFinish = () => {
+  const handleFinish = (close: CloseSheet) => {
     if (!flushPendingEdits()) return;
-    onFinish();
+    close(onFinish);
   };
   const groups = workout.exercises
     .map((e) => ({ exercise: e, open: e.sets.map((s, i) => ({ set: s, i })).filter(({ set }) => set.completedAt === null) }))
@@ -109,21 +108,23 @@ export function IncompleteSetsSheet({
         : null;
 
   return (
-    <AppModal testID="incomplete-sets-modal" transparent animationType="fade" onRequestClose={keypad ? dismissKeypad : handleClose}>
-      <GestureHandlerRootView style={styles.root}>
-      {/* Same frosted look as moving exercises; Android's blur hides what is under it, so a tint there. */}
-      {Platform.OS === 'ios' ? (
-        <BlurView intensity={30} tint={scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-      ) : (
-        <View style={[StyleSheet.absoluteFill, styles.tint]} />
-      )}
-      <KeyboardAvoidingView
-        style={[styles.backdrop, { paddingTop: insets.top }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} accessibilityLabel={t('finish.continue')} />
-        <View style={styles.sheetArea} pointerEvents="box-none">
-        <DragSheet onDismiss={handleClose} style={styles.sheet} testID="incomplete-sets">
+    <Sheet
+      onClose={onClose}
+      onDismiss={(how, close) => (how === 'back' && keypad ? dismissKeypad() : handleClose(close))}
+      closeLabel={t('finish.continue')}
+      keyboardBehavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      // Same frosted look as moving exercises; Android's blur hides what is under it, so the plain dim colour there.
+      backdrop={
+        Platform.OS === 'ios' ? (
+          <BlurView intensity={30} tint={scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        ) : undefined
+      }
+      style={styles.sheet}
+      testID="incomplete-sets"
+      modalTestID="incomplete-sets-modal"
+    >
+      {(close) => (
+        <>
           <DismissKeyboard
             active={Platform.OS === 'ios' && keypad !== null}
             onDismiss={keypad ? dismissKeypad : undefined}
@@ -195,12 +196,12 @@ export function IncompleteSetsSheet({
             {/* The keypad takes the place of the buttons, so the list keeps as much room as it can. */}
             {keypad ? null : (
             <View style={styles.buttons}>
-              <Pressable style={[styles.button, styles.secondary]} onPress={handleClose} accessibilityRole="button">
+              <Pressable style={[styles.button, styles.secondary]} onPress={() => handleClose(close)} accessibilityRole="button">
                 <Text style={styles.secondaryText}>{t('finish.continue')}</Text>
               </Pressable>
               <PressableScale
                 style={({ pressed }) => [styles.button, styles.primary, pressed && styles.primaryPressed]}
-                onPress={handleFinish}
+                onPress={() => handleFinish(close)}
                 accessibilityRole="button"
               >
                 <Text style={styles.primaryText}>{t('finish.confirm')}</Text>
@@ -215,12 +216,9 @@ export function IncompleteSetsSheet({
               </KeypadPanel>
             </View>
           ) : null}
-        </DragSheet>
-        </View>
-      </KeyboardAvoidingView>
-      <ModalToastHost />
-      </GestureHandlerRootView>
-    </AppModal>
+        </>
+      )}
+    </Sheet>
   );
 }
 
@@ -284,17 +282,9 @@ function IncompleteSetRow({
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-  root: { flex: 1 },
-  tint: { backgroundColor: colors.backdrop },
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
-  sheetArea: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '80%',
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderTopWidth: 1,
-    borderColor: colors.border,
+    paddingHorizontal: 0,
     shadowColor: colors.text,
     shadowOpacity: 0.12,
     shadowRadius: 16,

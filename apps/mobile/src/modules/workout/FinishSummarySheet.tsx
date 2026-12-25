@@ -1,14 +1,13 @@
 /** Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button. */
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Visibility } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { AppModal, ClearableTextInput, DismissKeyboard, DragSheet, ModalToastHost, PressableScale, ShakeView, useSheetInsets } from '@/lib/ui';
+import { ClearableTextInput, DismissKeyboard, PressableScale, ShakeView, Sheet, useSheetInsets } from '@/lib/ui';
 import { formatVolume, type WeightUnit } from '@/lib/weight';
 
 import { formatElapsed } from './format';
@@ -133,15 +132,14 @@ export function FinishSummarySheet({
     .filter((e) => e.doneCount > 0);
 
   return (
-    <AppModal transparent animationType="fade" onRequestClose={onBack}>
-      <GestureHandlerRootView style={styles.root}>
-      <KeyboardAvoidingView
-        style={[styles.backdrop, { paddingTop: insets.top }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onBack} accessibilityLabel={t('finish.back')} />
-        <View style={styles.sheetArea} pointerEvents="box-none">
-        <DragSheet onDismiss={onBack} style={styles.sheet} testID="finish-summary">
+    <Sheet
+      onClose={onBack}
+      closeLabel={t('finish.back')}
+      keyboardBehavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.sheet}
+      testID="finish-summary"
+    >
+      {(close) => (
           <DismissKeyboard style={[styles.sheetContent, { paddingBottom: typing ? 12 : Math.max(28, insets.bottom + 12) }]}>
             <Text style={styles.title}>{t('finish.summaryTitle')}</Text>
             {typing ? null : (
@@ -295,7 +293,7 @@ export function FinishSummarySheet({
             <View style={styles.buttons}>
               <Pressable
                 style={({ pressed }) => [styles.button, styles.secondary, pressed && styles.pressedSoft]}
-                onPress={onBack}
+                onPress={() => close()}
                 accessibilityRole="button"
               >
                 <Text style={styles.secondaryText}>{t('finish.back')}</Text>
@@ -309,12 +307,8 @@ export function FinishSummarySheet({
               </PressableScale>
             </View>
           </DismissKeyboard>
-        </DragSheet>
-        </View>
-      </KeyboardAvoidingView>
-      <ModalToastHost />
-      </GestureHandlerRootView>
-    </AppModal>
+      )}
+    </Sheet>
   );
 }
 
@@ -365,23 +359,7 @@ function ComparisonSection({
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.backdrop,
-  },
-  sheetArea: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    maxHeight: '85%',
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-  },
+  sheet: { maxHeight: '85%', paddingHorizontal: 0 },
   sheetContent: { padding: spacing.screen, paddingBottom: 28, gap: 12, flexShrink: 1 },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   statsRow: { flexDirection: 'row', gap: 8 },
@@ -457,7 +435,6 @@ const createStyles = (colors: ThemeColors) =>
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
-  root: { flex: 1 },
   routineError: { color: colors.danger, fontSize: 13, fontWeight: '600' },
   routineSavedBanner: {
     minHeight: 44,

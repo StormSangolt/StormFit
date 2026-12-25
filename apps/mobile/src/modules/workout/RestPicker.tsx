@@ -2,12 +2,11 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { radius, type ThemeColors, useTheme } from '@/lib/theme';
 
 import type { Result } from '@/lib/result';
-import { AppModal, DragSheet, ModalToastHost, PressableScale, useSheetInsets } from '@/lib/ui';
+import { PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
 
 import { formatElapsed } from './format';
 import { applyRestChoice, describeRestSelection, REST_STEP_SEC, restChoices, stepRest } from './restSettings';
@@ -36,13 +35,16 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
   const [selected, setSelected] = useState<number | null>(value);
   const { marked } = describeRestSelection(selected);
   const step = (delta: number) => setSelected((current) => (current === null ? current : stepRest(current, delta)));
-  const save = () => applyRestChoice(() => onChange(selected), onClose);
+  const save = (close: () => void) => applyRestChoice(() => onChange(selected), close);
   return (
-    <AppModal transparent animationType="fade" onRequestClose={onClose}>
-      <GestureHandlerRootView style={styles.root}>
-      <View style={[styles.backdrop, { paddingTop: insets.top }]}>
-        <Pressable testID="rest-backdrop" style={StyleSheet.absoluteFill} onPress={selected === value ? onClose : save} />
-        <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(26, insets.bottom + 12) }]}>
+    <Sheet
+      onClose={onClose}
+      onDismiss={(how, close) => (how === 'backdrop' && selected !== value ? save(close) : close())}
+      backdropTestID="rest-backdrop"
+      style={[styles.sheet, { paddingBottom: Math.max(26, insets.bottom + 12) }]}
+    >
+      {(close) => (
+        <>
           <Text style={styles.title}>{t('rest.pickerTitle')}</Text>
           <Text style={styles.subtitle} numberOfLines={1}>
             {exerciseName}
@@ -75,17 +77,15 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
           </View>
           <PressableScale
             style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
-            onPress={save}
+            onPress={() => save(close)}
           >
             <Text style={styles.primaryText}>
               {selected === null ? t('rest.turnOff') : t('rest.use', { time: formatRest(selected) })}
             </Text>
           </PressableScale>
-        </DragSheet>
-      </View>
-      <ModalToastHost />
-      </GestureHandlerRootView>
-    </AppModal>
+        </>
+      )}
+    </Sheet>
   );
 }
 
@@ -125,19 +125,7 @@ function StepButton({ label, disabled, onPress, styles }: { label: string; disab
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    root: { flex: 1 },
-    backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end' },
-    sheet: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: radius.xl,
-      borderTopRightRadius: radius.xl,
-      borderTopWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.screen,
-      paddingTop: 0, // the drag handle gives the space
-      paddingBottom: 26,
-      gap: 6,
-    },
+    sheet: { gap: 6 },
     title: { fontSize: 18, fontWeight: '700', color: colors.text },
     subtitle: { color: colors.textMuted, fontSize: 13, marginBottom: 8 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
