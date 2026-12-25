@@ -2,6 +2,8 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { monthWeeks } from '@/lib/monthGrid';
+
 export const MONTH_ROW_HEIGHT = 42;
 const DAY_RADIUS = 17;
 const COLUMNS = 7;
@@ -71,47 +73,49 @@ export const MonthPage = memo(function MonthPage({
           return null;
         })}
       </Svg>
-      <View style={styles.grid}>
-        {grid.map((day, idx) => {
-          if (day === null) return <View key={`pad-${idx}`} style={styles.cell} />;
-          const trained = trainedDays.has(day);
-          const bold = trained || day === todayDay;
-          const text = (
-            <Text
-              style={[styles.dayText, { color: trained ? onPrimaryColor : textColor }, bold && styles.dayTextBold]}
-            >
-              {day}
-            </Text>
-          );
-          if (!onPressDay) {
-            return (
-              <View key={`day-${day}`} style={styles.cell}>
-                {text}
-              </View>
+      {monthWeeks(grid).map((week, row) => (
+        <View key={row} testID="calendar-week" style={styles.week}>
+          {week.map((day, column) => {
+            if (day === null) return <View key={`pad-${column}`} style={styles.cell} />;
+            const trained = trainedDays.has(day);
+            const bold = trained || day === todayDay;
+            const text = (
+              <Text
+                style={[styles.dayText, { color: trained ? onPrimaryColor : textColor }, bold && styles.dayTextBold]}
+              >
+                {day}
+              </Text>
             );
-          }
-          return (
-            <Pressable
-              key={`day-${day}`}
-              testID={`calendar-day-${day}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: day === selectedDay }}
-              accessibilityLabel={labelFor?.(day, trained)}
-              onPress={() => onPressDay(day)}
-              style={styles.cell}
-            >
-              {text}
-            </Pressable>
-          );
-        })}
-      </View>
+            if (!onPressDay) {
+              return (
+                <View key={`day-${day}`} style={styles.cell}>
+                  {text}
+                </View>
+              );
+            }
+            return (
+              <Pressable
+                key={`day-${day}`}
+                testID={`calendar-day-${day}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: day === selectedDay }}
+                accessibilityLabel={labelFor?.(day, trained)}
+                onPress={() => onPressDay(day)}
+                style={styles.cell}
+              >
+                {text}
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / COLUMNS}%`, height: MONTH_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+  week: { flexDirection: 'row' },
+  cell: { flex: 1, height: MONTH_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontSize: 13, fontWeight: '500', fontVariant: ['tabular-nums'] },
   dayTextBold: { fontWeight: '700' },
 });
