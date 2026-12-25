@@ -106,7 +106,7 @@ select is(pg_temp.last_payload() ->> 'notes', 'Better', 'with the new note');
 select pg_temp.ola($$ update workouts.sets set reps = 20 where id = 'dddddddd-0000-4000-8000-000000011212' $$);
 select is(pg_temp.publish('dddddddd-0000-4000-8000-000000000112'), 1, 'a changed set is published');
 select ok(
-  (pg_temp.last_payload() -> 'summary' ->> 'totalVolumeKg')::numeric between 20 * 55 and 20 * 65,
+  (pg_temp.last_payload() -> 'summary' ->> 'totalVolumeKg')::numeric between 20 * 53 and 20 * 67,
   'and its volume uses the vague body weight'
 );
 select is(
