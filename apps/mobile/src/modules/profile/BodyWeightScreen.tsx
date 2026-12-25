@@ -76,6 +76,7 @@ export function BodyWeightScreen({ deps }: Props) {
     () =>
       trend.points.map((p) => ({
         label: shortDate.format(p.date),
+        x: p.date.getTime(),
         value: kgToDisplayWeight(p.weightKg, unit),
         trend: kgToDisplayWeight(p.trendKg, unit),
       })),

@@ -15,12 +15,16 @@ const PAD = 10;
 const MIN_Y_AXIS_WIDTH = 44;
 const MAX_Y_AXIS_WIDTH = 84;
 const MAX_X_LABELS = 6;
+/** Room for one date below a point that is placed by its `x`. */
+const X_LABEL_WIDTH = 52;
 /** Share of each bar slot that the bar fills; the rest is the gap. */
 const BAR_FILL = 0.65;
 
 export interface TrendChartPoint {
   label: string;
   value: number;
+  /** Line variant: where the point sits, e.g. a time. Give it to every point or to none; without it the spacing is even. */
+  x?: number;
   /** Smoothed value at this point; drawn only when the chart gets `trendLabels`. */
   trend?: number;
 }
@@ -80,6 +84,26 @@ function pickLabelIndices(count: number, max = MAX_X_LABELS): number[] {
 }
 
 /**
+ * Labels for points placed by `x` (#322): under their own point, kept inside the plot, and left out where they would
+ * overlap. The first and the last always win, unless they are too close; then the last one does.
+ */
+function placeLabels(laid: readonly { px: number }[], width: number): { index: number; left: number }[] {
+  const place = (index: number) => ({
+    index,
+    left: Math.max(0, Math.min(width - X_LABEL_WIDTH, laid[index]!.px - X_LABEL_WIDTH / 2)),
+  });
+  if (laid.length === 0 || width < X_LABEL_WIDTH) return [];
+  const last = place(laid.length - 1);
+  const placed: { index: number; left: number }[] = [];
+  for (let index = 0; index < laid.length - 1; index++) {
+    const label = place(index);
+    const free = (placed.at(-1)?.left ?? -X_LABEL_WIDTH) + X_LABEL_WIDTH;
+    if (label.left >= free && label.left + X_LABEL_WIDTH <= last.left) placed.push(label);
+  }
+  return [...placed, last];
+}
+
+/**
  * Shared trend chart (#56): area/line or bar graph for a time series, with three Y
  * ticks, at most six X labels, a dashed average line (or a smoothed trend) and tap-to-inspect points.
  */
@@ -119,19 +143,19 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
   const laid = useMemo(
     () =>
       layoutPoints(
-        points.map((point, index) => ({ x: index, y: values[index] ?? 0 })),
+        points.map((point, index) => ({ x: (bars ? undefined : point.x) ?? index, y: values[index] ?? 0 })),
         width,
         HEIGHT,
         [bottomTick, topTick],
       ),
-    [points, values, width, bottomTick, topTick],
+    [points, values, width, bars, bottomTick, topTick],
   );
 
   const trendLaid = useMemo(
     () =>
       smoothed
         ? layoutPoints(
-            points.map((point, index) => ({ x: index, y: sanitize(point.trend ?? point.value) })),
+            points.map((point, index) => ({ x: point.x ?? index, y: sanitize(point.trend ?? point.value) })),
             width,
             HEIGHT,
             [bottomTick, topTick],
@@ -188,6 +212,7 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
   // Bars sit in equal slots so the first and last are not half outside the plot.
   const barX = (index: number) => PAD + slot * index + (slot - barWidth) / 2;
   const labelIndices = pickLabelIndices(points.length);
+  const placedLabels = !bars && points[0]?.x !== undefined ? placeLabels(laid, width) : null;
 
   return (
     <View
@@ -336,11 +361,26 @@ export function TrendChart({ points, average: averageProp, formatValue, formatTi
         </View>
       </View>
       <View style={[styles.xAxis, { marginLeft: yAxisWidth + 8 }]}>
-        {labelIndices.map((index) => (
-          <Text key={index} style={styles.axisText} testID="trend-chart-x-label" numberOfLines={1}>
-            {points[index]!.label}
-          </Text>
-        ))}
+        {placedLabels
+          ? placedLabels.map(({ index, left }) => (
+              <Text
+                key={index}
+                style={[
+                  styles.axisText,
+                  styles.placedLabel,
+                  { left, textAlign: left === 0 ? 'left' : left >= width - X_LABEL_WIDTH ? 'right' : 'center' },
+                ]}
+                testID="trend-chart-x-label"
+                numberOfLines={1}
+              >
+                {points[index]!.label}
+              </Text>
+            ))
+          : labelIndices.map((index) => (
+              <Text key={index} style={styles.axisText} testID="trend-chart-x-label" numberOfLines={1}>
+                {points[index]!.label}
+              </Text>
+            ))}
       </View>
       {smoothed ? (
         <View style={styles.legend} testID="trend-chart-legend">
@@ -391,7 +431,9 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       marginTop: 6,
+      minHeight: 16,
     },
+    placedLabel: { position: 'absolute', width: X_LABEL_WIDTH },
     legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10 },
     legendLine: { width: 14 },
     legendTrend: { height: 3, borderRadius: 2, backgroundColor: colors.primary, marginLeft: 10 },
