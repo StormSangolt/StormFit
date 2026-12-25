@@ -42,12 +42,15 @@ function pullOutcome(code: string, status: number | null, retryAfter: string | n
  *
  * `afterPull` runs right after each successful pull, for local follow-up on pulled rows. Pass a
  * stable function that does not throw.
+ * `beforePull` runs right before each pull, for data the pulled rows point to; the pull waits for it.
+ * It must not reject.
  */
 export function useOutboxSync(
   db: AppDb,
   remote: SyncRemote | null,
   userId: string | undefined,
   afterPull?: (userId: string) => void,
+  beforePull?: () => Promise<unknown>,
 ) {
   useEffect(() => {
     if (!remote || !userId) return;
@@ -98,6 +101,8 @@ export function useOutboxSync(
           // Offline and «the server answered» both end a run of server failures, so only `server` matters here.
           let outcome: RoundOutcome = result.server ? { kind: 'server', retryAfter: result.server.retryAfter } : { kind: 'ok' };
           if (doPull && remote.fetchOwnData && outcome.kind !== 'server') {
+            await beforePull?.();
+            if (cancelled) return;
             const pulled = await pullOwnData(
               db,
               { fetchOwnData: remote.fetchOwnData, refreshSession: remote.refreshSession },
@@ -181,5 +186,5 @@ export function useOutboxSync(
       unsubscribe();
       unsubscribeTrigger();
     };
-  }, [db, remote, userId, afterPull]);
+  }, [db, remote, userId, afterPull, beforePull]);
 }

@@ -5,7 +5,9 @@
 // EAS file variables are limited to 32 KiB, so the variable may hold the list
 // gzipped (`gzip -9 -c hevy-exercises.json`); it is unzipped here.
 // With REQUIRE_HEVY_EXERCISES=1 a missing list fails the build instead of shipping
-// the starter list.
+// the starter list. With STARTER_EXERCISES_ONLY=1 the build is for public download
+// (#365): the list is left out even when it is available, and the build fails if it
+// is already in place. The app then fetches the exercises after sign-in.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +25,10 @@ function isExerciseList(value) {
 
 /** Returns { ok: true, message } or { ok: false, message }; copies the list when it is valid. */
 export function installHevyExercises(env, target = TARGET) {
+  if (env.STARTER_EXERCISES_ONLY === '1') {
+    if (existsSync(target)) return { ok: false, message: `This build must not contain the Hevy list, but it exists: ${target}` };
+    return { ok: true, message: 'Building with the starter list only.' };
+  }
   const source = env.HEVY_EXERCISES_JSON;
   if (!source) {
     if (env.REQUIRE_HEVY_EXERCISES === '1') {

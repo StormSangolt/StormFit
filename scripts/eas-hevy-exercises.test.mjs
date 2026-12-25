@@ -65,3 +65,20 @@ test('Given an invalid file, when the hook runs, then it fails and copies nothin
     assert.equal(installHevyExercises({ HEVY_EXERCISES_JSON: join(dir, 'missing.json') }, target).ok, false);
   });
 });
+
+test('Given a public build with HEVY_EXERCISES_JSON set, when the hook runs, then the list is left out', () => {
+  withDir((dir, target) => {
+    const source = join(dir, 'source.json');
+    writeFileSync(source, JSON.stringify(LIST));
+    const result = installHevyExercises({ HEVY_EXERCISES_JSON: source, STARTER_EXERCISES_ONLY: '1' }, target);
+    assert.equal(result.ok, true);
+    assert.equal(existsSync(target), false);
+  });
+});
+
+test('Given a public build where the list is already in place, when the hook runs, then the build fails', () => {
+  withDir((_dir, target) => {
+    writeFileSync(target, JSON.stringify(LIST));
+    assert.equal(installHevyExercises({ STARTER_EXERCISES_ONLY: '1' }, target).ok, false);
+  });
+});

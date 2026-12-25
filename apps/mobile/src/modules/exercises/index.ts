@@ -16,6 +16,7 @@ export {
   type CustomExerciseValue,
 } from './customExercise';
 export { createCustomExercise, type CreateExerciseDeps } from './customExerciseStorage';
+export { refreshExerciseLibrary } from './remoteLibrary';
 export { exerciseImageUri } from './exerciseImageUri';
 export { BUNDLED_EXERCISES } from './bundledExercises';
 export { starterReplacements, type StarterReplacement } from './starterReplacements';
