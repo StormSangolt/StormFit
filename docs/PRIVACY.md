@@ -2,9 +2,9 @@
 
 > Kortversjonen i appen (Innstillinger og innloggingen, #36) ligger i `apps/mobile/src/i18n/locales/{nb,en}/privacy.json`. Endres det hva appen lagrer eller sender, må begge oppdateres.
 
-## 1. Hvem som er ansvarlig
+## 1. Hvem som står bak
 
-- **Behandlingsansvarlig:** den som driver StormFit. StormFit er et privat prosjekt, ikke et firma.
+- StormFit er et privat prosjekt, ikke et firma.
 - **Kontaktadresse:** stormfit.app@gmail.com
 
 ## 2. Hvilke data StormFit lagrer
