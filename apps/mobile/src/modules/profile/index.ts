@@ -23,7 +23,6 @@ export {
   computeWeekStreaks,
   loadCalendarWorkouts,
   localDateKey,
-  resolveMonthSwipeDelta,
   startOfIsoWeek,
   summarizeCalendarMonth,
   summarizeCalendarYear,

@@ -1,11 +1,14 @@
 /** Calendar for choosing one day: dots on days with a workout, and a month overview behind the title (#109). */
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 import { buildMonthGrid, localDateKey, monthWeeks } from '@/lib/monthGrid';
-import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { LIST_ENTERING, LIST_EXITING, useMonthPager } from '@/lib/ui';
 
 const COLUMNS = 7;
 const ROW_HEIGHT = 44;
@@ -33,9 +36,23 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
   const [shown, setShown] = useState(() => monthNumber(value));
   const [choosingMonth, setChoosingMonth] = useState(false);
   const year = Math.floor(shown / 12);
-  const month = shown % 12;
   const firstMonth = minimumDate ? monthNumber(minimumDate) : -Infinity;
   const lastMonth = monthNumber(maximumDate);
+  /** The month the finger is over during a swipe, relative to the shown one; the title follows it. */
+  const [preview, setPreview] = useState<-1 | 0 | 1>(0);
+  const show = useCallback((next: number) => {
+    setPreview(0);
+    setShown(next);
+  }, []);
+  const pager = useMonthPager({
+    monthIndex: shown,
+    firstMonthIndex: firstMonth,
+    lastMonthIndex: lastMonth,
+    sideSpace: spacing.screen,
+    onPreview: setPreview,
+    onCommit: show,
+  });
+  const titleMonth = shown + preview;
 
   const format = useMemo(() => {
     const make = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(i18n.language, options);
@@ -57,14 +74,14 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
   const canGoBack = choosingMonth ? (year - 1) * 12 + 11 >= firstMonth : shown > firstMonth;
   const canGoOn = choosingMonth ? (year + 1) * 12 <= lastMonth : shown < lastMonth;
   // A year step can land outside the limits, so it stops at the nearest month that can be shown.
-  const move = (by: number) => setShown(Math.min(lastMonth, Math.max(firstMonth, shown + by)));
+  const move = (by: number) => show(Math.min(lastMonth, Math.max(firstMonth, shown + by)));
 
   const minKey = minimumDate ? localDateKey(minimumDate) : '';
   const maxKey = localDateKey(maximumDate);
   const valueKey = localDateKey(value);
-  const cells = buildMonthGrid(year, month).map((day, index) => {
+  const cellsOf = (pageYear: number, pageMonth: number) => buildMonthGrid(pageYear, pageMonth).map((day, index) => {
     if (day === null) return null;
-    const date = new Date(year, month, day);
+    const date = new Date(pageYear, pageMonth, day);
     const key = localDateKey(date);
     return {
       day,
@@ -76,6 +93,9 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
       cy: (Math.floor(index / COLUMNS) + 0.5) * ROW_HEIGHT,
     };
   });
+  const pages = (pager.neighborsReady ? [shown - 1, shown, shown + 1] : [shown])
+    .filter((number) => number >= firstMonth && number <= lastMonth)
+    .map((number) => ({ number, open: number === shown, cells: cellsOf(Math.floor(number / 12), number % 12) }));
 
   return (
     <View>
@@ -96,7 +116,7 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
           style={({ pressed }) => [styles.titleButton, pressed && styles.pressed]}
         >
           <Text style={styles.title}>
-            {choosingMonth ? `${year} ▴` : `${capitalize(format.title.format(new Date(year, month, 1)))} ▾`}
+            {choosingMonth ? `${year} ▴` : `${capitalize(format.title.format(new Date(Math.floor(titleMonth / 12), titleMonth % 12, 1)))} ▾`}
           </Text>
         </Pressable>
         <Arrow
@@ -111,7 +131,7 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
 
       <View style={styles.body}>
         {choosingMonth ? (
-          <View style={styles.months}>
+          <Animated.View key="months" entering={LIST_ENTERING} exiting={LIST_EXITING} style={styles.months}>
             {Array.from({ length: 12 }, (_, index) => {
               const number = year * 12 + index;
               const disabled = number < firstMonth || number > lastMonth;
@@ -124,7 +144,7 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
                   accessibilityState={{ selected: number === shown, disabled }}
                   disabled={disabled}
                   onPress={() => {
-                    setShown(number);
+                    show(number);
                     setChoosingMonth(false);
                   }}
                   style={({ pressed }) => [styles.month, number === shown && styles.monthOn, pressed && styles.pressed, disabled && styles.disabled]}
@@ -136,9 +156,9 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
                 </Pressable>
               );
             })}
-          </View>
+          </Animated.View>
         ) : (
-          <>
+          <Animated.View key="days" entering={LIST_ENTERING} exiting={LIST_EXITING}>
             <View style={styles.week}>
               {Array.from({ length: COLUMNS }, (_, index) => (
                 // 2026-01-05 is a Monday.
@@ -147,7 +167,17 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
                 </Text>
               ))}
             </View>
-            <View style={styles.grid}>
+            <GestureDetector gesture={pager.monthSwipeGesture}>
+            <View testID="day-calendar-swipe-area" style={styles.grid} onLayout={pager.handlePagerLayout}>
+              <Animated.View style={[styles.track, pager.monthTrackStyle]}>
+              {pages.map(({ number, open, cells }) => (
+              <View
+                key={number}
+                testID={open ? undefined : number < shown ? 'day-calendar-prev-page' : 'day-calendar-next-page'}
+                style={[styles.page, { left: (number - pager.anchorIndex) * pager.pagerWidth, width: pager.pagerWidth }]}
+                accessibilityElementsHidden={!open}
+                importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+              >
               {/* Circles are drawn in one SVG layer, as in the profile calendar: always round on Android. */}
               <Svg width="100%" height={ROWS * ROW_HEIGHT} style={StyleSheet.absoluteFill} pointerEvents="none">
                 {cells.map((cell) => cell?.selected && <Circle key={cell.day} cx={cell.cx} cy={cell.cy} r={19} fill={colors.primary} />)}
@@ -159,18 +189,18 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
                 )}
               </Svg>
               {monthWeeks(cells).map((week, row) => (
-                <View key={row} testID="day-calendar-week" style={styles.weekRow}>
+                <View key={row} testID={open ? 'day-calendar-week' : undefined} style={styles.weekRow}>
                   {week.map((cell, column) =>
                     cell === null ? (
                       <View key={`pad-${column}`} style={styles.cell} />
                     ) : (
                       <Pressable
                         key={cell.day}
-                        testID={`day-calendar-day-${cell.day}`}
+                        testID={open ? `day-calendar-day-${cell.day}` : undefined}
                         accessibilityRole="button"
                         accessibilityLabel={[format.day.format(cell.date), cell.trained && t('dayCalendar.trained')].filter(Boolean).join(', ')}
                         accessibilityState={{ selected: cell.selected, disabled: cell.disabled }}
-                        disabled={cell.disabled}
+                        disabled={cell.disabled || !open}
                         onPress={() => onPick(cell.date)}
                         style={styles.cell}
                       >
@@ -180,8 +210,12 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
                   )}
                 </View>
               ))}
+              </View>
+              ))}
+              </Animated.View>
             </View>
-          </>
+            </GestureDetector>
+          </Animated.View>
         )}
       </View>
     </View>
@@ -230,7 +264,9 @@ const createStyles = (colors: ThemeColors) =>
     body: { height: 24 + ROWS * ROW_HEIGHT },
     week: { flexDirection: 'row', height: 24, alignItems: 'center' },
     weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: colors.textMuted },
-    grid: { height: ROWS * ROW_HEIGHT },
+    grid: { height: ROWS * ROW_HEIGHT, overflow: 'hidden' },
+    track: { flex: 1 },
+    page: { position: 'absolute', top: 0 },
     weekRow: { flexDirection: 'row' },
     cell: { flex: 1, height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
     day: { fontSize: 15, fontWeight: '500', color: colors.text, fontVariant: ['tabular-nums'] },

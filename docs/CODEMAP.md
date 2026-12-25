@@ -91,7 +91,7 @@ Types: HevyProblem, HevyStatus, HevyProblems, HevyKeyApi
 
 ## modules/profile
 
-Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, resolveMonthSwipeDelta, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen  
+Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen  
 Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint, BodyWeightRecord, MonthCalendarSummary, WeekStreakSummary, YearCalendarSummary, ProfileHistory, CurrentWeekSummary, ProfileOverview, WeekDayStatus
 
 - `BodyWeightScreen.tsx` Body weight screen (#35): log a weight for a day, see the trend graph and the entries newest first.
@@ -118,7 +118,6 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint
 - `errors.ts` —
 - `history.ts` The user's own training history on Profil: finished workouts only, newest first, a page at a time.
 - `overview.ts` —
-- `useMonthPager.ts` The month pager's swipe: track position, spring settling and which month a swipe lands on.
 
 ## modules/routines
 
@@ -184,6 +183,7 @@ Types: ExerciseHeadline, ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, Exe
 - `MuscleHeatmapCard.tsx` Card with the muscle map colored by how many sets each muscle got.
 - `PeriodPicker.tsx` Picker for the stats period: preset periods or a custom date range.
 - `ProgressChart.tsx` Line chart of one exercise's progress over a chart period, with the pure axis and period helpers it uses.
+- `SmoothHeight.tsx` Grows and shrinks with its content instead of jumping, for a sheet that swaps what it shows (#214).
 - `SparklineView.tsx` A small line of an exercise's latest values for a row in the Øvelser list (#123); decorative, the row reads it out.
 - `StatsScreen.tsx` Stats overview screen: one row per logged exercise with its best value (heaviest set, reps, time or least help) and bes…
 - `TrendChart.tsx` Line or bar chart for a trend series (volume, sets, duration or workouts per time bucket).
@@ -346,6 +346,7 @@ Types: Db, AppDb
 - `ui/motion.ts` The app's animation values (#214): fast, normal and one spring.
 - `ui/safeArea.tsx` Safe-area helpers that work inside React Native Modals on iOS and in tests without a root provider.
 - `ui/useDragRelease.ts` Vertical drag with a rubber band past the edge and a spring that keeps the thumb's speed on release (#39).
+- `ui/useMonthPager.ts` The swipe of a month calendar, shared by the profile calendar and the period calendar (#214): track position, spring se…
 - `ui/useShake.ts` —
 - `useLeaveGuard.ts` Lets a route with unsaved edits ask before iOS swipe-back or pull-down removes it (#301).
 - `useScreenFocus.ts` Runs an effect while the screen is in focus.

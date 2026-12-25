@@ -16,4 +16,5 @@ export { SegmentedControl, type SegmentedOption } from './SegmentedControl';
 export { ShakeView } from './ShakeView';
 export { clearToast, ModalToastHost, showToast, TOAST_DURATION_MS, ToastHost } from './Toast';
 export { FLING_VELOCITY, releases, rubberBand, useDragRelease } from './useDragRelease';
+export { type MonthPager, resolveMonthSwipeDelta, useMonthPager } from './useMonthPager';
 export { useShake } from './useShake';

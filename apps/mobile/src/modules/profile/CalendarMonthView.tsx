@@ -6,12 +6,12 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
 import { useTheme } from '@/lib/theme';
+import type { MonthPager } from '@/lib/ui';
 
 import { buildMonthGrid, type CalendarWorkout, type MonthCalendarSummary, summarizeCalendarMonth } from './calendar';
 import { formatCompactDuration } from './calendarFormat';
 import { CalendarNav } from './CalendarNav';
 import { MONTH_ROW_HEIGHT, MonthPage } from './MonthPage';
-import type { MonthPager } from './useMonthPager';
 
 /** Months span 4–6 week rows; always reserve 6 so the card and stats below never jump when paging. */
 const MONTH_VIEW_ROWS = 6;
