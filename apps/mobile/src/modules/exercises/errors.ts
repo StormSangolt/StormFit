@@ -13,4 +13,8 @@ export const EXERCISES_ERRORS = {
     code: 'SP-EXERCISES-003',
     meaning: 'Saving a new custom exercise failed',
   },
+  libraryFetchFailed: {
+    code: 'SP-EXERCISES-004',
+    meaning: 'Fetching the exercise library from the server failed',
+  },
 } as const satisfies Record<string, AppError>;

@@ -17,6 +17,7 @@ import { tryMoveStarterExercises, useMoveStarterExercises } from '@/wiring/moveS
 import { supabase, supabaseRetryAfter } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { useAuth } from '@/modules/auth';
+import { refreshExerciseLibrary } from '@/modules/exercises';
 import { supabaseRemote, useAdoptLocalUser, useOutboxSync } from '@/modules/sync';
 import {
   discardWorkout,
@@ -31,6 +32,11 @@ import {
 const remote = OFFLINE_MODE ? null : supabaseRemote(supabase, supabaseRetryAfter.take);
 // Pulled rows can still name a starter exercise the Hevy list has replaced (#142).
 const moveStarterAfterPull = (userId: string) => tryMoveStarterExercises(db, userId);
+// Before the pull, so pulled workouts find their exercises (#365).
+const fetchLibraryBeforePull = async (force: boolean) => {
+  const result = await refreshExerciseLibrary(db, supabase, { force });
+  return result.ok && result.value.fetched > 0;
+};
 // The resume bubble only depends on whether an active workout exists, not on set edits inside it.
 const ACTIVE_WORKOUT_TABLES = ['workouts'] as const;
 
@@ -43,7 +49,7 @@ export default function TabsLayout() {
   // Workouts saved by an offline build follow the account at its first sign-in.
   // Sync waits until adoption succeeds, so rows owned by the offline user are never pushed.
   const adoption = useAdoptLocalUser(db, OFFLINE_USER_ID, userId, !OFFLINE_MODE);
-  useOutboxSync(db, adoption.ready ? remote : null, userId, moveStarterAfterPull);
+  useOutboxSync(db, adoption.ready ? remote : null, userId, moveStarterAfterPull, fetchLibraryBeforePull);
   // The workout view is a screen above the tabs, so the bubble only shows outside it.
   const activeSince = useDbQuery(
     () => (adoption.ready && userId ? getActiveWorkoutStart(db, userId) : null),

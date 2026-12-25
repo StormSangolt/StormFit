@@ -83,6 +83,46 @@ export function libraryHash(
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
+/** A library exercise as the ready-made programs need it: local id, Hevy template id and name. */
+export type LibraryEntry = Pick<HevyExerciseTemplate, 'uuid' | 'id' | 'title'>;
+
+/** The library stored on this phone, built in or fetched from the server. Custom exercises are not part of it. */
+export function listLibraryEntries(db: Pick<AppDb, 'select'>): LibraryEntry[] {
+  return db
+    .select({ uuid: exercises.id, id: exercises.hevyTemplateId, title: exercises.name })
+    .from(exercises)
+    .where(eq(exercises.isCustom, false))
+    .all()
+    .flatMap(({ id, ...rest }) => (id === null ? [] : [{ ...rest, id }]));
+}
+
+type LibraryDb = Pick<AppDb, 'insert'>;
+
+/** Adds the exercises or updates them, by id. Used for the bundled list and the one from the server (#365). */
+export function upsertLibrary(db: LibraryDb, rows: readonly NewLibraryExercise[]): void {
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    db.insert(exercises)
+      .values(rows.slice(i, i + CHUNK))
+      .onConflictDoUpdate({
+        target: exercises.id,
+        set: {
+          hevyTemplateId: sql`excluded.hevy_template_id`,
+          name: sql`excluded.name`,
+          type: sql`excluded.type`,
+          primaryMuscles: sql`excluded.primary_muscles`,
+          secondaryMuscles: sql`excluded.secondary_muscles`,
+          equipment: sql`excluded.equipment`,
+        },
+      })
+      .run();
+  }
+}
+
+/** Remembers a value about the library on this phone. */
+export function saveLibraryMeta(db: LibraryDb, key: string, value: string): void {
+  db.insert(appMeta).values({ key, value }).onConflictDoUpdate({ target: appMeta.key, set: { value } }).run();
+}
+
 /**
  * Upserts the bundled exercise list into the local library, keyed on each
  * exercise's stable UUID, so nothing is duplicated. Skipped when this exact
@@ -102,26 +142,8 @@ export function seedExerciseLibrary(
     .map((t) => toLibraryExercise(t, overrides))
     .filter((r): r is NewLibraryExercise => r !== null);
   db.transaction((tx) => {
-    for (let i = 0; i < rows.length; i += CHUNK) {
-      tx.insert(exercises)
-        .values(rows.slice(i, i + CHUNK))
-        .onConflictDoUpdate({
-          target: exercises.id,
-          set: {
-            hevyTemplateId: sql`excluded.hevy_template_id`,
-            name: sql`excluded.name`,
-            type: sql`excluded.type`,
-            primaryMuscles: sql`excluded.primary_muscles`,
-            secondaryMuscles: sql`excluded.secondary_muscles`,
-            equipment: sql`excluded.equipment`,
-          },
-        })
-        .run();
-    }
-    tx.insert(appMeta)
-      .values({ key: HASH_KEY, value: hash })
-      .onConflictDoUpdate({ target: appMeta.key, set: { value: hash } })
-      .run();
+    upsertLibrary(tx, rows);
+    saveLibraryMeta(tx, HASH_KEY, hash);
   });
   return { seeded: rows.length };
 }

@@ -1,4 +1,4 @@
-import { BUNDLED_EXERCISES, type HevyExerciseTemplate } from '@/modules/exercises';
+import type { LibraryEntry } from '@/modules/exercises';
 
 import { isRoutineNameTaken, type RoutineDraft } from './draft';
 
@@ -89,11 +89,11 @@ export const ROUTINE_TEMPLATES: readonly RoutineTemplateProgram[] = [
   },
 ];
 
-type ExerciseLibrary = readonly HevyExerciseTemplate[];
+type ExerciseLibrary = readonly LibraryEntry[];
 
-const indexes = new WeakMap<ExerciseLibrary, Map<string, HevyExerciseTemplate>>();
+const indexes = new WeakMap<ExerciseLibrary, Map<string, LibraryEntry>>();
 
-function byHevyId(library: ExerciseLibrary): Map<string, HevyExerciseTemplate> {
+function byHevyId(library: ExerciseLibrary): Map<string, LibraryEntry> {
   let index = indexes.get(library);
   if (!index) {
     index = new Map(library.map((exercise) => [exercise.id, exercise]));
@@ -102,7 +102,7 @@ function byHevyId(library: ExerciseLibrary): Map<string, HevyExerciseTemplate> {
   return index;
 }
 
-function bundledExercise(hevyId: string, library: ExerciseLibrary): HevyExerciseTemplate {
+function libraryExercise(hevyId: string, library: ExerciseLibrary): LibraryEntry {
   const exercise = byHevyId(library).get(hevyId);
   if (!exercise) throw new Error(`Template references an unknown Hevy exercise id: ${hevyId}`);
   return exercise;
@@ -110,31 +110,31 @@ function bundledExercise(hevyId: string, library: ExerciseLibrary): HevyExercise
 
 /**
  * Pure: the programs whose every exercise is in the library. The neutral starter list
- * (no local Hevy catalog) has none of the Hevy ids, so no programs are shown then.
+ * (before the library is fetched) has none of the Hevy ids, so no programs are shown then.
  */
-export function availableTemplates(library: ExerciseLibrary = BUNDLED_EXERCISES): readonly RoutineTemplateProgram[] {
+export function availableTemplates(library: ExerciseLibrary): readonly RoutineTemplateProgram[] {
   const index = byHevyId(library);
   return ROUTINE_TEMPLATES.filter((program) =>
     program.days.every((day) => day.exercises.every((exercise) => index.has(exercise.hevyId))),
   );
 }
 
-/** Display name for a template exercise, from the bundled library. */
-export function templateExerciseName(hevyId: string, library: ExerciseLibrary = BUNDLED_EXERCISES): string {
-  return bundledExercise(hevyId, library).title;
+/** Display name for a template exercise, from the library on this phone. */
+export function templateExerciseName(hevyId: string, library: ExerciseLibrary): string {
+  return libraryExercise(hevyId, library).title;
 }
 
 /** Pure: turns one template day into a new routine draft (no weights or rep targets). */
 export function templateToRoutineDraft(
   day: RoutineTemplateDay,
   name: string,
-  library: ExerciseLibrary = BUNDLED_EXERCISES,
+  library: ExerciseLibrary,
 ): RoutineDraft {
   return {
     name,
     templateDayId: day.id,
     exercises: day.exercises.map((exercise) => ({
-      exerciseId: bundledExercise(exercise.hevyId, library).uuid,
+      exerciseId: libraryExercise(exercise.hevyId, library).uuid,
       targetSets: exercise.sets,
     })),
   };

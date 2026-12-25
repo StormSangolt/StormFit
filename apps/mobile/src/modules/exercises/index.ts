@@ -3,7 +3,7 @@
  * search and filter.
  */
 export { EXERCISES_ERRORS } from './errors';
-export { seedExerciseLibrary, toLibraryExercise, type HevyExerciseTemplate } from './library';
+export { listLibraryEntries, seedExerciseLibrary, toLibraryExercise, type HevyExerciseTemplate, type LibraryEntry } from './library';
 export {
   CUSTOM_EXERCISE_NAME_MAX,
   CUSTOM_EXERCISE_NAME_MIN,
@@ -16,6 +16,7 @@ export {
   type CustomExerciseValue,
 } from './customExercise';
 export { createCustomExercise, type CreateExerciseDeps } from './customExerciseStorage';
+export { refreshExerciseLibrary } from './remoteLibrary';
 export { exerciseImageUri } from './exerciseImageUri';
 export { BUNDLED_EXERCISES } from './bundledExercises';
 export { starterReplacements, type StarterReplacement } from './starterReplacements';

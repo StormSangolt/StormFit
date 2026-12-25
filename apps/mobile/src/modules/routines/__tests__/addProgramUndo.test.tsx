@@ -32,17 +32,6 @@ jest.mock('expo-sqlite', () => ({
   ...jest.requireActual('expo-sqlite'),
   addDatabaseChangeListener: () => ({ remove: () => undefined }),
 }));
-// The repo has no Hevy catalog, so the ready-made programs get the test library.
-jest.mock('@/modules/routines', () => {
-  const actual = jest.requireActual('@/modules/routines');
-  const { TEMPLATE_TEST_LIBRARY: library } = jest.requireActual('@/test/templateLibrary');
-  const { createElement } = jest.requireActual('react');
-  return {
-    ...actual,
-    RoutineList: (props: object) => createElement(actual.RoutineList, { ...props, templateLibrary: library }),
-    templateToRoutineDraft: (day: unknown, name: string) => actual.templateToRoutineDraft(day, name, library),
-  };
-});
 
 const i18n = createInstance();
 void i18n.use(initReactI18next).init({

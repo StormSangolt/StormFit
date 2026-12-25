@@ -12,7 +12,7 @@ export interface StarterReplacement {
 }
 
 /** Template ids in `starter-exercises.json` start with this; Hevy's never do. */
-const STARTER_PREFIX = 'starter-';
+export const STARTER_PREFIX = 'starter-';
 /** Starter exercises whose Hevy name differs. All others have the same name in both lists. */
 const HEVY_NAMES: Readonly<Record<string, string>> = { 'starter-015': 'Triceps Pushdown' };
 /** The starter Pull Up has optional extra weight; Hevy has one exercise without a weight field and one with it. */

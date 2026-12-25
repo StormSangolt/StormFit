@@ -69,6 +69,8 @@ export interface PullResult {
   requeued: number;
   /** Changes queued before the outbox knew its user, now known to be this user's. Push them now. */
   claimed: number;
+  /** Rows left out because this phone does not have their exercise (#365). They are pulled again. */
+  missingExercise: number;
 }
 
 /** How far back an incremental pull reaches before the newest change already seen. */
@@ -211,7 +213,7 @@ export async function pullOwnData(
   }
 
   const data = fetched.data;
-  const counts: PullResult = { routines: 0, workouts: 0, sets: 0, bodyMeasurements: 0, requeued: 0, claimed: 0 };
+  const counts: PullResult = { routines: 0, workouts: 0, sets: 0, bodyMeasurements: 0, requeued: 0, claimed: 0, missingExercise: 0 };
   if (!isActive()) return { ok: true, value: counts };
 
   db.transaction((tx) => {
@@ -287,6 +289,7 @@ export async function pullOwnData(
         if (def.parent && !presentIds[def.parent.entity].has(String(row[def.parent.field]))) continue;
         if (def.exerciseField && !knownExercises.has(String(row[def.exerciseField]))) {
           incomplete = true; // An own row this phone cannot store yet: pull it again next time.
+          counts.missingExercise++;
           continue;
         }
         remoteIds[entity].add(row.id);

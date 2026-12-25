@@ -1,4 +1,4 @@
-import { BUNDLED_EXERCISES, seedExerciseLibrary } from '@/modules/exercises';
+import { BUNDLED_EXERCISES, listLibraryEntries, seedExerciseLibrary } from '@/modules/exercises';
 import {
   availableTemplates,
   isTemplateDayAdded,
@@ -39,7 +39,14 @@ describe('34 ready-made programs', () => {
 
   test('Given only the neutral starter list (no local Hevy catalog), when listing available programs, then none are shown and nothing throws', () => {
     expect(availableTemplates(BUNDLED_EXERCISES)).toEqual([]);
-    expect(availableTemplates()).toEqual([]);
+  });
+
+  test('Given the library was fetched to the phone (#365), when listing available programs, then both are shown', async () => {
+    const db = await createTestDb();
+    seedExerciseLibrary(db, BUNDLED_EXERCISES);
+    expect(availableTemplates(listLibraryEntries(db))).toEqual([]);
+    seedExerciseLibrary(db, library);
+    expect(availableTemplates(listLibraryEntries(db)).map((program) => program.id)).toEqual(['pushPullLegs', 'upperLower']);
   });
 
   test('Given a library missing one Push exercise, when listing available programs, then only Upper/Lower is shown', () => {

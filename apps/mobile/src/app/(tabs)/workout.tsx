@@ -11,6 +11,7 @@ import { attempt } from '@/lib/result';
 import { startEmptyAndOpen, startRoutineAndOpen } from '@/wiring/startRoutine';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { useAuth } from '@/modules/auth';
+import { listLibraryEntries } from '@/modules/exercises';
 import {
   addMissingRoutines,
   deleteRoutine,
@@ -24,6 +25,8 @@ import {
 } from '@/modules/routines';
 import { getActiveWorkoutId, UndoBar } from '@/modules/workout';
 import { PressableScale, ScreenSafeArea } from '@/lib/ui';
+
+const LIBRARY_TABLES = ['exercises'] as const;
 
 export default function WorkoutTab() {
   return (
@@ -44,6 +47,8 @@ function WorkoutTabContent() {
 
   const activeId = useDbQuery(() => (userId ? getActiveWorkoutId(db, userId) : null), [userId]);
   const routines = useDbQuery(() => (userId ? listRoutines(db, userId) : []), [userId]);
+  // From SQLite, since the library may have been fetched after sign-in (#365).
+  const library = useDbQuery(() => listLibraryEntries(db), [], LIBRARY_TABLES);
   // The routines the last «Legg til hele programmet» made, while «Angre» is shown.
   const [addedIds, setAddedIds] = useState<string[] | null>(null);
   const dismissAdded = useCallback(() => setAddedIds(null), []);
@@ -59,7 +64,7 @@ function WorkoutTabContent() {
   const copyTemplate = (day: RoutineTemplateDay, name: string): boolean => {
     if (!userId) return false;
     const result = attempt(
-      () => saveRoutine(repositoryDeps, userId, templateToRoutineDraft(day, name)),
+      () => saveRoutine(repositoryDeps, userId, templateToRoutineDraft(day, name, library)),
       ROUTINE_ERRORS.saveFailed,
       { flow: 'routine', operation: 'copyTemplate' },
     );
@@ -77,7 +82,7 @@ function WorkoutTabContent() {
         addMissingRoutines(
           repositoryDeps,
           userId,
-          days.map(({ day, name }) => templateToRoutineDraft(day, name)),
+          days.map(({ day, name }) => templateToRoutineDraft(day, name, library)),
         ),
       ROUTINE_ERRORS.saveFailed,
       { flow: 'routine', operation: 'addProgram' },
@@ -140,6 +145,7 @@ function WorkoutTabContent() {
         )}
         <RoutineList
           routines={routines}
+          templateLibrary={library}
           onOpen={(id) => safePush({ pathname: '/routine/[id]', params: { id } })}
           onStart={(id) => userId && startRoutineAndOpen(userId, id)}
           onNew={() => safePush('/routine/edit')}

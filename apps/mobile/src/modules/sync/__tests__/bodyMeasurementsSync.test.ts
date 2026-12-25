@@ -99,7 +99,7 @@ describe('#136 body_measurements offline write, push, pull, tombstones and adopt
     const pulled = await pullOwnData(phone2, cloud.remoteFor(USER), USER, { now: () => T2.getTime() });
     expect(pulled).toEqual({
       ok: true,
-      value: { routines: 0, workouts: 0, sets: 0, bodyMeasurements: 2, requeued: 0, claimed: 0 },
+      value: { routines: 0, workouts: 0, sets: 0, bodyMeasurements: 2, requeued: 0, claimed: 0, missingExercise: 0 },
     });
     expect(readOutbox(phone2)).toEqual([]);
 

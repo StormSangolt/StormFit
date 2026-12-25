@@ -39,7 +39,7 @@
         "EXPO_PUBLIC_SUPABASE_URL": "https://itzsyksubgdwgyupphwp.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_wu-VFdy5hxwib3Z7D-xpOQ_p4ipJCWL",
         "EXPO_PUBLIC_APP_ENV": "preview",
-        "REQUIRE_HEVY_EXERCISES": "1"
+        "STARTER_EXERCISES_ONLY": "1"
       },
       "environment": "preview"
     }
