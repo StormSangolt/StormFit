@@ -27,7 +27,7 @@ describe('rest picker, tapped like on the phone', () => {
     );
 
     // Off: only «Av» is marked and ±15 s cannot be tapped.
-    expect(screen.getByRole('radio', { name: '✓ Av' })).toBeSelected();
+    expect(screen.getByRole('radio', { name: 'Av' })).toBeSelected();
     expect(screen.getByRole('button', { name: '+15 s' })).toBeDisabled();
     expect(screen.getByText('Slå av timer')).toBeOnTheScreen();
 

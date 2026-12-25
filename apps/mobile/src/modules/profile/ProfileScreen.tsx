@@ -12,6 +12,7 @@ import { navPressProps, prefetchRoute, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
 import { EmptyState, MetricRow } from '@/lib/ui';
+import { useToday } from '@/lib/useToday';
 import { kgToDisplayWeight } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
 import { useSyncStatus, workoutSyncProblem } from '@/modules/sync';
@@ -22,7 +23,6 @@ import { localDateKey } from './calendar';
 import { HISTORY_PAGE_SIZE, loadProfileHistory, type ProfileHistory } from './history';
 import { emptyProfileOverview, loadProfileOverview, profileInitials } from './overview';
 import { ProfileWeekCard } from './ProfileWeekCard';
-import { useLocalDayKey } from './useLocalDayKey';
 
 const NO_HISTORY: ProfileHistory = { finishedCount: 0, workouts: [], hasMore: false };
 const WORKOUT_TABLES = ['workouts', 'workout_exercises', 'sets', 'body_measurements'] as const;
@@ -32,6 +32,8 @@ interface ProfileScreenProps {
   deps: RepositoryDeps;
   /** Optional clock override for deterministic tests. */
   today?: Date;
+  /** Workouts that are not in Hevy yet (#22), by id. */
+  hevyProblems?: ReadonlyMap<string, 'waiting' | 'failed'>;
 }
 
 /**
@@ -39,18 +41,18 @@ interface ProfileScreenProps {
  * pending/failed, «This week» strip linking to Calendar, and the user's workout history
  * newest first. More is read from local SQLite when the list reaches the bottom.
  */
-export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
+export function ProfileScreen({ deps, today: todayProp, hevyProblems }: ProfileScreenProps) {
   const { t, i18n } = useTranslation('profile');
   const { session, offline } = useAuth();
   const { colors } = useTheme();
   const userId = session?.user.id;
-  const getNow = () => todayProp ?? deps.now();
-  const dayKey = useLocalDayKey(getNow);
+  const today = useToday(todayProp, deps.now);
+  const dayKey = localDateKey(today);
 
   const [limit, setLimit] = useState(HISTORY_PAGE_SIZE);
   const history = useDbQuery(() => (userId ? loadProfileHistory(deps.db, userId, limit) : NO_HISTORY), [userId, limit]);
   const overview = useDbQuery(
-    () => (userId ? loadProfileOverview(deps.db, userId, getNow()) : emptyProfileOverview(getNow())),
+    () => (userId ? loadProfileOverview(deps.db, userId, today) : emptyProfileOverview(today)),
     [userId, dayKey],
     WORKOUT_TABLES,
   );
@@ -213,7 +215,7 @@ export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
         deps={deps}
         userId={userId}
         dayKey={dayKey}
-        getNow={getNow}
+        getNow={() => today}
         currentWeek={currentWeek}
         onOpenCalendar={() => safePush('/calendar')}
         onOpenDay={({ date, workoutIds }) =>
@@ -246,6 +248,7 @@ export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
               [item.id, ...item.exercises.map((e) => e.id), ...item.exercises.flatMap((e) => e.sets.map((s) => s.id))],
               sync.byEntity,
             )}
+            hevyStatus={hevyProblems?.get(item.id)}
           />
         )}
         ListHeaderComponent={header}

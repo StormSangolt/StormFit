@@ -64,6 +64,24 @@ module.exports = defineConfig([
     },
   },
   {
+    // Top-level files inside a module cannot traverse up one level (`../*`) into a sibling module.
+    files: ['src/modules/*/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/modules/*/*', '../*', '../../*', '../../../*'],
+              message:
+                "Another module may only be used through its public index (e.g. '@/modules/auth'). Inside a module, use relative imports.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Colours live in lib/theme.ts. No hex or rgb(a) literals in app code.
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/lib/theme.ts', 'src/**/__tests__/**'],

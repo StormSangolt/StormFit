@@ -227,4 +227,32 @@ describe('Profile overview & This week card (#191)', () => {
     expect(screen.getByText('0 økter')).toBeTruthy();
     addSpy.mockRestore();
   });
+
+  test('Given Profil stays open across Sunday midnight without backgrounding, when local midnight passes, then the week resets automatically', async () => {
+    logOn(13, 100, 5); // Sunday 13 Dec
+    clock = new Date(2026, 11, 13, 23, 58, 0);
+
+    jest.useFakeTimers();
+    try {
+      const store = createPreferencesStore(memoryStore());
+      await render(
+        <I18nextProvider i18n={i18n}>
+          <PreferencesProvider store={store}>
+            <ProfileScreen deps={deps} />
+          </PreferencesProvider>
+        </I18nextProvider>,
+      );
+
+      expect(screen.getByText('1 økt')).toBeTruthy();
+
+      clock = new Date(2026, 11, 14, 0, 0, 2);
+      await act(async () => {
+        jest.advanceTimersByTime(3 * 60 * 1000);
+      });
+
+      expect(screen.getByText('0 økter')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

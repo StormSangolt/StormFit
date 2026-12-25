@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (93 now): add one sentence when you touch the file.
+Files without a top comment show `—` (88 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -59,7 +59,7 @@ Exports: parseCsv, HEVY_IMPORT_ERRORS, workoutsToCsv, parseHevyCsv, parseHevyDat
 Types: MeasurementsPlan, HevyMeasurement, HevyMeasurementsFile, PickedFile, TextReader, ExerciseLinks, HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote
 
 - `ExerciseLinkList.tsx` The exercises of a Hevy file that the library does not have, each with a search to choose what it is.
-- `HevyImportScreen.tsx` —
+- `HevyImportScreen.tsx` Import screen for Hevy workout and body-measurement CSV exports.
 - `ImportHighlightsView.tsx` The highlights under the result of a workout import, with shortcuts to make routines (#177).
 - `MeasurementsPreview.tsx` What a Hevy measurements file will add (or did add), with what is left out.
 - `csv.ts` A small RFC 4180 CSV reader: comma separated, fields may be quoted, a quote inside a quoted field is doubled, and quote…
@@ -76,14 +76,17 @@ Types: MeasurementsPlan, HevyMeasurement, HevyMeasurementsFile, PickedFile, Text
 
 ## modules/hevySync
 
-Hevy sync: the user's Hevy key, which is kept on the server only.
+Hevy sync: the user's Hevy key, which is kept on the server only, and which workouts are not in Hevy yet.
 
-Exports: HEVY_SYNC_ERRORS, hasHevyKey, removeHevyKey, saveHevyKey, HevyKeyScreen  
-Types: HevyKeyApi
+Exports: HEVY_SYNC_ERRORS, hasHevyKey, removeHevyKey, saveHevyKey, loadHevyStatus, retryHevySync, useHevyProblems, HevyKeyScreen  
+Types: HevyProblem, HevyStatus, HevyProblems, HevyKeyApi
 
 - `HevyKeyScreen.tsx` Hevy key screen (#18): save, replace or remove the key.
 - `errors.ts` Error codes for the hevySync module (SP-HEVY-NNN).
 - `hevyKey.ts` Save, replace and remove the user's Hevy key (#18): it goes straight to the server and is never kept on the phone.
+- `hevyStatus.ts` What became of the workouts sent to Hevy (#22).
+- `requestFailed.ts` Turns a failed request about Hevy sync into a result, and logs it without the key or the server's message.
+- `useHevyProblems.ts` Hook: the user's workouts that are not in Hevy yet, for the history cards (#22).
 
 ## modules/profile
 
@@ -108,7 +111,6 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint
 - `errors.ts` —
 - `history.ts` The user's own training history on Profil: finished workouts only, newest first, a page at a time.
 - `overview.ts` —
-- `useLocalDayKey.ts` —
 
 ## modules/routines
 
@@ -117,7 +119,7 @@ Routines module: the user's workout templates (name, exercises in order, sets pe
 Exports: addToDraft, DEFAULT_SETS, isRoutineNameTaken, MAX_SETS, MIN_SETS, routineDraftFromWorkout, routineExercisesFromWorkout, stepSets, validateRoutineDraft, workoutChangesRoutine, ROUTINE_ERRORS, availableTemplates, isTemplateDayAdded, ROUTINE_TEMPLATES, templateExerciseName, templateToRoutineDraft, addMissingRoutines, deleteRoutine, deleteRoutines, finishWorkoutAndUpdateRoutine, getExerciseDetails, getRoutine, listRoutines, saveRoutine, RoutineEditorScreen, RoutineList, RoutinePreviewScreen, startRoutine  
 Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateDay, RoutineTemplateExercise, RoutineTemplateProgram, TemplateDayId, TemplateProgramId, ExerciseDetails, RepositoryDeps, RoutineExerciseView, RoutineView
 
-- `RoutineEditorScreen.tsx` —
+- `RoutineEditorScreen.tsx` Editor for creating or changing a workout routine, with unsaved-change confirmation on both platforms.
 - `RoutineList.tsx` —
 - `RoutineMenu.tsx` The «⋯» menu of one routine card: edit or delete it (#76).
 - `RoutinePreviewScreen.tsx` —
@@ -193,7 +195,6 @@ Types: ExerciseHeadline, ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, Exe
 - `periods.ts` Stats periods and time buckets: resolves a period to a date range and picks day, week, month or quarter buckets.
 - `prMarks.ts` Pure: which sets in the active workout are personal records, using the rules in records.ts.
 - `records.ts` Pure personal-record detection while logging sets and for a finished workout, against a running baseline.
-- `useToday.ts` Hook: the current local day for screens that stay open, rolling over at midnight and when the app comes back.
 - `workoutsInRange.ts` Finished workouts started in a date range, read from local SQLite (only the range, not the whole history).
 
 ## modules/sync
@@ -222,7 +223,7 @@ Types: OutboxRow, QueuedChange, AdoptResult, AdoptState, EntityDefinition, Entit
 
 Workout module: active workout, set logging, rest timer, notes, finish.
 
-Exports: formatElapsed, addExercisesToWorkout, deleteWorkout, discardWorkout, finishWorkout, finishWorkoutInTx, countFinishedWorkouts, findWorkoutIds, findWorkoutStartSeconds, listFinishedWorkoutIds, moveExercise, removeExercise, replaceExercise, countSetsLostByReplace, updateExerciseNotes, addSet, deleteSet, restoreSet, updateSet, updateSetKind, getActiveWorkoutId, getActiveWorkoutStart, getPreviousSets, getWorkout, getWorkoutView, getWorkoutViews, saveWorkout, saveWorkoutEdits, setWorkoutVisibility, getExerciseInfos, startEmptyWorkout, startWorkoutAgain, startWorkoutFromPlan, detachRoutineFromWorkouts, WORKOUT_ERRORS, clearRejectedValues, WORKOUT_TITLE_MAX, ActiveWorkoutScreen, ReplaceLosesSetsDialog, askStartOverActive, ResumeBubble, SetRow, UndoBar, UNDO_MS, PrNotice, PR_NOTICE_MS, createNotificationAlarm, notificationAlarm, formatRest, RestPicker, RestTimerBar, createRestTimer, endWorkoutAndStopRest, removeExerciseAndStopRest, restSecondsFor, restStore, SET_FIELD_MAX, copyFromPrevious, formatDuration, formatField, fillFromPrevious, formatPreviousSet, hasRequiredValues, isUnusuallyHeavyWeight, parseDecimal, parseDuration, parseField, planSetCommit, requiredFieldsFor, sanitizeFieldInput, setFieldsFor, SOFT_MAX_WEIGHT_KG, summarizeWorkout, WorkoutHistoryCard, WorkoutDetailScreen, WorkoutEditScreen, draftExerciseIds, pickForEdit, setDraftExercises, takePickedForEdit, addDraftExercises, addDraftSet, changeDraftNotes, changeDraftSet, draftFromView, removeDraftExercise, removeDraftSet, dropIndex, moveItem, planDrop, rowOffset, shiftFor, anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFullListStyle, applyKey, NumberKeypad, applyRestChoice, describeRestSelection, getRestSettings, restChoices, setExerciseRest, stepRest, getWeightSuggestions  
+Exports: formatElapsed, addExercisesToWorkout, deleteWorkout, discardWorkout, finishWorkout, finishWorkoutInTx, countFinishedWorkouts, findWorkoutIds, findWorkoutStartSeconds, listFinishedWorkoutIds, moveExercise, removeExercise, replaceExercise, countSetsLostByReplace, updateExerciseNotes, addSet, deleteSet, restoreSet, updateSet, updateSetKind, getActiveWorkoutId, getActiveWorkoutStart, getPreviousSets, getWorkout, getWorkoutView, getWorkoutViews, saveWorkout, saveWorkoutEdits, setWorkoutVisibility, getExerciseInfos, startEmptyWorkout, startWorkoutAgain, startWorkoutFromPlan, detachRoutineFromWorkouts, WORKOUT_ERRORS, clearRejectedValues, WORKOUT_TITLE_MAX, ActiveWorkoutScreen, ReplaceLosesSetsDialog, askStartOverActive, ResumeBubble, SetRow, UndoBar, UNDO_MS, PrNotice, PR_NOTICE_MS, createNotificationAlarm, notificationAlarm, formatRest, RestPicker, RestTimerBar, createRestTimer, endWorkoutAndStopRest, removeExerciseAndStopRest, restSecondsFor, restStore, SET_FIELD_MAX, copyFromPrevious, formatDuration, formatField, fillFromPrevious, formatPreviousSet, hasRequiredValues, isUnusuallyHeavyWeight, parseDecimal, parseDuration, parseField, planSetCommit, requiredFieldsFor, sanitizeFieldInput, setFieldsFor, SOFT_MAX_WEIGHT_KG, summarizeWorkout, WorkoutHistoryCard, WorkoutDetailScreen, WorkoutEditScreen, draftExerciseIds, pickForEdit, setDraftExercises, takePickedForEdit, addDraftExercises, addDraftSet, changeDraftNotes, changeDraftSet, draftFromView, removeDraftExercise, removeDraftSet, dragScrollBounds, dragScrollSpeed, dropIndex, moveItem, planDrop, rowOffset, shiftFor, anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFullListStyle, applyKey, NumberKeypad, applyRestChoice, describeRestSelection, getRestSettings, restChoices, setExerciseRest, stepRest, getWeightSuggestions  
 Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails, SetValues, Tx, WorkoutPlan, RepositoryDeps, Workout, WorkoutComparison, WorkoutExercise, ExerciseArtworkData, WorkoutExerciseView, WorkoutSet, WorkoutView, ClearedValues, PrNoticeData, NotificationApi, RestAlarm, RestState, RestStore, RestTimer, SavedRest, SetCommit, SetField, WorkoutSummary, DraftExercise, EditDraft, ExerciseInfo, DragItem, KeypadDigit, KeypadKey, KeypadOptions, NumberKeypadProps, WeightSuggestion
 
 - `ActiveWorkoutHeader.tsx` Top of the active workout: minimize, elapsed time, «Fullfør» and the live volume and set count.
@@ -301,7 +302,7 @@ Types: Db, AppDb
 
 ## lib
 
-- `ErrorView.tsx` —
+- `ErrorView.tsx` Friendly error fallback screen, route ErrorBoundary and shared non-blocking `notify()` toast.
 - `authRefreshGuard.ts` Wraps fetch so a token renewal that did not reach Supabase Auth counts as «no network» (#245).
 - `crashReporting.ts` —
 - `deps.ts` —
@@ -318,11 +319,12 @@ Types: Db, AppDb
 - `setRules.ts` The one place for which sets count and how volume is summed, for both JS and SQL.
 - `supabase.ts` —
 - `theme.ts` —
+- `ui/AppModal.tsx` React Native's `Modal`, made safe to open right after another one closes on iOS.
 - `ui/Button.tsx` The app's button: filled for the main action, text only for the rest, in two sizes (#224).
 - `ui/Chip.tsx` The app's chip: a choice that is on or off, or a filter button that opens a list and can be cleared (#224).
 - `ui/ClearableTextInput.tsx` —
 - `ui/ConfirmDialog.tsx` App-styled confirmation dialog, and the imperative `confirm()` / `choose()` that open it.
-- `ui/DismissKeyboard.tsx` —
+- `ui/DismissKeyboard.tsx` Wrapper that dismisses an open keyboard or custom keypad when the user taps outside a field (#286).
 - `ui/DragSheet.tsx` Bottom sheet body with a grab handle: drag it down to close, pull up and it gives like a rubber band (#39).
 - `ui/EmptyState.tsx` —
 - `ui/ListRow.tsx` The app's list row: picture, title, second line and value, without a box around it (#224).
@@ -331,10 +333,15 @@ Types: Db, AppDb
 - `ui/ScreenHeader.tsx` The app's top bar: one action on each side and the screen's name in the middle (#224).
 - `ui/SegmentedControl.tsx` —
 - `ui/ShakeView.tsx` A view that shakes sideways each time `shakeKey` changes: invalid input or a failed save (#39).
+- `ui/Toast.tsx` Non-blocking toast banner shown on both iOS and Android, including over modals (#301).
 - `ui/index.ts` —
 - `ui/motion.ts` The app's animation values (#214): fast, normal and one spring.
+- `ui/safeArea.tsx` Safe-area helpers that work inside React Native Modals on iOS and in tests without a root provider.
 - `ui/useDragRelease.ts` Vertical drag with a rubber band past the edge and a spring that keeps the thumb's speed on release (#39).
 - `ui/useShake.ts` —
+- `useLeaveGuard.ts` Lets a route with unsaved edits ask before iOS swipe-back or pull-down removes it (#301).
+- `useScreenFocus.ts` Runs an effect while the screen is in focus.
+- `useToday.ts` Hook: the current local day for screens that stay open, rolling over at midnight and when the app comes back.
 - `uuidv5.ts` Name-based UUIDs (RFC 9562 version 5, SHA-1): the same namespace and name always give the same UUID.
 - `weight.ts` Supported weight display/input units.
 

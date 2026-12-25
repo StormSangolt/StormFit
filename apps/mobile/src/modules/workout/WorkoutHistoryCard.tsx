@@ -20,10 +20,12 @@ interface Props {
   onPress?: (workoutId: string) => void;
   /** Sync problem badge: only when the server rejected a change or it has waited too long. Nothing when sync is fine. */
   syncStatus?: 'stale' | 'failed';
+  /** Not in Hevy yet (#22): `waiting` is tried again by itself. Hidden while the workout has a problem of its own. */
+  hevyStatus?: 'waiting' | 'failed';
 }
 
 /** One saved workout: date, duration, volume and exercises. Tap to inspect; trash button deletes after a confirm. */
-export function WorkoutHistoryCard({ workout: w, onDelete, onPress, syncStatus }: Props) {
+export function WorkoutHistoryCard({ workout: w, onDelete, onPress, syncStatus, hevyStatus }: Props) {
   const { t, i18n } = useTranslation('workout');
   const { colors } = useTheme();
   const { weightUnit } = usePreferences().preferences;
@@ -42,8 +44,11 @@ export function WorkoutHistoryCard({ workout: w, onDelete, onPress, syncStatus }
       if (confirmed) onDelete(w.id);
     });
 
-  const syncBg = syncStatus === 'failed' ? colors.dangerSoft : colors.primarySoft;
-  const syncColor = syncStatus === 'failed' ? colors.danger : colors.primary;
+  // One badge: until the workout is on our server, it cannot be in Hevy either.
+  const badge = syncStatus ? t(`history.sync.${syncStatus}`) : hevyStatus ? t(`history.hevy.${hevyStatus}`) : null;
+  const badgeFailed = (syncStatus ?? hevyStatus) === 'failed';
+  const syncBg = badgeFailed ? colors.dangerSoft : colors.primarySoft;
+  const syncColor = badgeFailed ? colors.danger : colors.primary;
 
   return (
     <PressableScale
@@ -64,9 +69,9 @@ export function WorkoutHistoryCard({ workout: w, onDelete, onPress, syncStatus }
             {date.format(w.startedAt)}
           </Text>
         </View>
-        {syncStatus ? (
+        {badge ? (
           <View style={[styles.syncBadge, { backgroundColor: syncBg }]}>
-            <Text style={[styles.syncText, { color: syncColor }]}>{t(`history.sync.${syncStatus}`)}</Text>
+            <Text style={[styles.syncText, { color: syncColor }]}>{badge}</Text>
           </View>
         ) : null}
         <Pressable

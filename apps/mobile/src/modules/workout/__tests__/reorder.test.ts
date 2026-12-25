@@ -7,6 +7,8 @@ import { exercises } from '@/db/schema';
 import {
   addExercisesToWorkout,
   anchorTop,
+  dragScrollBounds,
+  dragScrollSpeed,
   dropIndex,
   finishWorkout,
   grabOffset,
@@ -230,5 +232,113 @@ describe('dragging a row', () => {
       clearTimeoutSpy.mockRestore();
       jest.useRealTimers();
     }
+  });
+
+  describe('scrolling near the edge', () => {
+    const items = Array.from({ length: 12 }, (_, i) => ({ id: String(i), name: `Exercise ${i}` }));
+    const view = (y: number, h: number) =>
+      ({
+        measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(0, y, 390, h),
+      }) as unknown as ComponentRef<typeof View>;
+
+    /** Grabs row `index` with its center at `y` in a 700 high overlay, with fake frames. */
+    async function grab(index: number, y: number) {
+      const onMove = jest.fn();
+      const hook = await renderHook(() => useExerciseDrag(items, onMove));
+      jest.useFakeTimers();
+      hook.result.current.overlayRef.current = view(0, 700);
+      await act(() => hook.result.current.start(index, y, 0, view(y - 20, 40)));
+      return { ...hook, onMove, drag: () => hook.result.current };
+    }
+    const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+
+    afterEach(() => jest.useRealTimers());
+
+    it('Given more exercises below the screen, when I drag to the bottom and hold, then the list scrolls to its end and the exercise lands last', async () => {
+      const { drag, onMove } = await grab(2, 640);
+      await act(() => drag().update(2, 30));
+      await wait(500);
+      const soon = drag().scrollY.get();
+      expect(soon).toBeGreaterThan(0);
+      await wait(5000);
+      expect(drag().scrollY.get()).toBeGreaterThan(soon);
+      expect(drag().target.get()).toBe(11);
+      // Stopped at the end, with the last row one row above the bottom edge.
+      const atEnd = drag().scrollY.get();
+      expect(616 + (12 - 2) * 56 - atEnd).toBe(700 - 56);
+      await wait(500);
+      expect(drag().scrollY.get()).toBe(atEnd);
+      await act(() => drag().end(2, 30, false));
+      expect(onMove).toHaveBeenCalledWith('2', 11);
+    });
+
+    it('Given more exercises above the screen, when I drag to the top and hold, then the exercise can land first', async () => {
+      const { drag, onMove } = await grab(9, 60);
+      await act(() => drag().update(9, -20));
+      await wait(5000);
+      await act(() => drag().end(9, -20, false));
+      expect(onMove).toHaveBeenCalledWith('9', 0);
+    });
+
+    it('Given the list has scrolled down, when it gets taller and I drag up, then it scrolls back without a jump', async () => {
+      const { drag } = await grab(2, 640);
+      await act(() => drag().update(2, 30));
+      await wait(5000);
+      const before = drag().scrollY.get();
+      drag().overlayHeight.set(1000); // the end of the list is now closer than `before`
+      await act(() => drag().update(2, -600));
+      await wait(50);
+      const after = drag().scrollY.get();
+      expect(after).toBeLessThan(before);
+      expect(before - after).toBeLessThan(40);
+    });
+
+    it('Given I grab an exercise near the bottom, when I hold still or drag up, then the list does not scroll', async () => {
+      const { drag } = await grab(2, 660);
+      await act(() => drag().update(2, 3));
+      await wait(500);
+      await act(() => drag().update(2, -40));
+      await wait(500);
+      expect(drag().scrollY.get()).toBe(0);
+    });
+
+    it('Given the list scrolls, when I move away from the edge, let go or the screen closes, then it stops', async () => {
+      const { drag, unmount } = await grab(2, 640);
+      await act(() => drag().update(2, 30));
+      await wait(300);
+      await act(() => drag().update(2, -200));
+      await wait(50);
+      const stopped = drag().scrollY.get();
+      await wait(500);
+      expect(drag().scrollY.get()).toBe(stopped);
+
+      await act(() => drag().update(2, 30));
+      await wait(100);
+      await act(() => drag().end(2, 30, true));
+      const released = drag().scrollY.get();
+      await wait(1000);
+      expect(drag().scrollY.get()).toBe(released);
+
+      await act(() => drag().start(2, 640, 0, view(620, 40)));
+      expect(drag().scrollY.get()).toBe(0);
+      await act(() => drag().update(2, 30));
+      await wait(100);
+      const { scrollY } = drag();
+      const closed = scrollY.get();
+      expect(closed).toBeGreaterThan(0);
+      await unmount();
+      await wait(500);
+      expect(scrollY.get()).toBe(closed);
+    });
+
+    it('scrolls faster closer to the edge, and only when rows are out of sight', () => {
+      expect(dragScrollSpeed(350, 700, 100)).toBe(0);
+      expect(dragScrollSpeed(690, 700, 100)).toBeGreaterThan(dragScrollSpeed(630, 700, 100));
+      expect(dragScrollSpeed(10, 700, -100)).toBeLessThan(dragScrollSpeed(70, 700, -100));
+      // A new routine's low list has no room for the zones.
+      expect(dragScrollSpeed(200, 210, 100)).toBe(0);
+      // Three rows in the middle of the screen: nothing to scroll to.
+      expect(dragScrollBounds(300, 1, 3, 56, 700)).toEqual({ min: 0, max: 0 });
+    });
   });
 });

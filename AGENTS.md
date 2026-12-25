@@ -45,11 +45,11 @@ Offline-first workout tracker (Hevy-like), npm workspaces:
 - Given/When/Then, one test per acceptance criterion, named after it. Bug fixes get a regression test when practical.
 
 ## UI choices (do not change without an explicit OK)
-Blue theme (not indigo); compact, calm UI. History only on Profile. Notes follow the exercise; rest time is per user and exercise. Android first; Google and email/password sign-in, no Apple.
+Blue theme (not indigo); compact, calm UI. History only on Profile. Notes follow the exercise; rest time is per user and exercise. iOS and Android are equal: every change must work on both, from one codebase. Google and email/password sign-in, no Apple.
 
 ## PRs and merging
 - No AI attribution (Co-Authored-By, «Generated with», session links) in commits, PRs or issues. Commits and PRs are authored by the user.
-- Evidence: screenshots are optional; take them when the user or the agent finds them useful. Sync/db PRs include a short before/after test output.
+- Evidence: screenshots are optional; take them when the user or the agent finds them useful. UI PRs say what was tried on iOS and on Android, or «not tried». Sync/db PRs include a short before/after test output.
 - A model never reviews its own change: work written by Opus is reviewed by Sonnet, and the other way round. The builder fixes the findings, so the reviewer stays independent.
 - Review findings are high (data loss or corruption, broken sync, security/RLS, acceptance criteria not met), medium or low. Fix every high; list medium and low in the PR description.
 - Docs-only PRs and test-only PRs (`npm run pr:guard -- <PR>` says `auto-merge ok`) may be merged when CI is green. Other code PRs fall in two groups:

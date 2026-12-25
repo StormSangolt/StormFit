@@ -1,0 +1,10 @@
+{
+  "extends": "../contracts/tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": [],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["functions/**/*.ts"],
+  "exclude": ["functions/*/index.ts"]
+}

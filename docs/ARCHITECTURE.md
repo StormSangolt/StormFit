@@ -243,29 +243,39 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
 - Today the app reads/writes `workouts` through PostgREST and calls the
   `workouts.publish_workouts_completed` RPC after pushing a finished or edited workout's rows, which stamps
   the server-guarded `workouts.workouts.completed_published_at` column atomically and fans out
-  the workout through `events.publish` (#37): `workout.completed.v1` to `hevy_workout_events`, and `workout.completed.v2`,
-  which is v1 with the ticked sets, to `social_workout_events` (#270). Each queue gets one event per change. Body weight counts in its `totalVolumeKg`, but rounded to 10 kg and moved by up to
+  the workout through `events.publish` (#37): `workout.completed.v2` with the ticked sets to `social_workout_events`
+  (#270), and `workout.completed.v3` to `hevy_workout_events` (#20). v3 also has the title, the notes on exercises and
+  what is needed to find or make each exercise in Hevy; those notes must never go to `social`. Each queue gets one event per change. Body weight counts in its `totalVolumeKg`, but rounded to 10 kg and moved by up to
   7 kg at random (`workouts.shared_body_weight_kg`), so followers cannot work out the exact weight (#259, #276).
   It is drawn once per event, so everyone who sees the workout gets the same volume.
   The user's own screens use the exact, local number.
-  The event is sent again when times, note, visibility, exercises or working sets differ from the last one
-  (`completed_published_content`, a fingerprint); an unchanged workout gives no new event. v2 is also sent alone
-  when only the sets it shows differ, such as a warm-up (`completed_published_sets`), so Hevy gets the same events
-  as before v2. `workouts.publish_missing_sets()` sent v2 once for workouts published before it; those with
+  The events are sent again when times, note, visibility, exercises or ticked sets differ from the last one
+  (`completed_published_content` and `completed_published_sets`, fingerprints); an unchanged workout gives no new event. `workouts.publish_missing_sets()` sent v2 once for workouts published before it; those with
   changes not yet published wait for the app's own call. A published workout
   that becomes `private` is published by a trigger as soon as its row arrives, so a refused set cannot
   keep it visible (#12). `social` and `events` are ready for phases 3–5 and the
   future Edge Functions. Event shapes live in `services/contracts/src/events.ts`.
-- Hevy jobs (#19): pg_cron runs `hevy.consume_workout_events()` every minute. It reads
-  `hevy_workout_events` and makes one `hevy.sync_jobs` row per workout when `hevy.links.enabled` is
-  true for the user, otherwise none. `hevy.processed_events` and the primary key on `workout_id` make
-  repeated events harmless. The job keeps the event's payload in `hevy.sync_jobs.payload`, because
-  `hevy` may not read `workouts`; a later event about the same workout (#12) does not change the job. The worker (#21) must set it to null
-  when the job has succeeded. Handled messages are deleted; one that fails 60 times
-  (about an hour) goes to `pgmq.a_hevy_workout_events`; after fixing the cause, send its `message` again
-  with `pgmq.send('hevy_workout_events', message)`. Nothing sends the jobs to Hevy yet.
+- Hevy jobs (#19): pg_cron runs `hevy.consume_workout_events()` every minute. It reads `hevy_workout_events` and
+  keeps one `hevy.sync_jobs` row per workout with the payload of `workout.completed.v3`, because `hevy` may not read
+  `workouts`. No job is made without an enabled key, for a workout imported from Hevy (version 5 id), or for one that
+  ended over a day before the key was first saved. A newer event replaces the payload until the workout may have been
+  sent; after that a change does not reach Hevy. `workout.deleted.v1` makes a job that is not sent `skipped`.
+  Handled messages are deleted; one that fails 60 times (about an hour) goes to `pgmq.a_hevy_workout_events`; after
+  fixing the cause, send its `message` again with `pgmq.send('hevy_workout_events', message)`.
+- Hevy worker (#20, #21): `hevy.wake_worker()` runs every minute and, when a job is due, calls the Edge Function
+  `hevy-send-workouts` (`services/hevy-sync/functions/`) through pg_net with a shared secret. Without the address and
+  secret in Vault nothing is sent. The function takes one job at a time per user (`hevy.claim_job`, locked for five
+  minutes), finds each exercise in Hevy (Hevy's own id, the one used last time in `hevy.exercise_mappings`, the same
+  name and type, else a new custom exercise), calls `hevy.mark_sending` and posts the workout.
+  Hevy has no idempotency key. `mark_sending` therefore sets `uncertain_since`, which only a refusal (4xx) or success
+  clears; while it is set, the next try first looks for the workout in Hevy's `/v1/workouts/events` by its times.
+  Network faults, 429 and 5xx are tried again after 1, 2, 4 … minutes (at most 6 hours, 20 tries). 401/403 and other
+  4xx fail at once; a new key starts those stopped by the old one. Removing the key deletes the jobs that are not sent,
+  but one Hevy may have is kept as `skipped` without its payload, so it is never sent twice. The payload is null once the workout is sent.
+- Hevy status (#22): the app asks `public.hevy_sync_status()` for the workouts Hevy did not get at the first try, when
+  Profile or the Hevy screen shows, and `public.retry_hevy_sync()` makes them due now. Nothing is stored on the phone.
 - Deleting a row in `auth.users` cascades to everything the user owns in `workouts`, `social` and
-  `hevy`, tombstones included (not `hevy.exercise_mappings`, which has no owner). `routine_exercises.exercise_id` and `workout_exercises.exercise_id`
+  `hevy`, tombstones included. `routine_exercises.exercise_id` and `workout_exercises.exercise_id`
   are checked at commit, so the cascade can remove a custom exercise together with the rows that use
   it. Deleting only an exercise that is in use still fails (23503) (#231).
 - `public.delete_own_account()` takes no argument and deletes only the caller (`auth.uid()`) and

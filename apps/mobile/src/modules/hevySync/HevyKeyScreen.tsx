@@ -1,4 +1,7 @@
-/** Hevy key screen (#18): save, replace or remove the key. A saved key is never shown, only that it exists. */
+/**
+ * Hevy key screen (#18): save, replace or remove the key. A saved key is never shown, only that it exists.
+ * With a key, it also shows how many workouts are sent and what stopped the rest (#22).
+ */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -9,11 +12,14 @@ import { radius, spacing, typography, useTheme } from '@/lib/theme';
 import { Button, confirm, ScreenHeader } from '@/lib/ui';
 
 import { HEVY_SYNC_ERRORS } from './errors';
+import type { HevyStatus } from './hevyStatus';
 
 export interface HevyKeyApi {
   hasKey: () => Promise<Result<boolean>>;
   saveKey: (key: string) => Promise<Result>;
   removeKey: () => Promise<Result>;
+  loadStatus: () => Promise<Result<HevyStatus>>;
+  retrySending: () => Promise<Result>;
 }
 
 interface Props {
@@ -30,6 +36,7 @@ export function HevyKeyScreen({ api, onClose }: Props) {
   const [status, setStatus] = useState<Status>('loading');
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState<HevyStatus | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   // State is one render behind a fast double tap.
   const running = useRef(false);
@@ -64,6 +71,26 @@ export function HevyKeyScreen({ api, onClose }: Props) {
       open = false;
     };
   }, [hasKey, showLoaded]);
+
+  const { loadStatus } = api;
+  useEffect(() => {
+    if (status !== 'saved') return;
+    let open = true;
+    // Without an answer the section is left out: what is said about the key above still holds.
+    void loadStatus().then((result) => {
+      if (open && result.ok) setSending(result.value);
+    });
+    return () => {
+      open = false;
+    };
+  }, [loadStatus, status]);
+
+  const sendAgain = () =>
+    void run(api.retrySending, () => {
+      // Waiting now, so nothing is wrong until the server has tried.
+      setSending((now) => now && { ...now, problems: [] });
+      setMessage({ kind: 'done', text: t('sending.retried') });
+    });
 
   const retry = () => {
     setStatus('loading');
@@ -122,7 +149,7 @@ export function HevyKeyScreen({ api, onClose }: Props) {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
       <ScreenHeader title={t('title')} left={<Button variant="text" size="small" label={t('back')} onPress={onClose} />} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={[typography.body, { color: colors.textMuted }]}>{t('intro')}</Text>
         <Text testID="hevy-key-status" style={[typography.body, styles.status, { color: colors.text }]}>
           {t(`status.${status}`)}
@@ -162,6 +189,24 @@ export function HevyKeyScreen({ api, onClose }: Props) {
           ) : null}
         </View>
         <Button testID="hevy-key-save" label={t(status === 'saved' ? 'replace' : 'save')} onPress={save} disabled={!canSave} />
+        {status === 'saved' && sending ? (
+          <View testID="hevy-sending" style={styles.sending}>
+            <Text style={[typography.body, { color: colors.text }]}>{t('sending.sent', { count: sending.sent })}</Text>
+            {sending.problems.length > 0 ? (
+              <>
+                <Text style={[typography.body, styles.status, { color: colors.danger }]}>
+                  {t('sending.problems', { count: sending.problems.length })}
+                </Text>
+                {[...new Set(sending.problems.map((p) => p.error))].map((error) => (
+                  <Text key={error} style={[typography.caption, { color: colors.textMuted }]}>
+                    {t(`sending.${error}`)}
+                  </Text>
+                ))}
+                <Button testID="hevy-send-again" variant="text" label={t('sending.retry')} onPress={sendAgain} disabled={busy} />
+              </>
+            ) : null}
+          </View>
+        ) : null}
         {status === 'saved' ? (
           <Button testID="hevy-key-remove" variant="text" label={t('remove')} onPress={() => void remove()} disabled={busy} />
         ) : null}
@@ -178,5 +223,6 @@ const styles = StyleSheet.create({
   content: { padding: spacing.screen, gap: 12 },
   status: { fontWeight: '600' },
   input: { minHeight: 52, paddingHorizontal: 14, borderRadius: radius.md, fontSize: 16 },
+  sending: { gap: 8 },
   messageBox: { minHeight: 40 },
 });

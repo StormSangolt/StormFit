@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { Keyboard, Platform } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
@@ -107,5 +108,30 @@ describe('comparison in the finish summary (#154)', () => {
 
     expect(screen.getByTestId('finish-summary')).toBeTruthy();
     expect(screen.queryByTestId('finish-comparison')).toBeNull();
+  });
+
+  it.each([
+    ['ios', false],
+    ['android', true],
+  ] as const)('Given %s, when the keyboard is open, then the numbers above the fields are shown: %s (#301)', async (os, shown) => {
+    const listeners = new Map<string, () => void>();
+    const platform = jest.replaceProperty(Platform, 'OS', os);
+    const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, run: () => void) => {
+      listeners.set(event, run);
+      return { remove: jest.fn() };
+    }) as unknown as typeof Keyboard.addListener);
+    try {
+      await renderSummary(squat('2026-12-01', 100));
+      const duration = i18n.t('workout:field.duration');
+      expect(screen.getByText(duration)).toBeTruthy();
+      await act(async () => listeners.get('keyboardWillShow')?.());
+      expect(screen.queryByText(duration) !== null).toBe(shown);
+      expect(screen.getByText(i18n.t('workout:finish.button'))).toBeTruthy();
+      await act(async () => listeners.get('keyboardWillHide')?.());
+      expect(screen.getByText(duration)).toBeTruthy();
+    } finally {
+      listen.mockRestore();
+      platform.restore();
+    }
   });
 });

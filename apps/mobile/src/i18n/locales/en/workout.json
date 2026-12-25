@@ -116,6 +116,10 @@
     "sync": {
       "stale": "Waiting",
       "failed": "Failed"
+    },
+    "hevy": {
+      "waiting": "Waiting for Hevy",
+      "failed": "Not in Hevy"
     }
   },
   "replace": {
@@ -168,6 +172,8 @@
   },
   "keypad": {
     "next": "Next",
+    "done": "Done",
+    "dismiss": "Hide keypad",
     "backspace": "Delete",
     "decimal": "Decimal point",
     "stepUp": "Increase by {{step}}",

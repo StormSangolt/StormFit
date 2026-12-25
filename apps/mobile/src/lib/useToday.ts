@@ -1,6 +1,8 @@
 /** Hook: the current local day for screens that stay open, rolling over at midnight and when the app comes back. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+
+const defaultNow = () => new Date();
 
 function sameLocalDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -17,13 +19,17 @@ export function msUntilNextLocalDay(now: Date): number {
  * re-query on every render. It moves to the new day at local midnight and when the app returns to the
  * foreground on a later day. With `override` (tests) it returns that and starts no timer or listener.
  */
-export function useToday(override?: Date): Date {
-  const [today, setToday] = useState<Date>(() => override ?? new Date());
+export function useToday(override?: Date, now: () => Date = defaultNow): Date {
+  const nowRef = useRef(now);
+  useEffect(() => {
+    nowRef.current = now;
+  });
+  const [today, setToday] = useState<Date>(() => override ?? now());
 
   useEffect(() => {
     if (override) return undefined;
     const refresh = () => {
-      const current = new Date();
+      const current = nowRef.current();
       setToday((prev) => (sameLocalDay(prev, current) ? prev : current));
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -31,7 +37,7 @@ export function useToday(override?: Date): Date {
       timer = setTimeout(() => {
         refresh();
         schedule();
-      }, msUntilNextLocalDay(new Date()));
+      }, msUntilNextLocalDay(nowRef.current()));
     };
     // The day may already have changed between the first render and this effect.
     refresh();
@@ -41,7 +47,7 @@ export function useToday(override?: Date): Date {
     });
     return () => {
       if (timer) clearTimeout(timer);
-      sub.remove();
+      sub?.remove();
     };
   }, [override]);
 

@@ -78,6 +78,28 @@ npx supabase db push
 npx supabase test db --linked
 ```
 
+### Hevy-worker
+
+Edge Function-en `hevy-send-workouts` sender økter til Hevy. Migreringene alene sender ingenting: det skjer først når adressen og hemmeligheten ligger i Vault. Funksjonen deployes for hånd, også etter endringer i `services/hevy-sync`:
+
+```bash
+npx supabase link --project-ref <ref>
+SECRET=$(openssl rand -hex 32)
+npx supabase secrets set HEVY_WORKER_SECRET="$SECRET"
+npx supabase functions deploy hevy-send-workouts
+```
+
+Slå på sendingen i SQL-editoren (samme hemmelighet; ikke lagre spørringen):
+
+```sql
+select vault.create_secret('https://<ref>.supabase.co/functions/v1/hevy-send-workouts', 'hevy_worker_url');
+select vault.create_secret('<SECRET>', 'hevy_worker_secret');
+```
+
+- **Se hva som venter, før du slår på:** `select workout_id, status, attempts, last_error, next_attempt_at, payload ->> 'title' from hevy.sync_jobs order by created_at desc;`
+- **Stopp all sending:** `delete from vault.secrets where name = 'hevy_worker_url';`
+- **Lokalt:** `npx supabase functions serve --env-file <fil>` med `HEVY_WORKER_SECRET` og `HEVY_API_URL` satt til en falsk server (`services/hevy-sync/test/fakeHevy.ts`). Uten `HEVY_API_URL` går det til den ekte Hevy.
+
 ### Rotere nøkler
 
 - **Databasepassord:** Project Settings → Database → Reset database password, og oppdater `SUPABASE_DB_PASSWORD` i GitHub-secrets.
@@ -98,7 +120,7 @@ EAS oppbevarer signeringsnøkkelen (keystore) — den skal aldri i Git, og må b
 
 ## EAS Update (Expo Go uten Mac)
 
-Publiser en JS-oppdatering til Expo Go-kanalen `go`:
+Publiser en JS-oppdatering for iOS og Android til Expo Go-kanalen `go`:
 
 ```bash
 cd apps/mobile && npm run update:go -- "hva som er nytt"

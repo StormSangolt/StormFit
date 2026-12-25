@@ -113,10 +113,10 @@ select is(
 
 select is(
   (select count(*)::int from pgmq.q_hevy_workout_events
-    where message->>'name' = 'workout.completed.v1'
+    where message->>'name' = 'workout.completed.v3'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'),
   1,
-  'workout.completed.v1 is queued once in hevy_workout_events'
+  'workout.completed.v3 is queued once in hevy_workout_events'
 );
 
 select ok(
@@ -144,15 +144,15 @@ select ok(
 );
 
 select is(
-  (select jsonb_build_object('payload', message->'payload') from pgmq.q_hevy_workout_events
-    where message->>'name' = 'workout.completed.v1'
+  (select jsonb_build_object('payload', (message->'payload') - 'exercises' - 'title') from pgmq.q_hevy_workout_events
+    where message->>'name' = 'workout.completed.v3'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'
     limit 1),
   (select jsonb_build_object('payload', (message->'payload') - 'exercises') from pgmq.q_social_workout_events
     where message->>'name' = 'workout.completed.v2'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'
     limit 1),
-  'apart from the sets, v2 to social says the same as v1 to hevy'
+  'apart from the exercises and the title, v2 to social says the same as v3 to hevy'
 );
 
 -- 4. Re-syncing the workout via PostgREST-style upsert (INSERT ... ON CONFLICT DO UPDATE)
@@ -187,10 +187,10 @@ select is(
 
 select is(
   (select count(*)::int from pgmq.q_hevy_workout_events
-    where message->>'name' = 'workout.completed.v1'
+    where message->>'name' = 'workout.completed.v3'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'),
   1,
-  'hevy_workout_events still holds exactly one workout.completed.v1 after second sync'
+  'hevy_workout_events still holds exactly one workout.completed.v3 after second sync'
 );
 
 -- 5. Authenticated insert cannot forge completed_published_at to suppress publishing.

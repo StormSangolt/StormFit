@@ -93,8 +93,8 @@ select is(
   (select count(*)::int from pgmq.q_hevy_workout_events
     where message->>'name' = 'workout.deleted.v1'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-0000000000e3'),
-  0,
-  'workout.deleted.v1 is not sent to hevy_workout_events'
+  1,
+  'and to hevy_workout_events, so a workout that waits is not sent (#21)'
 );
 select ok(
   (select (message->>'eventId') is not null and (message->>'occurredAt') is not null

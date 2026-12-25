@@ -1,13 +1,13 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { msUntilNextLocalDay, useToday } from '../useToday';
+import { msUntilNextLocalDay, useToday } from '@/lib/useToday';
 
 const EVENING = new Date(2026, 11, 15, 23, 58, 0, 0);
 const NEXT_MORNING = new Date(2026, 11, 16, 7, 30, 0, 0);
 const FIXED = new Date(2026, 4, 31, 12, 0, 0, 0);
 
-describe('Statistikk «now» rolls over at midnight', () => {
+describe('useToday rolls over at midnight', () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
@@ -72,5 +72,19 @@ describe('Statistikk «now» rolls over at midnight', () => {
 
     expect(result.current).toBe(FIXED);
     expect(add).not.toHaveBeenCalled();
+  });
+
+  test('Given a custom clock function, when local midnight passes, then today reads the new date from the clock', async () => {
+    jest.useFakeTimers();
+    let clock = EVENING;
+    const { result } = await renderHook(() => useToday(undefined, () => clock));
+    expect(result.current.getDate()).toBe(15);
+
+    clock = new Date(2026, 11, 16, 0, 0, 2, 0);
+    await act(async () => {
+      jest.advanceTimersByTime(3 * 60 * 1000);
+    });
+
+    expect(result.current.getDate()).toBe(16);
   });
 });

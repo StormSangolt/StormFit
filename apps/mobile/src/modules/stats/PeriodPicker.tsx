@@ -1,11 +1,11 @@
 /** Picker for the stats period: preset periods or a custom date range. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DragSheet } from '@/lib/ui';
+import { AppModal, DragSheet, useSheetInsets } from '@/lib/ui';
 
 import { DayCalendar } from './DayCalendar';
 import { resolveDateRange, STATS_PERIODS, type StatsPeriod } from './periods';
@@ -54,6 +54,7 @@ function parseIsoDate(text: string): Date | null {
 export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, today: todayProp }: Props) {
   const { t } = useTranslation('stats');
   const { colors } = useTheme();
+  const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const today = useMemo(() => todayProp ?? new Date(), [todayProp]);
 
@@ -139,11 +140,11 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
         <Text style={styles.buttonText}>{`${label} ▾`}</Text>
       </Pressable>
       {open ? (
-        <Modal transparent animationType="fade" visible onRequestClose={picking ? () => setPicking(null) : closeSheet}>
+        <AppModal transparent animationType="fade" visible onRequestClose={picking ? () => setPicking(null) : closeSheet}>
           <GestureHandlerRootView style={styles.root}>
-          <View style={styles.backdrop}>
+          <View style={[styles.backdrop, { paddingTop: insets.top }]}>
             <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
-            <DragSheet onDismiss={closeSheet} style={styles.sheet} testID="period-picker-sheet">
+            <DragSheet onDismiss={closeSheet} style={[styles.sheet, { paddingBottom: Math.max(26, insets.bottom + 12) }]} testID="period-picker-sheet">
               {picking ? (
                 <>
                   <View style={styles.calendarHeader}>
@@ -196,7 +197,7 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
             </DragSheet>
           </View>
           </GestureHandlerRootView>
-        </Modal>
+        </AppModal>
       ) : null}
     </>
   );
@@ -257,6 +258,7 @@ function Choice({
       style={[styles.choice, selected && styles.choiceOn]}
       onPress={onPress}
       accessibilityRole="radio"
+      accessibilityLabel={label} // without the hidden ✓
       accessibilityState={{ selected }}
     >
       {/* The ✓ always takes its space, so the buttons never move when one is picked. */}

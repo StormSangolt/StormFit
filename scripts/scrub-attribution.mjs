@@ -2,6 +2,8 @@
 //   npm run scrub:attribution -- 253 254
 // Hidden HTML comments are left as they are.
 import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Each pattern must match the whole line, so text that merely mentions these is kept.
 const PATTERNS = [
@@ -22,20 +24,22 @@ export function scrub(body) {
   return `${kept.join('\n')}\n`;
 }
 
-const numbers = process.argv.slice(2);
-if (numbers.length === 0 || numbers.some((n) => !/^\d+$/.test(n))) {
-  console.error('Usage: npm run scrub:attribution -- <PR or issue number> [...]');
-  process.exit(2);
-}
-for (const number of numbers) {
-  // The issues API covers pull requests too.
-  const path = `repos/{owner}/{repo}/issues/${number}`;
-  const body = JSON.parse(gh(['api', path])).body ?? '';
-  const cleaned = scrub(body);
-  if (cleaned === body) {
-    console.log(`#${number}: nothing to remove`);
-    continue;
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  const numbers = process.argv.slice(2);
+  if (numbers.length === 0 || numbers.some((n) => !/^\d+$/.test(n))) {
+    console.error('Usage: npm run scrub:attribution -- <PR or issue number> [...]');
+    process.exit(2);
   }
-  gh(['api', '-X', 'PATCH', path, '--input', '-'], JSON.stringify({ body: cleaned }));
-  console.log(`#${number}: cleaned`);
+  for (const number of numbers) {
+    // The issues API covers pull requests too.
+    const path = `repos/{owner}/{repo}/issues/${number}`;
+    const body = JSON.parse(gh(['api', path])).body ?? '';
+    const cleaned = scrub(body);
+    if (cleaned === body) {
+      console.log(`#${number}: nothing to remove`);
+      continue;
+    }
+    gh(['api', '-X', 'PATCH', path, '--input', '-'], JSON.stringify({ body: cleaned }));
+    console.log(`#${number}: cleaned`);
+  }
 }
