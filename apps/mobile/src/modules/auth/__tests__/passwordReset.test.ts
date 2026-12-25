@@ -33,6 +33,11 @@ describe('#4 forgotten password', () => {
     expect(mockAuth.resetPasswordForEmail).toHaveBeenCalledWith(EMAIL);
   });
 
+  it('Given a code was just sent, when asking again too soon, then the answer is the same as for an unknown email', async () => {
+    mockAuth.resetPasswordForEmail.mockResolvedValue({ error: { code: 'over_email_send_rate_limit', status: 429 } });
+    await expect(requestPasswordReset(EMAIL)).resolves.toEqual({ ok: true, needsCode: true });
+  });
+
   it('Given the right code, when saving a new password, then I am signed in with it and other phones are signed out', async () => {
     const { temporary, reset } = setUp();
     await expect(reset(EMAIL, '123 456', 'nytt-passord')).resolves.toEqual({ ok: true, needsCode: false });

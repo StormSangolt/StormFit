@@ -108,7 +108,7 @@ export function SignInScreen() {
         () => requestPasswordReset(email),
         () => {
           setCode('');
-          setInfo(t('codeResent'));
+          setInfo(t('resetCodeResent'));
         },
       );
       return;
@@ -290,12 +290,12 @@ export function SignInScreen() {
               <Pressable onPress={resend} disabled={busy}>
                 <Text style={styles.link}>{t('sendNewCode')}</Text>
               </Pressable>
-              <Pressable onPress={() => switchMode('signIn')}>
+              <Pressable onPress={() => switchMode('signIn')} disabled={busy}>
                 <Text style={styles.link}>{t('back')}</Text>
               </Pressable>
             </View>
           ) : (
-            <Pressable onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
+            <Pressable onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')} disabled={busy}>
               <Text style={styles.link}>
                 {mode === 'signIn' ? t('switchToSignUp') : mode === 'forgot' ? t('back') : t('switchToSignIn')}
               </Text>
