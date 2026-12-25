@@ -65,7 +65,7 @@ Produksjon kjører på et Supabase-prosjekt i skyen (gratisnivå, region West EU
 Når endringer i `supabase/` merges til `main`, kjører GitHub-workflowen *Deploy database*:
 1. `supabase db push` mot skyprosjektet.
 2. Eksponerer skjemaene `workouts` og `social` i Data API (samme som `[api] schemas` i `supabase/config.toml`).
-3. Setter innloggingsinnstillingene (Site URL `stormfit://`, ingen ekstra redirect-URL-er, passord minst 8 tegn, e-postmalen med 6-sifret kode fra `supabase/templates/confirmation.html`). Supabase gratis tillater ikke egen e-postmal uten egen SMTP. Inntil SMTP er satt opp og repo-variabelen `AUTH_CUSTOM_SMTP` er `true`, bekreftes kontoer uten e-post (`mailer_autoconfirm`). En endret mal trenger en ny deploy. Tokenet `SUPABASE_ACCESS_TOKEN` må ha *Auth config: write* og *Project admin: write*.
+3. Setter innloggingsinnstillingene (Site URL `stormfit://`, ingen ekstra redirect-URL-er, passord minst 8 tegn, e-postmalene med 6-sifret kode for ny konto og glemt passord fra `supabase/templates/`). Supabase gratis tillater ikke egen e-postmal uten egen SMTP. Inntil SMTP er satt opp og repo-variabelen `AUTH_CUSTOM_SMTP` er `true`, bekreftes kontoer uten e-post (`mailer_autoconfirm`). En endret mal trenger en ny deploy. Tokenet `SUPABASE_ACCESS_TOKEN` må ha *Auth config: write* og *Project admin: write*.
 4. Kjører pgTAP/RLS-testene i en transaksjon som rulles tilbake.
 
 Supabase sin innebygde e-post sender bare til medlemmer av Supabase-organisasjonen, og bare noen få e-poster i timen. Før andre enn Storm skal opprette konto, må vi sette opp egen SMTP.

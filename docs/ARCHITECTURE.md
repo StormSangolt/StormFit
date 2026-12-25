@@ -83,6 +83,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
    session is enough to start, renewal runs in the background, and failures become a coded
    `ErrorView` instead of a hang.
 4. `Stack.Protected` shows tabs and modals when signed in, the sign-in screen when not.
+   «Glemt passord» checks the emailed code and saves the new password with a separate in-memory client; the app
+   signs in after that, and then signs out the user's other phones.
 5. `TabsLayout` starts persistence wiring: `useAdoptLocalUser` (moves offline-mode data to the
    account at first sign-in, queued changes included), `useOutboxSync`, and the active-workout resume bubble.
 

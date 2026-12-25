@@ -252,6 +252,11 @@ otp_expiry = 3600
 subject = "Din StormFit-kode"
 content_path = "./supabase/templates/confirmation.html"
 
+# «Glemt passord» works the same way: a code, no link.
+[auth.email.template.recovery]
+subject = "Nytt passord i StormFit"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
