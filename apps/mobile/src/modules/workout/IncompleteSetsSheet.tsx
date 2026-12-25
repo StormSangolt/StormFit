@@ -1,9 +1,9 @@
 /** Sheet from «Fullfør» listing unfinished sets so each can be filled, ticked or removed. */
 import { BlurView } from 'expo-blur';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useMemo, useRef } from 'react';
+import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
@@ -13,9 +13,15 @@ import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { DismissKeyboard, DragSheet, LIST_EXITING, LIST_LAYOUT, PressableScale } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
+import { KeypadPanel } from './KeypadPanel';
+import { NumberKeypad, type NumberKeypadProps } from './NumberKeypad';
 import type { SetValues, WorkoutSet, WorkoutView } from './storage';
 import { SetRow } from './SetRow';
 import { requiredFieldsFor, type SetField, setFieldsFor } from './setFields';
+import { useKeypad } from './useKeypad';
+
+/** Room kept above the set being filled in, so its exercise name usually shows too. */
+const SCROLL_MARGIN = 60;
 
 interface Props {
   workout: WorkoutView;
@@ -60,6 +66,18 @@ export function IncompleteSetsSheet({
     if (allOk) Keyboard.dismiss();
     return allOk;
   };
+  const { keypad, onKeypad } = useKeypad();
+  const contentRef = useRef<ComponentRef<typeof View>>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const rowsRef = useRef(new Map<string, ComponentRef<typeof View>>());
+  // The keypad takes room from the list, so the set being filled in must be brought back into view (#327).
+  const showFocusedSet = () => {
+    const row = keypad && rowsRef.current.get(keypad.setId);
+    if (!row || !contentRef.current) return;
+    row.measureLayout(contentRef.current, (_x, y) =>
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - SCROLL_MARGIN), animated: true }),
+    );
+  };
   const handleClose = () => {
     if (!flushPendingEdits()) return;
     onClose();
@@ -90,7 +108,7 @@ export function IncompleteSetsSheet({
         : null;
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={handleClose}>
+    <Modal testID="incomplete-sets-modal" transparent animationType="fade" onRequestClose={keypad ? () => Keyboard.dismiss() : handleClose}>
       <GestureHandlerRootView style={styles.root}>
       {/* Same frosted look as moving exercises; Android's blur hides what is under it, so a tint there. */}
       {Platform.OS === 'ios' ? (
@@ -105,11 +123,13 @@ export function IncompleteSetsSheet({
             <Text style={styles.title}>{title}</Text>
             {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
             <ScrollView
+              ref={scrollRef}
               style={styles.list}
-              contentContainerStyle={styles.listContent}
+              onLayout={showFocusedSet}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             >
+              <View ref={contentRef} style={styles.listContent}>
               {/* Removed sets and exercises fade out and the rest glides up, instead of vanishing at once. */}
               {groups.map(({ exercise, open }) => {
                 const fields = setFieldsFor(exercise.type);
@@ -137,6 +157,12 @@ export function IncompleteSetsSheet({
                     </View>
                     {open.map(({ set, i }) => (
                       <Animated.View key={set.id} layout={LIST_LAYOUT} exiting={LIST_EXITING}>
+                        <View
+                          ref={(row) => {
+                            if (row) rowsRef.current.set(set.id, row);
+                            else rowsRef.current.delete(set.id);
+                          }}
+                        >
                         <IncompleteSetRow
                           index={i}
                           set={set}
@@ -147,13 +173,18 @@ export function IncompleteSetsSheet({
                           onChangeSet={onChangeSet}
                           onDeleteSet={onDeleteSet}
                           onRegisterFlusher={registerFlusher}
+                          onKeypad={onKeypad}
                         />
+                        </View>
                       </Animated.View>
                     ))}
                   </Animated.View>
                 );
               })}
+              </View>
             </ScrollView>
+            {/* The keypad takes the place of the buttons, so the list keeps as much room as it can. */}
+            {keypad ? null : (
             <View style={styles.buttons}>
               <Pressable style={[styles.button, styles.secondary]} onPress={handleClose} accessibilityRole="button">
                 <Text style={styles.secondaryText}>{t('finish.continue')}</Text>
@@ -166,7 +197,15 @@ export function IncompleteSetsSheet({
                 <Text style={styles.primaryText}>{t('finish.confirm')}</Text>
               </PressableScale>
             </View>
+            )}
           </DismissKeyboard>
+          {keypad ? (
+            <View style={styles.keypad}>
+              <KeypadPanel>
+                <NumberKeypad {...keypad.props} />
+              </KeypadPanel>
+            </View>
+          ) : null}
         </DragSheet>
       </View>
       </GestureHandlerRootView>
@@ -184,6 +223,7 @@ function IncompleteSetRow({
   onChangeSet,
   onDeleteSet,
   onRegisterFlusher,
+  onKeypad,
 }: {
   index: number;
   set: WorkoutSet;
@@ -194,7 +234,14 @@ function IncompleteSetRow({
   onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
   onDeleteSet: (setId: string) => void;
   onRegisterFlusher: (setId: string, flush: (() => boolean) | null) => void;
+  onKeypad: (setId: string, keypad: NumberKeypadProps | null) => void;
 }) {
+  const inputsRef = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
+  const registerInput = useCallback((i: number, input: ComponentRef<typeof TextInput> | null) => {
+    inputsRef.current[i] = input;
+  }, []);
+  // «Neste» goes through the fields of the set; after the last one the keypad closes.
+  const focusNext = useCallback((i: number) => inputsRef.current[i + 1]?.focus(), []);
   const onChange = useCallback(
     (values: Partial<SetValues>, completed?: boolean) => onChangeSet(set.id, values, completed),
     [onChangeSet, set.id],
@@ -217,6 +264,9 @@ function IncompleteSetRow({
       onChange={onChange}
       onDelete={onDelete}
       registerFlush={registerFlush}
+      registerInput={registerInput}
+      onSubmitField={focusNext}
+      onKeypad={onKeypad}
     />
   );
 }
@@ -255,6 +305,7 @@ const createStyles = (colors: ThemeColors) =>
   exerciseName: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 2 },
   exerciseRemove: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
   removePressed: { opacity: 0.6 },
+  keypad: { paddingBottom: 24, backgroundColor: colors.background },
   buttons: { flexDirection: 'row', gap: 8, marginTop: 6 },
   button: { flex: 1, minHeight: 46, paddingVertical: 12, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   secondary: { backgroundColor: colors.neutral },
