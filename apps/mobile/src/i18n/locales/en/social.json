@@ -1,6 +1,7 @@
 {
   "back": "Back",
   "search": {
+    "you": "You",
     "title": "Find people",
     "placeholder": "Search by username",
     "hint": "Type at least two characters of the username.",

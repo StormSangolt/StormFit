@@ -25,4 +25,5 @@ export const appRestTimer = createRestTimer({
   alarm: createGatedRestAlarm(baseAlarm, () => defaultPreferencesStore.get().restSoundEnabled),
   // Read only after the local database is migrated (appRestTimer.setUser() in the root layout, after sign-in is known).
   store: restStore(db),
+  defer: (save) => void setTimeout(save, 50),
 });

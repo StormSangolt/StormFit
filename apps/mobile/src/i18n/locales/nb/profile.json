@@ -140,6 +140,7 @@
     "weightLabel": "Vekt ({{unit}})",
     "dateLabel": "Dato",
     "save": "Lagre",
+    "saved": "Vekt lagret for {{date}}",
     "invalid": "Skriv inn en vekt mellom {{min}} og {{max}} {{unit}}.",
     "futureDate": "Datoen kan ikke være etter i dag.",
     "chartTitle": "Utvikling",

@@ -205,6 +205,23 @@ const SWIPE_VELOCITY_THRESHOLD = 450;
 const SWIPE_DISTANCE_RATIO = 0.25;
 const MIN_WIDTH_SWIPE_DISTANCE = 60;
 
+/** Finished workouts per year, and the year with most of them (the newest wins a tie). */
+export function countWorkoutsByYear(
+  workouts: readonly Pick<CalendarWorkout, 'startedAt'>[],
+  currentYear: number,
+): { countsByYear: Map<number, number>; best: { year: number; count: number } } {
+  const countsByYear = new Map<number, number>();
+  for (const w of workouts) {
+    const year = w.startedAt.getFullYear();
+    countsByYear.set(year, (countsByYear.get(year) ?? 0) + 1);
+  }
+  let best = { year: currentYear, count: countsByYear.get(currentYear) ?? 0 };
+  for (const [year, count] of countsByYear) {
+    if (count > best.count || (count === best.count && year > best.year)) best = { year, count };
+  }
+  return { countsByYear, best };
+}
+
 /**
  * Resolves a horizontal swipe gesture in the month calendar into a month step:
  * -1 = previous month (swipe right), +1 = next month (swipe left), 0 = stay.
