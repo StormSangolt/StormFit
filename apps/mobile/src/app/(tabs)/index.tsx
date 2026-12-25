@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { spacing, type ThemeColors, TOUCH_TARGET, useTheme } from '@/lib/theme';
 import { Button, ScreenSafeArea } from '@/lib/ui';
 import { useAuth } from '@/modules/auth';
+import { UsernamePrompt } from '@/modules/profile';
 import { FeedList, loadFeed } from '@/modules/social';
 
 export default function HomeScreen() {
@@ -38,6 +39,7 @@ export default function HomeScreen() {
           />
         )}
       </View>
+      {offline || !userId ? null : <UsernamePrompt key={`username-${userId}`} userId={userId} />}
       {/* The key drops one account's feed when another signs in. */}
       {offline || !userId ? empty : (
         <FeedList
