@@ -171,6 +171,7 @@ export function createRestTimer(deps: {
       if (!saved) return;
       if (next === null || saved.userId !== next || saved.endsAt.getTime() <= deps.now().getTime()) {
         // No one signed in, someone else's rest, or one that ran out: drop it and its alarm.
+        deps.countdown?.hide();
         if (saved.alarmId) void deps.alarm.cancel(saved.alarmId).catch(() => undefined);
         return void persist(null);
       }

@@ -63,10 +63,19 @@ describe('rest countdown notification (#295)', () => {
     expect(calls).toEqual(['show 40', 'hide']);
   });
 
+  it('Given the app was closed during a rest, when someone else signs in, then the old countdown goes away', () => {
+    const saved = { endsAt: at(40), totalS: 90, sourceId: null, alarmId: 'alarm-1', userId: 'u1' };
+    const { timer, calls } = setup({ store: { load: () => saved, save: () => undefined } });
+    timer.setUser('u2');
+    expect(calls).toEqual(['hide']);
+  });
+
   it('Given the alert is turned off in settings, then no countdown is shown', () => {
     const native: jest.Mocked<NativeRestCountdown> = { show: jest.fn(), hide: jest.fn() };
     createRestCountdown(native, text, () => false).show(at(90), null);
     expect(native.show).not.toHaveBeenCalled();
+    // One that is already there goes away, so it never shows an old time.
+    expect(native.hide).toHaveBeenCalledTimes(1);
     createRestCountdown(native, text, () => true).show(at(90), null);
     expect(native.show).toHaveBeenCalledWith(at(90).getTime(), 'Hvile', 'Nedtelling for hvile');
   });

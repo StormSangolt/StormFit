@@ -28,17 +28,20 @@ export function createRestCountdown(
       log.warn('rest countdown: the notification failed', { error, flow: 'restTimer', operation });
     }
   };
+  const hide = () => {
+    if (native) guarded('hide', () => native.hide());
+  };
   return {
     show: (endsAt, sourceId) => {
-      if (!native || !isEnabled()) return;
+      if (!native) return;
+      // Turned off during a rest: the one already shown would keep the old time.
+      if (!isEnabled()) return hide();
       guarded('show', () => {
         const { title, channelName } = text(sourceId);
         native.show(endsAt.getTime(), title, channelName);
       });
     },
-    hide: () => {
-      if (native) guarded('hide', () => native.hide());
-    },
+    hide,
   };
 }
 
