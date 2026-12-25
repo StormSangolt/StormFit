@@ -9,7 +9,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { type ThemeColors, useTheme } from '@/lib/theme';
 import { FAST_MS, NORMAL_MS } from '@/lib/ui';
 
-import { dropIndex, moveItem, planDrop, rowOffset } from './reorder';
+import { dragScrollBounds, dragScrollSpeed, dropIndex, moveItem, planDrop, rowOffset } from './reorder';
 
 const ROW_HEIGHT = 48;
 const GAP = 8;
@@ -52,6 +52,9 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
   // The index the anchor belongs to. Kept after a drop, so rows stay put while the layer fades out.
   const anchorIndex = useSharedValue(0);
   const overlayTop = useSharedValue(0);
+  const overlayHeight = useSharedValue(0);
+  // How far the names have scrolled under the held one. Kept after a drop, like the anchor.
+  const scrollY = useSharedValue(0);
   const overlayRef = useRef<ComponentRef<typeof View>>(null);
 
   const itemsRef = useRef(items);
@@ -81,9 +84,60 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
   }, []);
   useEffect(() => cancelClearOrder, [cancelClearOrder]);
 
+  const fingerDy = useRef(0);
+  const scrollFrame = useRef<number | null>(null);
+  const stopScroll = useCallback(() => {
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = null;
+  }, []);
+  useEffect(() => stopScroll, [stopScroll]);
+
+  const updateTarget = useCallback(
+    (index: number) => {
+      const next = dropIndex(index, fingerDy.current + scrollY.get(), STEP, itemsRef.current.length);
+      if (next !== target.get()) {
+        target.set(next);
+        void Haptics.selectionAsync();
+      }
+    },
+    [scrollY, target],
+  );
+
+  /** Scrolls the names while the held row is near the top or bottom; stops by itself away from it or at the end. */
+  const scrollNearEdge = useCallback(
+    (index: number) => {
+      if (scrollFrame.current !== null) return;
+      let last: number | null = null;
+      const tick = (time: number) => {
+        scrollFrame.current = null;
+        const height = overlayHeight.get();
+        const dy = fingerDy.current;
+        const speed = height > 0 ? dragScrollSpeed(anchorY.get() + dy + ROW_HEIGHT / 2, height, dy) : 0;
+        if (speed === 0) return;
+        const { min, max } = dragScrollBounds(anchorY.get(), index, itemsRef.current.length, STEP, height);
+        const from = scrollY.get();
+        // A late frame moves at most two frames' worth, so the list never jumps.
+        const elapsed = last === null ? 0 : Math.min(32, time - last);
+        const to = Math.max(min, Math.min(max, from + (speed * elapsed) / 1000));
+        if (speed > 0 ? from >= max : from <= min) return;
+        last = time;
+        if (to !== from) {
+          scrollY.set(to);
+          updateTarget(index);
+        }
+        scrollFrame.current = requestAnimationFrame(tick);
+      };
+      scrollFrame.current = requestAnimationFrame(tick);
+    },
+    [anchorY, overlayHeight, scrollY, updateTarget],
+  );
+
   const start = useCallback(
     (index: number, fingerY: number, fingerToCenter: number, handleView?: ComponentRef<typeof View> | null) => {
       cancelClearOrder();
+      stopScroll();
+      fingerDy.current = 0;
+      scrollY.set(0);
       Keyboard.dismiss();
       anchorY.set(anchorTop(fingerY, overlayTop.get(), fingerToCenter));
       anchorIndex.set(index);
@@ -93,8 +147,9 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
       dragY.set(0);
       // Re-measure overlay and handle in the same window coordinate space at drag start
       // so modal transitions and Android edge-to-edge / RNGH coordinate origins never drift.
-      overlayRef.current?.measureInWindow?.((_ox, oy) => {
+      overlayRef.current?.measureInWindow?.((_ox, oy, _ow, oh) => {
         overlayTop.set(oy);
+        overlayHeight.set(oh);
         if (active.get() !== index) return;
         if (handleView?.measureInWindow) {
           handleView.measureInWindow((_hx, hy, _hw, hh) => {
@@ -108,25 +163,24 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
       zoom.set(withTiming(1, { duration: NORMAL_MS }));
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     },
-    [cancelClearOrder, anchorY, overlayTop, anchorIndex, active, target, dragY, zoom],
+    [cancelClearOrder, stopScroll, scrollY, anchorY, overlayTop, overlayHeight, anchorIndex, active, target, dragY, zoom],
   );
 
   const update = useCallback(
     (index: number, dy: number) => {
       dragY.set(dy);
-      const next = dropIndex(index, dy, STEP, itemsRef.current.length);
-      if (next !== target.get()) {
-        target.set(next);
-        void Haptics.selectionAsync();
-      }
+      fingerDy.current = dy;
+      updateTarget(index);
+      scrollNearEdge(index);
     },
-    [dragY, target],
+    [dragY, updateTarget, scrollNearEdge],
   );
 
   const end = useCallback(
     (index: number, dy: number, canceled: boolean) => {
+      stopScroll();
       const currentItems = itemsRef.current;
-      const to = planDrop(index, dy, STEP, currentItems.length, canceled);
+      const to = planDrop(index, dy + scrollY.get(), STEP, currentItems.length, canceled);
       const item = currentItems[index];
       if (item && to !== null) {
         dropped.current = true;
@@ -144,7 +198,7 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
         setOrder(null);
       }, NORMAL_MS);
     },
-    [cancelClearOrder, active, target, dragY, zoom],
+    [cancelClearOrder, stopScroll, scrollY, active, target, dragY, zoom],
   );
 
   return useMemo(
@@ -158,12 +212,14 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
       anchorY,
       anchorIndex,
       overlayTop,
+      overlayHeight,
+      scrollY,
       overlayRef,
       start,
       update,
       end,
     }),
-    [order, active, target, dragY, zoom, anchorY, anchorIndex, overlayTop, start, update, end],
+    [order, active, target, dragY, zoom, anchorY, anchorIndex, overlayTop, overlayHeight, scrollY, start, update, end],
   );
 }
 
@@ -210,8 +266,12 @@ export function DragOverlay({ drag }: { drag: ExerciseDrag }) {
   const { colors, scheme } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const fade = useAnimatedStyle(() => ({ opacity: drag.zoom.get() }));
-  const { overlayRef, overlayTop } = drag;
-  const measure = () => overlayRef.current?.measureInWindow((_x, y) => overlayTop.set(y));
+  const { overlayRef, overlayTop, overlayHeight } = drag;
+  const measure = () =>
+    overlayRef.current?.measureInWindow((_x, y, _w, h) => {
+      overlayTop.set(y);
+      overlayHeight.set(h);
+    });
   return (
     <View ref={overlayRef} pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={measure}>
       {drag.order && (
@@ -234,7 +294,7 @@ export function DragOverlay({ drag }: { drag: ExerciseDrag }) {
 type Styles = ReturnType<typeof createStyles>;
 
 function OverlayRow({ name, index, drag, styles }: { name: string; index: number; drag: ExerciseDrag; styles: Styles }) {
-  const { active, target, dragY, zoom, anchorY, anchorIndex } = drag;
+  const { active, target, dragY, zoom, anchorY, anchorIndex, scrollY } = drag;
   const style = useAnimatedStyle(() => {
     const held = active.get();
     const dragging = held === index;
@@ -243,6 +303,8 @@ function OverlayRow({ name, index, drag, styles }: { name: string; index: number
       top: anchorY.get(),
       zIndex: dragging ? 10 : 1,
       transform: [
+        // The held row stays under the finger; the others scroll past it.
+        { translateY: dragging ? 0 : -scrollY.get() },
         { translateY: dragging ? dragY.get() : held < 0 ? offset : withTiming(offset, { duration: FAST_MS }) },
         { scale: dragging ? 1.06 : 0.96 + 0.04 * zoom.get() },
       ],

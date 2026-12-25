@@ -114,7 +114,7 @@ export {
   type EditDraft,
   type ExerciseInfo,
 } from './editDraft';
-export { dropIndex, moveItem, planDrop, rowOffset, shiftFor } from './reorder';
+export { dragScrollBounds, dragScrollSpeed, dropIndex, moveItem, planDrop, rowOffset, shiftFor } from './reorder';
 export { anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFullListStyle, type DragItem } from './ExerciseDrag';
 export { applyKey, type KeypadDigit, type KeypadKey, type KeypadOptions } from './keypad';
 export { NumberKeypad, type NumberKeypadProps } from './NumberKeypad';

@@ -43,3 +43,35 @@ export function rowOffset(index: number, anchorIndex: number, held: number, targ
   'worklet';
   return index - anchorIndex + (held < 0 ? 0 : shiftFor(index, held, target));
 }
+
+/** Height of the area at the top and bottom of the overlay where a dragged row scrolls the list. */
+const SCROLL_ZONE = 88;
+/** Finger travel towards an edge before it scrolls, so just grabbing a row near the edge does not. */
+const SCROLL_START = 8;
+/** Scroll speed at the start of the zone and at the edge itself, in points per second. */
+const SCROLL_MIN = 60;
+const SCROLL_MAX = 520;
+
+/**
+ * Scroll speed in points per second while a row is held: positive down the list, negative up,
+ * 0 away from the edges. `center` is the held row's center in the overlay, `dy` the finger's
+ * travel since the row was grabbed. Faster the closer to the edge.
+ */
+export function dragScrollSpeed(center: number, height: number, dy: number): number {
+  const speed = (depth: number) => SCROLL_MIN + (SCROLL_MAX - SCROLL_MIN) * Math.min(1, depth / SCROLL_ZONE);
+  const intoBottom = center - (height - SCROLL_ZONE);
+  if (dy > SCROLL_START && intoBottom > 0) return speed(intoBottom);
+  const intoTop = SCROLL_ZONE - center;
+  if (dy < -SCROLL_START && intoTop > 0) return -speed(intoTop);
+  return 0;
+}
+
+/**
+ * How far the list may scroll while dragging: until the first or last row is one row from the
+ * edge, where the finger can reach it. 0 in a direction where every row already shows.
+ */
+export function dragScrollBounds(anchorTop: number, anchorIndex: number, count: number, rowHeight: number, height: number) {
+  const firstTop = anchorTop - anchorIndex * rowHeight;
+  const lastBottom = anchorTop + (count - anchorIndex) * rowHeight;
+  return { min: Math.min(0, firstTop - rowHeight), max: Math.max(0, lastBottom + rowHeight - height) };
+}
