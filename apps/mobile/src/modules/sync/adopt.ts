@@ -15,6 +15,7 @@ import {
 } from '@/lib/importedIds';
 
 import { ENTITIES, remoteColumn, SYNCED_ENTITIES } from './entities';
+import { renamePendingPublishes } from './pendingPublishes';
 
 /** Payload fields that name the user who owns a row, in the remote shape. */
 const OWNER_FIELDS = [
@@ -198,6 +199,7 @@ function rekeyImportedWorkouts(tx: Tx, fromUserId: string, toUserId: string): vo
   }
 
   rewriteQueuedIds(tx, newIds, dropped);
+  renamePendingPublishes(tx, newIds);
 }
 
 /** Points queued changes at the new ids, and removes those of rows that were dropped. */

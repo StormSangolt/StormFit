@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import type { Visibility } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
@@ -13,6 +14,7 @@ import { formatVolume, type WeightUnit } from '@/lib/weight';
 import { formatElapsed } from './format';
 import type { ExerciseComparison, FinishDetails, WorkoutComparison, WorkoutView } from './storage';
 import { summarizeWorkout } from './summary';
+import { VisibilityPicker } from './VisibilityPicker';
 
 interface Props {
   workout: WorkoutView;
@@ -20,6 +22,8 @@ interface Props {
   compare?: (workout: WorkoutView) => WorkoutComparison | null;
   onBack: () => void;
   onSave: (details: FinishDetails) => void;
+  /** Keeps the choice of who can see the workout when the sheet is closed without finishing (#12). */
+  onChangeVisibility?: (visibility: Visibility) => void;
   /** «Lagre som rutine»: saves this workout as a new routine inline without leaving the summary (#292). */
   onSaveAsRoutine?: (workout: WorkoutView, name: string) => Result<unknown>;
   /** Set when this workout was already saved as a routine, so reopening the sheet cannot save it twice. */
@@ -32,13 +36,14 @@ interface Props {
 
 /**
  * Shown on «Fullfør» before saving (#24): duration, volume, sets, exercises,
- * plus optional title and session note. Back keeps the workout active.
+ * plus optional title and session note, and who can see it (#12). Back keeps the workout active.
  */
 export function FinishSummarySheet({
   workout,
   compare,
   onBack,
   onSave,
+  onChangeVisibility,
   onSaveAsRoutine,
   savedRoutineName: alreadySavedName = null,
   routineNameTakenCode,
@@ -50,12 +55,18 @@ export function FinishSummarySheet({
   const { weightUnit } = usePreferences().preferences;
   const [title, setTitle] = useState(workout.title ?? '');
   const [notes, setNotes] = useState(workout.notes ?? '');
+  const [visibility, setVisibility] = useState(workout.visibility);
   const [savingRoutine, setSavingRoutine] = useState(false);
   const [routineName, setRoutineName] = useState('');
   const [shakeKey, setShakeKey] = useState(0);
   const [routineError, setRoutineError] = useState<string | null>(null);
   const [savedRoutineName, setSavedRoutineName] = useState<string | null>(alreadySavedName);
   const comparison = useMemo(() => compare?.(workout) ?? null, [compare, workout]);
+
+  const changeVisibility = (next: Visibility) => {
+    setVisibility(next);
+    onChangeVisibility?.(next);
+  };
 
   const openSaveRoutine = () => {
     const suggestedDate = new Intl.DateTimeFormat(i18n.language, {
@@ -164,6 +175,8 @@ export function FinishSummarySheet({
                 />
               </View>
 
+              <VisibilityPicker value={visibility} onChange={changeVisibility} />
+
               <View style={styles.exerciseList}>
                 {doneExercises.map((e) => (
                   <Text key={e.id} style={styles.exerciseLine}>
@@ -239,7 +252,7 @@ export function FinishSummarySheet({
             {onSaveAndUpdateRoutine ? (
               <Pressable
                 style={({ pressed }) => [styles.updateRoutineButton, pressed && styles.pressedSoft]}
-                onPress={() => onSaveAndUpdateRoutine({ title, notes })}
+                onPress={() => onSaveAndUpdateRoutine({ title, notes, visibility })}
                 accessibilityRole="button"
               >
                 <Text style={styles.updateRoutineText}>{t('finish.finishAndUpdateRoutine')}</Text>
@@ -256,7 +269,7 @@ export function FinishSummarySheet({
               </Pressable>
               <PressableScale
                 style={({ pressed }) => [styles.button, styles.primary, pressed && styles.primaryPressed]}
-                onPress={() => onSave({ title, notes })}
+                onPress={() => onSave({ title, notes, visibility })}
                 accessibilityRole="button"
               >
                 <Text style={styles.primaryText}>{t('finish.button')}</Text>

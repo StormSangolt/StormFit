@@ -4,7 +4,8 @@
  */
 import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
-import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { exercises, sets, type Visibility, workoutExercises, workouts } from '@/db/schema';
+import { isDerivedId } from '@/lib/importedIds';
 import { fail, ok, type Result } from '@/lib/result';
 import { queueDelete, queueWorkoutCompletedPublish } from '@/modules/sync';
 
@@ -125,8 +126,8 @@ function trimOrNull(value: string | null | undefined): string | null {
 /**
  * Finishes the user's active workout inside the caller's transaction: drops
  * sets that were not ticked and exercises left without sets, renumbers what
- * remains, and sets `ended_at` along with any optional `title` and `notes`
- * from the finish summary (#24). A workout with no ticked sets is not
+ * remains, and sets `ended_at` along with any optional `title`, `notes` (#24)
+ * and `visibility` (#12) from the finish summary. A workout with no ticked sets is not
  * finished (discard it instead).
  */
 export function finishWorkoutInTx(
@@ -195,7 +196,7 @@ export function finishWorkoutInTx(
     startedAt: workout.startedAt,
     endedAt: now < workout.startedAt ? workout.startedAt : now,
     notes: details?.notes !== undefined ? trimOrNull(details.notes) : workout.notes,
-    visibility: workout.visibility,
+    visibility: details?.visibility ?? workout.visibility,
   });
   queueWorkoutCompletedPublish(tx, workout.id);
   return ok();
@@ -208,6 +209,19 @@ export function finishWorkout(
   details?: FinishDetails,
 ): Result {
   return deps.db.transaction((tx): Result => finishWorkoutInTx(tx, deps, userId, workoutId, details));
+}
+
+/**
+ * Keeps who can see the active workout (#12) as soon as it is chosen, so leaving the finish
+ * summary never turns «Bare meg» back into «Følgere».
+ */
+export function setWorkoutVisibility(deps: RepositoryDeps, userId: string, workoutId: string, visibility: Visibility): Result {
+  return deps.db.transaction((tx): Result => {
+    const workout = readOwnActiveWorkout(tx, userId, workoutId);
+    if (!workout) return fail(WORKOUT_ERRORS.notActive);
+    if (workout.visibility !== visibility) writeWorkout(tx, deps, { ...workout, visibility });
+    return ok();
+  });
 }
 
 /** Deletes the user's active workout with everything in it. */
@@ -240,6 +254,8 @@ export function deleteWorkout(deps: RepositoryDeps, userId: string, workoutId: s
  * value are left out, and exercises left without sets go, as when finishing.
  * Fails with `notSaved` unless it is the user's finished workout, and with
  * `noCompletedSets` when nothing would be left (delete the workout instead).
+ * A changed workout is published again once it has synced (#12); the server skips it
+ * when nothing others can see has changed.
  */
 export function saveWorkoutEdits(deps: RepositoryDeps, userId: string, draft: EditDraft): Result {
   return deps.db.transaction((tx): Result => {
@@ -279,18 +295,24 @@ export function saveWorkoutEdits(deps: RepositoryDeps, userId: string, draft: Ed
     const openedItemIds = new Set(draft.baseline.itemIds);
     const openedSetIds = new Set(draft.baseline.setIds);
 
+    let changed = false;
     for (const item of oldItems) {
       if (keptItemIds.has(item.id) || !openedItemIds.has(item.id)) continue;
       // Its sets go with it here and on the server (cascade); a set moved elsewhere is never the case.
       tx.delete(workoutExercises).where(eq(workoutExercises.id, item.id)).run();
       queueDelete(tx, deps, userId, 'workouts.workout_exercises', item.id);
+      changed = true;
     }
     const goneItemIds = new Set(oldItems.filter((i) => !keptItemIds.has(i.id) && openedItemIds.has(i.id)).map((i) => i.id));
     for (const row of oldSets) {
       if (keptSetIds.has(row.id) || goneItemIds.has(row.workoutExerciseId) || !openedSetIds.has(row.id)) continue;
       tx.delete(sets).where(eq(sets.id, row.id)).run();
       queueDelete(tx, deps, userId, 'workouts.sets', row.id);
+      changed = true;
     }
+
+    const visibilityChanged = draft.visibility !== draft.baseline.visibility && draft.visibility !== workout.visibility;
+    if (visibilityChanged) writeWorkout(tx, deps, { ...workout, visibility: draft.visibility });
 
     const oldItemById = new Map(oldItems.map((i) => [i.id, i]));
     const oldSetById = new Map(oldSets.map((r) => [r.id, r]));
@@ -299,6 +321,7 @@ export function saveWorkoutEdits(deps: RepositoryDeps, userId: string, draft: Ed
       const old = oldItemById.get(e.id);
       if (!old || old.position !== position || old.notes !== notes || old.exerciseId !== e.exerciseId) {
         writeWorkoutExercise(tx, deps, workout.id, { id: e.id, exerciseId: e.exerciseId, position, notes });
+        changed = true;
       }
       e.sets.forEach((s, i) => {
         const prev = oldSetById.get(s.id);
@@ -314,9 +337,15 @@ export function saveWorkoutEdits(deps: RepositoryDeps, userId: string, draft: Ed
           prev.reps === next.reps &&
           prev.durationS === next.durationS &&
           prev.distanceM === next.distanceM;
-        if (!same) writeSet(tx, deps, e.id, next);
+        if (same) return;
+        writeSet(tx, deps, e.id, next);
+        changed = true;
       });
     });
+
+    // A Hevy import is private and never published; editing it must not do that, only sharing it.
+    const unsharedImport = isDerivedId(workout.id) && workout.visibility === 'private';
+    if (visibilityChanged || (changed && !unsharedImport)) queueWorkoutCompletedPublish(tx, workout.id);
     return ok();
   });
 }

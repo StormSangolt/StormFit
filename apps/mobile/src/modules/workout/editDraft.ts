@@ -2,7 +2,7 @@
  * Editing a saved workout (#23) happens on a copy in memory: nothing is written
  * until «Lagre», and «Avbryt» leaves the workout as it was. Pure functions.
  */
-import type { ExerciseType } from '@/db/schema';
+import type { ExerciseType, Visibility } from '@/db/schema';
 
 import type { ExerciseArtworkData, SetValues, WorkoutSet, WorkoutView } from './types';
 import { emptySet } from './writes';
@@ -19,13 +19,15 @@ export interface DraftExercise {
 
 export interface EditDraft {
   workoutId: string;
+  /** Who can see the workout (#12). */
+  visibility: Visibility;
   exercises: DraftExercise[];
   /**
-   * The exercise and set ids the editor opened with. «Lagre» deletes only
-   * these when they are gone from the draft, so rows a sync adds while the
-   * editor is open are kept.
+   * What the editor opened with. «Lagre» deletes only these exercises and sets when
+   * they are gone from the draft, and writes the visibility only when it was changed
+   * here, so what a sync brings while the editor is open is kept.
    */
-  baseline: { itemIds: string[]; setIds: string[] };
+  baseline: { itemIds: string[]; setIds: string[]; visibility: Visibility };
 }
 
 /** An exercise the user picked to add: what the editor needs to show it. */
@@ -39,6 +41,7 @@ export interface ExerciseInfo {
 export function draftFromView(view: WorkoutView): EditDraft {
   return {
     workoutId: view.id,
+    visibility: view.visibility,
     exercises: view.exercises.map((e) => ({
       id: e.id,
       exerciseId: e.exerciseId,
@@ -51,6 +54,7 @@ export function draftFromView(view: WorkoutView): EditDraft {
     baseline: {
       itemIds: view.exercises.map((e) => e.id),
       setIds: view.exercises.flatMap((e) => e.sets.map((s) => s.id)),
+      visibility: view.visibility,
     },
   };
 }
@@ -116,6 +120,10 @@ export function removeDraftSet(draft: EditDraft, setId: string): EditDraft {
 
 export function removeDraftExercise(draft: EditDraft, exerciseItemId: string): EditDraft {
   return { ...draft, exercises: draft.exercises.filter((e) => e.id !== exerciseItemId) };
+}
+
+export function changeDraftVisibility(draft: EditDraft, visibility: Visibility): EditDraft {
+  return { ...draft, visibility };
 }
 
 export function changeDraftNotes(draft: EditDraft, exerciseItemId: string, notes: string): EditDraft {

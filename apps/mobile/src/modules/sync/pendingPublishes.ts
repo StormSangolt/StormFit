@@ -39,7 +39,7 @@ function writePendingPublishes(tx: Writer, ids: readonly string[]): void {
     .run();
 }
 
-/** Marks a finished workout to be published via `workout.completed.v1` after its rows sync. */
+/** Marks a finished or edited workout to be published via `workout.completed.v1` after its rows sync; the server skips an unchanged one. */
 export function queueWorkoutCompletedPublish(tx: Writer, workoutId: string): void {
   const current = readPendingPublishes(tx);
   if (current.includes(workoutId)) return;
@@ -53,6 +53,12 @@ export function removePendingPublishes(tx: Writer, workoutIds: readonly string[]
   const current = readPendingPublishes(tx);
   const next = current.filter((id) => !drop.has(id));
   if (next.length !== current.length) writePendingPublishes(tx, next);
+}
+
+/** Follows workouts that got new ids (see `adoptLocalUser`). */
+export function renamePendingPublishes(tx: Writer, newIds: ReadonlyMap<string, string>): void {
+  const current = readPendingPublishes(tx);
+  if (current.some((id) => newIds.has(id))) writePendingPublishes(tx, current.map((id) => newIds.get(id) ?? id));
 }
 
 /** Drops pending publishes for workouts that no longer exist locally or are not finished. */

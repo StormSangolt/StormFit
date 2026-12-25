@@ -36,10 +36,11 @@ export interface Workout {
   exercises: WorkoutExercise[];
 }
 
-/** Optional title and session note entered on the finish summary screen (#24). */
+/** What is chosen on the finish summary screen: title and session note (#24), and who can see the workout (#12). */
 export interface FinishDetails {
   title?: string | null;
   notes?: string | null;
+  visibility?: Visibility;
   /** Exercises removed in the incomplete-sets sheet: deleted with all their sets when the workout is saved. */
   removedExerciseIds?: readonly string[];
 }

@@ -156,18 +156,18 @@ select is(
 );
 
 -- 4. Re-syncing the workout via PostgREST-style upsert (INSERT ... ON CONFLICT DO UPDATE)
--- cannot reset completed_published_at, and publishing a second time stays idempotent.
+-- cannot reset completed_published_at, and publishing an unchanged workout again sends nothing.
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000f11", "role": "authenticated"}';
 insert into workouts.workouts (id, user_id, started_at, ended_at, notes, visibility, completed_published_at)
-values ('00000000-0000-4000-8000-000000000f31', '00000000-0000-0000-0000-000000000f11', '2026-12-17T17:00:00Z', '2026-12-17T18:00:00Z', 'Updated notes', 'followers', null)
+values ('00000000-0000-4000-8000-000000000f31', '00000000-0000-0000-0000-000000000f11', '2026-12-17T17:00:00Z', '2026-12-17T18:00:00Z', 'Strong session', 'followers', null)
 on conflict (id) do update
   set notes = excluded.notes,
       completed_published_at = excluded.completed_published_at;
 select is(
   workouts.publish_workouts_completed(array['00000000-0000-4000-8000-000000000f31'::uuid]),
   0,
-  'second publish returns 0 even after authenticated upsert attempted to clear completed_published_at'
+  'publishing an unchanged workout again returns 0 even after authenticated upsert attempted to clear completed_published_at'
 );
 reset role;
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { db } from '@/db';
-import type { SetKind } from '@/db/schema';
+import type { SetKind, Visibility } from '@/db/schema';
 import { useDbQuery } from '@/db/useDbQuery';
 import { useAuth } from '@/modules/auth';
 import { finishWorkoutAndUpdateRoutine, getRoutine, ROUTINE_ERRORS, workoutChangesRoutine } from '@/modules/routines';
@@ -32,6 +32,7 @@ import {
   getRestSettings,
   restSecondsFor,
   setExerciseRest,
+  setWorkoutVisibility,
   updateExerciseNotes,
   updateSet,
   updateSetKind,
@@ -226,6 +227,14 @@ export default function ActiveWorkoutRoute() {
     [run, userId],
   );
 
+  const onChangeVisibility = useCallback(
+    (visibility: Visibility) => {
+      const id = workoutRef.current?.id;
+      if (id) void run(() => setWorkoutVisibility(repositoryDeps, userId, id, visibility));
+    },
+    [run, userId],
+  );
+
   // The rest timer stops only once the workout really ended; a failed save keeps it running.
   const onFinish = useCallback(
     (details?: FinishDetails) => {
@@ -302,6 +311,7 @@ export default function ActiveWorkoutRoute() {
       onDeleteSet={onDeleteSet}
       onRestoreSet={onRestoreSet}
       onFinish={onFinish}
+      onChangeVisibility={onChangeVisibility}
       onSaveAsRoutine={onSaveAsRoutine}
       savedRoutineName={savedRoutineName}
       routineNameTakenCode={ROUTINE_ERRORS.nameTaken.code}

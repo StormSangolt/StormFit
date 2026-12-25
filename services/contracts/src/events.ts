@@ -20,6 +20,7 @@ interface EventEnvelope<TName extends string, TPayload> {
   payload: TPayload;
 }
 
+/** Sent when a workout is finished, and again when it is changed later (#12): the newest one per workout counts. */
 export interface WorkoutCompletedV1Payload {
   workoutId: Uuid;
   userId: Uuid;
