@@ -67,6 +67,18 @@ describe('TrendChart områdegraf (#56 del 3)', () => {
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/NaN|Infinity/);
   });
 
+  test('Given points with dates, when TrendChart renders, then the spacing follows the dates and labels never overlap (#322)', async () => {
+    const day = (label: string, date: number, value: number) => ({ label, value, x: Date.UTC(2026, 11, date) });
+    await render(tree(<TrendChart points={[day('19. des.', 19, 82), day('20. des.', 20, 83), day('24. des.', 24, 81)]} />));
+    await fireEvent(screen.getByTestId('trend-chart-plot'), 'layout', { nativeEvent: { layout: { width: 220, height: 180 } } });
+
+    // 200 px between the edges for five days: one day is 40 px.
+    const xs = [...String(screen.getByTestId('trend-chart-area').props.d).matchAll(/L([\d.]+),/g)].map((m) => Number(m[1]));
+    expect(xs.slice(0, 3)).toEqual([10, 50, 210]);
+    // «20. des.» would lie on top of «19. des.», so it is left out.
+    expect(screen.getAllByTestId('trend-chart-x-label').map((label) => label.props.children)).toEqual(['19. des.', '24. des.']);
+  });
+
   test('Given a point is tapped near, when it has a nearest point, then that point value and label are shown', async () => {
     await render(tree(<TrendChart points={fourPoints} />));
     const plot = screen.getByTestId('trend-chart-plot');
