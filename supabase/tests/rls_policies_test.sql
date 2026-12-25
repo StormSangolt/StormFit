@@ -1,7 +1,7 @@
 -- What the policies let another signed-in user, and a signed-out one, do with someone's rows.
 -- An update or delete that RLS hides the row from is not an error: it changes no rows.
 begin;
-select plan(33);
+select plan(37);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'rls-owner@example.com'),
@@ -130,6 +130,10 @@ select throws_ok(
   '42501', null, 'workout_exercises: nobody can add to another user''s workout'
 );
 select is_empty(
+  $$ update workouts.workout_exercises set position = 9 where id = '00000000-0000-4000-8000-00000000c021' returning 1 $$,
+  'workout_exercises: another user cannot change it'
+);
+select is_empty(
   $$ delete from workouts.workout_exercises where id = '00000000-0000-4000-8000-00000000c021' returning 1 $$,
   'workout_exercises: another user cannot delete it'
 );
@@ -137,6 +141,10 @@ select is_empty($$ select 1 from workouts.sets $$, 'sets: another user sees none
 select throws_ok(
   $$ insert into workouts.sets (workout_exercise_id, position) values ('00000000-0000-4000-8000-00000000c021', 1) $$,
   '42501', null, 'sets: nobody can add to another user''s workout'
+);
+select is_empty(
+  $$ update workouts.sets set position = 9 where id = '00000000-0000-4000-8000-00000000c022' returning 1 $$,
+  'sets: another user cannot change it'
 );
 select is_empty(
   $$ delete from workouts.sets where id = '00000000-0000-4000-8000-00000000c022' returning 1 $$,
@@ -173,6 +181,19 @@ select throws_ok($$ select 1 from social.profiles $$, '42501', null, 'signed out
 select throws_ok($$ select 1 from social.feed_items $$, '42501', null, 'signed out: no access to the feed');
 select throws_ok($$ select 1 from social.follows $$, '42501', null, 'signed out: no access to follows');
 reset role;
+select is_empty(
+  $$ select c.oid::regclass::text from pg_class c
+     where c.relnamespace in ('workouts'::regnamespace, 'social'::regnamespace) and c.relkind in ('r', 'v', 'm', 'p')
+       and (has_table_privilege('anon', c.oid, 'select, insert, update, delete')
+         or has_any_column_privilege('anon', c.oid, 'select, insert, update')) $$,
+  'signed out: no grant on any table in workouts or social'
+);
+
+-- Server only.
+select ok(
+  not has_table_privilege('authenticated', 'social.processed_events', 'select, insert, update, delete'),
+  'processed_events: signed-in users have no access'
+);
 
 select * from finish();
 rollback;
