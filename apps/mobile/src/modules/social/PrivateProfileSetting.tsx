@@ -46,6 +46,9 @@ export function PrivateProfileSetting({ load, onChange }: PrivateProfileSettingP
     if (stored.ok) {
       setIsPrivate(stored.value);
       if (stored.value === next) setFailedCode(null);
+    } else if (!next) {
+      // The profile may be open by now: show «Prøv igjen» instead of a switch that still says private.
+      setIsPrivate(null);
     }
     setBusy(false);
   };
