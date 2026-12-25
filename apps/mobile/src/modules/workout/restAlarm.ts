@@ -32,7 +32,11 @@ export interface NotificationApi {
  * A local notification at the end of the rest; works with the app in the background.
  * Every failure is caught: the countdown on screen is what matters, the alarm is a bonus.
  */
-export function createNotificationAlarm(api: NotificationApi, text: () => { title: string; body: string }): RestAlarm {
+export function createNotificationAlarm(
+  api: NotificationApi,
+  text: () => { title: string; body: string },
+  now: () => Date = () => new Date(),
+): RestAlarm {
   // Set up once, but a failed setup is tried again at the next rest.
   let setup: Promise<{ channelId: string | undefined }> | null = null;
   const ensureSetup = () => {
@@ -71,6 +75,8 @@ export function createNotificationAlarm(api: NotificationApi, text: () => { titl
       try {
         const { channelId } = await ensureSetup();
         if (!(await permitted())) return null;
+        // The rest can end while the phone asks for permission; iOS refuses a time in the past.
+        if (at.getTime() <= now().getTime()) return null;
         return await api.scheduleAt(at, text(), channelId);
       } catch (error) {
         log.warn('rest alarm: could not schedule the notification', { error, flow: 'restTimer', operation: 'schedule' });

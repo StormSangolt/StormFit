@@ -12,7 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { db, useLocalDbMigrations } from '@/db';
 import { initCrashReporting, wrapApp } from '@/lib/crashReporting';
 import { ErrorView } from '@/lib/ErrorView';
-import { ConfirmDialogHost } from '@/lib/ui';
+import { ConfirmDialogHost, ToastHost } from '@/lib/ui';
 import { log } from '@/lib/log';
 import { PreferencesProvider } from '@/lib/preferences';
 import { APP_ERRORS } from '@/lib/result';
@@ -111,6 +111,7 @@ function RootShell() {
       <SafeAreaProvider>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         {content}
+        <ToastHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

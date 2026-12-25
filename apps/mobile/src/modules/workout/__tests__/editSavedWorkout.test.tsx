@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
+import { type ComponentProps, createRef } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import type { AppDb } from '@/db';
 import { sets as setsTable } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { ConfirmDialogHost } from '@/lib/ui';
+import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { seedExerciseLibrary } from '@/modules/exercises';
 import { readOutbox } from '@/modules/sync';
 import {
@@ -150,7 +152,7 @@ describe('#23 edit a saved workout', () => {
     expect(queuedAfter(T2).filter((r) => r.entityId === pulledId)).toHaveLength(0);
   });
 
-  const renderEditor = (onSave: jest.Mock, onClose: jest.Mock) =>
+  const renderEditor = (onSave: jest.Mock, onClose: jest.Mock, guard: Partial<ComponentProps<typeof WorkoutEditScreen>> = {}) =>
     render(
       <I18nextProvider i18n={i18n}>
         <WorkoutEditScreen
@@ -161,6 +163,7 @@ describe('#23 edit a saved workout', () => {
           onAddExercises={() => {}}
           onSave={onSave}
           onClose={onClose}
+          {...guard}
         />
         <ConfirmDialogHost />
       </I18nextProvider>,
@@ -177,6 +180,26 @@ describe('#23 edit a saved workout', () => {
       fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
     });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Given a weight typed on an iPhone, when I swipe back, then I am asked, and the swipe is carried out only after I confirm (#301)', async () => {
+    const onClose = jest.fn();
+    const onUnsavedChange = jest.fn();
+    const cancelRef = createRef<GuardedCancel | null>();
+    await renderEditor(jest.fn(), onClose, { onUnsavedChange, cancelRef });
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(false);
+    await fireEvent.changeText(screen.getAllByDisplayValue('100')[0]!, '105');
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(true);
+
+    const swipe = jest.fn();
+    await act(async () => cancelRef.current!(swipe));
+    expect(screen.getByTestId('confirm-dialog-title').props.children).toBe('Forkaste endringene?');
+    expect(swipe).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
+    });
+    expect(swipe).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('Given nothing changed, when I tap «Avbryt», then the editor closes without asking', async () => {

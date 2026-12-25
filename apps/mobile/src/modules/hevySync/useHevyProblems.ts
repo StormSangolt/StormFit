@@ -1,9 +1,9 @@
 /** Hook: the user's workouts that are not in Hevy yet, for the history cards (#22). */
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { Result } from '@/lib/result';
+import { useScreenFocus } from '@/lib/useScreenFocus';
 
 import type { HevyProblem, HevyStatus } from './hevyStatus';
 
@@ -16,7 +16,7 @@ const NONE: HevyProblems = new Map();
  */
 export function useHevyProblems(userId: string | undefined, load: () => Promise<Result<HevyStatus>>): HevyProblems {
   const [answer, setAnswer] = useState<{ userId: string; problems: HevyProblems } | null>(null);
-  useFocusEffect(
+  useScreenFocus(
     useCallback(() => {
       if (!userId) return;
       let open = true;

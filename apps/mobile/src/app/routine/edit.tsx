@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { attempt } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
-import { safeBack } from '@/lib/navigation';
 import { repositoryDeps } from '@/lib/repositoryDeps';
+import { useLeaveGuard } from '@/lib/useLeaveGuard';
 import { useAuth } from '@/modules/auth';
 import {
   deleteRoutine,
@@ -36,6 +36,7 @@ export default function RoutineEditRoute() {
     }).format(workout.startedAt);
     return routineDraftFromWorkout(workout, t('suggestedName', { ns: 'routines', date }));
   });
+  const { close, onUnsavedChange, cancelRef } = useLeaveGuard();
 
   return (
     <RoutineEditorScreen
@@ -57,9 +58,11 @@ export default function RoutineEditRoute() {
           operation: 'delete',
         });
         if (!result.ok) return notify(t('error.withCode', { code: result.code }));
-        safeBack();
+        close();
       }}
-      onClose={() => safeBack()}
+      onClose={close}
+      onUnsavedChange={onUnsavedChange}
+      cancelRef={cancelRef}
     />
   );
 }
