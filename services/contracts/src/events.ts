@@ -22,7 +22,7 @@ interface EventEnvelope<TName extends string, TPayload> {
 
 /**
  * Sent when a workout is finished, and again when it is changed later (#12): the newest one per workout counts.
- * Every v1 is followed by a v2 about the same change, so a consumer subscribes to one of them.
+ * No longer sent: v2 and v3 say the same and more. Consumers may still find an old one in a queue.
  */
 export interface WorkoutCompletedV1Payload {
   workoutId: Uuid;
@@ -43,7 +43,7 @@ export interface WorkoutSummary {
   exercises: { exerciseId: Uuid; name: string; sets: number }[];
 }
 
-/** v1 with the sets (#270). Also sent alone, when only something that v1 does not show has changed, such as a warm-up. */
+/** v1 with the sets (#270). For social-service. */
 export interface WorkoutCompletedV2Payload extends WorkoutCompletedV1Payload {
   /** In the order of the workout. Only exercises with a ticked set. */
   exercises: CompletedExercise[];
@@ -76,6 +76,25 @@ export interface CompletedSet {
   distanceM: number | null;
 }
 
+/**
+ * v2 with what hevy-sync needs to put the workout in the user's own Hevy account (#20, #21). Sent together
+ * with v2. It has the user's notes on exercises, so it must never go to a service that shows them to others.
+ */
+export interface WorkoutCompletedV3Payload extends WorkoutCompletedV2Payload {
+  title: string | null;
+  exercises: WorkoutCompletedV3Exercise[];
+}
+
+export interface WorkoutCompletedV3Exercise extends CompletedExercise {
+  notes: string | null;
+  /** Hevy's `exercise_template_id`; `starter-…` in the list the app ships with, null for the user's own exercises. */
+  hevyTemplateId: string | null;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  /** Null means bodyweight. */
+  equipment: string | null;
+}
+
 export interface WorkoutDeletedV1Payload {
   workoutId: Uuid;
   userId: Uuid;
@@ -89,10 +108,11 @@ export interface UserFollowedV1Payload {
 
 export type WorkoutCompletedV1 = EventEnvelope<'workout.completed.v1', WorkoutCompletedV1Payload>;
 export type WorkoutCompletedV2 = EventEnvelope<'workout.completed.v2', WorkoutCompletedV2Payload>;
+export type WorkoutCompletedV3 = EventEnvelope<'workout.completed.v3', WorkoutCompletedV3Payload>;
 export type WorkoutDeletedV1 = EventEnvelope<'workout.deleted.v1', WorkoutDeletedV1Payload>;
 export type UserFollowedV1 = EventEnvelope<'user.followed.v1', UserFollowedV1Payload>;
 
-export type DomainEvent = WorkoutCompletedV1 | WorkoutCompletedV2 | WorkoutDeletedV1 | UserFollowedV1;
+export type DomainEvent = WorkoutCompletedV1 | WorkoutCompletedV2 | WorkoutCompletedV3 | WorkoutDeletedV1 | UserFollowedV1;
 export type DomainEventName = DomainEvent['name'];
 
 /** pgmq queues, one per consumer. Must match `events.subscriptions` in the DB. */

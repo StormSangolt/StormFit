@@ -32,6 +32,8 @@ interface ProfileScreenProps {
   deps: RepositoryDeps;
   /** Optional clock override for deterministic tests. */
   today?: Date;
+  /** Workouts that are not in Hevy yet (#22), by id. */
+  hevyProblems?: ReadonlyMap<string, 'waiting' | 'failed'>;
 }
 
 /**
@@ -39,7 +41,7 @@ interface ProfileScreenProps {
  * pending/failed, «This week» strip linking to Calendar, and the user's workout history
  * newest first. More is read from local SQLite when the list reaches the bottom.
  */
-export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
+export function ProfileScreen({ deps, today: todayProp, hevyProblems }: ProfileScreenProps) {
   const { t, i18n } = useTranslation('profile');
   const { session, offline } = useAuth();
   const { colors } = useTheme();
@@ -246,6 +248,7 @@ export function ProfileScreen({ deps, today: todayProp }: ProfileScreenProps) {
               [item.id, ...item.exercises.map((e) => e.id), ...item.exercises.flatMap((e) => e.sets.map((s) => s.id))],
               sync.byEntity,
             )}
+            hevyStatus={hevyProblems?.get(item.id)}
           />
         )}
         ListHeaderComponent={header}

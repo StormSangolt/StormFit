@@ -5,7 +5,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { defaultNS, resources } from '@/i18n/resources';
 import { fail, ok } from '@/lib/result';
 import { ConfirmDialogHost } from '@/lib/ui';
-import { HEVY_SYNC_ERRORS, HevyKeyScreen } from '@/modules/hevySync';
+import { HEVY_SYNC_ERRORS, HevyKeyScreen, type HevyStatus } from '@/modules/hevySync';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
@@ -21,7 +21,9 @@ void i18n.use(initReactI18next).init({
   initAsync: false,
 });
 
-const createApi = (saved: boolean) => ({
+const createApi = (saved: boolean, sending: HevyStatus = { sent: 0, problems: [] }) => ({
+  loadStatus: jest.fn(async () => ok(sending)),
+  retrySending: jest.fn(async () => ok()),
   hasKey: jest.fn(async () => ok(saved)),
   saveKey: jest.fn(async (_key: string) => ok()),
   removeKey: jest.fn(async () => ok()),
@@ -101,5 +103,33 @@ describe('#18 Hevy key screen', () => {
 
     await fireEvent.press(screen.getByTestId('hevy-key-retry'));
     await waitFor(() => expect(screen.getByText('Nøkkel lagret')).toBeTruthy());
+  });
+
+  test('#22 Given workouts Hevy did not get, when I open the screen, then I see how many and why, and can send them again', async () => {
+    const api = createApi(true, {
+      sent: 3,
+      problems: [
+        { workoutId: 'a', state: 'failed', error: 'workout_rejected' },
+        { workoutId: 'b', state: 'waiting', error: 'unavailable' },
+      ],
+    });
+    await open(api);
+    await screen.findByText('3 økter er sendt til Hevy');
+    expect(screen.getByText('2 økter er ikke i Hevy')).toBeTruthy();
+    expect(screen.getByText('Hevy godtok ikke økten.')).toBeTruthy();
+    expect(screen.getByText(/Hevy svarte ikke/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('hevy-send-again'));
+    await screen.findByText(/sendes på nytt/);
+    expect(api.retrySending).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('2 økter er ikke i Hevy')).toBeNull();
+  });
+
+  test('#22 Given no key, when I open the screen, then nothing is asked or said about sending', async () => {
+    const api = createApi(false);
+    await open(api);
+    await screen.findByText('Ingen nøkkel lagret');
+    expect(api.loadStatus).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('hevy-sending')).toBeNull();
   });
 });

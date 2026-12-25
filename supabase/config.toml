@@ -381,6 +381,11 @@ authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
 allow_dynamic_registration = false
 
+# Sends workouts to Hevy. Woken by pg_cron with a shared secret, not a user's token (docs/OPERATIONS.md).
+[functions.hevy-send-workouts]
+verify_jwt = false
+entrypoint = "../services/hevy-sync/functions/hevy-send-workouts/index.ts"
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

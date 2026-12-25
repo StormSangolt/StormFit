@@ -129,7 +129,7 @@ Regel: moduler snakker bare med hverandre via eksporterte funksjoner/typer, aldr
 ### Hevy-sync (valgfritt per bruker)
 - Brukeren legger inn sin Hevy API-nøkkel (krever Hevy Pro). Nøkkelen lagres kun på serveren (Supabase Vault), aldri i klartekst i appen eller i logger.
 - Når en økt er synket til Supabase: en DB-trigger legger en jobb i en kø → hevy-sync henter jobben → mapper øvelser → `POST` til Hevy → lagrer status.
-- Øvelsesmapping: standardøvelser har allerede Hevys `exercise_template_id` (`exercises.hevy_template_id`). Egne øvelser uten ID opprettes som custom exercise i Hevy eller hoppes over (skal avgjøres).
+- Øvelsesmapping: standardøvelser har allerede Hevys `exercise_template_id` (`exercises.hevy_template_id`). Øvelser uten Hevy-ID kobles til en øvelse med samme navn og type i Hevy; finnes ingen, opprettes en egen øvelse der. En økt sendes én gang: endringer etterpå kommer ikke til Hevy.
 - Idempotent: samme økt skal aldri publiseres to ganger.
 
 ## Datamodell (Postgres; speiles delvis i SQLite)
@@ -166,6 +166,5 @@ Hva som bygges når, står i GitHub-milepælene og [docs/PLAN.md](docs/PLAN.md).
 Senere, ikke planlagt: supersett, iOS-bygg og App Store.
 
 ## Åpne spørsmål
-- Umappede øvelser til Hevy: opprette custom eller hoppe over?
 - Ferdiglagde planer: lager jeg dem selv, eller skal brukere kunne dele planer?
 - Kg bare, eller også lbs?

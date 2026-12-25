@@ -116,6 +116,10 @@
     "sync": {
       "stale": "Venter",
       "failed": "Feilet"
+    },
+    "hevy": {
+      "waiting": "Venter på Hevy",
+      "failed": "Ikke i Hevy"
     }
   },
   "replace": {

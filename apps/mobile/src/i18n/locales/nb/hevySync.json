@@ -1,7 +1,7 @@
 {
   "title": "Hevy-nøkkel",
   "back": "Tilbake",
-  "intro": "Nøkkelen lagres kryptert på serveren og kan ikke vises igjen. Du finner den på hevy.com under Settings → Developer (krever Hevy Pro). Økter sendes ikke til Hevy ennå.",
+  "intro": "Når nøkkelen er lagret, sendes nye økter til Hevy av seg selv. Nøkkelen lagres kryptert på serveren og kan ikke vises igjen. Du finner den på hevy.com under Settings → Developer (krever Hevy Pro).",
   "status": {
     "loading": "Sjekker …",
     "unknown": "Vet ikke om en nøkkel er lagret",
@@ -15,12 +15,24 @@
   "replace": "Bytt nøkkel",
   "remove": "Fjern nøkkel",
   "removeTitle": "Fjerne nøkkelen?",
-  "removeMessage": "Nøkkelen slettes fra serveren. Du kan legge den inn igjen senere.",
+  "removeMessage": "Nøkkelen slettes fra serveren, og økter som venter, sendes ikke. Du kan legge den inn igjen senere.",
   "cancel": "Avbryt",
   "retry": "Prøv igjen",
   "savedNow": "Nøkkelen er lagret.",
   "removedNow": "Nøkkelen er fjernet.",
   "invalid": "Dette ser ikke ut som en Hevy-nøkkel. Kopier hele nøkkelen og prøv igjen.",
   "offline": "Fikk ikke kontakt med serveren. Prøv igjen når du er på nett.",
-  "failed": "Noe gikk galt ({{code}}). Prøv igjen."
+  "failed": "Noe gikk galt ({{code}}). Prøv igjen.",
+  "sending": {
+    "sent_one": "{{count}} økt er sendt til Hevy",
+    "sent_other": "{{count}} økter er sendt til Hevy",
+    "problems_one": "{{count}} økt er ikke i Hevy",
+    "problems_other": "{{count}} økter er ikke i Hevy",
+    "key_rejected": "Hevy godtok ikke nøkkelen. Lagre en ny, så sendes øktene.",
+    "workout_rejected": "Hevy godtok ikke økten.",
+    "unavailable": "Hevy svarte ikke. Vi prøver igjen av oss selv, med lengre pause for hver gang.",
+    "unexpected": "Noe gikk galt på serveren.",
+    "retry": "Send på nytt",
+    "retried": "Øktene sendes på nytt i løpet av et par minutter."
+  }
 }

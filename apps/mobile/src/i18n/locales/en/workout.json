@@ -116,6 +116,10 @@
     "sync": {
       "stale": "Waiting",
       "failed": "Failed"
+    },
+    "hevy": {
+      "waiting": "Waiting for Hevy",
+      "failed": "Not in Hevy"
     }
   },
   "replace": {
