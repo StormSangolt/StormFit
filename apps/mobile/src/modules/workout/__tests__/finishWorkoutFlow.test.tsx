@@ -113,6 +113,7 @@ describe('«Fullfør» on the workout screen', () => {
           restByExercise={{}}
           onSetRest={() => ({ ok: true, value: undefined })}
           onAddExercises={jest.fn()}
+          onReplaceExercise={jest.fn()}
           onMinimize={onMinimize}
           onChangeSet={(setId, values, completed) => {
             onSetSaved?.();
@@ -185,7 +186,16 @@ describe('«Fullfør» on the workout screen', () => {
     expect(sheet().getByText('Fullfør økt')).toBeTruthy();
   });
 
-  it('Given I just tapped «Legg til øvelser», when I tap «Fullfør» before the picker covers the screen, then no sheet opens on top of it; after that it opens as usual', async () => {
+  it.each([
+    ['Legg til øvelser', async () => void (await fireEvent.press(screen.getByText(/Legg til øvelse/)))],
+    [
+      'Erstatt øvelsen',
+      async () => {
+        await fireEvent.press(screen.getByRole('button', { name: 'Flere valg for Squat (Barbell)' }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Erstatt øvelsen' }));
+      },
+    ],
+  ])('Given I just tapped «%s», when I tap «Fullfør» before the picker covers the screen, then no sheet opens on top of it; after that it opens as usual', async (_label, openPicker) => {
     tick(1);
     addEmptySets(1);
     await render(
@@ -195,7 +205,7 @@ describe('«Fullfør» on the workout screen', () => {
     );
     const clock = jest.spyOn(Date, 'now').mockReturnValue(T0.getTime());
     try {
-      await fireEvent.press(screen.getByText(/Legg til øvelse/));
+      await openPicker();
       clock.mockReturnValue(T0.getTime() + PUSH_COOLDOWN_MS - 1);
       await fireEvent.press(screen.getByText('Fullfør'));
       expect(screen.queryByTestId('incomplete-sets')).toBeNull();
