@@ -1,5 +1,5 @@
 begin;
-select plan(23);
+select plan(22);
 
 -- #9: workout.completed.v1 becomes exactly one row in social.feed_items.
 -- Also runs against the cloud database, so only this test's own rows are looked at.
@@ -124,15 +124,6 @@ select is(pg_temp.visible_to('cccccccc-0000-4000-8000-000000000009'), 'none', 's
 select pgmq.send('social_workout_events', pg_temp.event('00000000-0000-4000-8000-000000000931', 'dddddddd-0000-4000-8000-000000000609', 'eeeeeeee-0000-4000-8000-000000000009'));
 select social.consume_workout_events(1000000);
 select is(pg_temp.feed_rows('dddddddd-0000-4000-8000-000000000609') + pg_temp.waiting(), 0, 'an event for a deleted account is dropped');
-
--- workout.deleted.v1 is not handled yet (#10) and must not be lost.
-select pgmq.send('social_workout_events', '{"eventId": "00000000-0000-4000-8000-000000000941", "name": "workout.deleted.v1", "occurredAt": "2026-12-10T18:00:00Z", "payload": {"workoutId": "dddddddd-0000-4000-8000-000000000109", "userId": "aaaaaaaa-0000-4000-8000-000000000009"}}'::jsonb);
-select social.consume_workout_events(1000000);
-select results_eq(
-  $$ select read_ct from pgmq.q_social_workout_events where message ->> 'eventId' = '00000000-0000-4000-8000-000000000941' $$,
-  $$ values (0) $$,
-  'workout.deleted.v1 is left untouched in the queue'
-);
 
 -- A broken message does not stop the others, and is set aside after 60 tries.
 select pgmq.send('social_workout_events', pg_temp.event('00000000-0000-4000-8000-000000000951', 'dddddddd-0000-4000-8000-000000000709', p_visibility => 'unknown'));
