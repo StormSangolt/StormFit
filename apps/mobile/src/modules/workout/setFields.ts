@@ -2,7 +2,7 @@
 import type { ExerciseType } from '@/db/schema';
 import { displayWeightToKg, kgToDisplayWeight, type WeightUnit } from '@/lib/weight';
 
-import type { SetValues } from './storage';
+import type { SetValues, WorkoutExerciseView, WorkoutSet } from './storage';
 
 /**
  * Which inputs a set shows for an exercise type, in display order.
@@ -121,6 +121,12 @@ export function sanitizeFieldInput(field: SetField, text: string): string {
       return out;
     }
   }
+}
+
+/** The first set after `setId` in the same exercise that is not done, or null when there is none (#300). */
+export function nextOpenSet(exercises: readonly WorkoutExerciseView[], setId: string): WorkoutSet | null {
+  const sets = exercises.find((exercise) => exercise.sets.some((s) => s.id === setId))?.sets ?? [];
+  return sets.slice(sets.findIndex((s) => s.id === setId) + 1).find((s) => s.completedAt === null) ?? null;
 }
 
 /**

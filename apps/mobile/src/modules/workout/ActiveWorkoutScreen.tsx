@@ -24,7 +24,7 @@ import { RestPicker } from './RestPicker';
 import type { RestTimer } from './restTimer';
 import { RestTimerBar } from './RestTimerBar';
 import { SetKindPicker } from './SetKindPicker';
-import { setFieldsFor } from './setFields';
+import { nextOpenSet, setFieldsFor } from './setFields';
 import type { WeightSuggestion } from './weightSuggestion';
 import { PrNotice, type PrNoticeData } from './PrNotice';
 import { UndoBar } from './UndoBar';
@@ -259,12 +259,20 @@ export function ActiveWorkoutScreen({
     }
   }, []);
 
-  // Ticking a set complete should not jump the cursor to the next set; just dismiss the keyboard.
-  const onSetCompleted = useCallback(() => {
-    Keyboard.dismiss();
-  }, []);
-
   const { keypad, onKeypad, dismissKeypad } = useKeypad();
+  const keypadOpenRef = useRef(false);
+  useEffect(() => {
+    keypadOpenRef.current = keypad !== null;
+  });
+
+  // With the keypad open, ticking a set goes on to the next one that is not done (#300). Otherwise the cursor never
+  // jumps by itself: the keypad stays closed, and the system keyboard goes away.
+  const onSetCompleted = useCallback((setId: string) => {
+    const next = keypadOpenRef.current ? nextOpenSet(workoutRef.current.exercises, setId) : null;
+    const input = next && inputRefs.current.get(`${next.id}:0`);
+    if (input) input.focus();
+    else Keyboard.dismiss();
+  }, []);
 
   // Leaving for the exercise picker blurs the field, so the keypad does not take its back button.
   const replaceRef = useRef(onReplaceExercise);
