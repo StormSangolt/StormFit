@@ -4,7 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ExerciseArtwork } from '@/modules/exercises';
-import { PressableScale, ScreenSafeArea } from '@/lib/ui';
+import { PressableScale, PRESSED, ScreenSafeArea } from '@/lib/ui';
 
 import type { RoutineView } from './routineStorage';
 import { TemplateBadge } from './TemplateBadge';
@@ -107,7 +107,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     name: { fontSize: 15, fontWeight: '700', color: colors.text },
     sets: { color: colors.textMuted, fontWeight: '600', fontVariant: ['tabular-nums'] },
-    pressedSoft: { opacity: 0.72 },
+    pressedSoft: PRESSED,
     start: {
       margin: spacing.screen,
       minHeight: 52,

@@ -1,8 +1,10 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+
+import { PressableScale } from './PressableScale';
 
 export interface EmptyStateProps {
   icon: SymbolViewProps['name'];
@@ -35,14 +37,14 @@ export function EmptyState({
       <Text style={styles.title}>{title}</Text>
       {description ? <Text style={styles.description}>{description}</Text> : null}
       {actionLabel && onAction ? (
-        <Pressable
+        <PressableScale
           testID={actionTestID}
           accessibilityRole="button"
           onPress={onAction}
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         >
           <Text style={styles.buttonText}>{actionLabel}</Text>
-        </Pressable>
+        </PressableScale>
       ) : null}
     </View>
   );

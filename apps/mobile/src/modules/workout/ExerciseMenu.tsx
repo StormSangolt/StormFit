@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { type CloseSheet, Sheet, useSheetInsets } from '@/lib/ui';
+import { type CloseSheet, PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   exerciseName: string;
@@ -65,7 +65,7 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1,
       borderColor: colors.border,
     },
-    optionPressed: { opacity: 0.78 },
+    optionPressed: PRESSED,
     label: { fontSize: 15, fontWeight: '600', color: colors.text },
     hint: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
   });

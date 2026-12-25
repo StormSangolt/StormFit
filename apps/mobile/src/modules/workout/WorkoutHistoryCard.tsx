@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { confirm, PressableScale } from '@/lib/ui';
+import { confirm, PressableScale, PRESSED } from '@/lib/ui';
 import { kgToDisplayVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -110,7 +110,7 @@ export function WorkoutHistoryCard({ workout: w, onDelete, onPress, syncStatus, 
 
 const styles = StyleSheet.create({
   card: { padding: spacing.card, borderRadius: radius.lg, borderWidth: 1, gap: 6 },
-  cardPressed: { opacity: 0.82 },
+  cardPressed: PRESSED,
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   heading: { flex: 1, gap: 2 },
   title: { fontSize: 17, fontWeight: '700' },

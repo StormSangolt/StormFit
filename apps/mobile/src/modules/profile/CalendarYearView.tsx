@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
+import { PRESSED } from '@/lib/ui';
 
 import { localDateKey } from './calendar';
 import { shortMonthNames } from './calendarFormat';
@@ -105,5 +106,5 @@ const styles = StyleSheet.create({
   yearGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 4 },
   miniMonth: { width: '31.5%', padding: 6, gap: 5 },
   miniMonthTitle: { fontSize: 11, fontWeight: '700' },
-  pressed: { opacity: 0.8 },
+  pressed: PRESSED,
 });

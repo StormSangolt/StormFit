@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { type ThemeColors, useTheme } from '@/lib/theme';
+import { PRESSED } from '@/lib/ui';
 
 import { formatElapsed } from './format';
 import type { RestTimer } from './restTimer';
@@ -70,6 +71,6 @@ const createStyles = (colors: ThemeColors) =>
   progress: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.onPrimaryFill },
   time: { flex: 1, color: colors.onPrimary, fontSize: 18, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
   button: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.onPrimaryFill },
-  pressed: { opacity: 0.6 },
+  pressed: PRESSED,
   buttonText: { color: colors.onPrimary, fontWeight: '700' },
 });

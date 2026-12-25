@@ -10,7 +10,7 @@ import { notify } from '@/lib/ErrorView';
 import { safeBack, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { ScreenSafeArea, SegmentedControl, useMonthPager } from '@/lib/ui';
+import { PRESSED, ScreenSafeArea, SegmentedControl, useMonthPager } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { formatVolume } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
@@ -353,5 +353,5 @@ const styles = StyleSheet.create({
   dayWorkoutsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   dayWorkoutsTitle: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   clearSelection: { fontSize: 12, fontWeight: '700' },
-  pressed: { opacity: 0.8 },
+  pressed: PRESSED,
 });

@@ -7,7 +7,7 @@ import type { Visibility } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, DismissKeyboard, PressableScale, ShakeView, Sheet, useSheetInsets } from '@/lib/ui';
+import { ClearableTextInput, DismissKeyboard, PressableScale, PRESSED, ShakeView, Sheet, useSheetInsets } from '@/lib/ui';
 import { formatVolume, type WeightUnit } from '@/lib/weight';
 
 import { formatElapsed } from './format';
@@ -259,14 +259,14 @@ export function FinishSummarySheet({
                     >
                       <Text style={styles.secondaryText}>{t('editor.cancel', { ns: 'routines' })}</Text>
                     </Pressable>
-                    <Pressable
+                    <PressableScale
                       testID="save-routine-submit"
                       style={({ pressed }) => [styles.routineFormButton, styles.primary, pressed && styles.primaryPressed]}
                       onPress={submitSaveRoutine}
                       accessibilityRole="button"
                     >
                       <Text style={styles.primaryText}>{t('editor.save', { ns: 'routines' })}</Text>
-                    </Pressable>
+                    </PressableScale>
                   </View>
                 </View>
               ) : typing ? null : (
@@ -452,5 +452,5 @@ const createStyles = (colors: ThemeColors) =>
   primary: { backgroundColor: colors.primary },
   primaryPressed: { backgroundColor: colors.primaryPressed },
   primaryText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
-  pressedSoft: { opacity: 0.75 },
+  pressedSoft: PRESSED,
 });

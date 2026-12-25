@@ -9,7 +9,7 @@ import { ok, type Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, ScreenSafeArea } from '@/lib/ui';
+import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PRESSED, ScreenSafeArea } from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -380,6 +380,6 @@ function createStyles(colors: ThemeColors) {
       justifyContent: 'center',
     },
     addText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
-    pressedSoft: { opacity: 0.72 },
+    pressedSoft: PRESSED,
   });
 }
