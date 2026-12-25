@@ -1,14 +1,16 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { File } from 'expo-file-system';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { router } from 'expo-router';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { bodyMeasurements, exerciseRest, exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { ok } from '@/lib/result';
+import { clearToast, ConfirmDialogHost, ToastHost } from '@/lib/ui';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
 import { SettingsScreen } from '@/modules/profile';
 import { saveRoutine } from '@/modules/routines';
@@ -430,5 +432,89 @@ describe('Settings screen, theme, accent and kg/lbs (#155, #97)', () => {
     await fireEvent.press(screen.getByText('Personvernerklæring'));
     expect(push).toHaveBeenCalledWith('/privacy');
     push.mockRestore();
+  });
+
+  describe('Android: save the export on the phone (#341)', () => {
+    let pick: jest.SpyInstance;
+    let folder: Directory;
+
+    beforeEach(() => {
+      jest.replaceProperty(Platform, 'OS', 'android');
+      folder = new Directory(Paths.document, 'picked');
+      if (folder.exists) folder.delete();
+      folder.create();
+      pick = jest.spyOn(Directory, 'pickDirectoryAsync').mockResolvedValue(folder);
+      finishOneWorkout('Push A');
+    });
+
+    afterEach(async () => {
+      jest.restoreAllMocks();
+      await act(async () => clearToast());
+    });
+
+    async function openExport(button: 'settings-export-csv' | 'settings-export-json') {
+      await render(
+        <I18nextProvider i18n={i18n}>
+          <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+            <SettingsScreen deps={deps} />
+            <ConfirmDialogHost />
+            <ToastHost />
+          </PreferencesProvider>
+        </I18nextProvider>,
+      );
+      await fireEvent.press(screen.getByTestId(button));
+      await screen.findByText('Lagre på telefonen');
+    }
+
+    test('Given a finished workout, when I save the CSV and pick a folder, then the file is there and nothing is shared', async () => {
+      await openExport('settings-export-csv');
+      await fireEvent.press(screen.getByText('Lagre på telefonen'));
+      expect(await screen.findByText('Filen er lagret')).toBeTruthy();
+      expect(new File(folder, 'stormfit-workouts.csv').textSync()).toContain('Push A');
+      expect(Sharing.shareAsync).not.toHaveBeenCalled();
+    });
+
+    test('Given a finished workout, when I save the JSON and pick a folder, then the file has the workout', async () => {
+      await openExport('settings-export-json');
+      await fireEvent.press(screen.getByText('Lagre på telefonen'));
+      expect(await screen.findByText('Filen er lagret')).toBeTruthy();
+      const data = JSON.parse(new File(folder, 'stormfit-data.json').textSync());
+      expect(data.workouts[0]).toMatchObject({ title: 'Push A' });
+    });
+
+    test('Given the export choice, when I press Del, then the share sheet opens as before', async () => {
+      await openExport('settings-export-csv');
+      await fireEvent.press(screen.getByText('Del'));
+      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+      expect(pick).not.toHaveBeenCalled();
+    });
+
+    test('Given the export choice, when I press Avbryt, then nothing is saved or shared and I can export again', async () => {
+      await openExport('settings-export-csv');
+      await fireEvent.press(screen.getByTestId('confirm-dialog-cancel'));
+      await waitFor(() => expect(screen.getByTestId('settings-export-csv')).toBeEnabled());
+      expect(pick).not.toHaveBeenCalled();
+      expect(Sharing.shareAsync).not.toHaveBeenCalled();
+    });
+
+    test('Given the folder picker, when I leave it without choosing, then there is no message and I can export again', async () => {
+      pick.mockRejectedValue(Object.assign(new Error('The file picker was cancelled by the user'), { code: 'ERR_PICKER_CANCELLED' }));
+      await openExport('settings-export-csv');
+      await fireEvent.press(screen.getByText('Lagre på telefonen'));
+      await waitFor(() => expect(screen.getByTestId('settings-export-csv')).toBeEnabled());
+      expect(pick).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('settings-export-message')).toBeNull();
+      expect(screen.queryByText('Filen er lagret')).toBeNull();
+    });
+
+    test('Given a folder that cannot be written to, when I save, then I see the error code and no half file is left', async () => {
+      jest.spyOn(File.prototype, 'write').mockImplementation(() => {
+        throw new Error('disk full');
+      });
+      await openExport('settings-export-csv');
+      await fireEvent.press(screen.getByText('Lagre på telefonen'));
+      expect(await screen.findByText('Kunne ikke eksportere dataene (SP-PROFILE-001). Prøv igjen.')).toBeTruthy();
+      expect(new File(folder, 'stormfit-workouts.csv').exists).toBe(false);
+    });
   });
 });

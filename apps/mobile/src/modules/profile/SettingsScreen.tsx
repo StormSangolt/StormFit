@@ -4,7 +4,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { storedLanguageChoice } from '@/i18n';
 import { navPressProps, safeBack } from '@/lib/navigation';
@@ -17,7 +17,7 @@ import {
 } from '@/lib/preferences';
 import { log } from '@/lib/log';
 import { ACCENT_SWATCHES, radius, spacing, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, ScreenSafeArea, SegmentedControl } from '@/lib/ui';
+import { choose, confirm, DismissKeyboard, ScreenSafeArea, SegmentedControl, showToast } from '@/lib/ui';
 import { WEIGHT_UNITS, type WeightUnit } from '@/lib/weight';
 import { AUTH_ERRORS, signOut, useAuth } from '@/modules/auth';
 import { workoutsToCsv } from '@/modules/hevyImport';
@@ -28,6 +28,7 @@ import { buildDataExport } from './dataExport';
 import { deleteAccountAndLocalData, EXPORT_FILES } from './deleteAccount';
 import { PROFILE_ERRORS } from './errors';
 import { LanguagePicker } from './LanguagePicker';
+import { saveToPickedFolder } from './saveExport';
 import { UsernameSetting } from './UsernameSetting';
 
 /**
@@ -71,8 +72,11 @@ export function SettingsScreen({
   const [exporting, setExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState<{ kind: 'empty' | 'failed'; text: string } | null>(null);
 
-  /** Writes what `build` returns to a file and opens the share sheet; `null` means there is nothing to export. */
-  const shareExport = async (
+  /**
+   * Writes what `build` returns to a file and opens the share sheet; `null` means there is nothing to export.
+   * Android's share sheet may have no way to keep the file on the phone, so there the user can also save it (#341).
+   */
+  const exportFile = async (
     operation: 'exportCsv' | 'exportJson',
     target: { name: string; mimeType: string; UTI: string },
     build: (userId: string) => string | null,
@@ -85,6 +89,20 @@ export function SettingsScreen({
       if (content === null) {
         setExportNotice({ kind: 'empty', text: t(operation === 'exportCsv' ? 'settings.export.empty' : 'settings.export.emptyJson') });
         return;
+      }
+      if (Platform.OS === 'android') {
+        const choice = await choose({
+          title: target.name,
+          message: t('settings.export.chooseMessage'),
+          alternativeLabel: t('settings.export.save'),
+          confirmLabel: t('settings.export.share'),
+          cancelLabel: t('settings.export.cancel'),
+        });
+        if (choice === 'cancel') return;
+        if (choice === 'alternative') {
+          if (await saveToPickedFolder(target.name, target.mimeType, content)) showToast(t('settings.export.saved'));
+          return;
+        }
       }
       if (!(await Sharing.isAvailableAsync())) {
         setExportNotice({ kind: 'failed', text: t('settings.export.unavailable') });
@@ -111,7 +129,7 @@ export function SettingsScreen({
   };
 
   const exportCsv = () =>
-    shareExport(
+    exportFile(
       'exportCsv',
       { name: EXPORT_FILES.csv, mimeType: 'text/csv', UTI: 'public.comma-separated-values-text' },
       (id) => {
@@ -121,7 +139,7 @@ export function SettingsScreen({
     );
 
   const exportJson = () =>
-    shareExport('exportJson', { name: EXPORT_FILES.json, mimeType: 'application/json', UTI: 'public.json' }, (id) =>
+    exportFile('exportJson', { name: EXPORT_FILES.json, mimeType: 'application/json', UTI: 'public.json' }, (id) =>
       buildDataExport(deps.db, id, deps.now(), {
         email: offline ? null : (session?.user.email ?? null),
         createdAt: offline ? null : (session?.user.created_at ?? null),

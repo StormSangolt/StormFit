@@ -118,6 +118,7 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint
 - `errors.ts` —
 - `history.ts` The user's own training history on Profil: finished workouts only, newest first, a page at a time.
 - `overview.ts` —
+- `saveExport.ts` Android only: saves an export file in a folder the user picks (#341).
 - `useMonthPager.ts` The month pager's swipe: track position, spring settling and which month a swipe lands on.
 
 ## modules/routines

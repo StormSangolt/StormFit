@@ -3,7 +3,7 @@ import type { AppError } from '@/lib/result';
 export const PROFILE_ERRORS = {
   exportFailed: {
     code: 'SP-PROFILE-001',
-    meaning: 'Writing or sharing an export file (CSV or JSON) failed unexpectedly',
+    meaning: 'Writing, saving or sharing an export file (CSV or JSON) failed unexpectedly',
   },
   bodyWeightInvalid: {
     code: 'SP-PROFILE-002',
