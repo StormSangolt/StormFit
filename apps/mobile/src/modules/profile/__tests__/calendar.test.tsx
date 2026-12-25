@@ -15,10 +15,10 @@ import {
   computeWeekStreaks,
   loadCalendarWorkouts,
   localDateKey,
-  resolveMonthSwipeDelta,
   summarizeCalendarMonth,
   summarizeCalendarYear,
 } from '@/modules/profile';
+import { resolveMonthSwipeDelta } from '@/lib/ui';
 import {
   addExercisesToWorkout,
   addSet,

@@ -2,11 +2,14 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
 import { Sheet, useSheetInsets } from '@/lib/ui';
 
 import { DayCalendar } from './DayCalendar';
+import { SmoothHeight } from './SmoothHeight';
+import { useCrossFade } from './useCrossFade';
 import { resolveDateRange, STATS_PERIODS, type StatsPeriod } from './periods';
 
 export interface PeriodRange {
@@ -58,6 +61,7 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
   const insets = useSheetInsets();
+  const crossFade = useCrossFade();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const today = useMemo(() => todayProp ?? new Date(), [todayProp]);
 
@@ -157,9 +161,9 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
           testID="period-picker-sheet"
         >
           {(close) => (
-            <>
+            <SmoothHeight>
               {picking ? (
-                <>
+                <Animated.View key="calendar" {...crossFade} style={styles.content}>
                   <View style={styles.calendarHeader}>
                     <Pressable testID="period-picker-back" accessibilityRole="button" hitSlop={12} onPress={() => setPicking(null)}>
                       <Text style={styles.back}>{`‹ ${t('dayCalendar.back')}`}</Text>
@@ -173,9 +177,9 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
                     workoutDates={workoutDates}
                     onPick={pickDay}
                   />
-                </>
+                </Animated.View>
               ) : (
-                <>
+                <Animated.View key="periods" {...crossFade} style={styles.content}>
                   <Text style={styles.title}>{t('periodPicker.title')}</Text>
                   <View style={styles.grid}>
                     {STATS_PERIODS.map((period) => (
@@ -205,9 +209,9 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
                       </Pressable>
                     </View>
                   ) : null}
-                </>
+                </Animated.View>
               )}
-            </>
+            </SmoothHeight>
           )}
         </Sheet>
       ) : null}
@@ -294,6 +298,7 @@ const createStyles = (colors: ThemeColors) =>
     buttonPressed: { backgroundColor: colors.surfaceMuted },
     buttonText: { fontSize: 14, fontWeight: '600', color: colors.text },
     sheet: { gap: 8 },
+    content: { gap: 8 },
     title: { fontSize: 18, fontWeight: '700', color: colors.text, marginBottom: 4 },
     calendarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
     calendarTitle: { fontSize: 16, fontWeight: '700', color: colors.text },

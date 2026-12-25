@@ -200,11 +200,6 @@ export function buildYearWeekMatrix(trainedDateKeys: ReadonlySet<string>, year: 
   return rows;
 }
 
-const SWIPE_DISTANCE_THRESHOLD = 40;
-const SWIPE_VELOCITY_THRESHOLD = 450;
-const SWIPE_DISTANCE_RATIO = 0.25;
-const MIN_WIDTH_SWIPE_DISTANCE = 60;
-
 /** Finished workouts per year, and the year with most of them (the newest wins a tie). */
 export function countWorkoutsByYear(
   workouts: readonly Pick<CalendarWorkout, 'startedAt'>[],
@@ -220,19 +215,6 @@ export function countWorkoutsByYear(
     if (count > best.count || (count === best.count && year > best.year)) best = { year, count };
   }
   return { countsByYear, best };
-}
-
-/**
- * Resolves a horizontal swipe gesture in the month calendar into a month step:
- * -1 = previous month (swipe right), +1 = next month (swipe left), 0 = stay.
- * When `width` is provided, requires 25% of the viewport width (at least 60px) or a quick flick.
- */
-export function resolveMonthSwipeDelta(translationX: number, velocityX: number, width = 0): -1 | 0 | 1 {
-  'worklet';
-  const threshold = width > 0 ? Math.max(MIN_WIDTH_SWIPE_DISTANCE, width * SWIPE_DISTANCE_RATIO) : SWIPE_DISTANCE_THRESHOLD;
-  if (translationX <= -threshold || velocityX <= -SWIPE_VELOCITY_THRESHOLD) return 1;
-  if (translationX >= threshold || velocityX >= SWIPE_VELOCITY_THRESHOLD) return -1;
-  return 0;
 }
 
 /**
