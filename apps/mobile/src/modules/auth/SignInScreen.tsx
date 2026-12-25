@@ -13,6 +13,7 @@ import {
   type AuthErrorKey,
   type SignInMode,
   CODE_LENGTH,
+  EMAIL_ACCOUNTS_OPEN,
   MIN_PASSWORD_LENGTH,
   USERNAME_MAX_LENGTH,
   canResendCode,
@@ -30,11 +31,11 @@ import { createPasswordReset, requestPasswordReset } from './passwordReset';
 /** Shared by every field: no capital letters, no autocorrect, no spell check. */
 const PLAIN: TextInputProps = { autoCapitalize: 'none', autoCorrect: false, spellCheck: false };
 
-export function SignInScreen() {
+export function SignInScreen({ emailAccountsOpen = EMAIL_ACCOUNTS_OPEN }: { emailAccountsOpen?: boolean }) {
   const { t } = useTranslation('auth');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [mode, setMode] = useState<SignInMode>('signIn');
+  const [mode, setMode] = useState<SignInMode>('start');
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -81,6 +82,7 @@ export function SignInScreen() {
   }
 
   function submit() {
+    if (mode === 'start') return void run(() => signInWithGoogle());
     const invalid =
       mode === 'signIn'
         ? validateSignIn(email, password)
@@ -123,8 +125,8 @@ export function SignInScreen() {
     );
   }
 
-  const title = { signIn: t('title'), signUp: t('signUp'), code: t('codeTitle'), forgot: t('forgotTitle'), reset: t('resetTitle') }[mode];
-  const action = { signIn: t('signIn'), signUp: t('signUp'), code: t('confirm'), forgot: t('sendCode'), reset: t('savePassword') }[mode];
+  const title = { start: t('title'), signIn: t('title'), signUp: t('signUp'), code: t('codeTitle'), forgot: t('forgotTitle'), reset: t('resetTitle') }[mode];
+  const action = { start: t('continueWithGoogle'), signIn: t('signIn'), signUp: t('signUp'), code: t('confirm'), forgot: t('sendCode'), reset: t('savePassword') }[mode];
   const asksCode = mode === 'code' || mode === 'reset';
   const newPassword = mode === 'signUp' || mode === 'reset';
 
@@ -155,7 +157,7 @@ export function SignInScreen() {
             </>
           ) : null}
           {mode === 'forgot' ? <Text style={styles.hint}>{t('forgotHint')}</Text> : null}
-          {asksCode ? null : (
+          {asksCode || mode === 'start' ? null : (
             <TextInput
               {...PLAIN}
               style={styles.input}
@@ -281,7 +283,7 @@ export function SignInScreen() {
             )}
           </Pressable>
 
-          {mode === 'signIn' ? (
+          {mode === 'signIn' && emailAccountsOpen ? (
             <Pressable onPress={() => switchMode('forgot')} disabled={busy} accessibilityRole="button">
               <Text style={styles.link}>{t('forgotPassword')}</Text>
             </Pressable>
@@ -295,21 +297,21 @@ export function SignInScreen() {
                 <Text style={styles.link}>{t('back')}</Text>
               </Pressable>
             </View>
-          ) : (
+          ) : mode === 'start' ? (
+            <Pressable onPress={() => switchMode('signIn')} disabled={busy} accessibilityRole="button">
+              <Text style={styles.link}>{t('signInWithEmail')}</Text>
+            </Pressable>
+          ) : mode === 'signIn' && !emailAccountsOpen ? null : (
             <Pressable onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')} disabled={busy}>
               <Text style={styles.link}>
                 {mode === 'signIn' ? t('switchToSignUp') : mode === 'forgot' ? t('back') : t('switchToSignIn')}
               </Text>
             </Pressable>
           )}
-          {mode === 'signIn' || mode === 'signUp' ? (
-            <Button
-              testID="sign-in-google"
-              label={t('continueWithGoogle')}
-              variant="text"
-              onPress={() => void run(() => signInWithGoogle())}
-              disabled={busy}
-            />
+          {mode === 'signIn' ? (
+            <Pressable onPress={() => switchMode('start')} disabled={busy} accessibilityRole="button">
+              <Text style={styles.link}>{t('back')}</Text>
+            </Pressable>
           ) : null}
         </ShakeView>
         <Button
