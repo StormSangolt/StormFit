@@ -16,7 +16,10 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
-private const val CHANNEL = "rest-countdown"
+private const val CHANNEL = "rest-countdown-lock-screen"
+
+/** The first channel had low importance, which Android hides on the lock screen. A channel cannot be raised later. */
+private const val OLD_CHANNEL = "rest-countdown"
 private const val TAG = "rest-countdown"
 private const val ID = 295
 
@@ -58,10 +61,15 @@ class RestCountdownModule : Module() {
       manager.cancel(TAG, ID)
       return
     }
-    // The alert at the end has its own channel with sound; this one never makes a sound.
+    manager.deleteNotificationChannel(OLD_CHANNEL)
+    // Default importance shows it on the lock screen. The alert at the end has its own channel with sound;
+    // this one never makes a sound, vibrates or pops up. Do not add setSilent: it puts the notification in a
+    // group, and in tests on Android 16 the alert at the end was then muted.
     manager.createNotificationChannel(
-      NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
+      NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
         .setName(channelName)
+        .setSound(null, null)
+        .setVibrationEnabled(false)
         .setShowBadge(false)
         .build()
     )
@@ -75,7 +83,6 @@ class RestCountdownModule : Module() {
       .setTimeoutAfter(leftMs)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
-      .setSilent(true)
       .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
       .setContentIntent(openApp())
