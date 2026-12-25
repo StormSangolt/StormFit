@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(10);
 
 -- #259: body weight counts in the volume others see, without showing what the user weighs.
 insert into auth.users (id, email) values
@@ -40,17 +40,19 @@ $$;
 create temp table pull_ups as
   select pg_temp.volume('aaaaaaaa-0000-4000-8000-000000000259', 2591, null) as kg from generate_series(1, 40);
 select ok(
-  (select min(kg) >= 750 and max(kg) <= 850 from pull_ups),
-  '10 pull-ups at 83.4 kg give the volume of 80 kg, give or take 5 kg per rep'
+  (select min(kg) >= 730 and max(kg) <= 870 from pull_ups),
+  '10 pull-ups at 83.4 kg give the volume of 80 kg, give or take 7 kg per rep'
 );
+-- All 40 within 5 kg would happen about once in a million runs.
+select ok((select min(kg) < 750 or max(kg) > 850 from pull_ups), 'and it moves by more than 5 kg (#276)');
 select ok((select count(distinct kg) > 10 from pull_ups), 'the number differs between workouts');
 
 select ok(
-  pg_temp.volume('aaaaaaaa-0000-4000-8000-000000000259', 2591, 20) between 950 and 1050,
+  pg_temp.volume('aaaaaaaa-0000-4000-8000-000000000259', 2591, 20) between 930 and 1070,
   'extra weight comes on top'
 );
 select ok(
-  pg_temp.volume('aaaaaaaa-0000-4000-8000-000000000259', 2592, 30) between 450 and 550,
+  pg_temp.volume('aaaaaaaa-0000-4000-8000-000000000259', 2592, 30) between 430 and 570,
   'help on assisted exercises is taken off'
 );
 select is(

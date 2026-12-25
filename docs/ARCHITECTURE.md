@@ -245,7 +245,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   the server-guarded `workouts.workouts.completed_published_at` column atomically and fans out
   the workout through `events.publish` (#37): `workout.completed.v1` to `hevy_workout_events`, and `workout.completed.v2`,
   which is v1 with the ticked sets, to `social_workout_events` (#270). Each queue gets one event per change. Body weight counts in its `totalVolumeKg`, but rounded to 10 kg and moved by up to
-  5 kg at random (`workouts.shared_body_weight_kg`), so followers cannot work out the exact weight (#259).
+  7 kg at random (`workouts.shared_body_weight_kg`), so followers cannot work out the exact weight (#259, #276).
+  It is drawn once per event, so everyone who sees the workout gets the same volume.
   The user's own screens use the exact, local number.
   The event is sent again when times, note, visibility, exercises or working sets differ from the last one
   (`completed_published_content`, a fingerprint); an unchanged workout gives no new event. v2 is also sent alone
