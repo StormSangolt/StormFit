@@ -13,7 +13,20 @@
     "sets_one": "{{count}} sett",
     "sets_other": "{{count}} sett",
     "openProfile": "Åpne profilen til {{name}}",
+    "openWorkout": "Åpne økten til {{name}}",
     "refreshFailed": "Fikk ikke oppdatert feeden ({{code}})."
+  },
+  "workout": {
+    "title": "Økt",
+    "missing": "Økten finnes ikke",
+    "missingDescription": "Den kan være slettet eller gjort privat.",
+    "noSets": "Settene kan ikke vises for denne økten ennå.",
+    "reps_one": "{{count}} rep",
+    "reps_other": "{{count}} reps",
+    "floors_one": "{{count}} etasje",
+    "floors_other": "{{count}} etasjer",
+    "steps_one": "{{count}} skritt",
+    "steps_other": "{{count}} skritt"
   },
   "profile": {
     "title": "Profil",

@@ -1,8 +1,8 @@
-/** The feed on Hjem (#11): the newest workouts of the people the user follows. Needs the network; nothing is stored on the phone. */
-import type { WorkoutSummary } from '@stormfit/contracts';
+/** The feed on Hjem (#11): the newest workouts of the people the user follows, and one of them with its sets (#270). Needs the network; nothing is stored on the phone. */
+import type { CompletedExercise, WorkoutSummary } from '@stormfit/contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { ok, type Result } from '@/lib/result';
+import { fail, ok, type Result } from '@/lib/result';
 
 import { SOCIAL_ERRORS } from './errors';
 import { request, REQUEST_TIMEOUT_MS } from './request';
@@ -20,7 +20,14 @@ export interface FeedItem {
   exercises: { name: string; sets: number }[];
 }
 
+export interface FeedWorkout extends FeedItem {
+  /** Null when the workout was published before the sets were part of it. */
+  details: CompletedExercise[] | null;
+}
+
 export const FEED_LIMIT = 30;
+
+const FEED_COLUMNS = `workout_id, started_at, ended_at, notes, summary, author:profiles(${PROFILE_COLUMNS})`;
 
 interface FeedRow {
   workout_id: string;
@@ -57,7 +64,7 @@ export async function loadFeed(
     client
       .schema('social')
       .from('feed_items')
-      .select(`workout_id, started_at, ended_at, notes, summary, author:profiles(${PROFILE_COLUMNS})`)
+      .select(FEED_COLUMNS)
       .neq('user_id', ownId)
       .order('ended_at', { ascending: false })
       .order('workout_id', { ascending: true })
@@ -67,4 +74,22 @@ export async function loadFeed(
     timeoutMs,
   );
   return result.ok ? ok(((result.value ?? []) as FeedRow[]).map(toFeedItem)) : result;
+}
+
+/** One workout with its sets. Row level security is the same as for the feed, so a workout the user may not see is not found. */
+export async function loadFeedWorkout(
+  client: SupabaseClient,
+  workoutId: string,
+  timeoutMs: number = REQUEST_TIMEOUT_MS,
+): Promise<Result<FeedWorkout>> {
+  const result = await request(
+    client.schema('social').from('feed_items').select(`${FEED_COLUMNS}, exercises`).eq('workout_id', workoutId).maybeSingle(),
+    'loadFeedWorkout',
+    SOCIAL_ERRORS.feedFailed,
+    timeoutMs,
+  );
+  if (!result.ok) return result;
+  if (!result.value) return fail(SOCIAL_ERRORS.workoutNotFound);
+  const row = result.value as FeedRow & { exercises: CompletedExercise[] | null };
+  return ok({ ...toFeedItem(row), details: row.exercises });
 }

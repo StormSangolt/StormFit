@@ -50,6 +50,7 @@ function RootNavigator() {
         <Stack.Screen name="users/index" />
         <Stack.Screen name="users/[id]" />
         <Stack.Screen name="users/requests" />
+        <Stack.Screen name="feed/[id]" />
         <Stack.Screen name="workout/active" options={{ animation: reducedMotion ? 'none' : 'slide_from_bottom' }} />
         <Stack.Screen name="workout/[id]" />
         <Stack.Screen name="workout/edit" />

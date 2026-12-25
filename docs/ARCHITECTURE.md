@@ -49,7 +49,7 @@ events.
 | `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker, own exercises («Ny øvelse», `createCustomExercise` via `writeAndQueue`, #26). |
 | `profile` | Profile, history, calendar, settings, language, data export, privacy statement (`/privacy`, also open without a session), body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
-| `social` | Find users by username, show a profile (#6), follow it (#7), make the own profile private and answer follow requests (#8), and the feed on Hjem (#11). Goes straight to `social.profiles`, `social.follows` and `social.feed_items` over PostgREST: needs the network, not stored in SQLite, not part of sync. |
+| `social` | Find users by username, show a profile (#6), follow it (#7), make the own profile private and answer follow requests (#8), the feed on Hjem (#11), and a workout opened from it with its sets (#270). Goes straight to `social.profiles`, `social.follows` and `social.feed_items` over PostgREST: needs the network, not stored in SQLite, not part of sync. |
 | `hevyImport` | Import workouts or body measurements from a Hevy CSV. |
 | `hevySync` | Save, replace and remove the user's Hevy key on the server (#18). Online only: the key is never in SQLite or the outbox. |
 
@@ -65,10 +65,11 @@ Cross-module imports in non-test source (generated from the code; `npm run docs:
 - `hevyImport` → `exercises`, `routines`, `stats`, `sync`, `workout`
 - `profile` → `auth`, `hevyImport`, `routines`, `stats`, `sync`, `workout`
 - `routines` → `exercises`, `sync`, `workout`
+- `social` → `workout`
 - `stats` → `exercises`, `workout`
 - `workout` → `exercises`, `sync`
 
-Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
+Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
 <!-- END GENERATED:module-graph -->
 
 ## Runtime flows
@@ -242,12 +243,15 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
 - Today the app reads/writes `workouts` through PostgREST and calls the
   `workouts.publish_workouts_completed` RPC after pushing a finished or edited workout's rows, which stamps
   the server-guarded `workouts.workouts.completed_published_at` column atomically and fans out
-  `workout.completed.v1` through `events.publish` to `social_workout_events` and
-  `hevy_workout_events` (#37). Body weight counts in its `totalVolumeKg`, but rounded to 10 kg and moved by up to
+  the workout through `events.publish` (#37): `workout.completed.v1` to `hevy_workout_events`, and `workout.completed.v2`,
+  which is v1 with the ticked sets, to `social_workout_events` (#270). Each queue gets one event per change. Body weight counts in its `totalVolumeKg`, but rounded to 10 kg and moved by up to
   5 kg at random (`workouts.shared_body_weight_kg`), so followers cannot work out the exact weight (#259).
   The user's own screens use the exact, local number.
   The event is sent again when times, note, visibility, exercises or working sets differ from the last one
-  (`completed_published_content`, a fingerprint); an unchanged workout gives no new event. A published workout
+  (`completed_published_content`, a fingerprint); an unchanged workout gives no new event. v2 is also sent alone
+  when only the sets it shows differ, such as a warm-up (`completed_published_sets`), so Hevy gets the same events
+  as before v2. `workouts.publish_missing_sets()` sent v2 once for workouts published before it; those with
+  changes not yet published wait for the app's own call. A published workout
   that becomes `private` is published by a trigger as soon as its row arrives, so a refused set cannot
   keep it visible (#12). `social` and `events` are ready for phases 3–5 and the
   future Edge Functions. Event shapes live in `services/contracts/src/events.ts`.
@@ -281,14 +285,15 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
   functions answer yes/no or nothing, so no user can read a key back. A trigger on `hevy.links` deletes
   the secret when the link is replaced or removed, also when the account is deleted.
 - Feed (#9, #10): pg_cron runs `social.consume_workout_events()` every minute, one run at a time. From
-  `social_workout_events` it reads `workout.completed.v1` and keeps one `social.feed_items` row per
-  workout. `social.processed_events` makes a repeated event harmless; of several events about the
+  `social_workout_events` it reads `workout.completed.v2` (and any v1 left from before #270) and keeps one `social.feed_items` row per
+  workout, with the sets in `exercises` (null after a v1). The app reads that column only when a workout is
+  opened, under the same RLS policy. `social.processed_events` makes a repeated event harmless; of several events about the
   same workout the newest wins. Private workouts get a row too, which RLS shows only to the owner.
   Handled messages are deleted; one that fails 60 times (about an hour) goes to
   `pgmq.a_social_workout_events`; after fixing the cause, send its `message` again with
   `pgmq.send('social_workout_events', message)`.
   `workout.deleted.v1` removes the user's own row and is remembered in `social.deleted_workouts` (per
-  workout and user), so an older `workout.completed.v1` that comes late does not bring the workout
+  workout and user), so an older `workout.completed` event that comes late does not bring the workout
   back. A newer one does: the workout was pushed again after the deletion.
 - Migrations are applied to cloud by the *Deploy database* workflow; see `OPERATIONS.md`.
 

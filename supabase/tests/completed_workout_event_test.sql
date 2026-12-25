@@ -16,7 +16,7 @@ begin
 end
 $$;
 
--- #37: publishing workout.completed.v1 is idempotent and delivers to all subscribed queues.
+-- #37: publishing a finished workout is idempotent, and delivers v1 to hevy and v2 to social (#270).
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000f11', 'owner37@example.com'),
   ('00000000-0000-0000-0000-000000000f12', 'other37@example.com');
@@ -66,7 +66,7 @@ reset role;
 
 select is(
   (select count(*)::int from pgmq.q_social_workout_events
-    where message->>'name' = 'workout.completed.v1'
+    where message->>'name' = 'workout.completed.v2'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'),
   0,
   'denied publish enqueues no social event'
@@ -84,7 +84,7 @@ reset role;
 
 select is(
   (select count(*)::int from pgmq.q_social_workout_events
-    where message->>'name' = 'workout.completed.v1'
+    where message->>'name' = 'workout.completed.v2'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f32'),
   0,
   'unfinished workout enqueues no event'
@@ -105,10 +105,10 @@ reset role;
 
 select is(
   (select count(*)::int from pgmq.q_social_workout_events
-    where message->>'name' = 'workout.completed.v1'
+    where message->>'name' = 'workout.completed.v2'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'),
   1,
-  'workout.completed.v1 is queued once in social_workout_events'
+  'workout.completed.v2 is queued once in social_workout_events'
 );
 
 select is(
@@ -137,22 +137,22 @@ select ok(
       jsonb_build_object('exerciseId', '00000000-0000-4000-8000-000000000f23', 'name', 'Test Assisted Pull Up', 'sets', 1)
     )
     from pgmq.q_social_workout_events
-    where message->>'name' = 'workout.completed.v1'
+    where message->>'name' = 'workout.completed.v2'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'
     limit 1),
-  'payload matches WorkoutCompletedV1Payload with working sets, volume (assisted excluded) and ordered exercises'
+  'payload has what v1 has, with working sets, volume (assisted excluded) and ordered exercises'
 );
 
 select is(
-  (select message from pgmq.q_hevy_workout_events
+  (select jsonb_build_object('payload', message->'payload') from pgmq.q_hevy_workout_events
     where message->>'name' = 'workout.completed.v1'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'
     limit 1),
-  (select message from pgmq.q_social_workout_events
-    where message->>'name' = 'workout.completed.v1'
+  (select jsonb_build_object('payload', (message->'payload') - 'exercises') from pgmq.q_social_workout_events
+    where message->>'name' = 'workout.completed.v2'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'
     limit 1),
-  'social and hevy queues receive the exact same event envelope and eventId'
+  'apart from the sets, v2 to social says the same as v1 to hevy'
 );
 
 -- 4. Re-syncing the workout via PostgREST-style upsert (INSERT ... ON CONFLICT DO UPDATE)
@@ -179,10 +179,10 @@ select ok(
 
 select is(
   (select count(*)::int from pgmq.q_social_workout_events
-    where message->>'name' = 'workout.completed.v1'
+    where message->>'name' = 'workout.completed.v2'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f31'),
   1,
-  'social_workout_events still holds exactly one workout.completed.v1 after second sync'
+  'social_workout_events still holds exactly one workout.completed.v2 after second sync'
 );
 
 select is(
@@ -222,7 +222,7 @@ select ok(
     and (message->'payload'->'summary'->>'totalVolumeKg')::numeric = 0
     and message->'payload'->'summary'->'exercises' = '[]'::jsonb
     from pgmq.q_social_workout_events
-    where message->>'name' = 'workout.completed.v1'
+    where message->>'name' = 'workout.completed.v2'
       and message->'payload'->>'workoutId' = '00000000-0000-4000-8000-000000000f33'
     limit 1),
   'empty workout publishes zero totals and empty exercises array'

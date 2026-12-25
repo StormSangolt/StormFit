@@ -16,11 +16,12 @@ interface FeedListProps {
   /** Must keep its identity between renders: a new function loads again. */
   load: () => Promise<Result<FeedItem[]>>;
   onOpenUser: (userId: string) => void;
+  onOpenWorkout: (workoutId: string) => void;
   /** Shown when nobody the user follows has a workout. */
   empty: ReactElement;
 }
 
-export function FeedList({ load, onOpenUser, empty }: FeedListProps) {
+export function FeedList({ load, onOpenUser, onOpenWorkout, empty }: FeedListProps) {
   const { t } = useTranslation('social');
   const { colors } = useTheme();
   const [items, setItems] = useState<FeedItem[] | null>(null);
@@ -66,7 +67,9 @@ export function FeedList({ load, onOpenUser, empty }: FeedListProps) {
       contentContainerStyle={styles.content}
       data={items ?? []}
       keyExtractor={(item) => item.workoutId}
-      renderItem={({ item, index }) => <FeedRow item={item} first={index === 0} onOpenUser={onOpenUser} />}
+      renderItem={({ item, index }) => (
+        <FeedRow item={item} first={index === 0} onOpenUser={onOpenUser} onOpenWorkout={onOpenWorkout} />
+      )}
       ListEmptyComponent={placeholder}
       refreshControl={
         <RefreshControl

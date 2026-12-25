@@ -13,7 +13,20 @@
     "sets_one": "{{count}} set",
     "sets_other": "{{count}} sets",
     "openProfile": "Open {{name}}'s profile",
+    "openWorkout": "Open {{name}}'s workout",
     "refreshFailed": "Could not refresh the feed ({{code}})."
+  },
+  "workout": {
+    "title": "Workout",
+    "missing": "This workout does not exist",
+    "missingDescription": "It may have been deleted or made private.",
+    "noSets": "The sets cannot be shown for this workout yet.",
+    "reps_one": "{{count}} rep",
+    "reps_other": "{{count}} reps",
+    "floors_one": "{{count}} floor",
+    "floors_other": "{{count}} floors",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps"
   },
   "profile": {
     "title": "Profile",
