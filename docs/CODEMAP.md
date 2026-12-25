@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (93 now): add one sentence when you touch the file.
+Files without a top comment show `—` (92 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -108,7 +108,6 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint
 - `errors.ts` —
 - `history.ts` The user's own training history on Profil: finished workouts only, newest first, a page at a time.
 - `overview.ts` —
-- `useLocalDayKey.ts` —
 
 ## modules/routines
 
@@ -193,7 +192,6 @@ Types: ExerciseHeadline, ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, Exe
 - `periods.ts` Stats periods and time buckets: resolves a period to a date range and picks day, week, month or quarter buckets.
 - `prMarks.ts` Pure: which sets in the active workout are personal records, using the rules in records.ts.
 - `records.ts` Pure personal-record detection while logging sets and for a finished workout, against a running baseline.
-- `useToday.ts` Hook: the current local day for screens that stay open, rolling over at midnight and when the app comes back.
 - `workoutsInRange.ts` Finished workouts started in a date range, read from local SQLite (only the range, not the whole history).
 
 ## modules/sync
@@ -335,6 +333,7 @@ Types: Db, AppDb
 - `ui/motion.ts` The app's animation values (#214): fast, normal and one spring.
 - `ui/useDragRelease.ts` Vertical drag with a rubber band past the edge and a spring that keeps the thumb's speed on release (#39).
 - `ui/useShake.ts` —
+- `useToday.ts` Hook: the current local day for screens that stay open, rolling over at midnight and when the app comes back.
 - `uuidv5.ts` Name-based UUIDs (RFC 9562 version 5, SHA-1): the same namespace and name always give the same UUID.
 - `weight.ts` Supported weight display/input units.
 

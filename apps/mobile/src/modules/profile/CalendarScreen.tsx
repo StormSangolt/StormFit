@@ -23,6 +23,7 @@ import { safeBack, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
 import { SegmentedControl, SPRING } from '@/lib/ui';
+import { useToday } from '@/lib/useToday';
 import { formatVolume } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
 import {
@@ -189,7 +190,7 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
   const { weightUnit } = usePreferences().preferences;
   const userId = session?.user.id;
 
-  const today = useMemo(() => todayProp ?? new Date(), [todayProp]);
+  const today = useToday(todayProp, deps.now);
   const [zoom, setZoom] = useState<CalendarZoom>('month');
   const [openedOn] = useState(() => parseDateKey(initialDate));
   const [cursorYear, setCursorYear] = useState((openedOn ?? today).getFullYear());
