@@ -22,8 +22,8 @@ interface Props {
   /** First and last day that can be chosen; no minimum when left out. */
   minimumDate?: Date;
   maximumDate: Date;
-  /** Start times of finished workouts, for the dots and the count per month. */
-  workoutDates: readonly Date[];
+  /** Start times of finished workouts, for the dots and the count per month. Left out: neither is shown. */
+  workoutDates?: readonly Date[];
   onPick: (day: Date) => void;
 }
 
@@ -69,8 +69,8 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
 
   const { days, perMonth } = useMemo(() => {
     const counts = new Map<number, number>();
-    for (const date of workoutDates) counts.set(monthNumber(date), (counts.get(monthNumber(date)) ?? 0) + 1);
-    return { days: new Set(workoutDates.map(localDateKey)), perMonth: counts };
+    for (const date of workoutDates ?? []) counts.set(monthNumber(date), (counts.get(monthNumber(date)) ?? 0) + 1);
+    return { days: new Set((workoutDates ?? []).map(localDateKey)), perMonth: counts };
   }, [workoutDates]);
 
   const step = choosingMonth ? 12 : 1;
@@ -155,7 +155,9 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
                   <Text style={styles.monthName}>
                     {capitalize(format.month.format(new Date(year, index, 1)).replace(/\.$/, ''))}
                   </Text>
-                  <Text style={styles.monthCount}>{count > 0 ? t('dayCalendar.workouts', { count }) : '–'}</Text>
+                  {workoutDates ? (
+                    <Text style={styles.monthCount}>{count > 0 ? t('dayCalendar.workouts', { count }) : '–'}</Text>
+                  ) : null}
                 </Pressable>
               );
             })}

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { eq } from 'drizzle-orm';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { bodyMeasurements, outbox } from '@/db/schema';
@@ -145,6 +146,25 @@ describe('Body weight log (#35)', () => {
       [12, 83.1],
       [10, 82.4],
     ]);
+  });
+
+  test('Given Android, when I pick a day in the calendar, then it is the app\'s own, starts on Monday, stops at today and the weight gets that day (#323)', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      await renderScreen(deps);
+      await press('body-weight-date');
+      expect(screen.getAllByTestId('day-calendar-weekday').map((day) => day.props.children)).toEqual(['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn']);
+      expect(screen.getByTestId('day-calendar-title')).toHaveTextContent('Desember 2026 ▾');
+      expect(screen.getByTestId('day-calendar-day-13').props.accessibilityState.disabled).toBe(true);
+
+      await press('day-calendar-day-10');
+      expect(screen.queryByTestId('body-weight-date-sheet')).toBeNull();
+      await fireEvent.changeText(screen.getByTestId('body-weight-input'), '82,4');
+      await press('body-weight-save');
+      expect(listBodyWeights(db, USER).map((e) => [e.date.getDate(), e.weightKg])).toEqual([[10, 82.4]]);
+    } finally {
+      os.restore();
+    }
   });
 
   test('Given 80 kg logged today, when I log 79 kg on the same day, then that day has one entry with 79 kg and the same id', () => {

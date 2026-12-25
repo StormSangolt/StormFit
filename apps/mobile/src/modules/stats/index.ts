@@ -3,6 +3,7 @@
  * (muscle set counts, heatmaps, weekly/monthly charts and exercise history).
  */
 export { STATS_ERRORS } from './errors';
+export { DayCalendar } from './DayCalendar';
 export {
   exerciseHeadline,
   filterExerciseRows,
