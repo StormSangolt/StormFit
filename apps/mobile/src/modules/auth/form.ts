@@ -8,6 +8,9 @@ export const CODE_LENGTH = 6;
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 20;
 
+/** What the sign-in screen shows. `forgot` asks for the email, `reset` for the code and a new password. */
+export type SignInMode = 'signIn' | 'signUp' | 'code' | 'forgot' | 'reset';
+
 /** i18n keys in the `auth` namespace, under `errors.` */
 export type AuthErrorKey =
   | 'invalidEmail'
@@ -57,12 +60,23 @@ export function validateSignIn(email: string, password: string): AuthErrorKey | 
   return null;
 }
 
+export function validateEmail(email: string): AuthErrorKey | null {
+  return EMAIL_PATTERN.test(normalizeEmail(email)) ? null : 'invalidEmail';
+}
+
+function validateNewPassword(password: string, confirmPassword: string): AuthErrorKey | null {
+  if (password.length < MIN_PASSWORD_LENGTH) return 'passwordTooShort';
+  return password === confirmPassword ? null : 'passwordsDiffer';
+}
+
+export function validateReset(code: string, password: string, confirmPassword: string): AuthErrorKey | null {
+  return validateCode(code) ?? validateNewPassword(password, confirmPassword);
+}
+
 export function validateSignUp(form: SignUpForm): AuthErrorKey | null {
   if (!EMAIL_PATTERN.test(normalizeEmail(form.email))) return 'invalidEmail';
   if (validateUsername(form.username)) return 'usernameInvalid';
-  if (form.password.length < MIN_PASSWORD_LENGTH) return 'passwordTooShort';
-  if (form.password !== form.confirmPassword) return 'passwordsDiffer';
-  return null;
+  return validateNewPassword(form.password, form.confirmPassword);
 }
 
 /** Keeps only digits, so a pasted «123 456» still works. */
@@ -107,6 +121,6 @@ export function authErrorKey(error: { code?: string; name?: string; status?: num
 }
 
 /** «Send ny kode» is offered when signing in to an account whose email is not confirmed yet. */
-export function canResendCode(mode: 'signIn' | 'signUp' | 'code', error: AuthErrorKey | null): boolean {
+export function canResendCode(mode: SignInMode, error: AuthErrorKey | null): boolean {
   return mode === 'signIn' && error === 'emailNotConfirmed';
 }

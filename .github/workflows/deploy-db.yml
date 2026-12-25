@@ -51,12 +51,14 @@ jobs:
           # SMTP. Until the repository variable AUTH_CUSTOM_SMTP is "true", accounts are confirmed
           # without email; the app then signs in straight after «Opprett konto».
           if [ "$AUTH_CUSTOM_SMTP" = "true" ]; then
-            jq -n --rawfile template supabase/templates/confirmation.html '{
+            jq -n --rawfile template supabase/templates/confirmation.html --rawfile recovery supabase/templates/recovery.html '{
               mailer_autoconfirm: false,
               mailer_otp_length: 6,
               mailer_otp_exp: 3600,
               mailer_subjects_confirmation: "Din StormFit-kode",
-              mailer_templates_confirmation_content: $template
+              mailer_templates_confirmation_content: $template,
+              mailer_subjects_recovery: "Nytt passord i StormFit",
+              mailer_templates_recovery_content: $recovery
             }' > email.json
           else
             echo '{"mailer_autoconfirm": true}' > email.json

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import i18n from '@/i18n';
 
 import { type AuthResult, signIn } from '../actions';
+import { requestPasswordReset } from '../passwordReset';
 import { SignInScreen } from '../SignInScreen';
 
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -11,6 +12,8 @@ jest.mock('expo-sqlite/kv-store', () => ({
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: { auth: {} } }));
 jest.mock('../actions', () => ({ signIn: jest.fn(), signUp: jest.fn(), resendSignUpCode: jest.fn(), verifySignUpCode: jest.fn() }));
+const mockReset = jest.fn();
+jest.mock('../passwordReset', () => ({ requestPasswordReset: jest.fn(), createPasswordReset: () => (...args: unknown[]) => mockReset(...args) }));
 
 describe('SignInScreen', () => {
   beforeEach(async () => {
@@ -47,5 +50,25 @@ describe('SignInScreen', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Gjenta passord'), 'secret-password');
     expect(screen.queryByText(i18n.t('auth:errors.passwordsDiffer'))).toBeNull();
+  });
+
+  test('Given I forgot my password, when I type the code and a new password, then the new password is saved', async () => {
+    jest.mocked(requestPasswordReset).mockResolvedValue({ ok: true, needsCode: true });
+    mockReset.mockResolvedValue({ ok: true, needsCode: false });
+    await render(<SignInScreen />);
+    await fireEvent.changeText(screen.getByLabelText('E-post'), 'a@example.com');
+    await fireEvent.press(screen.getByText('Glemt passord?'));
+    await fireEvent.press(screen.getByText('Send kode'));
+    expect(requestPasswordReset).toHaveBeenCalledWith('a@example.com');
+
+    await fireEvent.changeText(screen.getByLabelText('Kode'), '123 456');
+    await fireEvent.changeText(screen.getByLabelText('Passord'), 'nytt-passord');
+    await fireEvent.press(screen.getByText('Lagre passord'));
+    expect(screen.getByText(i18n.t('auth:errors.passwordsDiffer'))).toBeTruthy();
+    expect(mockReset).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Gjenta passord'), 'nytt-passord');
+    await fireEvent.press(screen.getByText('Lagre passord'));
+    expect(mockReset).toHaveBeenCalledWith('a@example.com', '123456', 'nytt-passord');
   });
 });

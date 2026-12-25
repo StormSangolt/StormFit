@@ -11,6 +11,7 @@ import { type AuthResult, resendSignUpCode, signIn, signUp, verifySignUpCode } f
 import { AUTH_ERRORS } from './errors';
 import {
   type AuthErrorKey,
+  type SignInMode,
   CODE_LENGTH,
   MIN_PASSWORD_LENGTH,
   USERNAME_MAX_LENGTH,
@@ -18,11 +19,12 @@ import {
   cleanCode,
   normalizeEmail,
   validateCode,
+  validateEmail,
+  validateReset,
   validateSignIn,
   validateSignUp,
 } from './form';
-
-type Mode = 'signIn' | 'signUp' | 'code';
+import { createPasswordReset, requestPasswordReset } from './passwordReset';
 
 /** Shared by every field: no capital letters, no autocorrect, no spell check. */
 const PLAIN: TextInputProps = { autoCapitalize: 'none', autoCorrect: false, spellCheck: false };
@@ -31,7 +33,7 @@ export function SignInScreen() {
   const { t } = useTranslation('auth');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [mode, setMode] = useState<Mode>('signIn');
+  const [mode, setMode] = useState<SignInMode>('signIn');
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -42,17 +44,19 @@ export function SignInScreen() {
   // The keyboard's submit key is not disabled like the buttons, and can come before `busy` has rendered.
   const running = useRef(false);
   const [error, setError] = useState<AuthErrorKey | null>(null);
+  const [resetPassword] = useState(() => createPasswordReset());
   const [shakeKey, setShakeKey] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
   const usernameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  function switchMode(next: Mode) {
+  function switchMode(next: SignInMode) {
     setMode(next);
     setError(null);
     setInfo(null);
     setConfirmPassword('');
+    if (next === 'reset') setPassword('');
     setCode('');
   }
 
@@ -81,7 +85,11 @@ export function SignInScreen() {
         ? validateSignIn(email, password)
         : mode === 'signUp'
           ? validateSignUp({ email, username, password, confirmPassword })
-          : validateCode(code);
+          : mode === 'forgot'
+            ? validateEmail(email)
+            : mode === 'reset'
+              ? validateReset(code, password, confirmPassword)
+              : validateCode(code);
     if (invalid) {
       setError(invalid);
       setShakeKey((key) => key + 1);
@@ -89,10 +97,22 @@ export function SignInScreen() {
     }
     if (mode === 'signIn') void run(() => signIn(email, password));
     else if (mode === 'signUp') void run(() => signUp(email, password, username), () => switchMode('code'));
+    else if (mode === 'forgot') void run(() => requestPasswordReset(email), () => switchMode('reset'));
+    else if (mode === 'reset') void run(() => resetPassword(email, code, password));
     else void run(() => verifySignUpCode(email, code));
   }
 
   function resend() {
+    if (mode === 'reset') {
+      void run(
+        () => requestPasswordReset(email),
+        () => {
+          setCode('');
+          setInfo(t('resetCodeResent'));
+        },
+      );
+      return;
+    }
     void run(
       () => resendSignUpCode(email),
       () => {
@@ -102,16 +122,19 @@ export function SignInScreen() {
     );
   }
 
-  const title = mode === 'signIn' ? t('title') : mode === 'signUp' ? t('signUp') : t('codeTitle');
+  const title = { signIn: t('title'), signUp: t('signUp'), code: t('codeTitle'), forgot: t('forgotTitle'), reset: t('resetTitle') }[mode];
+  const action = { signIn: t('signIn'), signUp: t('signUp'), code: t('confirm'), forgot: t('sendCode'), reset: t('savePassword') }[mode];
+  const asksCode = mode === 'code' || mode === 'reset';
+  const newPassword = mode === 'signUp' || mode === 'reset';
 
   return (
     <DismissKeyboard>
       <SafeAreaView style={styles.container}>
         <Text style={styles.title}>{title}</Text>
         <ShakeView shakeKey={shakeKey} style={styles.card}>
-          {mode === 'code' ? (
+          {asksCode ? (
             <>
-              <Text style={styles.hint}>{t('codeSent', { email: normalizeEmail(email) })}</Text>
+              <Text style={styles.hint}>{t(mode === 'reset' ? 'resetCodeSent' : 'codeSent', { email: normalizeEmail(email) })}</Text>
               <TextInput
                 {...PLAIN}
                 style={[styles.input, styles.codeInput]}
@@ -121,113 +144,117 @@ export function SignInScreen() {
                 autoComplete="one-time-code"
                 textContentType="oneTimeCode"
                 value={code}
-                onChangeText={(v) => setCode(cleanCode(v))}
-                onSubmitEditing={submit}
+                onChangeText={(v) => {
+                  setCode(cleanCode(v));
+                  setError(null);
+                }}
+                onSubmitEditing={mode === 'reset' ? () => passwordRef.current?.focus() : submit}
                 accessibilityLabel={t('code')}
               />
             </>
-          ) : (
+          ) : null}
+          {mode === 'forgot' ? <Text style={styles.hint}>{t('forgotHint')}</Text> : null}
+          {asksCode ? null : (
+            <TextInput
+              {...PLAIN}
+              style={styles.input}
+              placeholder={t('email')}
+              placeholderTextColor={colors.placeholder}
+              autoComplete="email"
+              textContentType="emailAddress"
+              keyboardType="email-address"
+              returnKeyType={mode === 'forgot' ? 'send' : 'next'}
+              onSubmitEditing={mode === 'forgot' ? submit : () => (mode === 'signUp' ? usernameRef : passwordRef).current?.focus()}
+              value={email}
+              onChangeText={(v) => {
+                setEmail(v);
+                setError(null);
+              }}
+              accessibilityLabel={t('email')}
+            />
+          )}
+          {mode === 'signUp' ? (
             <>
               <TextInput
                 {...PLAIN}
+                ref={usernameRef}
                 style={styles.input}
-                placeholder={t('email')}
+                placeholder={t('username')}
                 placeholderTextColor={colors.placeholder}
-                autoComplete="email"
-                textContentType="emailAddress"
-                keyboardType="email-address"
+                autoComplete="username-new"
+                textContentType="nickname"
+                maxLength={USERNAME_MAX_LENGTH}
                 returnKeyType="next"
-                onSubmitEditing={() => (mode === 'signUp' ? usernameRef : passwordRef).current?.focus()}
-                value={email}
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                value={username}
                 onChangeText={(v) => {
-                  setEmail(v);
+                  setUsername(v);
                   setError(null);
                 }}
-                accessibilityLabel={t('email')}
+                accessibilityLabel={t('username')}
               />
-              {mode === 'signUp' ? (
-                <>
-                  <TextInput
-                    {...PLAIN}
-                    ref={usernameRef}
-                    style={styles.input}
-                    placeholder={t('username')}
-                    placeholderTextColor={colors.placeholder}
-                    autoComplete="username-new"
-                    textContentType="nickname"
-                    maxLength={USERNAME_MAX_LENGTH}
-                    returnKeyType="next"
-                    onSubmitEditing={() => passwordRef.current?.focus()}
-                    value={username}
-                    onChangeText={(v) => {
-                      setUsername(v);
-                      setError(null);
-                    }}
-                    accessibilityLabel={t('username')}
-                  />
-                  <Text style={styles.hint}>{t('usernameHint')}</Text>
-                </>
-              ) : null}
-              <View style={styles.passwordRow}>
-                <TextInput
-                  {...PLAIN}
-                  ref={passwordRef}
-                  style={[styles.input, styles.passwordInput]}
-                  placeholder={mode === 'signUp' ? t('newPassword', { min: MIN_PASSWORD_LENGTH }) : t('password')}
-                  placeholderTextColor={colors.placeholder}
-                  secureTextEntry={!showPassword}
-                  autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
-                  textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
-                  value={password}
-                  onChangeText={(v) => {
-                    setPassword(v);
-                    setError(null);
-                  }}
-                  returnKeyType={mode === 'signUp' ? 'next' : 'go'}
-                  onSubmitEditing={mode === 'signUp' ? () => confirmRef.current?.focus() : submit}
-                  accessibilityLabel={t('password')}
-                />
-                <Pressable
-                  style={styles.eye}
-                  onPress={() => setShowPassword(!showPassword)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? t('hidePassword') : t('showPassword')}
-                >
-                  <SymbolView
-                    name={
-                      showPassword
-                        ? { ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' }
-                        : { ios: 'eye', android: 'visibility', web: 'visibility' }
-                    }
-                    tintColor={colors.textMuted}
-                    size={20}
-                  />
-                </Pressable>
-              </View>
-              {mode === 'signUp' ? (
-                <TextInput
-                  {...PLAIN}
-                  ref={confirmRef}
-                  style={styles.input}
-                  placeholder={t('confirmPassword')}
-                  placeholderTextColor={colors.placeholder}
-                  secureTextEntry={!showPassword}
-                  autoComplete="new-password"
-                  textContentType="newPassword"
-                  value={confirmPassword}
-                  onChangeText={(v) => {
-                    setConfirmPassword(v);
-                    setError(null);
-                  }}
-                  returnKeyType="go"
-                  onSubmitEditing={submit}
-                  accessibilityLabel={t('confirmPassword')}
-                />
-              ) : null}
+              <Text style={styles.hint}>{t('usernameHint')}</Text>
             </>
-          )}
-
+          ) : null}
+          {mode === 'signIn' || newPassword ? (
+            <View style={styles.passwordRow}>
+              <TextInput
+                {...PLAIN}
+                ref={passwordRef}
+                style={[styles.input, styles.passwordInput]}
+                placeholder={newPassword ? t('newPassword', { min: MIN_PASSWORD_LENGTH }) : t('password')}
+                placeholderTextColor={colors.placeholder}
+                secureTextEntry={!showPassword}
+                autoComplete={newPassword ? 'new-password' : 'current-password'}
+                textContentType={newPassword ? 'newPassword' : 'password'}
+                value={password}
+                onChangeText={(v) => {
+                  setPassword(v);
+                  setError(null);
+                }}
+                returnKeyType={newPassword ? 'next' : 'go'}
+                onSubmitEditing={newPassword ? () => confirmRef.current?.focus() : submit}
+                accessibilityLabel={t('password')}
+              />
+              <Pressable
+                style={styles.eye}
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? t('hidePassword') : t('showPassword')}
+              >
+                <SymbolView
+                  name={
+                    showPassword
+                      ? { ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' }
+                      : { ios: 'eye', android: 'visibility', web: 'visibility' }
+                  }
+                  tintColor={colors.textMuted}
+                  size={20}
+                />
+              </Pressable>
+            </View>
+          ) : null}
+          {newPassword ? (
+            <TextInput
+              {...PLAIN}
+              ref={confirmRef}
+              style={styles.input}
+              placeholder={t('confirmPassword')}
+              placeholderTextColor={colors.placeholder}
+              secureTextEntry={!showPassword}
+              autoComplete="new-password"
+              textContentType="newPassword"
+              value={confirmPassword}
+              onChangeText={(v) => {
+                setConfirmPassword(v);
+                setError(null);
+              }}
+              returnKeyType="go"
+              onSubmitEditing={submit}
+              accessibilityLabel={t('confirmPassword')}
+            />
+          ) : null}
           {error ? (
             <Text style={styles.error} accessibilityLiveRegion="polite">
               {t(`errors.${error}`, { min: MIN_PASSWORD_LENGTH, code: AUTH_ERRORS.unmappedAuthError.code })}
@@ -249,22 +276,29 @@ export function SignInScreen() {
             {busy ? (
               <ActivityIndicator color={colors.onPrimary} />
             ) : (
-              <Text style={styles.buttonText}>{mode === 'code' ? t('confirm') : t(mode)}</Text>
+              <Text style={styles.buttonText}>{action}</Text>
             )}
           </Pressable>
 
-          {mode === 'code' ? (
+          {mode === 'signIn' ? (
+            <Pressable onPress={() => switchMode('forgot')} disabled={busy} accessibilityRole="button">
+              <Text style={styles.link}>{t('forgotPassword')}</Text>
+            </Pressable>
+          ) : null}
+          {asksCode ? (
             <View style={styles.links}>
               <Pressable onPress={resend} disabled={busy}>
                 <Text style={styles.link}>{t('sendNewCode')}</Text>
               </Pressable>
-              <Pressable onPress={() => switchMode('signIn')}>
+              <Pressable onPress={() => switchMode('signIn')} disabled={busy}>
                 <Text style={styles.link}>{t('back')}</Text>
               </Pressable>
             </View>
           ) : (
-            <Pressable onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
-              <Text style={styles.link}>{mode === 'signIn' ? t('switchToSignUp') : t('switchToSignIn')}</Text>
+            <Pressable onPress={() => switchMode(mode === 'signIn' ? 'signUp' : 'signIn')} disabled={busy}>
+              <Text style={styles.link}>
+                {mode === 'signIn' ? t('switchToSignUp') : mode === 'forgot' ? t('back') : t('switchToSignIn')}
+              </Text>
             </Pressable>
           )}
         </ShakeView>

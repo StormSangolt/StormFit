@@ -45,6 +45,12 @@ export const supabase = createClient(config.url, config.anonKey, {
   global: { fetch: supabaseRetryAfter.fetch },
 });
 
+/** A client that keeps its session in memory only, apart from the app's own sign-in (password reset). */
+export const createTemporaryClient = () =>
+  createClient(config.url, config.anonKey, {
+    auth: { storageKey: `${AUTH_STORAGE_KEY}-temporary`, autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+
 // Only refresh tokens while the app is in the foreground (never in offline mode).
 if (Platform.OS !== 'web' && !OFFLINE_MODE) {
   AppState.addEventListener('change', (state) => {

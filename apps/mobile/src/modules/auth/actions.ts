@@ -11,7 +11,7 @@ export type AuthResult = { ok: true; needsCode: boolean } | { ok: false; error: 
 type SupabaseAuthError = { code?: string; name?: string; status?: number };
 
 /** Maps the error and logs the ones the app has no message for (code only, never the email). */
-function fail(error: SupabaseAuthError, operation: string): AuthResult {
+export function fail(error: SupabaseAuthError, operation: string): AuthResult {
   const key = authErrorKey(error);
   if (key === 'unknown') {
     const { code, name, status } = error;
