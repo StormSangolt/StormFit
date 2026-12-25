@@ -10,24 +10,37 @@ import type { FeedItem } from './feed';
 import { ProfileAvatar } from './ProfileAvatar';
 import { profileName } from './users';
 
+function useWorkoutDate(): (date: Date) => string {
+  const { i18n } = useTranslation('social');
+  const format = new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return (date) => format.format(date);
+}
+
+/** Heading of a workout where the person is already known: only when it was (#271). */
+export function FeedDate({ item }: { item: FeedItem }) {
+  const { colors } = useTheme();
+  const date = useWorkoutDate();
+  return <Text style={[typography.body, styles.name, { color: colors.text }]}>{date(item.endedAt)}</Text>;
+}
+
 /** Opens the profile of the person when pressed. */
 export function FeedAuthor({ item, onOpenUser }: { item: FeedItem; onOpenUser: (userId: string) => void }) {
-  const { t, i18n } = useTranslation('social');
+  const { t } = useTranslation('social');
   const { colors } = useTheme();
   const name = profileName(item.author) ?? t('profile.noName');
-  const date = new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const date = useWorkoutDate();
   return (
     <Pressable
       testID={`feed-user-${item.workoutId}`}
       accessibilityRole="button"
-      accessibilityLabel={`${t('feed.openProfile', { name })}, ${date.format(item.endedAt)}`}
+      accessibilityLabel={`${t('feed.openProfile', { name })}, ${date(item.endedAt)}`}
       onPress={() => onOpenUser(item.author.id)}
       style={({ pressed }) => [styles.author, pressed && styles.pressed]}
     >
       <ProfileAvatar profile={item.author} size={40} />
       <View style={styles.heading}>
         <Text style={[typography.body, styles.name, { color: colors.text }]}>{name}</Text>
-        <Text style={[typography.caption, { color: colors.textMuted }]}>{date.format(item.endedAt)}</Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>{date(item.endedAt)}</Text>
       </View>
     </Pressable>
   );

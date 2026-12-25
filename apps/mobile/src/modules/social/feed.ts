@@ -27,9 +27,10 @@ export interface FeedWorkout extends FeedItem {
 
 export const FEED_LIMIT = 30;
 
-const FEED_COLUMNS = `workout_id, started_at, ended_at, notes, summary, author:profiles(${PROFILE_COLUMNS})`;
+/** What a workout in a list needs, without its sets. */
+export const FEED_COLUMNS = `workout_id, started_at, ended_at, notes, summary, author:profiles(${PROFILE_COLUMNS})`;
 
-interface FeedRow {
+export interface FeedRow {
   workout_id: string;
   started_at: string;
   ended_at: string;
@@ -39,7 +40,7 @@ interface FeedRow {
   author: ProfileRow;
 }
 
-function toFeedItem(row: FeedRow): FeedItem {
+export function toFeedItem(row: FeedRow): FeedItem {
   const endedAt = new Date(row.ended_at);
   return {
     workoutId: row.workout_id,

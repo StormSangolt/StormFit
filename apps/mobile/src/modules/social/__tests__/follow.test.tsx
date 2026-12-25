@@ -4,9 +4,13 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { ok, type Result } from '@/lib/result';
-import { type FollowState, type ProfileWithFollow, SOCIAL_ERRORS, UserProfileScreen } from '@/modules/social';
+import { type FollowState, type ProfileStats, type ProfileWithFollow, SOCIAL_ERRORS, UserProfileScreen, type WorkoutPage } from '@/modules/social';
 
 const OLA = { id: '00000000-0000-4000-8000-000000000002', username: 'ola', displayName: 'Ola Nordmann', isPrivate: false };
+
+// The workouts and numbers have their own tests (#271); here they never answer.
+const loadWorkouts = () => new Promise<Result<WorkoutPage>>(() => undefined);
+const loadStats = () => new Promise<Result<ProfileStats>>(() => undefined);
 
 const i18n = createInstance();
 void i18n.use(initReactI18next).init({
@@ -24,7 +28,15 @@ async function open(value: ProfileWithFollow) {
   const load = async () => ok(value);
   await render(
     <I18nextProvider i18n={i18n}>
-      <UserProfileScreen load={load} onFollow={onFollow} onUnfollow={onUnfollow} onBack={() => undefined} />
+      <UserProfileScreen
+        load={load}
+        loadWorkouts={loadWorkouts}
+        loadStats={loadStats}
+        onFollow={onFollow}
+        onUnfollow={onUnfollow}
+        onOpenWorkout={() => undefined}
+        onBack={() => undefined}
+      />
     </I18nextProvider>,
   );
   await act(async () => undefined);
