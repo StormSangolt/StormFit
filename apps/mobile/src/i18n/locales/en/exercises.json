@@ -74,6 +74,10 @@
     "clearFilters": "Clear filters"
   },
   "create": {
+    "discardTitle": "Discard exercise?",
+    "discardMessage": "What you filled in will not be saved.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
     "open": "New",
     "openLabel": "New exercise",
     "title": "New exercise",

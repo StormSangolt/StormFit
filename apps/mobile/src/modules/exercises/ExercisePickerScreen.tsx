@@ -77,6 +77,7 @@ export function ExercisePickerList({
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [openFilter, setOpenFilter] = useState<'muscle' | 'equipment' | null>(null);
   const [creating, setCreating] = useState(false);
+  const cancelFormRef = useRef<(() => void) | null>(null);
   /** Goes up for each exercise made here, so the list is read again. */
   const [createdCount, setCreatedCount] = useState(0);
 
@@ -256,7 +257,7 @@ export function ExercisePickerList({
 
       {/* A modal over the list, so the search and filters are kept and Android back only closes the form. */}
       {userId ? (
-        <AppModal visible={creating} animationType="slide" onRequestClose={() => setCreating(false)}>
+        <AppModal testID="create-exercise-modal" visible={creating} animationType="slide" onRequestClose={() => (cancelFormRef.current ?? (() => setCreating(false)))()}>
           <ModalSafeArea>
             <CreateExerciseForm
               db={db}
@@ -269,6 +270,7 @@ export function ExercisePickerList({
                 onCreated(id);
               }}
               onCancel={() => setCreating(false)}
+              cancelRef={cancelFormRef}
             />
           </ModalSafeArea>
         </AppModal>

@@ -1,16 +1,16 @@
 /** The «Ny øvelse» form inside the exercise picker (#26, #225): name, equipment, what it logs and its muscles. */
 import { randomUUID } from 'expo-crypto';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import type { ExerciseType } from '@/db/schema';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, typography, useTheme } from '@/lib/theme';
-import { Button, DismissKeyboard, ListRow, ScreenHeader } from '@/lib/ui';
+import { Button, ConfirmDialog, DismissKeyboard, ListRow, MODAL_CLOSE_MS, ScreenHeader } from '@/lib/ui';
 
 import {
   CUSTOM_EXERCISE_NAME_MAX,
@@ -61,9 +61,11 @@ interface Props {
   initialName: string;
   onCreated: (exerciseId: string) => void;
   onCancel: () => void;
+  /** Gets the form's own «Avbryt», so Android back asks before throwing edits away too (#320). */
+  cancelRef?: RefObject<(() => void) | null>;
 }
 
-export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initialName, onCreated, onCancel }: Props) {
+export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initialName, onCreated, onCancel, cancelRef }: Props) {
   const { t } = useTranslation('exercises');
   const { t: tCommon } = useTranslation();
   const { colors } = useTheme();
@@ -76,7 +78,41 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
   const [sheet, setSheet] = useState<'type' | 'primary' | 'secondary' | null>(null);
   const [error, setError] = useState<CustomExerciseErrorCode | string | null>(null);
 
+  const [askDiscard, setAskDiscard] = useState(false);
+  /** Discarded, and only waiting for the dialog to be gone: nothing can be saved or asked any more. */
+  const [leaving, setLeaving] = useState(false);
+
+  const edited =
+    name !== initialName || type !== 'weight_reps' || equipment !== null || primary !== null || secondary.length > 0;
+  const cancel = () => {
+    if (leaving) return;
+    if (!edited) return onCancel();
+    Keyboard.dismiss();
+    setAskDiscard(true);
+  };
+  useEffect(() => {
+    if (cancelRef) cancelRef.current = cancel;
+  });
+
+  // iOS closes only the dialog when both modals go at once, and leaves the form as an empty page. So the dialog
+  // goes first, and the form when it is gone.
+  const discard = () => {
+    setAskDiscard(false);
+    if (Platform.OS === 'ios') setLeaving(true);
+    else onCancel();
+  };
+  const onLeaveRef = useRef(onCancel);
+  useEffect(() => {
+    onLeaveRef.current = onCancel;
+  });
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => onLeaveRef.current(), MODAL_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+
   const save = () => {
+    if (leaving) return;
     const saved = attempt(
       () =>
         createCustomExercise({ db, ...createDeps }, userId, {
@@ -124,7 +160,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
         {/* «Opprett» is at the top, so the keyboard never covers it. */}
         <ScreenHeader
           title={t('create.title')}
-          left={<Button label={t('cancel')} variant="text" size="small" onPress={onCancel} />}
+          left={<Button label={t('cancel')} variant="text" size="small" onPress={cancel} />}
           right={<Button label={t('create.save')} variant="text" size="small" onPress={save} />}
         />
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
@@ -217,6 +253,18 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
           </View>
         </ScrollView>
 
+        {/* Inside the form's own modal: iOS cannot open a dialog from the screen behind it. */}
+        {askDiscard ? (
+          <ConfirmDialog
+            title={t('create.discardTitle')}
+            message={t('create.discardMessage')}
+            confirmLabel={t('create.discard')}
+            cancelLabel={t('create.keepEditing')}
+            destructive
+            onConfirm={discard}
+            onCancel={() => setAskDiscard(false)}
+          />
+        ) : null}
         {sheet === 'type' ? (
           <OptionSheet
             title={t('create.typeLabel')}

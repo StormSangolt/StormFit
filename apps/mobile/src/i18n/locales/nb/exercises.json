@@ -74,6 +74,10 @@
     "clearFilters": "Fjern filtrene"
   },
   "create": {
+    "discardTitle": "Forkaste øvelsen?",
+    "discardMessage": "Det du har fylt inn, blir ikke lagret.",
+    "discard": "Forkast",
+    "keepEditing": "Fortsett å redigere",
     "open": "Ny",
     "openLabel": "Ny øvelse",
     "title": "Ny øvelse",
