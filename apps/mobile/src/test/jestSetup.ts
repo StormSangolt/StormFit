@@ -96,3 +96,10 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
     },
   };
 });
+
+// On iOS a modal waits for the previous one's closing animation. Tests have no animation, so modals open at once;
+// the waiting itself is tested in AppModal.test.tsx.
+jest.mock('@/lib/ui/AppModal', () => {
+  const { Modal } = jest.requireActual('react-native');
+  return { __esModule: true, ...jest.requireActual('@/lib/ui/AppModal'), AppModal: Modal };
+});

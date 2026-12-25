@@ -8,6 +8,12 @@
 
 Offline-først treningslogg for styrketrening (Hevy-lignende) bygget med Expo, React Native (TypeScript), SQLite/Drizzle og Supabase/Postgres. Prosjektet viser modulær apparkitektur, idempotent synkronisering via outbox, strenge skjemagrenser med RLS og pgmq-hendelser, og automatisert CI.
 
+| Aktiv økt | Statistikk | Framgang per øvelse | Kalender |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/active-workout.png" width="200" alt="Aktiv økt med sett, forrige vekt og personlig rekord"> | <img src="docs/screenshots/stats.png" width="200" alt="Statistikk med volum per uke og muskelbalanse"> | <img src="docs/screenshots/exercise-progress.png" width="200" alt="Graf over estimert 1RM i benkpress"> | <img src="docs/screenshots/calendar.png" width="200" alt="Kalender med treningsdager og månedstall"> |
+
+Bildene viser demodata.
+
 ## Nøkkelfunksjoner
 
 - **Offline-først logging:** økter, sett og rutiner lagres lokalt i SQLite + `outbox` og synkroniseres idempotent når nett er tilgjengelig.

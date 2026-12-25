@@ -1,11 +1,11 @@
 /** Full page for choosing the main or secondary muscles of an exercise: a body map, and the names of one body part at a time (#225). */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { Button, ScreenHeader } from '@/lib/ui';
+import { AppModal, Button, ModalSafeArea, ScreenHeader } from '@/lib/ui';
 
 import { SECONDARY_MUSCLES_MAX } from './customExercise';
 import { MuscleMap } from './MuscleMap';
@@ -55,106 +55,108 @@ export function MusclePickerPage({ target, primary, secondary, onPick, onClose }
   const rows = [names.slice(0, NAMES_PER_ROW), names.slice(NAMES_PER_ROW)];
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
-        <ScreenHeader
-          title={t(target === 'primary' ? 'create.primaryMuscle' : 'create.secondaryMuscles')}
-          right={<Button label={t('create.done')} variant="text" size="small" onPress={onClose} />}
-        />
-        <ScrollView contentContainerStyle={styles.body}>
-          <View
-            style={styles.map}
-            onLayout={({ nativeEvent: { layout } }) => {
-              const fits = Math.min(MAP_MAX_HEIGHT, layout.height, (layout.width - 2 * spacing.screen) / MAP_WIDTH_RATIO);
-              setMapHeight(Math.floor(Math.max(MAP_MIN_HEIGHT, fits)));
-            }}
-          >
-            <View style={styles.mapFill}>
-              <MuscleMap
-                primaryMuscles={primary ? [primary] : []}
-                secondaryMuscles={secondary}
-                height={mapHeight}
-                onSelectMuscle={(muscle) => {
-                  setOpen(sectionOf(muscle));
-                  if (!isLocked(muscle)) onPick(muscle);
-                }}
-                getMuscleLabel={(muscle) => t(`muscle.${muscle}`)}
-              />
-            </View>
-          </View>
-
-          <Text
-            testID="chosen-muscles"
-            accessibilityLiveRegion="polite"
-            style={[typography.body, styles.chosen, { color: chosen.length > 0 ? colors.text : colors.textMuted }]}
-          >
-            {chosen.length > 0 ? chosen.map((muscle) => t(`muscle.${muscle}`)).join(', ') : t('create.muscleHint')}
-          </Text>
-          {target === 'secondary' ? (
-            <Text accessibilityLiveRegion="polite" style={[typography.caption, styles.count, { color: colors.textMuted }]}>
-              {t(isFull ? 'create.muscleCountFull' : 'create.muscleCount', { count: secondary.length, max: SECONDARY_MUSCLES_MAX })}
-            </Text>
-          ) : null}
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={[styles.tabBar, { borderBottomColor: colors.border }]}
-            contentContainerStyle={styles.tabs}
-          >
-            {MUSCLE_SECTIONS.map((tab) => {
-              const selected = tab.key === open;
-              const marked = chosen.some((muscle) => has(tab, muscle));
-              return (
-                <Pressable
-                  key={tab.key}
-                  testID={`muscle-tab-${tab.key}`}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  onPress={() => setOpen(tab.key)}
-                  style={[styles.tab, { borderBottomColor: selected ? colors.primary : 'transparent' }]}
-                >
-                  <Text style={[typography.label, styles.tabText, { color: selected || marked ? colors.primary : colors.textMuted }]}>
-                    {t(`create.muscleSection.${tab.key}`)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          <View style={styles.names}>
-            {rows.map((row, i) => (
-              <View key={i} style={styles.nameRow}>
-                {row.map((muscle) => {
-                  const selected = chosen.includes(muscle);
-                  const disabled = isLocked(muscle);
-                  return (
-                    <View key={muscle} style={styles.cell}>
-                      <Pressable
-                        testID={`muscle-${muscle}`}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected, disabled }}
-                        disabled={disabled}
-                        onPress={() => onPick(muscle)}
-                        style={({ pressed }) => [
-                          styles.name,
-                          { backgroundColor: selected ? colors.primary : colors.surfaceMuted },
-                          (pressed || disabled) && styles.dimmed,
-                        ]}
-                      >
-                        <Text style={[typography.caption, styles.nameText, { color: selected ? colors.onPrimary : colors.text }]}>
-                          {t(`muscle.${muscle}`)}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  );
-                })}
+    <AppModal animationType="slide" onRequestClose={onClose}>
+      <ModalSafeArea>
+        <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
+          <ScreenHeader
+            title={t(target === 'primary' ? 'create.primaryMuscle' : 'create.secondaryMuscles')}
+            right={<Button label={t('create.done')} variant="text" size="small" onPress={onClose} />}
+          />
+          <ScrollView contentContainerStyle={styles.body}>
+            <View
+              style={styles.map}
+              onLayout={({ nativeEvent: { layout } }) => {
+                const fits = Math.min(MAP_MAX_HEIGHT, layout.height, (layout.width - 2 * spacing.screen) / MAP_WIDTH_RATIO);
+                setMapHeight(Math.floor(Math.max(MAP_MIN_HEIGHT, fits)));
+              }}
+            >
+              <View style={styles.mapFill}>
+                <MuscleMap
+                  primaryMuscles={primary ? [primary] : []}
+                  secondaryMuscles={secondary}
+                  height={mapHeight}
+                  onSelectMuscle={(muscle) => {
+                    setOpen(sectionOf(muscle));
+                    if (!isLocked(muscle)) onPick(muscle);
+                  }}
+                  getMuscleLabel={(muscle) => t(`muscle.${muscle}`)}
+                />
               </View>
-            ))}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
+            </View>
+
+            <Text
+              testID="chosen-muscles"
+              accessibilityLiveRegion="polite"
+              style={[typography.body, styles.chosen, { color: chosen.length > 0 ? colors.text : colors.textMuted }]}
+            >
+              {chosen.length > 0 ? chosen.map((muscle) => t(`muscle.${muscle}`)).join(', ') : t('create.muscleHint')}
+            </Text>
+            {target === 'secondary' ? (
+              <Text accessibilityLiveRegion="polite" style={[typography.caption, styles.count, { color: colors.textMuted }]}>
+                {t(isFull ? 'create.muscleCountFull' : 'create.muscleCount', { count: secondary.length, max: SECONDARY_MUSCLES_MAX })}
+              </Text>
+            ) : null}
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={[styles.tabBar, { borderBottomColor: colors.border }]}
+              contentContainerStyle={styles.tabs}
+            >
+              {MUSCLE_SECTIONS.map((tab) => {
+                const selected = tab.key === open;
+                const marked = chosen.some((muscle) => has(tab, muscle));
+                return (
+                  <Pressable
+                    key={tab.key}
+                    testID={`muscle-tab-${tab.key}`}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected }}
+                    onPress={() => setOpen(tab.key)}
+                    style={[styles.tab, { borderBottomColor: selected ? colors.primary : 'transparent' }]}
+                  >
+                    <Text style={[typography.label, styles.tabText, { color: selected || marked ? colors.primary : colors.textMuted }]}>
+                      {t(`create.muscleSection.${tab.key}`)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.names}>
+              {rows.map((row, i) => (
+                <View key={i} style={styles.nameRow}>
+                  {row.map((muscle) => {
+                    const selected = chosen.includes(muscle);
+                    const disabled = isLocked(muscle);
+                    return (
+                      <View key={muscle} style={styles.cell}>
+                        <Pressable
+                          testID={`muscle-${muscle}`}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected, disabled }}
+                          disabled={disabled}
+                          onPress={() => onPick(muscle)}
+                          style={({ pressed }) => [
+                            styles.name,
+                            { backgroundColor: selected ? colors.primary : colors.surfaceMuted },
+                            (pressed || disabled) && styles.dimmed,
+                          ]}
+                        >
+                          <Text style={[typography.caption, styles.nameText, { color: selected ? colors.onPrimary : colors.text }]}>
+                            {t(`muscle.${muscle}`)}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </ModalSafeArea>
+    </AppModal>
   );
 }
 

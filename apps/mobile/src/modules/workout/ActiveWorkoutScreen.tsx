@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SetKind, Visibility } from '@/db/schema';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, LIST_LAYOUT } from '@/lib/ui';
+import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS } from '@/lib/ui';
 
 import { ActiveWorkoutHeader } from './ActiveWorkoutHeader';
 import { applySetChange } from './applySetChange';
@@ -200,9 +200,44 @@ export function ActiveWorkoutScreen({
     return allOk;
   }, []);
 
-  const focusExercise = useCallback((exerciseIndex: number) => {
-    flatListRef.current?.scrollToIndex({ index: exerciseIndex, viewPosition: 0.25, animated: true });
+  const focusedTargetRef = useRef<{ exerciseIndex: number; setIndex?: number; setCount?: number } | null>(null);
+  const keypadScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (keypadScrollTimerRef.current !== null) clearTimeout(keypadScrollTimerRef.current);
+    },
+    [],
+  );
+
+  const scrollToFocused = useCallback((target: { exerciseIndex: number; setIndex?: number; setCount?: number }) => {
+    const { exerciseIndex, setIndex, setCount } = target;
+    if (exerciseIndex < 0 || exerciseIndex >= workoutRef.current.exercises.length) return;
+    // Android scrolls a focused field into view by itself. On iOS, earlier sets go near the top and later ones
+    // near the bottom of what is visible above the keypad.
+    const viewPosition =
+      Platform.OS === 'ios' && setIndex !== undefined && setCount && setCount > 1
+        ? Math.min(0.85, 0.15 + (setIndex / (setCount - 1)) * 0.7)
+        : 0.25;
+    flatListRef.current?.scrollToIndex({ index: exerciseIndex, viewPosition, animated: true });
   }, []);
+
+  const focusExercise = useCallback(
+    (exerciseIndex: number, setIndex?: number, setCount?: number) => {
+      const target = { exerciseIndex, setIndex, setCount };
+      focusedTargetRef.current = target;
+      scrollToFocused(target);
+    },
+    [scrollToFocused],
+  );
+
+  const onKeypadHeightChange = useCallback(() => {
+    if (keypadScrollTimerRef.current !== null) clearTimeout(keypadScrollTimerRef.current);
+    // Re-scroll once the keypad panel finishes growing and shrinks the list viewport.
+    keypadScrollTimerRef.current = setTimeout(() => {
+      keypadScrollTimerRef.current = null;
+      if (focusedTargetRef.current) scrollToFocused(focusedTargetRef.current);
+    }, NORMAL_MS);
+  }, [scrollToFocused]);
 
   const advanceInput = useCallback((setId: string, fieldIndex: number) => {
     const exercises = workoutRef.current.exercises;
@@ -224,7 +259,7 @@ export function ActiveWorkoutScreen({
     }
   }, []);
 
-  const { keypad, onKeypad } = useKeypad();
+  const { keypad, onKeypad, dismissKeypad } = useKeypad();
   const keypadOpenRef = useRef(false);
   useEffect(() => {
     keypadOpenRef.current = keypad !== null;
@@ -341,7 +376,8 @@ export function ActiveWorkoutScreen({
   };
 
   return (
-    <DismissKeyboard>
+    // iOS only: on Android the wrapper would take the drag from the list while the keypad is open (#163).
+    <DismissKeyboard active={Platform.OS === 'ios' && keypad !== null} onDismiss={dismissKeypad}>
       <SafeAreaView style={[styles.screen, { backgroundColor: themeColors.background }]} edges={['top', 'bottom']}>
         <ActiveWorkoutHeader workout={workout} onMinimize={handleMinimize} onFinish={confirmFinish} />
 
@@ -420,7 +456,7 @@ export function ActiveWorkoutScreen({
         {!showIncomplete && undoBar}
         <RestTimerBar timer={restTimer} />
         {keypad && !showIncomplete && !showSummary ? (
-          <KeypadPanel>
+          <KeypadPanel onHeightChange={Platform.OS === 'ios' ? onKeypadHeightChange : undefined}>
             <NumberKeypad {...keypad.props} />
           </KeypadPanel>
         ) : null}
