@@ -50,6 +50,10 @@ export function ImportHighlightsView({ db, userId, importedIds, onMakeRoutine }:
     if (r.kind === 'most_reps_without_weight') return t('highlights.reps', { count: r.value });
     const weight = (kg: number) => number.format(kgToDisplayWeight(kg, unit));
     if (r.kind === 'best_e1rm') return t('highlights.oneRepMax', { weight: weight(r.value), unit });
+    // Often a light set: say what the record is, or it reads as the best weight (#373).
+    if (r.kind === 'most_reps_at_weight') {
+      return t('highlights.mostRepsAtWeight', { weight: weight(r.weightKg ?? 0), unit, reps: r.reps });
+    }
     return t('highlights.set', { weight: weight(r.weightKg ?? r.value), unit, reps: r.reps });
   };
   const entryText = (e: TimelineEntry): string => {

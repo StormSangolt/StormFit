@@ -79,6 +79,7 @@
     "milestone": "Workout number {{number}}",
     "record": "Record in {{name}}: {{value}}",
     "set": "{{weight}} {{unit}} × {{reps}}",
+    "mostRepsAtWeight": "most reps at {{weight}} {{unit}} ({{reps}})",
     "oneRepMax": "estimated 1RM {{weight}} {{unit}}",
     "volume": "{{value}} volume",
     "reps_one": "{{count}} rep",
