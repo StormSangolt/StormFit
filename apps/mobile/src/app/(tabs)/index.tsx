@@ -39,7 +39,7 @@ export default function HomeScreen() {
           />
         )}
       </View>
-      {offline || !userId ? null : <UsernamePrompt key={userId} userId={userId} />}
+      {offline || !userId ? null : <UsernamePrompt key={`username-${userId}`} userId={userId} />}
       {/* The key drops one account's feed when another signs in. */}
       {offline || !userId ? empty : (
         <FeedList
