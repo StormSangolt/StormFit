@@ -86,4 +86,14 @@ describe('Privacy statement (#36)', () => {
     expect(screen.getByText(new RegExp(`${sent}[^]*${notSent}`))).toBeTruthy();
     expect(screen.getByText(new RegExp(exportButton.replace(/[()]/g, '\\$&')))).toBeTruthy();
   });
+
+  test.each([
+    ['nb', ['Følgerne dine ser', '«Bare meg»', 'godkjenne dem først', 'søke opp brukernavnet', 'Hevy-nøkkel', '«Slett konto»']],
+    ['en', ['Your followers see', '“Only me”', 'approve them first', 'search for your username', 'Hevy key', '“Delete account”']],
+  ])('Given the app is in %s, when I read the statement, then it covers followers, private profiles, usernames, Hevy and deleting the account (#348)', async (lng, phrases) => {
+    mockSession = null;
+    await i18n.changeLanguage(lng);
+    await renderRouter(routes, { initialUrl: '/privacy' });
+    for (const phrase of phrases) expect(screen.getAllByText(new RegExp(phrase)).length).toBeGreaterThan(0);
+  });
 });

@@ -4,7 +4,7 @@
   "intro": "Her står det hva StormFit lagrer om deg, hvor det ligger, og hva du kan gjøre med det.",
   "stored": {
     "title": "Hva vi lagrer",
-    "body": "Konto: e-postadressen din, et kryptert passord og språket du har valgt.\n\nTrening: økter med tidspunkt, øvelser, sett og notater, rutiner og øvelser du lager selv.\n\nKropp: kroppsvekt, og fettprosent og kroppsmål hvis du importerer dem.\n\nTema, vektenhet og pausetider lagres bare på telefonen."
+    "body": "Konto: e-postadressen din, et kryptert passord, brukernavnet ditt, hvem du følger, hvem som følger deg, og språket du har valgt.\n\nTrening: økter med tidspunkt, øvelser, sett og notater, rutiner og øvelser du lager selv.\n\nKropp: kroppsvekt, og fettprosent og kroppsmål hvis du importerer dem.\n\nTema, vektenhet og pausetider lagres bare på telefonen."
   },
   "where": {
     "title": "Hvor det ligger",
@@ -12,7 +12,11 @@
   },
   "access": {
     "title": "Hvem som kan se det",
-    "body": "Andre brukere kan ikke se øktene, rutinene eller kroppsdataene dine. Innloggede brukere kan bare slå opp en profil med id, språk og dato for når den ble laget, ikke e-post.\n\nDen som driver StormFit, har teknisk tilgang til databasen for å drifte den. Vi selger ikke data og viser ikke reklame."
+    "body": "Følgerne dine ser fullførte økter du deler med følgere, med øvelser, sett, rekorder og notatet på økten. Det er standardvalget. Velg «Bare meg» på en økt for å skjule den.\n\nHar du åpen profil, kan alle innloggede følge deg uten å spørre. Med privat profil må du godkjenne dem først. Andre kan søke opp brukernavnet ditt, men ser aldri e-posten din.\n\nRutinene og kroppsdataene dine vises ikke til andre. Har du logget kroppsvekt, regnes den omtrentlig med i volumet følgerne ser på kroppsvektøvelser.\n\nDen som driver StormFit, har teknisk tilgang til databasen for å drifte den. Vi selger ikke data og viser ikke reklame."
+  },
+  "hevy": {
+    "title": "Hevy",
+    "body": "Dette gjelder bare hvis du lagrer en Hevy-nøkkel. Nøkkelen lagres kryptert på serveren og kan ikke vises igjen.\n\nNår nøkkelen er lagret, sendes nye fullførte økter til Hevy-kontoen din, med tittel, tidspunkt, notater, øvelser og sett. Økter du har satt til «Bare meg», sendes også, og blir private i Hevy. Fjern nøkkelen for å stoppe sendingen. Økter som alt er sendt, må du slette i Hevy."
   },
   "crash": {
     "title": "Feil- og krasjrapporter",
@@ -28,11 +32,11 @@
   },
   "delete": {
     "title": "Slette data",
-    "body": "Du kan slette økter, rutiner og kroppsvekt i appen. Er du logget inn, forsvinner de også fra treningsdataene på kontoen neste gang appen synkroniserer. En teknisk kopi av fullførte økter kan bli liggende på serveren.\n\nImporterte kroppsmål og fettprosent kan ikke slettes i appen ennå.\n\nAvinstallerer du appen, forsvinner dataene fra telefonen, men ikke fra kontoen."
+    "body": "Du kan slette økter, rutiner og kroppsvekt i appen. Er du logget inn, forsvinner de også fra treningsdataene på kontoen neste gang appen synkroniserer. En teknisk kopi av fullførte økter kan bli liggende på serveren.\n\nImporterte kroppsmål og fettprosent kan ikke slettes i appen ennå.\n\nVelg «$t(profile:settings.deleteAccount.button)» i innstillingene for å slette kontoen med økter, rutiner, egne øvelser, kroppsdata, profil og Hevy-nøkkel for godt.\n\nAvinstallerer du appen, forsvinner dataene fra telefonen, men ikke fra kontoen."
   },
   "rights": {
     "title": "Rettighetene dine",
     "body": "Du har rett til å få se, rette, slette og ta med deg opplysningene dine. Mener du at vi behandler dem feil, kan du klage til Datatilsynet."
   },
-  "updated": "Sist endret 23. desember 2026"
+  "updated": "Sist endret 25. desember 2026"
 }

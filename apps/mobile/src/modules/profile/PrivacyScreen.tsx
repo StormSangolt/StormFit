@@ -6,7 +6,7 @@ import { safeBack } from '@/lib/navigation';
 import { spacing, typography, useTheme } from '@/lib/theme';
 import { Button, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
 
-const SECTIONS = ['stored', 'where', 'access', 'crash', 'updates', 'export', 'delete', 'rights'] as const;
+const SECTIONS = ['stored', 'where', 'access', 'hevy', 'crash', 'updates', 'export', 'delete', 'rights'] as const;
 
 export function PrivacyScreen() {
   const { t } = useTranslation('privacy');

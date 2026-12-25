@@ -13,7 +13,8 @@
 
 ### Konto (ved innlogging)
 - E-postadresse, passord (kryptert) og innloggingssesjon (håndteres av Supabase Auth).
-- Profil: id, opprettelsesdato og valgt språk.
+- Profil: id, brukernavn, om profilen er privat, opprettelsesdato og valgt språk.
+- Hvem du følger, og hvem som følger deg.
 
 ### Treningsdata (synkroniseres når du er innlogget)
 - **Økter:** tittel, start- og sluttidspunkt, notater og synlighetsfelt.
@@ -21,6 +22,10 @@
 - **Rutiner:** navn på rutiner, øvelser i rekkefølge og målantall sett/reps.
 - **Egne øvelser:** navn, utstyr, type og muskler.
 - **Kroppsdata:** kroppsvekt, og fettprosent og kroppsmål når de importeres.
+
+### Hevy (bare hvis du lagrer en nøkkel)
+- Hevy-nøkkelen lagres kryptert på serveren (Supabase Vault) og kan ikke vises igjen.
+- Status for hver økt som er sendt eller venter på å bli sendt.
 
 ### Innstillinger og lokal bruk (blir kun på telefonen)
 - Appinnstillinger som tema, aksentfarge og vektenhet (`kg`/`lbs`).
@@ -34,10 +39,13 @@
 
 ## 4. Hvem som ser dataene dine
 
-- **Andre brukere ser ikke treningen din.** Alle tabeller i Supabase er beskyttet med radnivå-tilgangskontroll (RLS), slik at kun din innloggede konto kan lese og endre dine økter, rutiner og kroppsdata.
-- Innloggede brukere kan slå opp profiler (id, opprettelsesdato og språk), men ikke e-post.
+- **Følgere** ser fullførte økter som deles med følgere, med øvelser, sett, rekorder og notatet på økten. Det er standardvalget. Økter satt til «Bare meg» vises ikke til andre.
+- **Åpen profil:** alle innloggede kan følge deg uten å spørre. **Privat profil:** du godkjenner følgere først.
+- Innloggede brukere kan søke opp brukernavnet ditt, men ser aldri e-posten din.
+- Rutiner og kroppsdata vises ikke til andre. Kroppsvekten regnes omtrentlig med i volumet følgere ser på kroppsvektøvelser.
+- Tilgangen styres med radnivå-tilgangskontroll (RLS) på alle tabeller i Supabase.
+- **Hevy:** har du lagret en Hevy-nøkkel, sendes nye fullførte økter til Hevy-kontoen din, med tittel, tidspunkt, notater, øvelser og sett. Økter satt til «Bare meg» sendes også, og blir private i Hevy. Fjerner du nøkkelen, stopper sendingen.
 - Den som drifter StormFit, har teknisk tilgang til databasen.
-- Eventuell deling med venner kan komme senere, men er ikke aktivt i appen nå.
 - Data selges ikke og deles ikke med annonsører.
 
 ## 5. Krasj- og feilrapportering (Sentry)
@@ -56,6 +64,6 @@ Appen spør Expo (EAS Update) om nye versjoner. Expo får da IP-adresse, plattfo
 - **Eksport av egne data:** Innstillinger → «Eksporter til JSON (alt)» gir én fil med profil, fullførte økter, rutiner, egne øvelser, pausetider, kroppsvekt og kroppsmål. «Eksporter til CSV» gir øktene alene.
 - **Slette økter og rutiner:** Du kan slette enkeltøkter og rutiner direkte i appen. Når du er innlogget, synkroniseres slettingen også til serveren.
 - **Slette lokal data:** Avinstallering av appen fjerner den lokale databasen på telefonen.
-- **Slette konto og skydata:** `TODO(Storm): beskriv sletterutine (f.eks. send e-post til kontaktadressen eller knapp i appen) og forventet behandlingstid.`
+- **Slette konto og skydata:** Innstillinger → «Slett konto» sletter kontoen, treningsdataene, profilen og Hevy-nøkkelen for godt. Økter som alt er sendt til Hevy, må slettes der. `TODO(Storm): hvor lenge data blir liggende i sikkerhetskopier.`
 - **Behandlingsgrunnlag:** `TODO(Storm): avklar behandlingsgrunnlag før publisering.`
 - **Oppbevaringstid:** `TODO(Storm): avklar hvor lenge data lagres for aktive/inaktive kontoer og i sikkerhetskopier.`

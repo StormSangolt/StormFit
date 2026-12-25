@@ -4,7 +4,7 @@
   "intro": "This is what StormFit stores about you, where it is kept and what you can do with it.",
   "stored": {
     "title": "What we store",
-    "body": "Account: your email address, an encrypted password and the language you chose.\n\nTraining: workouts with times, exercises, sets and notes, routines and exercises you create.\n\nBody: body weight, and fat percentage and measurements if you import them.\n\nTheme, weight unit and rest times are stored on your phone only."
+    "body": "Account: your email address, an encrypted password, your username, who you follow, who follows you and the language you chose.\n\nTraining: workouts with times, exercises, sets and notes, routines and exercises you create.\n\nBody: body weight, and fat percentage and measurements if you import them.\n\nTheme, weight unit and rest times are stored on your phone only."
   },
   "where": {
     "title": "Where it is kept",
@@ -12,7 +12,11 @@
   },
   "access": {
     "title": "Who can see it",
-    "body": "Other users cannot see your workouts, routines or body data. Signed-in users can only look up a profile with its id, language and creation date, not your email.\n\nWhoever runs StormFit has technical access to the database in order to operate it. We do not sell data or show ads."
+    "body": "Your followers see finished workouts you share with followers, with exercises, sets, records and the note on the workout. That is the default. Choose “Only me” on a workout to hide it.\n\nIf your profile is open, anyone signed in can follow you without asking. With a private profile you approve them first. Others can search for your username, but never see your email.\n\nYour routines and body data are not shown to others. If you have logged your body weight, it counts roughly towards the volume your followers see for bodyweight exercises.\n\nWhoever runs StormFit has technical access to the database in order to operate it. We do not sell data or show ads."
+  },
+  "hevy": {
+    "title": "Hevy",
+    "body": "This only applies if you save a Hevy key. The key is stored encrypted on the server and cannot be shown again.\n\nOnce the key is saved, new finished workouts are sent to your Hevy account, with title, times, notes, exercises and sets. Workouts you set to “Only me” are sent too, and are private in Hevy. Remove the key to stop the sending. Workouts already sent must be deleted in Hevy."
   },
   "crash": {
     "title": "Error and crash reports",
@@ -28,11 +32,11 @@
   },
   "delete": {
     "title": "Deleting data",
-    "body": "You can delete workouts, routines and body weight in the app. If you are signed in, they are also removed from the training data in your account the next time the app syncs. A technical copy of finished workouts may remain on the server.\n\nImported measurements and fat percentage cannot be deleted in the app yet.\n\nUninstalling the app removes the data from the phone, but not from your account."
+    "body": "You can delete workouts, routines and body weight in the app. If you are signed in, they are also removed from the training data in your account the next time the app syncs. A technical copy of finished workouts may remain on the server.\n\nImported measurements and fat percentage cannot be deleted in the app yet.\n\nChoose “$t(profile:settings.deleteAccount.button)” in Settings to delete the account for good, with workouts, routines, your own exercises, body data, profile and Hevy key.\n\nUninstalling the app removes the data from the phone, but not from your account."
   },
   "rights": {
     "title": "Your rights",
     "body": "You have the right to see, correct, delete and take with you the information about you. If you think we handle it wrongly, you can complain to the Norwegian Data Protection Authority (Datatilsynet)."
   },
-  "updated": "Last changed 23 December 2026"
+  "updated": "Last changed 25 December 2026"
 }
