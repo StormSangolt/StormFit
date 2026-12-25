@@ -50,11 +50,13 @@ select ok(
    where l.user_id = 'aaaaaaaa-0000-4000-8000-000000000018'),
   'the key is stored encrypted'
 );
--- The functions the app can call about the key answer yes/no or nothing.
+-- The functions the app can call about the key answer yes/no or nothing. What hevy_sync_status has is
+-- tested in hevy_worker_test.sql.
 select results_eq(
   $$ select p.proname::text collate "C", p.prorettype::regtype::text collate "C" from pg_proc p
      where p.pronamespace = 'public'::regnamespace and p.proname like '%hevy%' order by 1 $$,
-  $$ values ('has_hevy_key' collate "C", 'boolean' collate "C"), ('remove_hevy_key', 'void'), ('save_hevy_key', 'boolean') $$,
+  $$ values ('has_hevy_key' collate "C", 'boolean' collate "C"), ('hevy_sync_status', 'jsonb'), ('remove_hevy_key', 'void'),
+     ('retry_hevy_sync', 'integer'), ('save_hevy_key', 'boolean') $$,
   'no function returns the key'
 );
 

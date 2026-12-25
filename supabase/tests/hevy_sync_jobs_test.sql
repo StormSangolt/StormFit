@@ -1,20 +1,20 @@
 begin;
 select plan(20);
 
--- #19: workout.completed.v1 becomes exactly one job in hevy.sync_jobs when Hevy sync is on.
+-- #19: workout.completed.v3 becomes exactly one job in hevy.sync_jobs when Hevy sync is on.
 -- Also runs against the cloud database, so only this test's own rows are looked at.
 insert into auth.users (id, email) values
   ('aaaaaaaa-0000-4000-8000-000000000019', 'sync-on19@example.com'),
   ('bbbbbbbb-0000-4000-8000-000000000019', 'sync-off19@example.com'),
   ('cccccccc-0000-4000-8000-000000000019', 'no-key19@example.com');
-insert into hevy.links (user_id, vault_secret_id, enabled) values
-  ('aaaaaaaa-0000-4000-8000-000000000019', '00000000-0000-4000-8000-000000001901', true),
-  ('bbbbbbbb-0000-4000-8000-000000000019', '00000000-0000-4000-8000-000000001902', false);
+insert into hevy.links (user_id, vault_secret_id, enabled, created_at) values
+  ('aaaaaaaa-0000-4000-8000-000000000019', '00000000-0000-4000-8000-000000001901', true, '2026-12-01T00:00:00Z'),
+  ('bbbbbbbb-0000-4000-8000-000000000019', '00000000-0000-4000-8000-000000001902', false, '2026-12-01T00:00:00Z');
 
 create function pg_temp.event(p_event text, p_workout text, p_user text) returns jsonb language sql as $$
   select jsonb_build_object(
-    'eventId', p_event, 'name', 'workout.completed.v1', 'occurredAt', '2026-12-10T18:00:00Z',
-    'payload', jsonb_build_object('workoutId', p_workout, 'userId', p_user, 'notes', 'test19')
+    'eventId', p_event, 'name', 'workout.completed.v3', 'occurredAt', '2026-12-10T18:00:00Z',
+    'payload', jsonb_build_object('workoutId', p_workout, 'userId', p_user, 'endedAt', '2026-12-10T18:00:00Z', 'notes', 'test19')
   );
 $$;
 create function pg_temp.jobs(p_workout text) returns int language sql as $$

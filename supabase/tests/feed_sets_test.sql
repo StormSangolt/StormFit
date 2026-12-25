@@ -1,7 +1,7 @@
 begin;
 select plan(27);
 
--- #270: workout.completed.v2 brings the sets to the feed, and hevy-sync notices nothing.
+-- #270: workout.completed.v2 brings the sets to the feed, and hevy-sync gets v3 of its own (#20).
 -- Also runs against the cloud database, so only this test's own rows are looked at.
 insert into auth.users (id, email) values
   ('aaaaaaaa-0000-4000-8000-000000000270', 'ola270@example.com'),
@@ -75,17 +75,16 @@ create function pg_temp.sets_for(p_user text, p_n int) returns jsonb language sq
   select pg_temp.as_user(p_user, format('select exercises from social.feed_items where workout_id = %L', 'dddddddd-0000-4000-8000-00000027000' || p_n))::jsonb;
 $$;
 create function pg_temp.jobs() returns int language sql as $$
-  select count(*)::int from hevy.sync_jobs where user_id = 'aaaaaaaa-0000-4000-8000-000000000270';
+  select count(*)::int from hevy.sync_jobs where user_id = 'aaaaaaaa-0000-4000-8000-000000000270' and status <> 'skipped';
 $$;
 
 -- Given a finished workout, when it is published, then a follower can read its ticked sets.
 select is(pg_temp.publish(n), 1, 'workout ' || n || ' is published') from generate_series(1, 4) n;
 select is(pg_temp.waiting('q_social_workout_events'), 'v2:1 v2:2 v2:3 v2:4', 'the feed gets each workout once, as v2');
-select is(pg_temp.waiting('q_hevy_workout_events'), 'v1:1 v1:2 v1:3 v1:4', 'hevy-sync gets each workout once, as v1');
+select is(pg_temp.waiting('q_hevy_workout_events'), 'v3:1 v3:2 v3:3 v3:4', 'hevy-sync gets each workout once, as v3');
 select ok(
-  not exists (select 1 from pgmq.q_hevy_workout_events where message -> 'payload' ? 'exercises'
-    and message -> 'payload' ->> 'workoutId' like 'dddddddd-0000-4000-8000-00000027000_'),
-  'v1 has the shape it had'
+  not exists (select 1 from pgmq.q_social_workout_events where message::text like '%Sore shoulder%'),
+  'notes on exercises are not in what the feed gets'
 );
 select pg_temp.consume();
 select is(
@@ -109,13 +108,13 @@ select is(pg_temp.sets_for('cccccccc-0000-4000-8000-000000000270', 1), null, 'so
 select is(pg_temp.sets_for('bbbbbbbb-0000-4000-8000-000000000270', 2), null, 'nor can a follower when the workout is private');
 select isnt(pg_temp.sets_for('aaaaaaaa-0000-4000-8000-000000000270', 2), null, 'the owner can');
 
--- A changed warm-up is shown, so the feed gets it. hevy-sync never got an event for that.
+-- A changed warm-up is shown in the feed and in Hevy, so both get it.
 select is(pg_temp.publish(1), 0, 'an unchanged workout is not published again');
 update workouts.sets set reps = 8 where id = 'dddddddd-0000-4000-8000-000000270111';
 select is(pg_temp.publish(1), 1, 'a changed warm-up is published');
 select is(
-  pg_temp.waiting('q_social_workout_events') || ' / ' || pg_temp.waiting('q_hevy_workout_events'), 'v2:1 / none',
-  'to the feed only'
+  pg_temp.waiting('q_social_workout_events') || ' / ' || pg_temp.waiting('q_hevy_workout_events'), 'v2:1 / v3:1',
+  'to the feed and hevy-sync'
 );
 select pg_temp.consume();
 select is(pg_temp.sets_for('bbbbbbbb-0000-4000-8000-000000000270', 1) #>> '{0,sets,0,reps}', '8', 'the follower sees the new warm-up');

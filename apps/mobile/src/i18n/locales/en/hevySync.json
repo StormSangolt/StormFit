@@ -1,7 +1,7 @@
 {
   "title": "Hevy key",
   "back": "Back",
-  "intro": "The key is stored encrypted on the server and cannot be shown again. You find it on hevy.com under Settings → Developer (needs Hevy Pro). Workouts are not sent to Hevy yet.",
+  "intro": "When the key is saved, new workouts are sent to Hevy automatically. The key is stored encrypted on the server and cannot be shown again. You find it on hevy.com under Settings → Developer (needs Hevy Pro).",
   "status": {
     "loading": "Checking …",
     "unknown": "Not sure if a key is saved",
@@ -15,12 +15,24 @@
   "replace": "Replace key",
   "remove": "Remove key",
   "removeTitle": "Remove the key?",
-  "removeMessage": "The key is deleted from the server. You can add it again later.",
+  "removeMessage": "The key is deleted from the server, and waiting workouts are not sent. You can add it again later.",
   "cancel": "Cancel",
   "retry": "Try again",
   "savedNow": "The key is saved.",
   "removedNow": "The key is removed.",
   "invalid": "This does not look like a Hevy key. Copy the whole key and try again.",
   "offline": "Could not reach the server. Try again when you are online.",
-  "failed": "Something went wrong ({{code}}). Try again."
+  "failed": "Something went wrong ({{code}}). Try again.",
+  "sending": {
+    "sent_one": "{{count}} workout sent to Hevy",
+    "sent_other": "{{count}} workouts sent to Hevy",
+    "problems_one": "{{count}} workout is not in Hevy",
+    "problems_other": "{{count}} workouts are not in Hevy",
+    "key_rejected": "Hevy did not accept the key. Save a new one and the workouts are sent.",
+    "workout_rejected": "Hevy did not accept the workout.",
+    "unavailable": "Hevy did not answer. We try again automatically, with a longer wait each time.",
+    "unexpected": "Something went wrong on the server.",
+    "retry": "Send again",
+    "retried": "The workouts are sent again within a couple of minutes."
+  }
 }

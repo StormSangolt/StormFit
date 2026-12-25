@@ -76,14 +76,17 @@ Types: MeasurementsPlan, HevyMeasurement, HevyMeasurementsFile, PickedFile, Text
 
 ## modules/hevySync
 
-Hevy sync: the user's Hevy key, which is kept on the server only.
+Hevy sync: the user's Hevy key, which is kept on the server only, and which workouts are not in Hevy yet.
 
-Exports: HEVY_SYNC_ERRORS, hasHevyKey, removeHevyKey, saveHevyKey, HevyKeyScreen  
-Types: HevyKeyApi
+Exports: HEVY_SYNC_ERRORS, hasHevyKey, removeHevyKey, saveHevyKey, loadHevyStatus, retryHevySync, useHevyProblems, HevyKeyScreen  
+Types: HevyProblem, HevyStatus, HevyProblems, HevyKeyApi
 
 - `HevyKeyScreen.tsx` Hevy key screen (#18): save, replace or remove the key.
 - `errors.ts` Error codes for the hevySync module (SP-HEVY-NNN).
 - `hevyKey.ts` Save, replace and remove the user's Hevy key (#18): it goes straight to the server and is never kept on the phone.
+- `hevyStatus.ts` What became of the workouts sent to Hevy (#22).
+- `requestFailed.ts` Turns a failed request about Hevy sync into a result, and logs it without the key or the server's message.
+- `useHevyProblems.ts` Hook: the user's workouts that are not in Hevy yet, for the history cards (#22).
 
 ## modules/profile
 

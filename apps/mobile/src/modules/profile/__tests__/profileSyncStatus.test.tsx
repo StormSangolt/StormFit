@@ -4,7 +4,7 @@ import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import type { AppDb } from '@/db';
-import { exercises } from '@/db/schema';
+import { exercises, workouts } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { ProfileScreen } from '@/modules/profile';
 import { dbChanges, DbQueryPausedContext } from '@/db/useDbQuery';
@@ -156,6 +156,22 @@ describe('Quiet sync status in Profile', () => {
     await act(async () => notifySyncStatus());
     expect(screen.queryByTestId('profile-sync-status')).toBeNull();
     expect(screen.queryByText('Feilet')).toBeNull();
+  });
+
+  test('#22 Given Hevy answers with an error, when viewing Profile, then the workout shows that it is not in Hevy', async () => {
+    logOfflineWorkout();
+    const workoutId = db.select({ id: workouts.id }).from(workouts).get()!.id;
+    const ui = (state?: 'waiting' | 'failed') => (
+      <I18nextProvider i18n={i18n}>
+        <ProfileScreen deps={deps} hevyProblems={new Map(state ? [[workoutId, state]] : [])} />
+      </I18nextProvider>
+    );
+    const view = await render(ui('failed'));
+    expect(screen.getByText('Ikke i Hevy')).toBeTruthy();
+    await view.rerender(ui('waiting'));
+    expect(screen.getByText('Venter på Hevy')).toBeTruthy();
+    await view.rerender(ui());
+    expect(screen.queryByText(/Hevy/)).toBeNull();
   });
 
   test('Given a recent change that failed only because of the network, when viewing Profile, then nothing is shown', async () => {

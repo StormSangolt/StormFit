@@ -6,10 +6,10 @@
     "services/contracts"
   ],
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p services/hevy-sync",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present && npm run test:scripts",
-    "test:scripts": "node --test scripts/*.test.mjs",
+    "test:scripts": "node --test scripts/*.test.mjs services/hevy-sync/test/*.test.ts",
     "i18n:check": "node scripts/check-i18n.mjs",
     "hevy:exercises": "node scripts/fetch-hevy-exercises.mjs",
     "hevy:update": "node scripts/hevy-update.mjs",
