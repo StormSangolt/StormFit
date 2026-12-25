@@ -8,8 +8,14 @@ export const CODE_LENGTH = 6;
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 20;
 
-/** What the sign-in screen shows. `forgot` asks for the email, `reset` for the code and a new password. */
-export type SignInMode = 'signIn' | 'signUp' | 'code' | 'forgot' | 'reset';
+/**
+ * New accounts by email, and new passwords, need email from the hosted project, which it cannot send yet (#4).
+ * Until then new accounts are made with Google, and «Opprett konto» and «Glemt passord» are hidden.
+ */
+export const EMAIL_ACCOUNTS_OPEN: boolean = false;
+
+/** What the sign-in screen shows. `start` has Google first and email as the smaller choice (#5). `forgot` asks for the email, `reset` for the code and a new password. */
+export type SignInMode = 'start' | 'signIn' | 'signUp' | 'code' | 'forgot' | 'reset';
 
 /** i18n keys in the `auth` namespace, under `errors.` */
 export type AuthErrorKey =
