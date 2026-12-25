@@ -234,7 +234,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
 ### Server (Supabase/Postgres)
 
 - Schemas: `workouts` (exercises, routines, routine_exercises, workouts, workout_exercises, sets,
-  body_measurements, tombstones), `social` (profiles, follows, feed_items, processed_events), `hevy` (links,
+  body_measurements, tombstones), `social` (profiles, follows, feed_items, deleted_workouts,
+  processed_events), `hevy` (links,
   sync_jobs, exercise_mappings, processed_events), `events` (subscriptions and pgmq publish).
 - Today the app reads/writes `workouts` through PostgREST and calls the
   `workouts.publish_workouts_completed` RPC after pushing a finished workout's rows, which stamps
@@ -273,13 +274,16 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
   not exposed to the API). The key is stored only in Supabase Vault, `hevy.links` holds its id, and the
   functions answer yes/no or nothing, so no user can read a key back. A trigger on `hevy.links` deletes
   the secret when the link is replaced or removed, also when the account is deleted.
-- Feed (#9): pg_cron runs `social.consume_workout_events()` every minute. It reads
-  `workout.completed.v1` from `social_workout_events` and keeps one `social.feed_items` row per
+- Feed (#9, #10): pg_cron runs `social.consume_workout_events()` every minute, one run at a time. From
+  `social_workout_events` it reads `workout.completed.v1` and keeps one `social.feed_items` row per
   workout. `social.processed_events` makes a repeated event harmless; of several events about the
   same workout the newest wins. Private workouts get a row too, which RLS shows only to the owner.
   Handled messages are deleted; one that fails 60 times (about an hour) goes to
   `pgmq.a_social_workout_events`; after fixing the cause, send its `message` again with
-  `pgmq.send('social_workout_events', message)`. `workout.deleted.v1` waits in the same queue until #10.
+  `pgmq.send('social_workout_events', message)`.
+  `workout.deleted.v1` removes the user's own row and is remembered in `social.deleted_workouts` (per
+  workout and user), so an older `workout.completed.v1` that comes late does not bring the workout
+  back. A newer one does: the workout was pushed again after the deletion.
 - Migrations are applied to cloud by the *Deploy database* workflow; see `OPERATIONS.md`.
 
 ## Local vs remote data
