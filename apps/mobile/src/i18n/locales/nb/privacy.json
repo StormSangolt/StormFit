@@ -2,9 +2,17 @@
   "title": "Personvern",
   "back": "Tilbake",
   "intro": "Her står det hva StormFit lagrer om deg, hvor det ligger, og hva du kan gjøre med det.",
+  "who": {
+    "title": "Hvem som står bak",
+    "body": "StormFit er et privat prosjekt, ikke et firma.\n\nSpørsmål om personvern, eller vil du ha noe rettet eller slettet? Skriv til stormfit.app@gmail.com."
+  },
   "stored": {
     "title": "Hva vi lagrer",
     "body": "Konto: e-postadressen din, et kryptert passord, brukernavnet ditt, hvem du følger, hvem som følger deg, og språket du har valgt. Logger du inn med Google, lagres navnet ditt, adressen til profilbildet og Google-id-en din i stedet for passordet.\n\nTrening: økter med tidspunkt, øvelser, sett og notater, rutiner og øvelser du lager selv.\n\nKropp: kroppsvekt, og fettprosent og kroppsmål hvis du importerer dem.\n\nTema, vektenhet og pausetider lagres bare på telefonen."
+  },
+  "why": {
+    "title": "Hvorfor vi kan lagre det",
+    "body": "Konto- og treningsdata lagres fordi appen trenger dem for å gi deg det du har bedt om: en treningslogg som følger kontoen din.\n\nKroppsvekt og kroppsmål er frivillig. De lagres bare når du legger dem inn eller importerer dem, og da bygger vi på samtykket ditt. Du trekker det ved å slette dem i appen eller skrive til oss.\n\nFeilrapporter sendes fordi vi har interesse av å finne og rette feil."
   },
   "where": {
     "title": "Hvor det ligger",
@@ -34,9 +42,13 @@
     "title": "Slette data",
     "body": "Du kan slette økter, rutiner og kroppsvekt i appen. Er du logget inn, forsvinner de også fra treningsdataene på kontoen neste gang appen synkroniserer. En teknisk kopi av fullførte økter kan bli liggende på serveren.\n\nImporterte kroppsmål og fettprosent kan ikke slettes i appen ennå.\n\nVelg «$t(profile:settings.deleteAccount.button)» i innstillingene for å slette kontoen med økter, rutiner, egne øvelser, kroppsdata, profil og Hevy-nøkkel for godt.\n\nAvinstallerer du appen, forsvinner dataene fra telefonen, men ikke fra kontoen."
   },
+  "keep": {
+    "title": "Hvor lenge vi lagrer det",
+    "body": "Opplysningene ligger på kontoen til du sletter dem eller kontoen. Kontoer som ikke er i bruk, slettes ikke automatisk.\n\nVi tar ikke faste sikkerhetskopier av databasen. En teknisk innloggingslogg kan beholde e-postadressen din etter at kontoen er slettet. Skriv til oss hvis du vil ha den fjernet."
+  },
   "rights": {
     "title": "Rettighetene dine",
-    "body": "Du har rett til å få se, rette, slette og ta med deg opplysningene dine. Mener du at vi behandler dem feil, kan du klage til Datatilsynet."
+    "body": "Du har rett til å få se, rette, slette og ta med deg opplysningene dine. Mener du at vi behandler dem feil, kan du klage til Datatilsynet. Skriv til stormfit.app@gmail.com for å bruke rettighetene dine."
   },
-  "updated": "Sist endret 25. desember 2026"
+  "updated": "Sist endret 26. desember 2026"
 }

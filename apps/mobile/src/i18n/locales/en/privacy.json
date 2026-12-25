@@ -2,9 +2,17 @@
   "title": "Privacy",
   "back": "Back",
   "intro": "This is what StormFit stores about you, where it is kept and what you can do with it.",
+  "who": {
+    "title": "Who is behind it",
+    "body": "StormFit is a private project, not a company.\n\nQuestions about privacy, or want something corrected or deleted? Write to stormfit.app@gmail.com."
+  },
   "stored": {
     "title": "What we store",
     "body": "Account: your email address, an encrypted password, your username, who you follow, who follows you and the language you chose. If you sign in with Google, your name, the address of your profile picture and your Google id are stored instead of the password.\n\nTraining: workouts with times, exercises, sets and notes, routines and exercises you create.\n\nBody: body weight, and fat percentage and measurements if you import them.\n\nTheme, weight unit and rest times are stored on your phone only."
+  },
+  "why": {
+    "title": "Why we may store it",
+    "body": "Account and training data is stored because the app needs it to give you what you asked for: a training log that follows your account.\n\nBody weight and measurements are optional. They are stored only when you enter or import them, and we then rely on your consent. You withdraw it by deleting them in the app or writing to us.\n\nError reports are sent because we have an interest in finding and fixing errors."
   },
   "where": {
     "title": "Where it is kept",
@@ -34,9 +42,13 @@
     "title": "Deleting data",
     "body": "You can delete workouts, routines and body weight in the app. If you are signed in, they are also removed from the training data in your account the next time the app syncs. A technical copy of finished workouts may remain on the server.\n\nImported measurements and fat percentage cannot be deleted in the app yet.\n\nChoose “$t(profile:settings.deleteAccount.button)” in Settings to delete the account for good, with workouts, routines, your own exercises, body data, profile and Hevy key.\n\nUninstalling the app removes the data from the phone, but not from your account."
   },
+  "keep": {
+    "title": "How long we keep it",
+    "body": "The information stays in your account until you delete it or the account. Accounts that are not used are not deleted automatically.\n\nWe do not take regular backups of the database. A technical sign-in log may keep your email address after the account is deleted. Write to us if you want it removed."
+  },
   "rights": {
     "title": "Your rights",
-    "body": "You have the right to see, correct, delete and take with you the information about you. If you think we handle it wrongly, you can complain to the Norwegian Data Protection Authority (Datatilsynet)."
+    "body": "You have the right to see, correct, delete and take with you the information about you. If you think we handle it wrongly, you can complain to the Norwegian Data Protection Authority (Datatilsynet). Write to stormfit.app@gmail.com to use your rights."
   },
-  "updated": "Last changed 25 December 2026"
+  "updated": "Last changed 26 December 2026"
 }

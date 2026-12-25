@@ -1,13 +1,11 @@
-# Personvernerklæring for StormFit (utkast)
+# Personvernerklæring for StormFit
 
-> **Utkast til gjennomgang.** Punktene merket `TODO(Storm)` må fylles inn før teksten publiseres.
->
 > Kortversjonen i appen (Innstillinger og innloggingen, #36) ligger i `apps/mobile/src/i18n/locales/{nb,en}/privacy.json`. Endres det hva appen lagrer eller sender, må begge oppdateres.
 
-## 1. Hvem som er ansvarlig
+## 1. Hvem som står bak
 
-- **Behandlingsansvarlig:** `TODO(Storm): navn / eventuelt foretak`
-- **Kontaktadresse:** `TODO(Storm): e-postadresse for personvern- og slettehenvendelser`
+- StormFit er et privat prosjekt, ikke et firma.
+- **Kontaktadresse:** stormfit.app@gmail.com
 
 ## 2. Hvilke data StormFit lagrer
 
@@ -65,6 +63,6 @@ Appen spør Expo (EAS Update) om nye versjoner. Expo får da IP-adresse, plattfo
 - **Eksport av egne data:** Innstillinger → «Eksporter til JSON (alt)» gir én fil med profil, fullførte økter, rutiner, egne øvelser, pausetider, kroppsvekt og kroppsmål. «Eksporter til CSV» gir øktene alene.
 - **Slette økter og rutiner:** Du kan slette enkeltøkter og rutiner direkte i appen. Når du er innlogget, synkroniseres slettingen også til serveren.
 - **Slette lokal data:** Avinstallering av appen fjerner den lokale databasen på telefonen.
-- **Slette konto og skydata:** Innstillinger → «Slett konto» sletter kontoen, treningsdataene, profilen og Hevy-nøkkelen for godt. Økter som alt er sendt til Hevy, må slettes der. `TODO(Storm): hvor lenge data blir liggende i sikkerhetskopier.`
-- **Behandlingsgrunnlag:** `TODO(Storm): avklar behandlingsgrunnlag før publisering.`
-- **Oppbevaringstid:** `TODO(Storm): avklar hvor lenge data lagres for aktive/inaktive kontoer og i sikkerhetskopier.`
+- **Slette konto og skydata:** Innstillinger → «Slett konto» sletter kontoen, treningsdataene, profilen og Hevy-nøkkelen for godt. Økter som alt er sendt til Hevy, må slettes der. Supabase sin innloggingslogg kan beholde e-postadressen etterpå; den fjernes på forespørsel.
+- **Behandlingsgrunnlag:** konto- og treningsdata: nødvendig for å levere tjenesten du har bedt om. Kroppsvekt og kroppsmål: samtykke, siden de er frivillige. Feilrapporter: berettiget interesse i å finne og rette feil.
+- **Oppbevaringstid:** til du sletter dataene eller kontoen. Inaktive kontoer slettes ikke automatisk. Det tas ingen faste sikkerhetskopier av databasen. Feilrapporter slettes etter 90 dager.

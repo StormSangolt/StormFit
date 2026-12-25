@@ -96,4 +96,14 @@ describe('Privacy statement (#36)', () => {
     await renderRouter(routes, { initialUrl: '/privacy' });
     for (const phrase of phrases) expect(screen.getAllByText(new RegExp(phrase)).length).toBeGreaterThan(0);
   });
+
+  test.each([
+    ['nb', ['Skriv til stormfit\\.app@gmail\\.com', 'samtykket ditt', 'til du sletter dem']],
+    ['en', ['Write to stormfit\\.app@gmail\\.com', 'your consent', 'until you delete it']],
+  ])('Given the app is in %s, when I read the statement, then it says who to write to, why data is stored and for how long (#266)', async (lng, phrases) => {
+    mockSession = null;
+    await i18n.changeLanguage(lng);
+    await renderRouter(routes, { initialUrl: '/privacy' });
+    for (const phrase of phrases) expect(screen.getAllByText(new RegExp(phrase)).length).toBeGreaterThan(0);
+  });
 });
