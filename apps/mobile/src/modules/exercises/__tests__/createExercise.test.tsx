@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import type { AppDb } from '@/db';
 import { exercises, exerciseTypes } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
+import { MODAL_CLOSE_MS } from '@/lib/ui';
 import { createCustomExercise, ExercisePickerScreen, searchExercises } from '@/modules/exercises';
 import { COMMON_TYPES, EQUIPMENT_TILES, MORE_TYPES } from '../CreateExerciseForm';
 import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '../customExercise';
@@ -111,8 +112,14 @@ describe('#26 create an exercise from the picker', () => {
       await openForm();
       await fireEvent.changeText(nameField()!, 'Belt Squat');
       await fireEvent.press(screen.getAllByText('Avbryt').at(-1)!);
+      jest.useFakeTimers();
       await fireEvent.press(screen.getByText('Forkast'));
 
+      // The dialog goes first: iOS leaves an empty page when both close at once.
+      expect(screen.queryByText('Forkaste øvelsen?')).toBeNull();
+      expect(nameField()).not.toBeNull();
+      await act(async () => void jest.advanceTimersByTime(MODAL_CLOSE_MS));
+      jest.useRealTimers();
       expect(nameField()).toBeNull();
       expect(names(db)).not.toContain('Belt Squat');
     });

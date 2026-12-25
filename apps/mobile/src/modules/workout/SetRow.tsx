@@ -64,6 +64,8 @@ interface Props {
    * reports the keypad for its focused field, and null when it no longer has one.
    */
   onKeypad?: (setId: string, keypad: NumberKeypadProps | null) => void;
+  /** Reports whether any field in this row has typed text not yet committed to `set`. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 /** Fields typed on the app's keypad, with the size of its ± step (weight in the shown unit). */
@@ -91,6 +93,7 @@ export const SetRow = memo(function SetRow({
   hasNextSet = false,
   isPr = false,
   onKeypad,
+  onDirtyChange,
 }: Props) {
   const { t, i18n } = useTranslation('workout');
   const { colors } = useTheme();
@@ -118,6 +121,16 @@ export const SetRow = memo(function SetRow({
     setSeen(stored);
     setDrafts(stored.split('|'));
   }
+
+  const rowDirty = drafts.join('|') !== stored;
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  useEffect(() => {
+    onDirtyChangeRef.current = onDirtyChange;
+  });
+  useEffect(() => {
+    onDirtyChangeRef.current?.(rowDirty);
+  }, [rowDirty]);
+  useEffect(() => () => onDirtyChangeRef.current?.(false), []);
 
   // Optimistic tick state so tapping ✓ updates on the same frame before SQLite notifies.
   const [seenDone, setSeenDone] = useState(storedDone);
@@ -293,7 +306,14 @@ export const SetRow = memo(function SetRow({
       },
       onNext: () => {
         if ((i < fields.length - 1 || hasNextSet) && onSubmitField) onSubmitField(i);
-        else Keyboard.dismiss();
+        else {
+          inputsRef.current[i]?.blur();
+          Keyboard.dismiss();
+        }
+      },
+      onDismiss: () => {
+        inputsRef.current[i]?.blur();
+        Keyboard.dismiss();
       },
     });
     return () => onKeypad(set.id, null);
@@ -448,7 +468,8 @@ export const SetRow = memo(function SetRow({
               placeholder={hints[i] || (field === 'weight' && suggestion) || fieldPlaceholder}
               placeholderTextColor={colors.placeholder}
               keyboardType={field === 'duration' ? 'numbers-and-punctuation' : field === 'reps' || field === 'floors' || field === 'steps' ? 'number-pad' : 'decimal-pad'}
-              returnKeyType={hasNext ? 'next' : 'done'}
+              // iOS puts its own button bar on number fields with a return key, on top of the app's keypad (#301).
+              returnKeyType={usesKeypad && Platform.OS === 'ios' ? undefined : hasNext ? 'next' : 'done'}
               submitBehavior={hasNext && onSubmitField ? 'submit' : 'blurAndSubmit'}
               selectTextOnFocus
               // Android: a centred single-line field counts as scrollable sideways, so React Native keeps the

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
+import { type ComponentProps, createRef } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -8,6 +9,7 @@ import { sql } from 'drizzle-orm';
 import type { AppDb } from '@/db';
 import { defaultNS, resources } from '@/i18n/resources';
 import { ok } from '@/lib/result';
+import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { seedExerciseLibrary } from '@/modules/exercises';
 import { HevyImportScreen } from '@/modules/hevyImport';
 import { saveRoutine } from '@/modules/routines';
@@ -43,11 +45,11 @@ describe('#85 Hevy import screen', () => {
 
   const onMakeRoutine = jest.fn();
 
-  const show = (text = SAMPLE) =>
+  const show = (text = SAMPLE, guard: Partial<ComponentProps<typeof HevyImportScreen>> = {}) =>
     render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
         <I18nextProvider i18n={i18n}>
-          <HevyImportScreen deps={deps} userId={USER} pickFile={async () => ok({ name: 'workouts.csv', text })} onClose={jest.fn()} onMakeRoutine={onMakeRoutine} />
+          <HevyImportScreen deps={deps} userId={USER} pickFile={async () => ok({ name: 'workouts.csv', text })} onClose={jest.fn()} onMakeRoutine={onMakeRoutine} {...guard} />
         </I18nextProvider>
       </SafeAreaProvider>,
     );
@@ -78,6 +80,24 @@ describe('#85 Hevy import screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Importer 3 økter' }));
     expect(await screen.findByText('Importerte 3 økter, 16 sett')).toBeTruthy();
     expect(listFinishedWorkoutIds(db, USER)).toHaveLength(3);
+  });
+
+  it('#301 Given an exercise I have linked, when I pull the screen down, then I am asked before the link is lost', async () => {
+    const onUnsavedChange = jest.fn();
+    const cancelRef = createRef<GuardedCancel | null>();
+    await show(SAMPLE, { onUnsavedChange, cancelRef });
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Velg øvelse: Mystery Machine Press' }));
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(false);
+    await fireEvent.changeText(screen.getByLabelText('Søk i øvelser'), 'Squat');
+    await fireEvent.press(screen.getByRole('button', { name: 'Squat (Barbell)' }));
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(true);
+
+    const pull = jest.fn();
+    await act(async () => cancelRef.current!(pull));
+    expect(pull).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
+    expect(pull).toHaveBeenCalledTimes(1);
   });
 
   it('#27 Given an unknown exercise with kg and reps, when I search for a duration exercise, then it is not offered', async () => {

@@ -1,8 +1,10 @@
 /** App-styled confirmation dialog, and the imperative `confirm()` / `choose()` that open it. */
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+
+import { AppModal } from './AppModal';
 
 export interface ConfirmOptions {
   title: string;
@@ -68,7 +70,7 @@ export function ConfirmDialog({
     : null;
 
   return (
-    <Modal testID="confirm-dialog-modal" transparent animationType="fade" visible onRequestClose={onCancel}>
+    <AppModal testID="confirm-dialog-modal" transparent animationType="fade" visible onRequestClose={onCancel}>
       <View style={styles.backdrop} testID="confirm-dialog">
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -108,7 +110,7 @@ export function ConfirmDialog({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

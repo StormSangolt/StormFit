@@ -1,16 +1,16 @@
 /** The «Ny øvelse» form inside the exercise picker (#26, #225): name, equipment, what it logs and its muscles. */
 import { randomUUID } from 'expo-crypto';
 import { SymbolView } from 'expo-symbols';
-import { type RefObject, useEffect, useMemo, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import type { ExerciseType } from '@/db/schema';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, typography, useTheme } from '@/lib/theme';
-import { Button, ConfirmDialog, DismissKeyboard, ListRow, ScreenHeader } from '@/lib/ui';
+import { Button, ConfirmDialog, DismissKeyboard, ListRow, MODAL_CLOSE_MS, ScreenHeader } from '@/lib/ui';
 
 import {
   CUSTOM_EXERCISE_NAME_MAX,
@@ -91,6 +91,24 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
     if (cancelRef) cancelRef.current = cancel;
   });
 
+  // iOS closes only the dialog when both modals go at once, and leaves the form as an empty page. So the dialog
+  // goes first, and the form when it is gone.
+  const [leaving, setLeaving] = useState(false);
+  const discard = () => {
+    setAskDiscard(false);
+    if (Platform.OS === 'ios') setLeaving(true);
+    else onCancel();
+  };
+  const onLeaveRef = useRef(onCancel);
+  useEffect(() => {
+    onLeaveRef.current = onCancel;
+  });
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => onLeaveRef.current(), MODAL_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+
   const save = () => {
     const saved = attempt(
       () =>
@@ -142,7 +160,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
           left={<Button label={t('cancel')} variant="text" size="small" onPress={cancel} />}
           right={<Button label={t('create.save')} variant="text" size="small" onPress={save} />}
         />
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <View>
             <TextInput
               style={[styles.name, error !== null && styles.nameError]}
@@ -240,7 +258,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
             confirmLabel={t('create.discard')}
             cancelLabel={t('create.keepEditing')}
             destructive
-            onConfirm={onCancel}
+            onConfirm={discard}
             onCancel={() => setAskDiscard(false)}
           />
         ) : null}
