@@ -118,6 +118,17 @@ cd apps/mobile && npx eas-cli build --profile apk --platform android
 
 EAS oppbevarer signeringsnøkkelen (keystore) — den skal aldri i Git, og må beholdes slik at nye APK-er kan installeres over gamle uten å miste lokale data.
 
+Når APK-en er prøvd på en telefon, legg den ut. Fila må hete `StormFit.apk`, for `docs/INSTALL.md` lenker fast til `releases/latest/download/StormFit.apk`:
+
+```bash
+V=0.5.0                                                  # samme som version i app.json
+npx eas-cli build:list --platform android --limit 1      # gir lenken til APK-en; last den ned som StormFit.apk
+unzip -p StormFit.apk assets/index.android.bundle | grep -ac 'starter-001'   # 1 = bare startlisten; 0 = Hevy-lista er med, ikke legg ut
+gh release create "v$V" StormFit.apk --target main --title "StormFit $V" --notes "Hva som er nytt"
+```
+
+Vanlige utgivelser skal ikke merkes som «pre-release», for da følger ikke den faste lenken med. APK-en er åpen for alle: den skal bygges med profilen `apk`, aldri `preview` eller `production`, som har Hevy-lista i seg.
+
 ## EAS Update (Expo Go uten Mac)
 
 Publiser en JS-oppdatering for iOS og Android til Expo Go-kanalen `go`:
