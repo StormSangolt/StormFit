@@ -117,7 +117,7 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   on an explicit «Sync now» / «Retry».
 - `sync/push.ts` `pushOutbox`: drops stale upserts (local row gone), collapses waiting upserts
   (#172), reads the signed-in user's due rows by `nextRetryAt`, and `planBatches` sends upserts grouped per table,
-  parents first in `SYNCED_ENTITIES` order (`sync/entities.ts`); deletes keep queue order. Sent rows
+  parents first in `SYNCED_ENTITIES` order (`sync/entities.ts`); deletes keep queue order, at most 100 per request. Sent rows
   are removed only if their payload did not change meanwhile. After the outbox drains, `pushOutbox`
   flushes the signed-in user's `pending_completed_publishes` in `app_meta` (queued by
   `finishWorkout`, by `saveWorkoutEdits` when something changed (#12), and on workout resurrection in
