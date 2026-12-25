@@ -27,6 +27,7 @@ import { getActiveWorkoutId, UndoBar } from '@/modules/workout';
 import { PressableScale, ScreenSafeArea } from '@/lib/ui';
 
 const LIBRARY_TABLES = ['exercises'] as const;
+const KEEP_POSITION = { minIndexForVisible: 0 } as const;
 
 export default function WorkoutTab() {
   return (
@@ -106,7 +107,13 @@ function WorkoutTabContent() {
 
   return (
     <ScreenSafeArea style={styles.screen} edges={['top']}>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
+      <ScrollView
+        testID="workout-home-scroll"
+        style={styles.flex}
+        contentContainerStyle={styles.container}
+        // What you look at stays put when routines are added higher up (#375).
+        maintainVisibleContentPosition={KEEP_POSITION}
+      >
         <View style={styles.header}>
           <Text style={styles.kicker}>{t('trainingHomeKicker')}</Text>
           <Text style={styles.title}>{t('trainingHomeTitle')}</Text>

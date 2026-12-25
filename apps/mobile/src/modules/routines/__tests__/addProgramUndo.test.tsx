@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
@@ -66,5 +66,18 @@ describe('110 confirmation and undo', () => {
     expect(listRoutines(mockDb, USER)).toEqual([]);
     expect(screen.queryByText('3 rutiner lagt til')).toBeNull();
     await act(async () => jest.runOnlyPendingTimers());
+  });
+
+  it('Given the programs are below my routines, when routines are added, then the scroll view keeps the programs in place (#375)', async () => {
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <WorkoutTab />
+      </I18nextProvider>,
+    );
+
+    // The native scroll view holds a direct child still, so the programs may not share a wrapper with the routines.
+    expect(screen.getByTestId('workout-home-scroll').props.maintainVisibleContentPosition).toEqual({ minIndexForVisible: 0 });
+    expect(within(screen.getByTestId('routine-list')).queryByTestId('routine-templates')).toBeNull();
+    expect(screen.getByTestId('routine-templates')).toBeTruthy();
   });
 });
