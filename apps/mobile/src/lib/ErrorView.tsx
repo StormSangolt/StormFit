@@ -1,10 +1,12 @@
+/** Friendly error fallback screen, route ErrorBoundary and shared non-blocking `notify()` toast. */
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { reportScreenError } from './screenError';
 import { radius, spacing, type ThemeColors, useTheme } from './theme';
+import { showToast } from './ui';
 
 /** Friendly error page: what happened, the code, and «Prøv igjen». */
 export function ErrorView({ code, onRetry }: { code: string; onRetry: () => void }) {
@@ -34,10 +36,9 @@ export function ScreenErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return <ErrorView code={code} onRetry={() => void retry()} />;
 }
 
-/** A short message that does not block the screen (a toast on Android). */
+/** A short message that disappears on its own without blocking the screen, on both iOS and Android. */
 export function notify(message: string) {
-  if (Platform.OS === 'android') ToastAndroid.show(message, ToastAndroid.LONG);
-  else Alert.alert(message);
+  showToast(message);
 }
 
 const createStyles = (colors: ThemeColors) =>

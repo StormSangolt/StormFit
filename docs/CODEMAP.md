@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (91 now): add one sentence when you touch the file.
+Files without a top comment show `—` (87 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -59,7 +59,7 @@ Exports: parseCsv, HEVY_IMPORT_ERRORS, workoutsToCsv, parseHevyCsv, parseHevyDat
 Types: MeasurementsPlan, HevyMeasurement, HevyMeasurementsFile, PickedFile, TextReader, ExerciseLinks, HevyExercise, HevyFile, HevySet, HevyWorkout, ImportPlan, PlannedWorkout, SkipNote
 
 - `ExerciseLinkList.tsx` The exercises of a Hevy file that the library does not have, each with a search to choose what it is.
-- `HevyImportScreen.tsx` —
+- `HevyImportScreen.tsx` Import screen for Hevy workout and body-measurement CSV exports.
 - `ImportHighlightsView.tsx` The highlights under the result of a workout import, with shortcuts to make routines (#177).
 - `MeasurementsPreview.tsx` What a Hevy measurements file will add (or did add), with what is left out.
 - `csv.ts` A small RFC 4180 CSV reader: comma separated, fields may be quoted, a quote inside a quoted field is doubled, and quote…
@@ -126,7 +126,7 @@ Routines module: the user's workout templates (name, exercises in order, sets pe
 Exports: addToDraft, DEFAULT_SETS, isRoutineNameTaken, MAX_SETS, MIN_SETS, routineDraftFromWorkout, routineExercisesFromWorkout, stepSets, validateRoutineDraft, workoutChangesRoutine, ROUTINE_ERRORS, availableTemplates, isTemplateDayAdded, ROUTINE_TEMPLATES, templateExerciseName, templateToRoutineDraft, addMissingRoutines, deleteRoutine, deleteRoutines, finishWorkoutAndUpdateRoutine, getExerciseDetails, getRoutine, listRoutines, saveRoutine, RoutineEditorScreen, RoutineList, RoutinePreviewScreen, startRoutine  
 Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateDay, RoutineTemplateExercise, RoutineTemplateProgram, TemplateDayId, TemplateProgramId, ExerciseDetails, RepositoryDeps, RoutineExerciseView, RoutineView
 
-- `RoutineEditorScreen.tsx` —
+- `RoutineEditorScreen.tsx` Editor for creating or changing a workout routine, with unsaved-change confirmation on both platforms.
 - `RoutineList.tsx` —
 - `RoutineMenu.tsx` The «⋯» menu of one routine card: edit or delete it (#76).
 - `RoutinePreviewScreen.tsx` —
@@ -309,7 +309,7 @@ Types: Db, AppDb
 
 ## lib
 
-- `ErrorView.tsx` —
+- `ErrorView.tsx` Friendly error fallback screen, route ErrorBoundary and shared non-blocking `notify()` toast.
 - `authRefreshGuard.ts` Wraps fetch so a token renewal that did not reach Supabase Auth counts as «no network» (#245).
 - `crashReporting.ts` —
 - `deps.ts` —
@@ -326,11 +326,12 @@ Types: Db, AppDb
 - `setRules.ts` The one place for which sets count and how volume is summed, for both JS and SQL.
 - `supabase.ts` —
 - `theme.ts` —
+- `ui/AppModal.tsx` React Native's `Modal`, made safe to open right after another one closes on iOS.
 - `ui/Button.tsx` The app's button: filled for the main action, text only for the rest, in two sizes (#224).
 - `ui/Chip.tsx` The app's chip: a choice that is on or off, or a filter button that opens a list and can be cleared (#224).
 - `ui/ClearableTextInput.tsx` —
 - `ui/ConfirmDialog.tsx` App-styled confirmation dialog, and the imperative `confirm()` / `choose()` that open it.
-- `ui/DismissKeyboard.tsx` —
+- `ui/DismissKeyboard.tsx` Wrapper that dismisses an open keyboard or custom keypad when the user taps outside a field (#286).
 - `ui/DragSheet.tsx` Bottom sheet body with a grab handle: drag it down to close, pull up and it gives like a rubber band (#39).
 - `ui/EmptyState.tsx` —
 - `ui/ListRow.tsx` The app's list row: picture, title, second line and value, without a box around it (#224).
@@ -339,10 +340,14 @@ Types: Db, AppDb
 - `ui/ScreenHeader.tsx` The app's top bar: one action on each side and the screen's name in the middle (#224).
 - `ui/SegmentedControl.tsx` —
 - `ui/ShakeView.tsx` A view that shakes sideways each time `shakeKey` changes: invalid input or a failed save (#39).
+- `ui/Toast.tsx` Non-blocking toast banner shown on both iOS and Android, including over modals (#301).
 - `ui/index.ts` —
 - `ui/motion.ts` The app's animation values (#214): fast, normal and one spring.
+- `ui/safeArea.tsx` Safe-area helpers that work inside React Native Modals on iOS and in tests without a root provider.
 - `ui/useDragRelease.ts` Vertical drag with a rubber band past the edge and a spring that keeps the thumb's speed on release (#39).
 - `ui/useShake.ts` —
+- `useLeaveGuard.ts` Lets a route with unsaved edits ask before iOS swipe-back or pull-down removes it (#301).
+- `useScreenFocus.ts` Runs an effect while the screen is in focus.
 - `useToday.ts` Hook: the current local day for screens that stay open, rolling over at midnight and when the app comes back.
 - `uuidv5.ts` Name-based UUIDs (RFC 9562 version 5, SHA-1): the same namespace and name always give the same UUID.
 - `weight.ts` Supported weight display/input units.

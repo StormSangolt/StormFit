@@ -100,7 +100,7 @@ export function buildGalleryHtml(allExercises, generatedSet, activeAliases = {})
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>StromPump — Øvelsesbilder (${coveredCount}/${allExercises.length})</title>
+  <title>StormFit — Øvelsesbilder (${coveredCount}/${allExercises.length})</title>
   <style>
     :root { --bg: #0e1014; --surface: #181b20; --border: #2a303a; --text: #f1f5f9; --muted: #94a3b8; --accent: #ff4d2e; }
     body.light { --bg: #f2f6fb; --surface: #ffffff; --border: #dce5ef; --text: #19273a; --muted: #56657a; }
