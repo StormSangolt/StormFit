@@ -100,4 +100,41 @@ describe('dismiss keyboard in the two workout sheets (#297)', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(hasDragDismiss()).toBe(1);
   });
+
+  it('Given the incomplete sets sheet, when I tap the kg field, then the app keypad opens, and Android back closes only the keypad (#327)', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
+    const onClose = jest.fn();
+    const { workout } = await workoutWithOneDoneAndOneOpenSet();
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <IncompleteSetsSheet
+          workout={workout}
+          previousSets={new Map()}
+          onChangeSet={() => ({ ok: true, value: undefined })}
+          onDeleteSet={jest.fn()}
+          onClose={onClose}
+          onFinish={jest.fn()}
+        />
+      </I18nextProvider>,
+    );
+    const open = workout.exercises[0]!.sets[1]!;
+    const kg = () => screen.getByTestId(`set-input-${open.id}-weight`);
+    expect(kg().props.showSoftInputOnFocus).toBe(false);
+
+    await fireEvent(kg(), 'focus');
+    await fireEvent.press(screen.getByTestId('keypad-digit-9'));
+    expect(kg().props.value).toBe('9');
+    expect(screen.queryByText('Fullfør økt')).toBeNull();
+
+    // iOS has no back button: a tap outside the fields closes the keypad too, though no system keyboard is open.
+    dismiss.mockClear();
+    await fireEvent(screen.getByText('1 sett er ikke ferdig'), 'responderRelease');
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockClear();
+
+    await fireEvent(screen.getByTestId('incomplete-sets-modal'), 'requestClose');
+    expect(dismiss).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
