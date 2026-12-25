@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+/** Import screen for Hevy workout and body-measurement CSV exports. */
+import { type RefObject, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { attempt, ok, type Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import type { RepositoryDeps } from '@/modules/workout';
-import { ShakeView } from '@/lib/ui';
+import { ConfirmDialog, ShakeView } from '@/lib/ui';
+import type { GuardedCancel } from '@/lib/useLeaveGuard';
 
 import { HEVY_IMPORT_ERRORS } from './errors';
 import { parseHevyCsv } from './hevyCsv';
@@ -27,6 +29,10 @@ interface Props {
   pickFile: () => Promise<Result<PickedFile | null>>;
   onClose: () => void;
   onMakeRoutine: (workoutId: string) => void;
+  /** Reports whether closing would discard linked exercises or interrupt a running import. */
+  onUnsavedChange?: (unsaved: boolean) => void;
+  /** Exposes the guarded cancel flow so route-level leave prevention (iOS pull-down) can invoke it. */
+  cancelRef?: RefObject<GuardedCancel | null>;
 }
 
 type Step =
@@ -42,7 +48,7 @@ type Step =
  * what will be added and what is left out, then import. Importing the same file
  * again adds nothing.
  */
-export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutine }: Props) {
+export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutine, onUnsavedChange, cancelRef }: Props) {
   const { t, i18n } = useTranslation('hevyImport');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -102,6 +108,40 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutin
 
   const [shakeKey, setShakeKey] = useState(0);
   const [importing, setImporting] = useState(false);
+  const [pendingDiscard, setPendingDiscard] = useState<{ proceed: () => void } | null>(null);
+
+  const hasLinkedPreview = state.step === 'preview' && links.size > 0;
+  const hasUnsaved = importing || hasLinkedPreview;
+  useEffect(() => {
+    onUnsavedChange?.(hasUnsaved);
+  }, [hasUnsaved, onUnsavedChange]);
+
+  const requestClose = useCallback(
+    (proceed?: () => void) => {
+      if (importing) return;
+      const finishClose = proceed ?? onClose;
+      if (!hasLinkedPreview) return finishClose();
+      setPendingDiscard((current) => current ?? { proceed: finishClose });
+    },
+    [hasLinkedPreview, importing, onClose, setPendingDiscard],
+  );
+
+  useEffect(() => {
+    if (!cancelRef) return;
+    cancelRef.current = requestClose;
+    return () => {
+      cancelRef.current = null;
+    };
+  }, [cancelRef, requestClose]);
+
+  useEffect(() => {
+    if (!hasUnsaved || pendingDiscard !== null) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      requestClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [hasUnsaved, pendingDiscard, requestClose]);
   // A large export takes a few seconds: show the spinner first, then write.
   const runImport = (write: () => Result<Step>) => {
     setImporting(true);
@@ -274,11 +314,26 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutin
             </>
           ) : null}
 
-          <Pressable style={styles.secondary} onPress={onClose} accessibilityRole="button">
+          <Pressable style={styles.secondary} onPress={() => requestClose()} disabled={importing} accessibilityRole="button">
             <Text style={styles.secondaryText}>{t(state.step === 'done' || state.step === 'measurementsDone' ? 'close' : 'cancel')}</Text>
           </Pressable>
         </View>
       </ScrollView>
+      {pendingDiscard ? (
+        <ConfirmDialog
+          title={t('discardTitle')}
+          message={t('discardMessage')}
+          confirmLabel={t('discardConfirm')}
+          cancelLabel={t('keepImporting')}
+          destructive
+          onConfirm={() => {
+            const { proceed } = pendingDiscard;
+            setPendingDiscard(null);
+            proceed();
+          }}
+          onCancel={() => setPendingDiscard(null)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
