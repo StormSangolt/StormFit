@@ -2,7 +2,9 @@
 import {
   AndroidImportance,
   cancelScheduledNotificationAsync,
+  dismissNotificationAsync,
   getPermissionsAsync,
+  getPresentedNotificationsAsync,
   requestPermissionsAsync,
   scheduleNotificationAsync,
   SchedulableTriggerInputTypes,
@@ -16,6 +18,8 @@ import { log } from '@/lib/log';
 import type { RestAlarm } from './restTimer';
 
 const CHANNEL = 'rest-timer';
+/** What expo-notifications calls notifications it did not make, such as the countdown in rest-countdown. */
+const FOREIGN = 'expo-notifications://foreign_notifications';
 
 /** The parts of expo-notifications the alarm uses; passed in so tests can fake the phone. */
 export interface NotificationApi {
@@ -26,6 +30,8 @@ export interface NotificationApi {
   requestPermissions: () => Promise<{ granted: boolean }>;
   scheduleAt: (at: Date, content: { title: string; body: string }, channelId: string | undefined) => Promise<string>;
   cancel: (id: string) => Promise<void>;
+  /** Removes the alarms of earlier rests that are still in the notification list. */
+  dismissShown: () => Promise<void>;
 }
 
 /**
@@ -70,6 +76,16 @@ export function createNotificationAlarm(
     return (await api.requestPermissions()).granted;
   };
 
+  // An old «rest is over» says nothing once the next rest runs. Android 16 also groups it with the countdown and
+  // then mutes the next alarm (#364).
+  const dismissShown = async () => {
+    try {
+      await api.dismissShown();
+    } catch (error) {
+      log.warn('rest alarm: could not remove the old notification', { error, flow: 'restTimer', operation: 'dismissShown' });
+    }
+  };
+
   return {
     schedule: async (at) => {
       try {
@@ -77,6 +93,7 @@ export function createNotificationAlarm(
         if (!(await permitted())) return null;
         // The rest can end while the phone asks for permission; iOS refuses a time in the past.
         if (at.getTime() <= now().getTime()) return null;
+        await dismissShown();
         return await api.scheduleAt(at, text(), channelId);
       } catch (error) {
         log.warn('rest alarm: could not schedule the notification', { error, flow: 'restTimer', operation: 'schedule' });
@@ -123,6 +140,11 @@ export const expoNotificationApi: NotificationApi = {
       },
     }),
   cancel: (id) => cancelScheduledNotificationAsync(id),
+  dismissShown: async () => {
+    const shown = await getPresentedNotificationsAsync();
+    const own = shown.map((n) => n.request.identifier).filter((id) => !id.startsWith(FOREIGN));
+    await Promise.all(own.map((id) => dismissNotificationAsync(id)));
+  },
 };
 
 export const notificationAlarm = (text: () => { title: string; body: string }): RestAlarm =>

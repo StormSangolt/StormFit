@@ -231,6 +231,7 @@ function fakePhone(overrides: Partial<NotificationApi> = {}) {
       return Promise.resolve(`n${scheduled.length}`);
     },
     cancel: () => Promise.resolve(),
+    dismissShown: () => Promise.resolve(),
     ...overrides,
   };
   return { api, phone, scheduled };
@@ -283,6 +284,25 @@ describe('rest alarm and notification permission (review findings)', () => {
     expect(await createNotificationAlarm(api, text, () => at(-90)).schedule(T0)).toBe('n1');
     expect(createChannel).not.toHaveBeenCalled();
     expect(scheduled[0]).toEqual({ channelId: undefined });
+  });
+
+  it('Given an old «rest is over» in the list, when the next rest starts, then it is removed before the new alarm, also when that fails (#364)', async () => {
+    const calls: string[] = [];
+    const { api, phone } = fakePhone({
+      dismissShown: () => {
+        calls.push('dismissed');
+        return calls.length > 1 ? Promise.reject(new Error('no')) : Promise.resolve();
+      },
+      scheduleAt: () => {
+        calls.push('scheduled');
+        return Promise.resolve('n1');
+      },
+    });
+    phone.granted = true;
+    const alarm = createNotificationAlarm(api, text, () => at(-90));
+    expect(await alarm.schedule(T0)).toBe('n1');
+    expect(await alarm.schedule(T0)).toBe('n1');
+    expect(calls).toEqual(['dismissed', 'scheduled', 'dismissed', 'scheduled']);
   });
 
   it('Given the phone asks about notifications, when the rest is over before I answer, then no alarm is scheduled in the past (#301)', async () => {
