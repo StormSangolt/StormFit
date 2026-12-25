@@ -169,6 +169,8 @@ export interface PushResult {
 
 /** How many queued rows one round reads; with grouping, a round is at most a few requests. */
 const WINDOW = 500;
+/** Rows per delete request: the ids are part of the address, which servers refuse when it gets too long. */
+const MAX_DELETES = 100;
 
 type Batch = { entity: string; op: 'upsert' | 'delete'; rows: OutboxRow[] };
 
@@ -177,14 +179,15 @@ type Batch = { entity: string; op: 'upsert' | 'delete'; rows: OutboxRow[] };
  * are grouped per table and sent parents first: they are full-row snapshots
  * on client UUIDs, so their order within the window does not matter beyond
  * foreign keys. A delete is sent on its own place in the queue, together with
- * the deletes right after it on the same table.
+ * the deletes right after it on the same table, at most `MAX_DELETES`; the round loop takes
+ * the rest, so `isActive` is asked and sent rows are removed between the requests.
  */
 export function planBatches(rows: OutboxRow[]): Batch[] {
   const first = rows[0];
   if (!first) return [];
   if (first.op === 'delete') {
     const end = rows.findIndex((r) => r.op !== 'delete' || r.entity !== first.entity);
-    return [{ entity: first.entity, op: 'delete', rows: end === -1 ? rows : rows.slice(0, end) }];
+    return [{ entity: first.entity, op: 'delete', rows: rows.slice(0, Math.min(end === -1 ? rows.length : end, MAX_DELETES)) }];
   }
   const end = rows.findIndex((r) => r.op !== 'upsert');
   const upserts = end === -1 ? rows : rows.slice(0, end);

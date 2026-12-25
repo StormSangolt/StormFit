@@ -117,7 +117,7 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   on an explicit «Sync now» / «Retry».
 - `sync/push.ts` `pushOutbox`: drops stale upserts (local row gone), collapses waiting upserts
   (#172), reads the signed-in user's due rows by `nextRetryAt`, and `planBatches` sends upserts grouped per table,
-  parents first in `SYNCED_ENTITIES` order (`sync/entities.ts`); deletes keep queue order. Sent rows
+  parents first in `SYNCED_ENTITIES` order (`sync/entities.ts`); deletes keep queue order, at most 100 per request. Sent rows
   are removed only if their payload did not change meanwhile. After the outbox drains, `pushOutbox`
   flushes the signed-in user's `pending_completed_publishes` in `app_meta` (queued by
   `finishWorkout`, by `saveWorkoutEdits` when something changed (#12), and on workout resurrection in
@@ -159,7 +159,7 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
     reached it last, so phones agree on every row the server has;
   - a row merely missing from the response is kept; deletions apply only from
     `workouts.tombstones`. Triggers write one for each deleted workout, routine, body measurement,
-    routine exercise, workout exercise and set (#64). Rows that go because their parent was deleted
+    routine exercise, workout exercise and set (#64), one per user and row. Rows that go because their parent was deleted
     get none; the parent's covers them. Inserting the row again clears its tombstone,
     except for a workout exercise;
   - an active workout is never deleted remotely, and neither are its exercises and sets: the cursor
