@@ -1,5 +1,5 @@
 /** Route: search for users (#6), with the way to the user's follow requests (#8). */
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { safeBack, safePush } from '@/lib/navigation';
@@ -11,7 +11,7 @@ export { ScreenErrorBoundary as ErrorBoundary } from '@/lib/ErrorView';
 
 export default function UserSearchRoute() {
   const userId = useAuth().session?.user.id ?? '';
-  const search = useCallback((query: string) => searchUsers(supabase, userId, query), [userId]);
+  const search = useCallback((query: string) => searchUsers(supabase, query), []);
   const [requestCount, setRequestCount] = useState(0);
   // Again when coming back from the requests, where some may have been answered.
   useFocusEffect(
@@ -30,8 +30,13 @@ export default function UserSearchRoute() {
     <UserSearchScreen
       search={search}
       requestCount={requestCount}
+      ownId={userId}
       onOpenRequests={() => safePush('/users/requests')}
-      onOpen={(id) => safePush({ pathname: '/users/[id]', params: { id } })}
+      onOpen={(id) => {
+        // The own profile is a tab: go back to it instead of stacking the tabs once more (#267).
+        if (id === userId) router.dismissTo('/profile');
+        else safePush({ pathname: '/users/[id]', params: { id } });
+      }}
       onBack={() => safeBack()}
     />
   );
