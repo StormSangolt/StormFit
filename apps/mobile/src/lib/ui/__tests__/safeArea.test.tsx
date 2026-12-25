@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { Platform, StyleSheet, Text } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { ScreenSafeArea, useSheetInsets } from '@/lib/ui';
+import { ModalSafeArea, ScreenSafeArea, useSheetInsets } from '@/lib/ui';
 
 function Probe() {
   const { top, bottom } = useSheetInsets();
@@ -46,6 +46,20 @@ describe('Room for the status bar and navigation bar on a screen', () => {
 
   it('Given Android, when a screen is drawn the first time, then its content is already below the status bar', async () => {
     expect(await paddingOnAndroid(['top', 'bottom'], { flex: 1 })).toEqual([54, 24]);
+  });
+
+  it('Given Android, when a screen is shown in a modal, then the insets of the root window are not added there', async () => {
+    platform = jest.replaceProperty(Platform, 'OS', 'android');
+    await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 54, right: 0, bottom: 24, left: 0 }}>
+        <ModalSafeArea>
+          <ScreenSafeArea edges={['top', 'bottom']} style={{ flex: 1 }}>
+            <Text testID="content">Hei</Text>
+          </ScreenSafeArea>
+        </ModalSafeArea>
+      </SafeAreaInsetsContext.Provider>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('content').parent!.props.style).paddingTop).toBeUndefined();
   });
 
   it('Given a screen with its own padding and only the top edge, when it is drawn on Android, then the inset is added at the top only', async () => {

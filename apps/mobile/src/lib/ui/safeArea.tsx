@@ -1,5 +1,5 @@
 /** Safe-area helpers that work inside React Native Modals on iOS and in tests without a root provider. */
-import { type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { Dimensions, Platform, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import {
   type EdgeInsets,
@@ -11,6 +11,9 @@ import {
 } from 'react-native-safe-area-context';
 
 const ZERO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** True inside `ModalSafeArea`, where the root provider's insets are not those of the window. */
+const InModalContext = createContext(false);
 
 /** Reads the safe-area insets, falling back to zeros when rendered outside a SafeAreaProvider (e.g. unit tests). */
 export function useSafeInsets(): EdgeInsets {
@@ -25,11 +28,12 @@ export function useSheetInsets(): EdgeInsets {
 
 /**
  * Wraps the content of a full-screen React Native `Modal` in its own `SafeAreaProvider` so nested
- * `SafeAreaView`s measure the modal window's real notch and home-indicator insets on iOS. Android's already do, so there it adds nothing.
+ * `SafeAreaView`s measure the modal window's real notch and home-indicator insets on iOS. Android's already do; there it only tells
+ * `ScreenSafeArea` that it is in a modal.
  */
 export function ModalSafeArea({ children }: { children: ReactNode }) {
   const parentInsets = useContext(SafeAreaInsetsContext);
-  if (Platform.OS !== 'ios') return children;
+  if (Platform.OS !== 'ios') return <InModalContext.Provider value>{children}</InModalContext.Provider>;
   const { width, height } = Dimensions.get('window');
   const fallbackMetrics: Metrics = {
     frame: { x: 0, y: 0, width, height },
@@ -42,7 +46,7 @@ export function ModalSafeArea({ children }: { children: ReactNode }) {
  * The outermost view of a screen, clear of the status bar and the navigation bar. On Android `SafeAreaView` gets its
  * insets only after the first layout, so the content is drawn under the status bar and then jumps down; the insets
  * from the root provider are there from the start. iOS keeps `SafeAreaView`, which also measures modal cards right.
- * Not for content inside a `Modal`: that window has insets of its own.
+ * So does a screen shown in a `Modal` (inside `ModalSafeArea`): that window has insets of its own.
  */
 export function ScreenSafeArea({
   edges,
@@ -54,7 +58,8 @@ export function ScreenSafeArea({
   children: ReactNode;
 }) {
   const insets = useSafeInsets();
-  if (Platform.OS !== 'android') {
+  const inModal = useContext(InModalContext);
+  if (Platform.OS !== 'android' || inModal) {
     return (
       <SafeAreaView style={style} edges={edges}>
         {children}
