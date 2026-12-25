@@ -148,7 +148,7 @@ HEVY_API_KEY=din-nøkkel npm run hevy:exercises
 
 Kjør `npx expo start --clear` etter at fila er lagt til eller fjernet, så Metro oppdaterer resolver-cachen. EAS-bygg med profilene `preview` og `production` får lista fra EAS-fil-variabelen `HEVY_EXERCISES_JSON`: `eas-build-pre-install` (`scripts/eas-hevy-exercises.mjs`) kopierer den til `assets/data/hevy-exercises.json` før bygget. Profilene setter `REQUIRE_HEVY_EXERCISES=1`, så bygget feiler hvis lista mangler. EAS-filer kan være maks 32 KiB, så lista lastes opp gzippet (ca. 20 KB); hooken pakker den ut.
 
-Profilen `apk` er for åpen nedlasting på GitHub og får bare startlisten (`STARTER_EXERCISES_ONLY=1`). Bygget stopper hvis Hevy-lista likevel ligger der. Appen henter hele biblioteket fra serveren etter innlogging (#365), og på nytt hver uke, så nye øvelser når telefonene uten ny APK.
+Profilen `apk` er for åpen nedlasting på GitHub og får bare startlisten (`STARTER_EXERCISES_ONLY=1`). Bygget stopper hvis Hevy-lista likevel ligger der. Ikke kjør `eas update` mot kanalen `apk` fra en mappe der `hevy-exercises.json` finnes: sperren gjelder bare bygg, og lista ville blitt med. Appen henter hele biblioteket fra serveren etter innlogging (#365), og på nytt hver uke, så nye øvelser når telefonene uten ny APK.
 
 Last opp eller oppdater lista (fra `apps/mobile`):
 

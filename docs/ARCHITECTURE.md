@@ -150,7 +150,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   a local row by `fromRemoteRow` from the same mapping, then merged.
 - An app built with only the starter list (the public APK) first fetches the shared exercise library from
   `workouts.exercises` (`exercises/remoteLibrary.ts`, `useOutboxSync`'s `beforePull`, #365), so pulled rows find their
-  exercises. At most once a week; it only adds and updates. A failure does not stop the pull.
+  exercises. At most once a week, on «Synk nå», and at once when a pull left out rows with an unknown exercise
+  (they are then pulled again). It only adds and updates. A failure does not stop the pull.
 - Incremental cursor in `app_meta`: `server_updated_at` of the newest pulled change, with an
   overlap window before it is settled (`PullCursor` in `pull.ts`). Raise `CURSOR_VERSION` when pull
   starts using data older app versions skipped; every phone then pulls everything once.

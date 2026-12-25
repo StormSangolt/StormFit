@@ -42,7 +42,9 @@ function pullOutcome(code: string, status: number | null, retryAfter: string | n
  *
  * `afterPull` runs right after each successful pull, for local follow-up on pulled rows. Pass a
  * stable function that does not throw.
- * `beforePull` runs right before each pull, for data the pulled rows point to; the pull waits for it.
+ * `beforePull` runs right before each pull, for the exercises the pulled rows point to; the pull
+ * waits for it. `force` asks the server even if it was asked recently: on «Synk nå», and when a pull left out rows
+ * with an unknown exercise. It gives true when it stored something, and the rows are then pulled again at once.
  * It must not reject.
  */
 export function useOutboxSync(
@@ -50,7 +52,7 @@ export function useOutboxSync(
   remote: SyncRemote | null,
   userId: string | undefined,
   afterPull?: (userId: string) => void,
-  beforePull?: () => Promise<unknown>,
+  beforePull?: (force: boolean) => Promise<boolean>,
 ) {
   useEffect(() => {
     if (!remote || !userId) return;
@@ -101,14 +103,20 @@ export function useOutboxSync(
           // Offline and «the server answered» both end a run of server failures, so only `server` matters here.
           let outcome: RoundOutcome = result.server ? { kind: 'server', retryAfter: result.server.retryAfter } : { kind: 'ok' };
           if (doPull && remote.fetchOwnData && outcome.kind !== 'server') {
-            await beforePull?.();
+            const { fetchOwnData, refreshSession } = remote;
+            const pull = () =>
+              pullOwnData(db, { fetchOwnData, refreshSession }, userId, { full: fullPull, isActive: () => !cancelled });
+            await beforePull?.(fullPull);
             if (cancelled) return;
-            const pulled = await pullOwnData(
-              db,
-              { fetchOwnData: remote.fetchOwnData, refreshSession: remote.refreshSession },
-              userId,
-              { full: fullPull, isActive: () => !cancelled },
-            );
+            let pulled = await pull();
+            // Rows of an exercise added to the server lately: get the library now and pull them again.
+            if (!cancelled && beforePull && !fullPull && pulled.ok && pulled.value.missingExercise > 0) {
+              // The first pull may have queued rows for push.
+              if (pulled.value.requeued > 0 || pulled.value.claimed > 0) again = true;
+              const fetched = await beforePull(true);
+              if (cancelled) return;
+              if (fetched) pulled = await pull();
+            }
             if (pulled.ok) {
               lastPullAt = Date.now();
               fullPull = false;

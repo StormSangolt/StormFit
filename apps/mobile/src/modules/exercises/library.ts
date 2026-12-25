@@ -83,6 +83,19 @@ export function libraryHash(
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
+/** A library exercise as the ready-made programs need it: local id, Hevy template id and name. */
+export type LibraryEntry = Pick<HevyExerciseTemplate, 'uuid' | 'id' | 'title'>;
+
+/** The library stored on this phone, built in or fetched from the server. Custom exercises are not part of it. */
+export function listLibraryEntries(db: Pick<AppDb, 'select'>): LibraryEntry[] {
+  return db
+    .select({ uuid: exercises.id, id: exercises.hevyTemplateId, title: exercises.name })
+    .from(exercises)
+    .where(eq(exercises.isCustom, false))
+    .all()
+    .flatMap(({ id, ...rest }) => (id === null ? [] : [{ ...rest, id }]));
+}
+
 type LibraryDb = Pick<AppDb, 'insert'>;
 
 /** Adds the exercises or updates them, by id. Used for the bundled list and the one from the server (#365). */

@@ -32,6 +32,8 @@ interface RemoteExercise {
 }
 
 interface Options {
+  /** Ask the server even if the library was fetched lately. */
+  force?: boolean;
   now?: () => number;
   bundled?: readonly HevyExerciseTemplate[];
 }
@@ -52,19 +54,20 @@ function toRow(e: RemoteExercise): NewLibraryExercise | null {
 }
 
 /**
- * Does nothing when the app has the full list built in, or fetched it less than a week ago. Only adds and
+ * Does nothing when the app has the full list built in, or fetched it less than a week ago
+ * (unless `force`). Only adds and
  * updates; a failure leaves the library as it is, and the next sync tries again.
  */
 export async function refreshExerciseLibrary(
   db: AppDb,
   client: SupabaseClient,
-  { now = Date.now, bundled = BUNDLED_EXERCISES }: Options = {},
+  { force = false, now = Date.now, bundled = BUNDLED_EXERCISES }: Options = {},
 ): Promise<Result<{ fetched: number }>> {
   if (!bundled.every((e) => e.id.startsWith(STARTER_PREFIX))) return ok({ fetched: 0 });
   const last = db.select({ value: appMeta.value }).from(appMeta).where(eq(appMeta.key, FETCHED_KEY)).get()?.value;
   const age = last === undefined ? Infinity : now() - Number(last);
   // A clock that was set back gives a negative age: fetch then too.
-  if (age >= 0 && age < REFRESH_MS) return ok({ fetched: 0 });
+  if (!force && age >= 0 && age < REFRESH_MS) return ok({ fetched: 0 });
 
   const failed = (details: Record<string, unknown>) => {
     const error = EXERCISES_ERRORS.libraryFetchFailed;

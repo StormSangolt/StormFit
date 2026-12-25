@@ -110,6 +110,8 @@ describe('#365 the exercise library comes from the server', () => {
     expect(requests).toHaveLength(1);
     await refreshExerciseLibrary(db, client, { ...options, now: () => NOW + 7 * DAY });
     expect(requests).toHaveLength(2);
+    await refreshExerciseLibrary(db, client, { ...options, now: () => NOW + 7 * DAY, force: true });
+    expect(requests).toHaveLength(3);
   });
 
   it.each([

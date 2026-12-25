@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ConfirmDialog, EmptyState, PressableScale, PRESSED } from '@/lib/ui';
-import { BUNDLED_EXERCISES, type HevyExerciseTemplate } from '@/modules/exercises';
+import type { LibraryEntry } from '@/modules/exercises';
 
 import { RoutineMenu } from './RoutineMenu';
 import type { RoutineView } from './routineStorage';
@@ -33,8 +33,10 @@ interface Props {
   /** Adds every day of a program that is missing. Return false if saving failed. */
   onAddProgram?: (days: { day: RoutineTemplateDay; name: string }[]) => boolean | void;
   /** Library the ready-made programs are looked up in; programs with a missing exercise are hidden. */
-  templateLibrary?: readonly HevyExerciseTemplate[];
+  templateLibrary?: readonly LibraryEntry[];
 }
+
+const NO_LIBRARY: readonly LibraryEntry[] = [];
 
 /** The user's routines as compact cards: name, the exercises in order, and a start button. Tapping the rest of the card opens the preview. */
 export function RoutineList({
@@ -46,7 +48,7 @@ export function RoutineList({
   onDelete,
   onCopyTemplate,
   onAddProgram,
-  templateLibrary = BUNDLED_EXERCISES,
+  templateLibrary = NO_LIBRARY,
 }: Props) {
   const { t } = useTranslation('routines');
   const { colors } = useTheme();

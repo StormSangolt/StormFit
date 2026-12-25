@@ -33,7 +33,10 @@ const remote = OFFLINE_MODE ? null : supabaseRemote(supabase, supabaseRetryAfter
 // Pulled rows can still name a starter exercise the Hevy list has replaced (#142).
 const moveStarterAfterPull = (userId: string) => tryMoveStarterExercises(db, userId);
 // Before the pull, so pulled workouts find their exercises (#365).
-const fetchLibraryBeforePull = () => refreshExerciseLibrary(db, supabase);
+const fetchLibraryBeforePull = async (force: boolean) => {
+  const result = await refreshExerciseLibrary(db, supabase, { force });
+  return result.ok && result.value.fetched > 0;
+};
 // The resume bubble only depends on whether an active workout exists, not on set edits inside it.
 const ACTIVE_WORKOUT_TABLES = ['workouts'] as const;
 
