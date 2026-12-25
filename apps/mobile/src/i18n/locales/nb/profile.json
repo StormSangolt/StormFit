@@ -44,7 +44,7 @@
     },
     "unit": {
       "title": "Vektenhet",
-      "subtitle": "Lagres alltid kanonisk i kg",
+      "subtitle": "Vekten lagres i kg uansett valg",
       "kg": "kg",
       "lbs": "lbs"
     },
@@ -110,8 +110,8 @@
       "avgWorkout": "Snitt per økt",
       "avgPerWeek": "Snitt per uke",
       "perWeekValue": "{{count}} / uke",
-      "currentStreak": "Nåværende streak",
-      "bestStreak": "Beste streak",
+      "currentStreak": "Nåværende serie",
+      "bestStreak": "Beste serie",
       "bestYear": "Mest aktive år",
       "weeksValue_one": "1 uke",
       "weeksValue_other": "{{count}} uker"
