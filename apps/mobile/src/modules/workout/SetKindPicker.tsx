@@ -1,12 +1,12 @@
 /** Picker for a set's kind (normal, warmup, drop set, failure). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { setKinds, type SetKind } from '@/db/schema';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DragSheet } from '@/lib/ui';
+import { AppModal, DragSheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   value: SetKind;
@@ -18,14 +18,15 @@ interface Props {
 export function SetKindPicker({ value, onSelect, onClose }: Props) {
   const { t } = useTranslation('workout');
   const { colors } = useTheme();
+  const insets = useSheetInsets();
   const { styles, badgeBg, badgeText } = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { paddingTop: insets.top }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('set.cancel')} />
-        <DragSheet onDismiss={onClose} style={styles.sheet} testID="set-kind-picker">
+        <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="set-kind-picker">
           <Text style={styles.title}>{t('set.kindTitle')}</Text>
           {setKinds.map((kind) => {
             const active = kind === value;
@@ -52,7 +53,7 @@ export function SetKindPicker({ value, onSelect, onClose }: Props) {
         </DragSheet>
       </View>
       </GestureHandlerRootView>
-    </Modal>
+    </AppModal>
   );
 }
 
@@ -76,7 +77,7 @@ function createStyles(colors: ThemeColors) {
     backdrop: {
       flex: 1,
       justifyContent: 'flex-end',
-      backgroundColor: colors.overlayTint,
+      backgroundColor: colors.backdrop,
     },
     sheet: {
       backgroundColor: colors.surface,

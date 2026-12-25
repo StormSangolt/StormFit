@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { db } from '@/db';
 import { attempt } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
-import { safeBack, safePush } from '@/lib/navigation';
+import { safePush } from '@/lib/navigation';
 import { repositoryDeps } from '@/lib/repositoryDeps';
+import { useLeaveGuard } from '@/lib/useLeaveGuard';
 import { useAuth } from '@/modules/auth';
 import {
   getExerciseInfos,
@@ -26,6 +27,7 @@ export default function WorkoutEditRoute() {
   // Read once: the editor works on its own copy.
   const [workout] = useState(() => (id ? getWorkoutView(db, id) : null));
   const focused = useIsFocused();
+  const { close, onUnsavedChange, cancelRef } = useLeaveGuard();
 
   return (
     <WorkoutEditScreen
@@ -47,8 +49,10 @@ export default function WorkoutEditRoute() {
         if (!result.ok) notify(t('error.withCode', { code: result.code }));
         return result;
       }}
-      onClose={() => safeBack()}
+      onClose={close}
       focused={focused}
+      onUnsavedChange={onUnsavedChange}
+      cancelRef={cancelRef}
     />
   );
 }

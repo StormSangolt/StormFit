@@ -172,6 +172,8 @@
   },
   "keypad": {
     "next": "Next",
+    "done": "Done",
+    "dismiss": "Hide keypad",
     "backspace": "Delete",
     "decimal": "Decimal point",
     "stepUp": "Increase by {{step}}",

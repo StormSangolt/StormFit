@@ -20,7 +20,11 @@
     "deleteTitle": "Slette rutinen?",
     "deleteMessage": "«{{name}}» slettes. Økter du har trent fra den beholdes.",
     "deleteConfirm": "Slett",
-    "keepEditing": "Avbryt"
+    "keepEditing": "Avbryt",
+    "discardTitle": "Forkaste endringene?",
+    "discardMessage": "Endringene i rutinen blir ikke lagret.",
+    "discard": "Forkast",
+    "continueEditing": "Fortsett å redigere"
   },
   "menu": {
     "open": "Valg for {{name}}",

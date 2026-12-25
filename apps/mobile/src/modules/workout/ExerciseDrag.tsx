@@ -253,10 +253,11 @@ export function DragHandle({ drag, index, children }: { drag: ExerciseDrag; inde
 }
 
 /** The full cards zoom out and dim behind the glass while dragging. */
-export function useFullListStyle(drag: ExerciseDrag) {
+export function useFullListStyle({ zoom }: ExerciseDrag) {
+  // Worklets capture only the shared value: the whole drag object holds a view ref, which cannot be copied.
   return useAnimatedStyle(() => ({
-    opacity: 1 - 0.5 * drag.zoom.get(),
-    transform: [{ scale: 1 - 0.08 * drag.zoom.get() }],
+    opacity: 1 - 0.5 * zoom.get(),
+    transform: [{ scale: 1 - 0.08 * zoom.get() }],
   }));
 }
 
@@ -267,8 +268,8 @@ export function useFullListStyle(drag: ExerciseDrag) {
 export function DragOverlay({ drag }: { drag: ExerciseDrag }) {
   const { colors, scheme } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const fade = useAnimatedStyle(() => ({ opacity: drag.zoom.get() }));
-  const { overlayRef, overlayTop, overlayHeight } = drag;
+  const { overlayRef, overlayTop, overlayHeight, zoom } = drag;
+  const fade = useAnimatedStyle(() => ({ opacity: zoom.get() }));
   const measure = () =>
     overlayRef.current?.measureInWindow((_x, y, _w, h) => {
       overlayTop.set(y);

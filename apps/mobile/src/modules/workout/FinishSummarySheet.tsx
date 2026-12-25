@@ -1,14 +1,14 @@
 /** Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button. */
-import { useMemo, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import type { Visibility } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, DismissKeyboard, DragSheet, PressableScale, ShakeView } from '@/lib/ui';
+import { AppModal, ClearableTextInput, DismissKeyboard, DragSheet, ModalToastHost, PressableScale, ShakeView, useSheetInsets } from '@/lib/ui';
 import { formatVolume, type WeightUnit } from '@/lib/weight';
 
 import { formatElapsed } from './format';
@@ -51,6 +51,7 @@ export function FinishSummarySheet({
 }: Props) {
   const { t, i18n } = useTranslation('workout');
   const { colors } = useTheme();
+  const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { weightUnit } = usePreferences().preferences;
   const [title, setTitle] = useState(workout.title ?? '');
@@ -59,6 +60,30 @@ export function FinishSummarySheet({
   const [savingRoutine, setSavingRoutine] = useState(false);
   const [routineName, setRoutineName] = useState('');
   const [shakeKey, setShakeKey] = useState(0);
+  // On iOS the sheet must fit above the keyboard: while typing it shows only the fields and the main buttons (#301).
+  const [typing, setTyping] = useState(false);
+  const bodyRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const fieldY = useRef({ title: 0, notes: 0 });
+  const focusedField = useRef<'title' | 'notes' | null>(null);
+  const showFocused = () => {
+    if (focusedField.current) bodyRef.current?.scrollTo({ y: fieldY.current[focusedField.current], animated: true });
+  };
+  const focusField = (field: 'title' | 'notes') => {
+    focusedField.current = field;
+    if (typing) showFocused();
+  };
+  const blurField = (field: 'title' | 'notes') => {
+    if (focusedField.current === field) focusedField.current = null;
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const subscriptions = [
+      Keyboard.addListener('keyboardWillShow', () => setTyping(true)),
+      Keyboard.addListener('keyboardDidShow', showFocused),
+      Keyboard.addListener('keyboardWillHide', () => setTyping(false)),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
+  }, []);
   const [routineError, setRoutineError] = useState<string | null>(null);
   const [savedRoutineName, setSavedRoutineName] = useState<string | null>(alreadySavedName);
   const comparison = useMemo(() => compare?.(workout) ?? null, [compare, workout]);
@@ -108,34 +133,38 @@ export function FinishSummarySheet({
     .filter((e) => e.doneCount > 0);
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={onBack}>
+    <AppModal transparent animationType="fade" onRequestClose={onBack}>
       <GestureHandlerRootView style={styles.root}>
       <KeyboardAvoidingView
-        style={styles.backdrop}
+        style={[styles.backdrop, { paddingTop: insets.top }]}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <Pressable style={StyleSheet.absoluteFill} onPress={onBack} accessibilityLabel={t('finish.back')} />
+        <View style={styles.sheetArea} pointerEvents="box-none">
         <DragSheet onDismiss={onBack} style={styles.sheet} testID="finish-summary">
-          <DismissKeyboard style={styles.sheetContent}>
+          <DismissKeyboard style={[styles.sheetContent, { paddingBottom: typing ? 12 : Math.max(28, insets.bottom + 12) }]}>
             <Text style={styles.title}>{t('finish.summaryTitle')}</Text>
-            <View style={styles.statsRow}>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>{formatElapsed(new Date(0), new Date(summary.durationS * 1000))}</Text>
-                <Text style={styles.statLabel}>{t('field.duration')}</Text>
+            {typing ? null : (
+              <View style={styles.statsRow}>
+                <View style={styles.statBox}>
+                  <Text style={styles.statValue}>{formatElapsed(new Date(0), new Date(summary.durationS * 1000))}</Text>
+                  <Text style={styles.statLabel}>{t('field.duration')}</Text>
+                </View>
+                <View style={styles.statBox}>
+                  <Text style={styles.statValue}>
+                    {formatVolume(summary.volumeKg, weightUnit, i18n.language)}
+                  </Text>
+                  <Text style={styles.statLabel}>{t('active.volumeLabel')}</Text>
+                </View>
+                <View style={styles.statBox}>
+                  <Text style={styles.statValue}>{summary.workingSets}</Text>
+                  <Text style={styles.statLabel}>{t('active.setsLabel')}</Text>
+                </View>
               </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>
-                  {formatVolume(summary.volumeKg, weightUnit, i18n.language)}
-                </Text>
-                <Text style={styles.statLabel}>{t('active.volumeLabel')}</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>{summary.workingSets}</Text>
-                <Text style={styles.statLabel}>{t('active.setsLabel')}</Text>
-              </View>
-            </View>
+            )}
 
             <ScrollView
+              ref={bodyRef}
               style={styles.body}
               contentContainerStyle={styles.bodyContent}
               keyboardShouldPersistTaps="handled"
@@ -150,9 +179,11 @@ export function FinishSummarySheet({
                 />
               )}
 
-              <View style={styles.field}>
+              <View style={styles.field} onLayout={(e) => (fieldY.current.title = e.nativeEvent.layout.y)}>
                 <Text style={styles.label}>{t('finish.titleLabel')}</Text>
                 <ClearableTextInput
+                  onFocus={() => focusField('title')}
+                  onBlur={() => blurField('title')}
                   style={styles.input}
                   placeholder={t('finish.titlePlaceholder')}
                   placeholderTextColor={colors.placeholder}
@@ -162,9 +193,11 @@ export function FinishSummarySheet({
                 />
               </View>
 
-              <View style={styles.field}>
+              <View style={styles.field} onLayout={(e) => (fieldY.current.notes = e.nativeEvent.layout.y)}>
                 <Text style={styles.label}>{t('finish.notesLabel')}</Text>
                 <ClearableTextInput
+                  onFocus={() => focusField('notes')}
+                  onBlur={() => blurField('notes')}
                   style={[styles.input, styles.notesInput]}
                   placeholder={t('finish.notesPlaceholder')}
                   placeholderTextColor={colors.placeholder}
@@ -238,7 +271,7 @@ export function FinishSummarySheet({
                     </Pressable>
                   </View>
                 </View>
-              ) : (
+              ) : typing ? null : (
                 <Pressable
                   style={({ pressed }) => [styles.routineButton, pressed && styles.pressedSoft]}
                   onPress={openSaveRoutine}
@@ -249,7 +282,7 @@ export function FinishSummarySheet({
               )
             ) : null}
 
-            {onSaveAndUpdateRoutine ? (
+            {onSaveAndUpdateRoutine && !typing ? (
               <Pressable
                 style={({ pressed }) => [styles.updateRoutineButton, pressed && styles.pressedSoft]}
                 onPress={() => onSaveAndUpdateRoutine({ title, notes, visibility })}
@@ -277,9 +310,11 @@ export function FinishSummarySheet({
             </View>
           </DismissKeyboard>
         </DragSheet>
+        </View>
       </KeyboardAvoidingView>
+      <ModalToastHost />
       </GestureHandlerRootView>
-    </Modal>
+    </AppModal>
   );
 }
 
@@ -333,7 +368,11 @@ const createStyles = (colors: ThemeColors) =>
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: colors.overlayTint,
+    backgroundColor: colors.backdrop,
+  },
+  sheetArea: {
+    flex: 1,
+    justifyContent: 'flex-end',
   },
   sheet: {
     maxHeight: '85%',

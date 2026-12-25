@@ -1,7 +1,8 @@
 /** Custom number keypad for weight, reps and duration in set rows. */
+import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
@@ -18,6 +19,8 @@ export interface NumberKeypadProps {
   onChange: (nextValue: string) => void;
   /** Called when «Neste» / «Next» is pressed. */
   onNext: () => void;
+  /** Called when the iOS close control is pressed; falls back to `Keyboard.dismiss()`. */
+  onDismiss?: () => void;
   /** The value is selected, as when a field gets focus: the first typed key replaces it. Steps still use it. */
   fresh?: boolean;
 }
@@ -28,7 +31,7 @@ const MIN_KEY_HEIGHT = 52;
  * Custom numeric keypad (#76 part 1) with large (>= 48 dp) keys and a fixed 4×4 layout:
  * digits 1–9, 0, decimal separator, backspace, −step, +step, and «Neste».
  */
-export function NumberKeypad({ value, step, allowDecimal, onChange, onNext, fresh = false }: NumberKeypadProps) {
+export function NumberKeypad({ value, step, allowDecimal, onChange, onNext, onDismiss, fresh = false }: NumberKeypadProps) {
   const { t, i18n } = useTranslation('workout');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -43,8 +46,33 @@ export function NumberKeypad({ value, step, allowDecimal, onChange, onNext, fres
     if (fresh || next !== value) onChange(next);
   };
 
+  const dismiss = () => {
+    if (onDismiss) onDismiss();
+    else Keyboard.dismiss();
+  };
+
   return (
     <View style={styles.container} testID="number-keypad">
+      {/* iOS has no hardware/system back button, so offer a visible dismiss strip above the keys. */}
+      {Platform.OS === 'ios' ? (
+        <View style={styles.toolbar}>
+          <Pressable
+            testID="keypad-dismiss"
+            style={({ pressed }) => [styles.dismissButton, pressed && styles.keyPressed]}
+            onPress={dismiss}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t('keypad.dismiss')}
+          >
+            <SymbolView
+              name={{ ios: 'keyboard.chevron.compact.down', android: 'keyboard_hide', web: 'keyboard_hide' }}
+              tintColor={colors.primary}
+              size={18}
+            />
+            <Text style={styles.dismissText}>{t('keypad.done')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <View style={styles.row}>
         <DigitKey digit="1" onPress={press} styles={styles} />
         <DigitKey digit="2" onPress={press} styles={styles} />
@@ -153,6 +181,28 @@ const createStyles = (colors: ThemeColors) =>
       borderTopColor: colors.border,
       padding: spacing.compact,
       gap: spacing.compact,
+    },
+    toolbar: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+    },
+    dismissButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      minHeight: 36,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: radius.sm,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    dismissText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.primary,
     },
     row: {
       flexDirection: 'row',
