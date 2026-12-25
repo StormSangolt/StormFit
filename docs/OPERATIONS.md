@@ -120,7 +120,7 @@ EAS oppbevarer signeringsnøkkelen (keystore) — den skal aldri i Git, og må b
 
 ## EAS Update (Expo Go uten Mac)
 
-Publiser en JS-oppdatering til Expo Go-kanalen `go`:
+Publiser en JS-oppdatering for iOS og Android til Expo Go-kanalen `go`:
 
 ```bash
 cd apps/mobile && npm run update:go -- "hva som er nytt"
