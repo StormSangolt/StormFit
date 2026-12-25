@@ -49,7 +49,7 @@ events.
 | `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker, own exercises («Ny øvelse», `createCustomExercise` via `writeAndQueue`, #26). |
 | `profile` | Profile, history, calendar, settings, language, data export, privacy statement (`/privacy`, also open without a session), body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
-| `social` | Find users by username, show a profile (#6), follow it (#7), make the own profile private and answer follow requests (#8), the feed on Hjem (#11), and a workout opened from it with its sets (#270). Goes straight to `social.profiles`, `social.follows` and `social.feed_items` over PostgREST: needs the network, not stored in SQLite, not part of sync. |
+| `social` | Find users by username, show a profile (#6), follow it (#7), make the own profile private and answer follow requests (#8), the feed on Hjem (#11), a workout opened from it with its sets (#270), and the workouts and numbers on the profile of someone the user follows (#271). Goes straight to `social.profiles`, `social.follows` and `social.feed_items` over PostgREST: needs the network, not stored in SQLite, not part of sync. |
 | `hevyImport` | Import workouts or body measurements from a Hevy CSV. |
 | `hevySync` | Save, replace and remove the user's Hevy key on the server (#18). Online only: the key is never in SQLite or the outbox. |
 
@@ -65,7 +65,7 @@ Cross-module imports in non-test source (generated from the code; `npm run docs:
 - `hevyImport` → `exercises`, `routines`, `stats`, `sync`, `workout`
 - `profile` → `auth`, `hevyImport`, `routines`, `stats`, `sync`, `workout`
 - `routines` → `exercises`, `sync`, `workout`
-- `social` → `workout`
+- `social` → `stats`, `workout`
 - `stats` → `exercises`, `workout`
 - `workout` → `exercises`, `sync`
 
@@ -296,6 +296,9 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   `workout.deleted.v1` removes the user's own row and is remembered in `social.deleted_workouts` (per
   workout and user), so an older `workout.completed` event that comes late does not bring the workout
   back. A newer one does: the workout was pushed again after the deletion.
+- Numbers on a profile (#271): the app calls `social.profile_stats`, which counts workouts, volume, workouts per week and
+  records per exercise from `social.feed_items`. It runs as the caller, so the feed's RLS policy decides what counts, and
+  private workouts are left out for the owner too. Records use the logged weight and reps only, never body weight.
 - Migrations are applied to cloud by the *Deploy database* workflow; see `OPERATIONS.md`.
 
 ## Local vs remote data

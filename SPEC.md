@@ -118,6 +118,7 @@ Regel: moduler snakker bare med hverandre via eksporterte funksjoner/typer, aldr
 - Standard er åpen profil: man kan følge direkte.
 - Privat profil: følging blir en forespørsel som må godtas.
 - Feeden viser økter fra dem du følger (respekterer privat profil via RLS).
+- Profilen til en du følger viser øktene, nyeste først, og litt statistikk: antall økter, omtrentlig volum siste 30 dager, økter per uke og de mest trente øvelsene med rekorder (tyngste vekt og flest reps, bare det som er logget). Private økter teller ikke med. Kroppsvekt, kroppsmål og estimert 1RM vises ikke (#271).
 
 ### Statistikk
 - Heatmap over muskler trent siste 7/30 dager. Telling: primærmuskel = 1 sett, sekundærmuskel = 0,5 sett.

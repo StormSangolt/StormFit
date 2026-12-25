@@ -36,7 +36,22 @@
     "missing": "Profile not found",
     "privateNone": "This profile is private. Its workouts show once you are accepted as a follower.",
     "privatePending": "Request sent. The workouts show once it is accepted.",
-    "privateAccepted": "This profile is private. You are accepted as a follower."
+    "privateAccepted": "This profile is private. You are accepted as a follower.",
+    "followToSee": "The workouts show when you follow {{name}}.",
+    "noWorkouts": "No workouts to show yet."
+  },
+  "stats": {
+    "tabWorkouts": "Workouts",
+    "tabStats": "Statistics",
+    "workouts": "Total workouts",
+    "volume": "Approx. volume, 30 days",
+    "perWeek": "Workouts per week",
+    "mostTrained": "Most trained exercises",
+    "workoutCount_one": "{{count}} workout",
+    "workoutCount_other": "{{count}} workouts",
+    "heaviest": "Heaviest weight: {{set}}",
+    "mostReps": "Most reps: {{reps}}",
+    "mostRepsAt": "Most reps: {{reps}} ({{weight}})"
   },
   "follow": {
     "follow": "Follow",

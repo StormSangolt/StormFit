@@ -36,7 +36,22 @@
     "missing": "Fant ikke profilen",
     "privateNone": "Profilen er privat. Øktene vises først når du er godtatt som følger.",
     "privatePending": "Forespørselen er sendt. Øktene vises først når den er godtatt.",
-    "privateAccepted": "Profilen er privat. Du er godtatt som følger."
+    "privateAccepted": "Profilen er privat. Du er godtatt som følger.",
+    "followToSee": "Øktene vises når du følger {{name}}.",
+    "noWorkouts": "Ingen økter å vise ennå."
+  },
+  "stats": {
+    "tabWorkouts": "Økter",
+    "tabStats": "Statistikk",
+    "workouts": "Økter totalt",
+    "volume": "Ca. volum, 30 dager",
+    "perWeek": "Økter per uke",
+    "mostTrained": "Mest trente øvelser",
+    "workoutCount_one": "{{count}} økt",
+    "workoutCount_other": "{{count}} økter",
+    "heaviest": "Tyngste vekt: {{set}}",
+    "mostReps": "Flest reps: {{reps}}",
+    "mostRepsAt": "Flest reps: {{reps}} ({{weight}})"
   },
   "follow": {
     "follow": "Følg",

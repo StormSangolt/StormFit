@@ -132,8 +132,8 @@ Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateD
 
 Social module: finding other users, showing their profile, following them, answering follow requests, the feed on Hjem,…
 
-Exports: SOCIAL_ERRORS, followUser, loadProfileWithFollow, unfollowUser, FollowRequestsScreen, PrivateProfileSetting, acceptFollowRequest, declineFollowRequest, loadFollowRequests, setProfilePrivate, FEED_LIMIT, loadFeed, loadFeedWorkout, FeedList, FeedWorkoutScreen, UserProfileScreen, loadUserProfile, searchUsers, UserSearchScreen  
-Types: FollowState, ProfileWithFollow, FeedItem, FeedWorkout, UserProfile
+Exports: SOCIAL_ERRORS, followUser, loadProfileWithFollow, unfollowUser, FollowRequestsScreen, PrivateProfileSetting, acceptFollowRequest, declineFollowRequest, loadFollowRequests, setProfilePrivate, FEED_LIMIT, loadFeed, loadFeedWorkout, FeedList, FeedWorkoutScreen, loadProfileStats, loadUserWorkouts, recentWeekStarts, STATS_WEEKS, WORKOUTS_PAGE, UserProfileScreen, loadUserProfile, searchUsers, UserSearchScreen  
+Types: FollowState, ProfileWithFollow, FeedItem, FeedWorkout, ExerciseStats, ProfileStats, WorkoutCursor, WorkoutPage, UserProfile
 
 - `FeedHeading.tsx` Who did a workout and when, and its note and numbers: the same in the feed (#11) and on the opened workout (#270).
 - `FeedList.tsx` The feed on Hjem (#11): workouts of the people the user follows, with pull to refresh.
@@ -144,7 +144,8 @@ Types: FollowState, ProfileWithFollow, FeedItem, FeedWorkout, UserProfile
 - `LoadFailed.tsx` What a social screen shows when the server gave no profiles: the reason, the code and «Prøv igjen».
 - `PrivateProfileSetting.tsx` Settings → Account (#8): the switch for a private profile.
 - `ProfileAvatar.tsx` Round picture of a user: the first letter of the name until profile pictures exist (#2).
-- `UserProfileScreen.tsx` Another user's profile (#6): name and username, what a private profile means for the user (#8), and the follow button (…
+- `ProfileStats.tsx` The numbers on the profile of someone the user follows (#271): totals, workouts per week, and each exercise with its re…
+- `UserProfileScreen.tsx` Another user's profile (#6): name and username, what a private profile means for the user (#8), the follow button (#7),…
 - `UserSearchScreen.tsx` «Finn folk» (#6): search for users by username and open a profile, or the user's follow requests (#8).
 - `errorText.ts` The calm text for something in the social module that did not work: the reason and the code.
 - `errors.ts` Error codes for the social module (SP-SOCIAL-NNN).
@@ -152,6 +153,8 @@ Types: FollowState, ProfileWithFollow, FeedItem, FeedWorkout, UserProfile
 - `follows.ts` Following another user (#7).
 - `request.ts` One request to the social schema: a time limit, and expected failures as return values.
 - `requests.ts` Requests to follow the signed-in user, and whether their profile is private (#8).
+- `useUserTraining.ts` Loads the workouts and numbers on a profile (#271): both at once, then more workouts a page at a time.
+- `userWorkouts.ts` The workouts and numbers of one user the reader follows (#271).
 - `users.ts` Finding users by username and reading one profile (#6).
 
 ## modules/stats
