@@ -6,6 +6,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import type { AppDb } from '@/db';
 import { bodyMeasurements, outbox } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
+import { notify } from '@/lib/ErrorView';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
 import { ConfirmDialogHost } from '@/lib/ui';
 import {
@@ -27,6 +28,7 @@ const DEC_10 = new Date(2026, 11, 10, 8);
 jest.mock('@/modules/auth', () => ({
   useAuth: () => ({ session: { user: { id: '00000000-0000-4000-8000-000000000001' } }, offline: true }),
 }));
+jest.mock('@/lib/ErrorView', () => ({ ...jest.requireActual('@/lib/ErrorView'), notify: jest.fn() }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/i18n', () => ({ LANGUAGE_CHOICES: ['system', 'nb', 'en'], setLanguage: jest.fn(), storedLanguageChoice: () => 'system' }));
 // The test plays SQLite's change listener, so the screen re-reads after a write as in the app.
@@ -127,6 +129,22 @@ describe('Body weight log (#35)', () => {
     const [entry] = listBodyWeights(db, USER);
     expect(entry?.weightKg).toBe(81.5);
     expect(screen.getByTestId(`body-weight-row-${entry!.id}`)).toBeTruthy();
+  });
+
+  test('Given a weight saved for an older day, when I save the next one, then it is for today and the old one is kept (#311)', async () => {
+    await renderScreen(deps);
+    await act(async () => void screen.getByTestId('body-weight-date').props.onValueChange({}, DEC_10));
+    await fireEvent.changeText(screen.getByTestId('body-weight-input'), '82,4');
+    await press('body-weight-save');
+    expect(notify).toHaveBeenCalledWith('Vekt lagret for 10. des. 2026');
+
+    await fireEvent.changeText(screen.getByTestId('body-weight-input'), '83,1');
+    await press('body-weight-save');
+
+    expect(listBodyWeights(db, USER).map((e) => [e.date.getDate(), e.weightKg])).toEqual([
+      [12, 83.1],
+      [10, 82.4],
+    ]);
   });
 
   test('Given 80 kg logged today, when I log 79 kg on the same day, then that day has one entry with 79 kg and the same id', () => {
