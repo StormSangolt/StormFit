@@ -5,7 +5,7 @@ import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleShe
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { SetKind } from '@/db/schema';
+import type { SetKind, Visibility } from '@/db/schema';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { confirm, DismissKeyboard, LIST_LAYOUT } from '@/lib/ui';
@@ -68,6 +68,8 @@ interface Props {
   onRestoreSet: (deleted: DeletedSet) => void;
   /** Saves the workout (with optional title/notes from summary); «Økt lagret» shows only when it worked. */
   onFinish: (details?: FinishDetails) => Result<unknown>;
+  /** Saves who can see the workout, chosen on the finish summary (#12). */
+  onChangeVisibility?: (visibility: Visibility) => void;
   /** «Lagre som rutine» from the finish summary without leaving it (#292). */
   onSaveAsRoutine?: (workout: WorkoutView, name: string) => Result<unknown>;
   /** Name the workout was already saved under as a routine; the summary then shows «Lagret» instead of the button. */
@@ -106,6 +108,7 @@ export function ActiveWorkoutScreen({
   onDeleteSet,
   onRestoreSet,
   onFinish,
+  onChangeVisibility,
   onSaveAsRoutine,
   savedRoutineName,
   routineNameTakenCode,
@@ -418,6 +421,7 @@ export function ActiveWorkoutScreen({
           previousSets={previousSets}
           onChangeSet={handleChangeSet}
           onFinish={onFinish}
+          onChangeVisibility={onChangeVisibility}
           onSaveAsRoutine={onSaveAsRoutine}
           savedRoutineName={savedRoutineName}
           routineNameTakenCode={routineNameTakenCode}

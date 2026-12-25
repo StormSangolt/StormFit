@@ -4,7 +4,7 @@
  */
 import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
-import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { exercises, sets, type Visibility, workoutExercises, workouts } from '@/db/schema';
 import { isDerivedId } from '@/lib/importedIds';
 import { fail, ok, type Result } from '@/lib/result';
 import { queueDelete, queueWorkoutCompletedPublish } from '@/modules/sync';
@@ -209,6 +209,19 @@ export function finishWorkout(
   details?: FinishDetails,
 ): Result {
   return deps.db.transaction((tx): Result => finishWorkoutInTx(tx, deps, userId, workoutId, details));
+}
+
+/**
+ * Keeps who can see the active workout (#12) as soon as it is chosen, so leaving the finish
+ * summary never turns «Bare meg» back into «Følgere».
+ */
+export function setWorkoutVisibility(deps: RepositoryDeps, userId: string, workoutId: string, visibility: Visibility): Result {
+  return deps.db.transaction((tx): Result => {
+    const workout = readOwnActiveWorkout(tx, userId, workoutId);
+    if (!workout) return fail(WORKOUT_ERRORS.notActive);
+    if (workout.visibility !== visibility) writeWorkout(tx, deps, { ...workout, visibility });
+    return ok();
+  });
 }
 
 /** Deletes the user's active workout with everything in it. */

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import type { Visibility } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
@@ -21,6 +22,8 @@ interface Props {
   compare?: (workout: WorkoutView) => WorkoutComparison | null;
   onBack: () => void;
   onSave: (details: FinishDetails) => void;
+  /** Keeps the choice of who can see the workout when the sheet is closed without finishing (#12). */
+  onChangeVisibility?: (visibility: Visibility) => void;
   /** «Lagre som rutine»: saves this workout as a new routine inline without leaving the summary (#292). */
   onSaveAsRoutine?: (workout: WorkoutView, name: string) => Result<unknown>;
   /** Set when this workout was already saved as a routine, so reopening the sheet cannot save it twice. */
@@ -40,6 +43,7 @@ export function FinishSummarySheet({
   compare,
   onBack,
   onSave,
+  onChangeVisibility,
   onSaveAsRoutine,
   savedRoutineName: alreadySavedName = null,
   routineNameTakenCode,
@@ -58,6 +62,11 @@ export function FinishSummarySheet({
   const [routineError, setRoutineError] = useState<string | null>(null);
   const [savedRoutineName, setSavedRoutineName] = useState<string | null>(alreadySavedName);
   const comparison = useMemo(() => compare?.(workout) ?? null, [compare, workout]);
+
+  const changeVisibility = (next: Visibility) => {
+    setVisibility(next);
+    onChangeVisibility?.(next);
+  };
 
   const openSaveRoutine = () => {
     const suggestedDate = new Intl.DateTimeFormat(i18n.language, {
@@ -166,7 +175,7 @@ export function FinishSummarySheet({
                 />
               </View>
 
-              <VisibilityPicker value={visibility} onChange={setVisibility} />
+              <VisibilityPicker value={visibility} onChange={changeVisibility} />
 
               <View style={styles.exerciseList}>
                 {doneExercises.map((e) => (

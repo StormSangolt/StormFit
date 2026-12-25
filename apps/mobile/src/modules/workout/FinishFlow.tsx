@@ -2,6 +2,7 @@
 import { type RefObject, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { Visibility } from '@/db/schema';
 import type { Result } from '@/lib/result';
 
 import { confirmFinishWorkout, finishWithReceipt } from './confirmFinish';
@@ -91,6 +92,7 @@ interface SheetsProps {
   previousSets: Map<string, SetValues[]>;
   onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
   onFinish: (details?: FinishDetails) => Result<unknown>;
+  onChangeVisibility?: (visibility: Visibility) => void;
   onSaveAsRoutine?: (workout: WorkoutView, name: string) => Result<unknown>;
   savedRoutineName?: string | null;
   routineNameTakenCode?: string;
@@ -103,6 +105,7 @@ export function FinishSheets({
   previousSets,
   onChangeSet,
   onFinish,
+  onChangeVisibility,
   onSaveAsRoutine,
   savedRoutineName,
   routineNameTakenCode,
@@ -128,6 +131,7 @@ export function FinishSheets({
           compare={compareWorkout}
           onBack={flow.closeSummary}
           onSave={(details) => flow.save(details, onFinish)}
+          onChangeVisibility={onChangeVisibility}
           onSaveAsRoutine={onSaveAsRoutine}
           savedRoutineName={savedRoutineName}
           routineNameTakenCode={routineNameTakenCode}

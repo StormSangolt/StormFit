@@ -36,6 +36,7 @@ export {
   getWorkoutViews,
   saveWorkout,
   saveWorkoutEdits,
+  setWorkoutVisibility,
   getExerciseInfos,
   startEmptyWorkout,
   startWorkoutAgain,

@@ -17,6 +17,7 @@ import {
   type RepositoryDeps,
   saveWorkout,
   saveWorkoutEdits,
+  setWorkoutVisibility,
   startWorkoutFromPlan,
   updateSet,
   WorkoutEditScreen,
@@ -131,6 +132,28 @@ describe('#12 who can see a workout', () => {
       );
       await fireEvent.press(screen.getByText('Fullfør'));
       expect(visibilityOf(id)).toBe('followers');
+    });
+
+    it('Given «Bare meg» is chosen, when I leave the summary and open it again, then it is still «Bare meg»', async () => {
+      const id = activeWorkout();
+      const summary = () => (
+        <FinishSummarySheet
+          workout={view(id)}
+          onBack={jest.fn()}
+          onSave={(details) => finishWorkout(deps, USER, id, details)}
+          onChangeVisibility={(visibility) => setWorkoutVisibility(deps, USER, id, visibility)}
+        />
+      );
+      const first = await show(summary());
+      await fireEvent.press(screen.getByText('Bare meg'));
+      await first.unmount();
+
+      await show(summary());
+      expect(isChosen('Bare meg')).toBe(true);
+      await fireEvent.press(screen.getByText('Fullfør'));
+      expect(visibilityOf(id)).toBe('private');
+      // Only an active workout can be changed this way; a saved one is changed by editing it.
+      expect(setWorkoutVisibility(deps, USER, id, 'followers').ok).toBe(false);
     });
 
     it('Given a saved workout, when I edit it to «Bare meg» and save, then it is private', async () => {
