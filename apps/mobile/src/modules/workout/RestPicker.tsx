@@ -25,7 +25,8 @@ interface Props {
 /**
  * Picks the rest time for one exercise, or turns the timer off. Tapping a time
  * only selects it (exactly one option is marked); −/+ fine-tunes it; the one
- * button at the bottom saves. Closing without it keeps the old setting.
+ * button at the bottom saves, and so does a tap outside the panel (#297). Back or
+ * dragging the panel down keeps the old setting.
  */
 export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
   const { t } = useTranslation('workout');
@@ -34,11 +35,12 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
   const [selected, setSelected] = useState<number | null>(value);
   const { marked } = describeRestSelection(selected);
   const step = (delta: number) => setSelected((current) => (current === null ? current : stepRest(current, delta)));
+  const save = () => applyRestChoice(() => onChange(selected), onClose);
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable testID="rest-backdrop" style={StyleSheet.absoluteFill} onPress={selected === value ? onClose : save} />
         <DragSheet onDismiss={onClose} style={styles.sheet}>
           <Text style={styles.title}>{t('rest.pickerTitle')}</Text>
           <Text style={styles.subtitle} numberOfLines={1}>
@@ -72,7 +74,7 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
           </View>
           <PressableScale
             style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
-            onPress={() => applyRestChoice(() => onChange(selected), onClose)}
+            onPress={save}
           >
             <Text style={styles.primaryText}>
               {selected === null ? t('rest.turnOff') : t('rest.use', { time: formatRest(selected) })}
