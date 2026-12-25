@@ -20,7 +20,10 @@ interface EventEnvelope<TName extends string, TPayload> {
   payload: TPayload;
 }
 
-/** Sent when a workout is finished, and again when it is changed later (#12): the newest one per workout counts. */
+/**
+ * Sent when a workout is finished, and again when it is changed later (#12): the newest one per workout counts.
+ * Every v1 is followed by a v2 about the same change, so a consumer subscribes to one of them.
+ */
 export interface WorkoutCompletedV1Payload {
   workoutId: Uuid;
   userId: Uuid;
@@ -40,6 +43,39 @@ export interface WorkoutSummary {
   exercises: { exerciseId: Uuid; name: string; sets: number }[];
 }
 
+/** v1 with the sets (#270). Also sent alone, when only something that v1 does not show has changed, such as a warm-up. */
+export interface WorkoutCompletedV2Payload extends WorkoutCompletedV1Payload {
+  /** In the order of the workout. Only exercises with a ticked set. */
+  exercises: CompletedExercise[];
+}
+
+export interface CompletedExercise {
+  exerciseId: Uuid;
+  name: string;
+  /** Decides which of the values in a set are used. Floors and steps are in `reps`. */
+  type:
+    | 'weight_reps'
+    | 'reps_only'
+    | 'bodyweight_weighted'
+    | 'bodyweight_assisted'
+    | 'duration'
+    | 'distance_duration'
+    | 'short_distance_weight'
+    | 'floors_duration'
+    | 'steps_duration';
+  /** The ticked sets in order, warm-ups included. */
+  sets: CompletedSet[];
+}
+
+export interface CompletedSet {
+  kind: 'normal' | 'warmup' | 'drop' | 'failure';
+  /** The logged weight: extra weight or help on bodyweight exercises, never the body weight. */
+  weightKg: number | null;
+  reps: number | null;
+  durationS: number | null;
+  distanceM: number | null;
+}
+
 export interface WorkoutDeletedV1Payload {
   workoutId: Uuid;
   userId: Uuid;
@@ -52,10 +88,11 @@ export interface UserFollowedV1Payload {
 }
 
 export type WorkoutCompletedV1 = EventEnvelope<'workout.completed.v1', WorkoutCompletedV1Payload>;
+export type WorkoutCompletedV2 = EventEnvelope<'workout.completed.v2', WorkoutCompletedV2Payload>;
 export type WorkoutDeletedV1 = EventEnvelope<'workout.deleted.v1', WorkoutDeletedV1Payload>;
 export type UserFollowedV1 = EventEnvelope<'user.followed.v1', UserFollowedV1Payload>;
 
-export type DomainEvent = WorkoutCompletedV1 | WorkoutDeletedV1 | UserFollowedV1;
+export type DomainEvent = WorkoutCompletedV1 | WorkoutCompletedV2 | WorkoutDeletedV1 | UserFollowedV1;
 export type DomainEventName = DomainEvent['name'];
 
 /** pgmq queues, one per consumer. Must match `events.subscriptions` in the DB. */

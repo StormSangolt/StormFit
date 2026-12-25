@@ -46,6 +46,7 @@ export default function HomeScreen() {
           load={load}
           empty={empty}
           onOpenUser={(id) => safePush({ pathname: '/users/[id]', params: { id } })}
+          onOpenWorkout={(id) => safePush({ pathname: '/feed/[id]', params: { id } })}
         />
       )}
     </SafeAreaView>

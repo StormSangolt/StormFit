@@ -16,8 +16,8 @@ insert into social.follows (follower_id, followee_id) values
 
 -- Messages about each user, waiting and archived. Only rows made here are counted, so the test
 -- is safe against queues that are not empty.
-select events.publish('workout.completed.v1', jsonb_build_object('workoutId', id, 'userId', user_id, 'notes', notes))
-from workouts.workouts
+select events.publish(name, jsonb_build_object('workoutId', id, 'userId', user_id, 'notes', notes))
+from workouts.workouts, unnest(array['workout.completed.v1', 'workout.completed.v2']) name
 where id in ('aaaaaaaa-0000-4000-8000-000000000228', 'bbbbbbbb-0000-4000-8000-000000000228');
 insert into pgmq.a_social_workout_events (msg_id, read_ct, enqueued_at, vt, message)
 select -row_number() over (), 1, now(), now(), jsonb_build_object('payload', jsonb_build_object('userId', id))

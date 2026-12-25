@@ -29,7 +29,7 @@ create function pg_temp.feed_rows(p_workout text) returns int language sql as $$
 $$;
 create function pg_temp.waiting() returns int language sql as $$
   select count(*)::int from pgmq.q_social_workout_events
-  where message ->> 'name' = 'workout.completed.v1' and message::text like '%test9%';
+  where message ->> 'name' like 'workout.completed.%' and message::text like '%test9%';
 $$;
 -- This test's workouts that a user can read, by the last three digits of the id.
 create function pg_temp.visible_to(p_user text) returns text language plpgsql as $$

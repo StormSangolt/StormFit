@@ -2,11 +2,12 @@
 import type { AppError } from '@/lib/result';
 
 export const SOCIAL_ERRORS = {
-  network: { code: 'SP-SOCIAL-001', meaning: 'The server could not be reached while reading profiles or the feed, or changing who the user follows' },
+  network: { code: 'SP-SOCIAL-001', meaning: 'The server could not be reached while reading profiles, the feed or a workout, or changing who the user follows' },
   readFailed: { code: 'SP-SOCIAL-002', meaning: 'The server refused or failed a request for profiles' },
   profileNotFound: { code: 'SP-SOCIAL-003', meaning: 'The profile to show does not exist' },
   followFailed: { code: 'SP-SOCIAL-004', meaning: 'The server refused or failed to read or change who the user follows' },
   requestFailed: { code: 'SP-SOCIAL-005', meaning: 'The server refused or failed to read or answer the requests to follow the user' },
   privacyFailed: { code: 'SP-SOCIAL-006', meaning: 'The server refused or failed to change whether the profile is private' },
-  feedFailed: { code: 'SP-SOCIAL-007', meaning: 'The server refused or failed a request for the feed' },
+  feedFailed: { code: 'SP-SOCIAL-007', meaning: 'The server refused or failed a request for the feed or a workout in it' },
+  workoutNotFound: { code: 'SP-SOCIAL-008', meaning: 'The workout to show does not exist, is private or belongs to someone the user does not follow' },
 } as const satisfies Record<string, AppError>;

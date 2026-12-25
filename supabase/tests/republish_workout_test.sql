@@ -89,11 +89,10 @@ select is(pg_temp.publish('dddddddd-0000-4000-8000-000000000112'), 0, 'an unchan
 insert into workouts.body_measurements (id, user_id, measured_at, weight_kg) values
   ('cccccccc-0000-4000-8000-000000000112', 'aaaaaaaa-0000-4000-8000-000000000012', '2026-12-10T08:00:00Z', 60);
 select pg_temp.ola($$ update workouts.workouts set title = 'Pull day', updated_at = now() where id = 'dddddddd-0000-4000-8000-000000000112' $$);
-select pg_temp.ola($$ update workouts.sets set reps = 4 where id = 'dddddddd-0000-4000-8000-000000011112' $$);
 select pg_temp.ola($$ delete from workouts.routines where id = '99999999-0000-4000-8000-000000000012' $$);
 select is(
   pg_temp.publish('dddddddd-0000-4000-8000-000000000112'), 0,
-  'nor after a new body weight, title or warm-up, or when its routine is deleted'
+  'nor after a new body weight or title, or when its routine is deleted'
 );
 select is(pg_temp.waiting('dddddddd-0000-4000-8000-000000000112'), 0, 'and nothing is queued');
 
@@ -112,8 +111,8 @@ select ok(
 );
 select is(
   (select array_agg(k order by k) from jsonb_object_keys(pg_temp.last_payload()) k),
-  array['endedAt', 'notes', 'routineId', 'startedAt', 'summary', 'userId', 'visibility', 'workoutId'],
-  'the event has the same fields as before'
+  array['endedAt', 'exercises', 'notes', 'routineId', 'startedAt', 'summary', 'userId', 'visibility', 'workoutId'],
+  'the event has the same fields as before, and the exercises with their sets (#270)'
 );
 select pg_temp.ola($$ insert into workouts.sets (id, workout_exercise_id, position, reps, completed_at)
   values ('dddddddd-0000-4000-8000-000000011312', 'dddddddd-0000-4000-8000-000000001112', 2, 8, '2026-12-10T17:20:00Z') $$);

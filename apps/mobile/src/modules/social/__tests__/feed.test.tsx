@@ -46,7 +46,7 @@ jest.mock('@/lib/supabase', () => {
     then: (resolve: (value: unknown) => unknown) =>
       (mockHeld ? new Promise((release) => mockHeld!.push(release)) : Promise.resolve(mockAnswer)).then(resolve),
   };
-  for (const method of ['schema', 'from', 'select', 'neq', 'order', 'limit']) {
+  for (const method of ['schema', 'from', 'select', 'neq', 'eq', 'order', 'limit', 'maybeSingle']) {
     chain[method] = (...args: unknown[]) => (mockCalls.push([method, ...args]), chain);
   }
   return { supabase: chain };
