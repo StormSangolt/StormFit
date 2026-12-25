@@ -39,6 +39,8 @@ export function SignInScreen() {
   const [code, setCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The keyboard's submit key is not disabled like the buttons, and can come before `busy` has rendered.
+  const running = useRef(false);
   const [error, setError] = useState<AuthErrorKey | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
@@ -55,6 +57,8 @@ export function SignInScreen() {
   }
 
   async function run(action: () => Promise<AuthResult>, onCode?: () => void) {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     setError(null);
     setInfo(null);
@@ -62,6 +66,7 @@ export function SignInScreen() {
     try {
       result = await action();
     } finally {
+      running.current = false;
       setBusy(false);
     }
     if (!result.ok) {
@@ -211,7 +216,10 @@ export function SignInScreen() {
                   autoComplete="new-password"
                   textContentType="newPassword"
                   value={confirmPassword}
-                  onChangeText={setConfirmPassword}
+                  onChangeText={(v) => {
+                    setConfirmPassword(v);
+                    setError(null);
+                  }}
                   returnKeyType="go"
                   onSubmitEditing={submit}
                   accessibilityLabel={t('confirmPassword')}
