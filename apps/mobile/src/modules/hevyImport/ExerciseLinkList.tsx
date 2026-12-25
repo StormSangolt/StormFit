@@ -31,12 +31,18 @@ export function ExerciseLinkList({ db, userId, file, titles, links, onLink }: Pr
   const linkable = useMemo(() => linkableExercises(db, userId, file), [db, userId, file]);
   if (titles.length === 0) return null;
 
-  const openNames = open ? linkable(open.title) : null;
-  const hits = open && openNames
-    ? searchExercises(db, { query: open.query })
-        .filter((e) => openNames.has(e.id))
-        .slice(0, MAX_HITS)
-    : [];
+  const search = (title: string, query: string) => {
+    const names = linkable(title);
+    return searchExercises(db, { query })
+      .filter((e) => names.has(e.id))
+      .slice(0, MAX_HITS);
+  };
+  /** The name from the file, or an empty search when that name finds nothing to choose from. */
+  const startQuery = (title: string) => {
+    const query = firstQuery(title);
+    return search(title, query).length > 0 ? query : '';
+  };
+  const hits = open ? search(open.title, open.query) : [];
 
   return (
     <View style={styles.list}>
@@ -50,7 +56,7 @@ export function ExerciseLinkList({ db, userId, file, titles, links, onLink }: Pr
             {chosen ? <Text style={{ color: colors.textMuted }}>{t('link.linked', { name: linkable(title).get(chosen) })}</Text> : null}
             <Pressable
               style={[styles.button, { backgroundColor: colors.neutral }]}
-              onPress={() => setOpen(isOpen ? null : { title, query: firstQuery(title) })}
+              onPress={() => setOpen(isOpen ? null : { title, query: startQuery(title) })}
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
               accessibilityLabel={`${t(chosen ? 'link.change' : 'link.choose')}: ${title}`}

@@ -158,7 +158,7 @@ describe('felles periodevelger (#54–#56)', () => {
     expect(day(10).props.accessibilityLabel).not.toMatch(/trening/);
   });
 
-  test('Given the selected period, when the picker renders, then the button shows it and a custom range prefills the fields', async () => {
+  test('Given the selected period, when the picker renders, then the button shows it, with the dates for a custom range, and the range prefills the fields', async () => {
     const onChange = jest.fn();
     const view = await render(tree(<PeriodPicker value="3m" onChange={onChange} today={TODAY} />));
     expect(screen.getByText('3 mnd ▾')).toBeTruthy();
@@ -176,7 +176,8 @@ describe('felles periodevelger (#54–#56)', () => {
         />,
       ),
     );
-    expect(screen.getByText('Egendefinert ▾')).toBeTruthy();
+    expect(screen.getByText('5. jan. 2026 – 10. feb. 2026 ▾')).toBeTruthy();
+    expect(screen.getByTestId('period-picker-button').props.accessibilityLabel).toBe('Egendefinert: 5. jan. 2026 – 10. feb. 2026');
     await fireEvent.press(screen.getByTestId('period-picker-button'));
     expect([field('from'), field('to')]).toEqual(['Fra: 5. jan. 2026', 'Til: 10. feb. 2026']);
   });

@@ -10,6 +10,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const apiKey = process.env.HEVY_API_KEY;
 if (!apiKey) {
@@ -29,7 +30,7 @@ function uuidV5(name) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-const out = new URL('../apps/mobile/assets/data/hevy-exercises.json', import.meta.url).pathname;
+const out = fileURLToPath(new URL('../apps/mobile/assets/data/hevy-exercises.json', import.meta.url));
 const pageSize = 100;
 const templates = [];
 

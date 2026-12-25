@@ -44,7 +44,7 @@
     },
     "unit": {
       "title": "Weight unit",
-      "subtitle": "Always stored canonically in kg",
+      "subtitle": "Weights are saved in kg either way",
       "kg": "kg",
       "lbs": "lbs"
     },

@@ -163,7 +163,7 @@ export function checkMarkdownLinks(root = ROOT) {
   const broken = [];
   for (const file of markdownFiles(root)) {
     for (const href of localLinks(readFileSync(file, 'utf8'))) {
-      if (!existsSync(resolve(dirname(file), href))) broken.push(`${relative(root, file)}: ${href}`);
+      if (!existsSync(resolve(dirname(file), href))) broken.push(`${relative(root, file).replaceAll('\\', '/')}: ${href}`);
     }
   }
   return broken;

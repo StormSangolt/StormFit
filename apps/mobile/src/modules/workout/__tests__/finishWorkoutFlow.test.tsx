@@ -8,6 +8,7 @@ import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import * as errorView from '@/lib/ErrorView';
+import { PUSH_COOLDOWN_MS } from '@/lib/navigation';
 import { fail, type Result } from '@/lib/result';
 import { ConfirmDialogHost } from '@/lib/ui';
 import {
@@ -112,6 +113,7 @@ describe('«Fullfør» on the workout screen', () => {
           restByExercise={{}}
           onSetRest={() => ({ ok: true, value: undefined })}
           onAddExercises={jest.fn()}
+          onReplaceExercise={jest.fn()}
           onMinimize={onMinimize}
           onChangeSet={(setId, values, completed) => {
             onSetSaved?.();
@@ -182,6 +184,38 @@ describe('«Fullfør» on the workout screen', () => {
     expect(sheet().getAllByText('✓')).toHaveLength(2);
     expect(sheet().getByText('Fortsett økten')).toBeTruthy();
     expect(sheet().getByText('Fullfør økt')).toBeTruthy();
+  });
+
+  it.each([
+    ['Legg til øvelser', async () => void (await fireEvent.press(screen.getByText(/Legg til øvelse/)))],
+    [
+      'Erstatt øvelsen',
+      async () => {
+        await fireEvent.press(screen.getByRole('button', { name: 'Flere valg for Squat (Barbell)' }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Erstatt øvelsen' }));
+      },
+    ],
+  ])('Given I just tapped «%s», when I tap «Fullfør» before the picker covers the screen, then no sheet opens on top of it; after that it opens as usual', async (_label, openPicker) => {
+    tick(1);
+    addEmptySets(1);
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <Live onFinish={jest.fn()} />
+      </I18nextProvider>,
+    );
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(T0.getTime());
+    try {
+      await openPicker();
+      clock.mockReturnValue(T0.getTime() + PUSH_COOLDOWN_MS - 1);
+      await fireEvent.press(screen.getByText('Fullfør'));
+      expect(screen.queryByTestId('incomplete-sets')).toBeNull();
+
+      clock.mockReturnValue(T0.getTime() + PUSH_COOLDOWN_MS);
+      await fireEvent.press(screen.getByText('Fullfør'));
+      expect(screen.getByTestId('incomplete-sets')).toBeTruthy();
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('Given the sheet, when I tick the remaining set there and choose «Fullfør økt» then «Fullfør», then every set is saved', async () => {

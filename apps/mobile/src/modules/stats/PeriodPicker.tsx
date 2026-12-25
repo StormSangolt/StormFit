@@ -35,6 +35,10 @@ function formatIsoDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function formatDay(date: Date, language: string): string {
+  return new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(date);
+}
+
 /** Parses a strict YYYY-MM-DD string as a local calendar date, rejecting impossible days. */
 function parseIsoDate(text: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
@@ -52,7 +56,7 @@ function parseIsoDate(text: string): Date | null {
  * with preset periods and a custom from/to range. Controlled via `value`/`onChange`.
  */
 export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, today: todayProp }: Props) {
-  const { t } = useTranslation('stats');
+  const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
   const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -76,7 +80,14 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
   const [picking, setPicking] = useState<'from' | 'to' | null>(null);
   const [workoutDates, setWorkoutDates] = useState<readonly Date[]>([]);
 
-  const label = t(`periodPicker.options.${value}`);
+  const optionLabel = t(`periodPicker.options.${value}`);
+  const customFrom = customRange?.from ?? parseIsoDate(appliedCustom.from);
+  const customTo = customRange?.to ?? parseIsoDate(appliedCustom.to);
+  // «Custom» says nothing about which days the numbers cover, so the button shows the dates.
+  const customDates =
+    value === 'custom' && customFrom && customTo
+      ? `${formatDay(customFrom, i18n.language)} – ${formatDay(customTo, i18n.language)}`
+      : null;
   const selected = showCustom ? 'custom' : value;
 
   const openSheet = () => {
@@ -135,9 +146,9 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         onPress={openSheet}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={customDates ? `${optionLabel}: ${customDates}` : optionLabel}
       >
-        <Text style={styles.buttonText}>{`${label} ▾`}</Text>
+        <Text style={styles.buttonText}>{`${customDates ?? optionLabel} ▾`}</Text>
       </Pressable>
       {open ? (
         <AppModal transparent animationType="fade" visible onRequestClose={picking ? () => setPicking(null) : closeSheet}>
@@ -221,7 +232,7 @@ function DateField({
 }) {
   const { i18n } = useTranslation('stats');
   const date = parseIsoDate(value);
-  const shown = date ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(date) : value;
+  const shown = date ? formatDay(date, i18n.language) : value;
 
   return (
     <View style={styles.dateField}>

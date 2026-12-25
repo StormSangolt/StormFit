@@ -88,7 +88,7 @@ function sourceFiles(dir, base = dir) {
       if (name === '__tests__' || name === 'node_modules') return [];
       const full = join(dir, name);
       if (statSync(full).isDirectory()) return sourceFiles(full, base);
-      return /\.(ts|tsx)$/.test(name) && !/\.(test|d)\.tsx?$/.test(name) ? [relative(base, full)] : [];
+      return /\.(ts|tsx)$/.test(name) && !/\.(test|d)\.tsx?$/.test(name) ? [relative(base, full).replaceAll('\\', '/')] : [];
     });
 }
 
