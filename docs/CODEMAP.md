@@ -4,7 +4,7 @@
 
 Every source file in `apps/mobile/src` with the first sentence of its top comment, and what each module's `index.ts` exports. Read this before searching the code, then open only the files that match the task. Other modules may import only the exports listed here (`@/modules/<name>`).
 
-Files without a top comment show `—` (88 now): add one sentence when you touch the file.
+Files without a top comment show `—` (87 now): add one sentence when you touch the file.
 
 ## modules/auth
 
@@ -94,7 +94,12 @@ Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX
 Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint, BodyWeightRecord, MonthCalendarSummary, WeekStreakSummary, YearCalendarSummary, ProfileHistory, CurrentWeekSummary, ProfileOverview, WeekDayStatus
 
 - `BodyWeightScreen.tsx` Body weight screen (#35): log a weight for a day, see the trend graph and the entries newest first.
-- `CalendarScreen.tsx` —
+- `CalendarMonthView.tsx` Month view of the calendar: title row, weekday names and the swipeable month pages.
+- `CalendarMultiYearView.tsx` Multi-year view of the calendar: one row of week dots per year, where a tap opens the year.
+- `CalendarNav.tsx` The calendar's title row with arrows to the previous and next month or year.
+- `CalendarScreen.tsx` The training calendar screen: picks month, year or multi-year view and shows stats or the open day's workouts.
+- `CalendarStatsCard.tsx` The four stat tiles under the calendar.
+- `CalendarYearView.tsx` Year view of the calendar: twelve small months, where a tap opens the month.
 - `LanguagePicker.tsx` —
 - `MonthPage.tsx` —
 - `PrivacyScreen.tsx` The privacy statement (#36), opened from Settings and from the sign-in screen, so it must work without a session.
@@ -105,12 +110,14 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint
 - `bodyWeight.ts` Pure body weight rules: the period summary, the 7-day average trend and the change per week (#212).
 - `bodyWeightStorage.ts` Body weight log (#35): one weight per local day in `body_measurements`, written to SQLite and the outbox together.
 - `calendar.ts` —
+- `calendarFormat.ts` Text helpers for the calendar: short durations and month names.
 - `dataExport.ts` «Eksporter til JSON» (#27): everything the user has logged and made, read from local SQLite.
 - `deleteAccount.ts` «Slett konto» (#28): the account on the server first, then this phone's data, then the sign-in.
 - `dotGrid.tsx` —
 - `errors.ts` —
 - `history.ts` The user's own training history on Profil: finished workouts only, newest first, a page at a time.
 - `overview.ts` —
+- `useMonthPager.ts` The month pager's swipe: track position, spring settling and which month a swipe lands on.
 
 ## modules/routines
 

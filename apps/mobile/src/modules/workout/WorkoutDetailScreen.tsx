@@ -12,7 +12,7 @@ import { confirm } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
-import { formatElapsed } from './format';
+import { capitalizeFirst, formatElapsed } from './format';
 import type { WorkoutView } from './storage';
 import { formatPreviousSet, setFieldsFor } from './setFields';
 import { summarizeWorkout } from './summary';
@@ -119,7 +119,7 @@ export function WorkoutDetailScreen({
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
         <View style={styles.card}>
           {workout.title ? <Text style={styles.title}>{workout.title}</Text> : null}
-          <Text style={styles.date}>{date.format(workout.startedAt)}</Text>
+          <Text style={styles.date}>{capitalizeFirst(date.format(workout.startedAt))}</Text>
           {workout.notes ? <Text style={styles.workoutNote}>{workout.notes}</Text> : null}
           <View style={styles.statsRow}>
             <View style={styles.statBox}>
@@ -244,7 +244,7 @@ function createStyles(colors: ThemeColors) {
       gap: 8,
     },
     title: { fontSize: 22, fontWeight: '700', color: colors.text },
-    date: { fontSize: 14, color: colors.textMuted, textTransform: 'capitalize' },
+    date: { fontSize: 14, color: colors.textMuted },
     workoutNote: { fontSize: 15, color: colors.text, lineHeight: 21 },
     statsRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
     statBox: {

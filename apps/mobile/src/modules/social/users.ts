@@ -43,10 +43,9 @@ export function profileName(profile: UserProfile): string | null {
   return profile.displayName ?? (profile.username ? `@${profile.username}` : null);
 }
 
-/** Users whose username starts with `rawQuery`, except the user searching. An exact match comes first. */
+/** Users whose username starts with `rawQuery`, the user searching included (#267). An exact match comes first. */
 export async function searchUsers(
   client: SupabaseClient,
-  ownId: string,
   rawQuery: string,
   timeoutMs: number = REQUEST_TIMEOUT_MS,
 ): Promise<Result<UserProfile[]>> {
@@ -60,7 +59,6 @@ export async function searchUsers(
       .select(PROFILE_COLUMNS)
       // `_` means «any character» in LIKE.
       .like('username', `${query.replace(/_/g, '\\_')}%`)
-      .neq('id', ownId)
       .order('username', { ascending: true })
       .limit(MAX_RESULTS),
     'searchUsers',

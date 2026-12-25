@@ -67,7 +67,16 @@ export interface RestTimer {
   setUser: (userId: string | null) => void;
 }
 
-export function createRestTimer(deps: { now: () => Date; alarm: RestAlarm; store?: RestStore }): RestTimer {
+/**
+ * `defer` runs the save of a skipped rest after the screen is updated (a timer in the app): the save makes
+ * open screens read again, and the bar must be gone before that (#294).
+ */
+export function createRestTimer(deps: {
+  now: () => Date;
+  alarm: RestAlarm;
+  store?: RestStore;
+  defer?: (save: () => void) => void;
+}): RestTimer {
   let state: RestState | null = null;
   let userId: string | null = null;
   /** False until the first setUser, so a signed-out start still clears an old rest. */
@@ -77,11 +86,18 @@ export function createRestTimer(deps: { now: () => Date; alarm: RestAlarm; store
   const emit = () => listeners.forEach((l) => l());
   // Keeping the rest is a bonus like the alarm: a failed save never stops the countdown.
   const persist = (rest: SavedRest | null) => {
+    clearPending = false;
     try {
       deps.store?.save(rest);
     } catch (error) {
       log.warn('Could not keep the rest timer', { error, flow: 'restTimer', operation: 'persist' });
     }
+  };
+
+  /** A skipped rest is not removed from the store yet. A save in the meantime replaces it. */
+  let clearPending = false;
+  const clearNow = () => {
+    if (clearPending) persist(null);
   };
 
   const cancelAlarm = () => {
@@ -134,6 +150,7 @@ export function createRestTimer(deps: { now: () => Date; alarm: RestAlarm; store
       userId = next;
       // A rest in memory belongs to whoever was signed in when it started.
       if (state) return void timerSkip();
+      clearNow(); // a rest that was just skipped must not come back
       let saved: SavedRest | null = null;
       try {
         saved = deps.store?.load() ?? null;
@@ -155,8 +172,10 @@ export function createRestTimer(deps: { now: () => Date; alarm: RestAlarm; store
   function timerSkip() {
     cancelAlarm();
     state = null;
-    persist(null);
+    clearPending = true;
     emit();
+    if (deps.defer) deps.defer(clearNow);
+    else clearNow();
   }
 }
 

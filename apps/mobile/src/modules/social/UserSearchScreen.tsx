@@ -21,12 +21,14 @@ interface UserSearchScreenProps {
   search: (query: string) => Promise<Result<UserProfile[]>>;
   /** Follow requests waiting for an answer; 0 shows no number. */
   requestCount: number;
+  /** The user searching, who is marked «Deg» (#267). */
+  ownId: string;
   onOpenRequests: () => void;
   onOpen: (userId: string) => void;
   onBack: () => void;
 }
 
-export function UserSearchScreen({ search, requestCount, onOpenRequests, onOpen, onBack }: UserSearchScreenProps) {
+export function UserSearchScreen({ search, requestCount, ownId, onOpenRequests, onOpen, onBack }: UserSearchScreenProps) {
   const { t } = useTranslation('social');
   const { colors } = useTheme();
   const [text, setText] = useState('');
@@ -108,6 +110,7 @@ export function UserSearchScreen({ search, requestCount, onOpenRequests, onOpen,
         ListEmptyComponent={empty}
         renderItem={({ item }) => {
           const name = profileName(item) ?? '';
+          const you = item.id === ownId ? t('search.you') : undefined;
           const handle = item.displayName ? `@${item.username}` : undefined;
           return (
             <ListRow
@@ -115,12 +118,13 @@ export function UserSearchScreen({ search, requestCount, onOpenRequests, onOpen,
               title={name}
               subtitle={handle}
               leading={<ProfileAvatar profile={item} size={40} />}
+              value={you}
               trailing={
                 item.isPrivate ? (
                   <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={colors.textMuted} size={18} />
                 ) : null
               }
-              accessibilityLabel={[name, handle, item.isPrivate ? t('profile.private') : null].filter(Boolean).join(', ')}
+              accessibilityLabel={[name, you, handle, item.isPrivate ? t('profile.private') : null].filter(Boolean).join(', ')}
               chevron
               onPress={() => onOpen(item.id)}
             />

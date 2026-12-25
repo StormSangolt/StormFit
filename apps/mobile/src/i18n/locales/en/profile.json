@@ -140,6 +140,7 @@
     "weightLabel": "Weight ({{unit}})",
     "dateLabel": "Date",
     "save": "Save",
+    "saved": "Weight saved for {{date}}",
     "invalid": "Enter a weight between {{min}} and {{max}} {{unit}}.",
     "futureDate": "The date cannot be after today.",
     "chartTitle": "Trend",

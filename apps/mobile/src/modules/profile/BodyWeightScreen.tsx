@@ -106,6 +106,9 @@ export function BodyWeightScreen({ deps }: Props) {
     if (result.ok) {
       setText('');
       setError(null);
+      // Back to today: a date left on an old day would let the next weight replace that day's (#311).
+      setDate(deps.now());
+      notify(t('bodyWeight.saved', { date: fullDate.format(date) }));
       return;
     }
     setError(errorText(result.code, unit));

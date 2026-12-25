@@ -13,6 +13,8 @@ import {
   WORKOUT_ERRORS,
   type NotificationApi,
   type RestAlarm,
+  type RestStore,
+  type SavedRest,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
 
@@ -305,5 +307,52 @@ describe('rest picker marks exactly one choice', () => {
     expect(describeRestSelection(120)).toEqual({ marked: 120 });
     expect(describeRestSelection(stepRest(120, 15))).toEqual({ marked: null });
     expect(describeRestSelection(stepRest(135, -15))).toEqual({ marked: 120 });
+  });
+});
+
+describe('#294 «Hopp over» answers at once', () => {
+  function setup() {
+    const events: string[] = [];
+    let saved: SavedRest | null = null;
+    const deferred: (() => void)[] = [];
+    const store: RestStore = {
+      load: () => saved,
+      save: (rest) => {
+        saved = rest;
+        events.push(rest ? 'saved' : 'cleared');
+      },
+    };
+    const timer = createRestTimer({ now: () => T0, alarm: fakeAlarm().alarm, store, defer: (save) => deferred.push(save) });
+    timer.setUser('user');
+    timer.start(90);
+    events.length = 0;
+    timer.subscribe(() => events.push(timer.get() ? 'shown' : 'hidden'));
+    return { timer, events, savedRest: () => saved, runDeferred: () => deferred.splice(0).forEach((save) => save()) };
+  }
+
+  it('Given a running rest, when I skip it, then it is hidden before anything is saved', () => {
+    const { timer, events, runDeferred } = setup();
+    timer.skip();
+    expect(events).toEqual(['hidden']);
+    runDeferred();
+    expect(events).toEqual(['hidden', 'cleared']);
+  });
+
+  it('Given a rest that was just skipped, when the kept rest is read, then it does not come back', () => {
+    const { timer, savedRest } = setup();
+    timer.skip();
+    expect(savedRest()).not.toBeNull();
+    timer.setUser(null);
+    timer.setUser('user');
+    expect(timer.get()).toBeNull();
+    expect(savedRest()).toBeNull();
+  });
+
+  it('Given a new rest starts right after a skip, when the late save runs, then the new rest is kept', () => {
+    const { timer, savedRest, runDeferred } = setup();
+    timer.skip();
+    timer.start(120);
+    runDeferred();
+    expect(savedRest()?.totalS).toBe(120);
   });
 });

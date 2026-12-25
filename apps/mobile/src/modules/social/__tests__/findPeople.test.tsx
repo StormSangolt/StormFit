@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { Text } from 'react-native';
 
 import HomeRoute from '@/app/(tabs)/index';
 import UserProfileRoute from '@/app/users/[id]';
@@ -15,6 +16,8 @@ import { createPreferencesStore, PreferencesProvider } from '@/lib/preferences';
 const OLA = { id: '00000000-0000-4000-8000-000000000002', username: 'ola', display_name: 'Ola Nordmann', is_private: false };
 const OLGA = { id: '00000000-0000-4000-8000-000000000003', username: 'olga', display_name: null, is_private: true };
 
+const ME = { id: '00000000-0000-4000-8000-000000000001', username: 'olav', display_name: 'Olav Meg', is_private: false };
+
 type Row = typeof OLA | typeof OLGA;
 type Answer = { data: unknown; error: { message: string } | null; status: number };
 
@@ -26,7 +29,7 @@ let mockHeld: Map<string, () => void> | null = null;
 
 function mockAnswer(filters: { like?: string; eq?: string }): Answer {
   if (!mockHasNetwork) return { data: null, error: { message: 'Network request failed' }, status: 0 };
-  const rows: Row[] = [OLA, OLGA];
+  const rows: Row[] = [OLA, OLGA, ME];
   if (filters.eq) return { data: rows.find((r) => r.id === filters.eq) ?? null, error: null, status: 200 };
   // The feed on Hjem has neither filter; it is tested in feed.test.tsx.
   if (!filters.like) return { data: [], error: null, status: 200 };
@@ -91,6 +94,7 @@ async function open(initialUrl: string) {
         </I18nextProvider>
       ),
       index: HomeRoute,
+      profile: () => <Text>Min egen profil</Text>,
       'users/index': UserSearchRoute,
       'users/[id]': UserProfileRoute,
       'users/requests': FollowRequestsRoute,
@@ -130,6 +134,17 @@ describe('#6 find users and see a profile', () => {
     await settle();
     expect(screen.getByText('Profil')).toBeTruthy();
     expect(screen.queryByTestId('user-profile-private')).toBeNull();
+  });
+
+  test('Given my own username, when I search for it, then I am marked «Deg» and a press opens my own profile (#267)', async () => {
+    await open('/users');
+    await type('ola');
+    expect(screen.getAllByText('Deg')).toHaveLength(1);
+    expect(screen.getByTestId(`user-${ME.id}`)).toHaveTextContent(/Olav Meg.*Deg/);
+
+    await fireEvent.press(screen.getByTestId(`user-${ME.id}`));
+    await settle();
+    expect(screen.getByText('Min egen profil')).toBeTruthy();
   });
 
   test('Given a private profile, when I open it, then it says that workouts are not shown', async () => {
