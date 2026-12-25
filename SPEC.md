@@ -3,7 +3,7 @@
 Denne fila er fasiten for hva appen skal gjøre. Endres en funksjon, oppdateres SPEC i samme PR.
 
 Hevy-lignende treningslogg for meg og vennegjengen. Læringsprosjekt, men skal brukes på ordentlig.
-Android først, én kodebase som også kan bygges for iOS senere.
+iOS og Android er likestilt: alt skal virke på begge, fra én kodebase.
 
 Innhold (les bare relevant seksjon): Mål og prinsipper · Teknologi · Tjenester · Språk (i18n) · Moduler · Faner · Funksjoner (Aktiv økt, Sosialt, Statistikk, Hevy-sync) · Datamodell · Innlogging · Synk · Rekkefølge · Åpne spørsmål.
 
@@ -163,7 +163,7 @@ UUID-er genereres på klienten, slik at synk er idempotent og offline-opprettede
 ## Rekkefølge
 Hva som bygges når, står i GitHub-milepælene og [docs/PLAN.md](docs/PLAN.md).
 
-Senere, ikke planlagt: supersett, iOS-bygg og App Store.
+Senere, ikke planlagt: supersett, TestFlight og App Store.
 
 ## Åpne spørsmål
 - Ferdiglagde planer: lager jeg dem selv, eller skal brukere kunne dele planer?
