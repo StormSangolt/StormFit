@@ -2,6 +2,7 @@
 //   npm run pr:status -- 256 [257 ...]
 // Uses the REST API only, so it works from the Mac and from cloud sessions.
 import { execFileSync } from 'node:child_process';
+import { basename } from 'node:path';
 
 const REPO = process.env.GH_REPO || 'StormSangolt/StormFit';
 const api = (path) => JSON.parse(execFileSync('gh', ['api', `repos/${REPO}/${path}`, '--paginate', '--slurp'], { encoding: 'utf8', maxBuffer: 1 << 26 })).flat();
@@ -56,7 +57,7 @@ function status(n) {
   return lines.join('\n');
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith(basename(process.argv[1]))) {
   const numbers = process.argv.slice(2).filter((a) => /^\d+$/.test(a));
   if (!numbers.length) {
     console.error('Usage: npm run pr:status -- <PR> [<PR> ...]');

@@ -3,6 +3,7 @@
 //   npm run pr:brief -- <N>      title, issue, CI, size per file, modules, and which review it needs
 // Uses the REST API like pr-status and pr-guard.
 import { execFileSync } from 'node:child_process';
+import { basename } from 'node:path';
 
 import { classifyPaths, loadPr } from './pr-guard.mjs';
 import { summarizeChecks } from './pr-status.mjs';
@@ -119,7 +120,7 @@ function loadIssue(number) {
   return { issue: gh(`issues/${number}`), comments: gh(`issues/${number}/comments?per_page=100`) };
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith(basename(process.argv[1]))) {
   const [kind, number] = process.argv.slice(2);
   if (!['issue', 'pr'].includes(kind) || !/^\d+$/.test(number ?? '')) {
     console.error('Usage: npm run issue:brief -- <N> | npm run pr:brief -- <N>');

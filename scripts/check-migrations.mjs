@@ -6,6 +6,7 @@
 //   BASE_REF=origin/main ALLOW_MIGRATION_EDITS=1 npm run check:migrations
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const DIR = 'supabase/migrations';
 const stamp = (name) => name.slice(0, 14);
@@ -42,7 +43,7 @@ function git(args) {
   return execFileSync('git', args, { encoding: 'utf8' }).trim();
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const baseRef = process.env.BASE_REF || 'origin/main';
   const mergeBase = git(['merge-base', baseRef, 'HEAD']);
   const base = git(['ls-tree', '--name-only', `${baseRef}:${DIR}`]).split('\n').filter(Boolean);

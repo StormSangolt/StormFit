@@ -4,6 +4,7 @@
 //   npm run pr:guard -- <PR>
 // Uses the REST API like pr-status.
 import { execFileSync } from 'node:child_process';
+import { basename } from 'node:path';
 
 /** App jobs in .github/workflows/ci.yml that a test-only PR must have passed. */
 const APP_JOBS = ['Typecheck, lint, i18n', 'Tests (1/2)', 'Tests (2/2)'];
@@ -113,7 +114,7 @@ export function loadPr(number) {
   return { pr, files, runs };
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith(basename(process.argv[1]))) {
   const numbers = process.argv.slice(2).filter((a) => /^\d+$/.test(a));
   if (numbers.length !== 1) {
     console.error('Usage: npm run pr:guard -- <PR>');
