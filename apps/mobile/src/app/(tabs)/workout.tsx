@@ -110,14 +110,14 @@ function WorkoutTabContent() {
           <View style={styles.activePanel}>
             <View style={styles.row}>
               <PressableScale
-                style={({ pressed }) => [styles.button, styles.flex, pressed && styles.buttonPressed]}
+                style={({ pressed }) => [styles.button, styles.grow, pressed && styles.buttonPressed]}
                 {...navPressProps('/workout/active')}
                 accessibilityRole="button"
               >
                 <Text style={styles.buttonText}>{t('resume')}</Text>
               </PressableScale>
               <PressableScale
-                style={({ pressed }) => [styles.secondary, pressed && styles.secondaryPressed]}
+                style={({ pressed }) => [styles.secondary, styles.grow, pressed && styles.secondaryPressed]}
                 onPress={startEmpty}
                 accessibilityRole="button"
               >
@@ -196,9 +196,11 @@ const createStyles = (colors: ThemeColors) =>
     justifyContent: 'center',
   },
   buttonPressed: { backgroundColor: colors.primaryPressed },
-  buttonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
+  buttonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   buttonArrow: { position: 'absolute', right: 18, color: colors.onPrimary, fontSize: 20, fontWeight: '600' },
-  row: { flexDirection: 'row', gap: spacing.compact },
+  // Side by side when both labels fit on one line, otherwise below each other.
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.compact },
+  grow: { flexGrow: 1 },
   secondary: {
     minHeight: 52,
     paddingHorizontal: 14,
@@ -208,7 +210,7 @@ const createStyles = (colors: ThemeColors) =>
     justifyContent: 'center',
   },
   secondaryPressed: { backgroundColor: colors.surfaceMuted },
-  secondaryText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+  secondaryText: { color: colors.primary, fontSize: 14, fontWeight: '700', textAlign: 'center' },
 });
 
 // Show a friendly error page instead of the red crash screen.
