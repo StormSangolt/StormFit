@@ -135,7 +135,7 @@ export function FinishSummarySheet({
     <Sheet
       onClose={onBack}
       closeLabel={t('finish.back')}
-      keyboardBehavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      avoidKeyboard
       style={styles.sheet}
       testID="finish-summary"
     >

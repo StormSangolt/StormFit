@@ -112,7 +112,7 @@ export function IncompleteSetsSheet({
       onClose={onClose}
       onDismiss={(how, close) => (how === 'back' && keypad ? dismissKeypad() : handleClose(close))}
       closeLabel={t('finish.continue')}
-      keyboardBehavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      avoidKeyboard
       // Same frosted look as moving exercises; Android's blur hides what is under it, so the plain dim colour there.
       backdrop={
         Platform.OS === 'ios' ? (

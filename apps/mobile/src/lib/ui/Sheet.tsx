@@ -1,6 +1,6 @@
 /** The one bottom sheet: the backdrop fades and the panel slides up, and back down when it is closed (#214). */
 import { type ReactNode, useMemo } from 'react';
-import { KeyboardAvoidingView, type KeyboardAvoidingViewProps, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -33,8 +33,8 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   /** Drawn behind the panel instead of the plain dim colour. */
   backdrop?: ReactNode;
-  /** Moves the panel above the system keyboard. */
-  keyboardBehavior?: KeyboardAvoidingViewProps['behavior'];
+  /** For a sheet with text fields: keeps the panel above the system keyboard. */
+  avoidKeyboard?: boolean;
   /**
    * Save a choice first and `close` after, so the animation never delays it. What opens next (a sheet, a question)
    * goes in `then`, so it does not come up while this sheet is still on its way out.
@@ -51,7 +51,7 @@ export function Sheet({
   backdropTestID,
   style,
   backdrop,
-  keyboardBehavior,
+  avoidKeyboard = false,
   children,
 }: Props) {
   const { colors } = useTheme();
@@ -89,7 +89,12 @@ export function Sheet({
         <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>
           {backdrop ?? <View style={[styles.fill, styles.dim]} />}
         </Animated.View>
-        <KeyboardAvoidingView style={[styles.fill, { paddingTop: insets.top }]} behavior={keyboardBehavior} enabled={keyboardBehavior !== undefined}>
+        {/* iOS only: Android makes the modal's window smaller itself, and doing it twice hides the buttons (#346). */}
+        <KeyboardAvoidingView
+          style={[styles.fill, { paddingTop: insets.top }]}
+          behavior="padding"
+          enabled={avoidKeyboard && Platform.OS === 'ios'}
+        >
           <Pressable
             testID={backdropTestID}
             style={StyleSheet.absoluteFill}

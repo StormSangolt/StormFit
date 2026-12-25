@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform, Pressable, Text } from 'react-native';
+import { DeviceEventEmitter, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { usePanGesture } from 'react-native-gesture-handler';
 import { withTiming } from 'react-native-reanimated';
 
@@ -134,6 +134,38 @@ describe('Sheet (#214)', () => {
 
     expect(how).toEqual(['backdrop', 'back', 'drag']);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('Sheet with the system keyboard (#346)', () => {
+  const os = Platform.OS;
+  afterEach(() => {
+    Platform.OS = os;
+  });
+
+  test.each([
+    ['android', 'keyboardDidShow', 0],
+    ['ios', 'keyboardWillShow', 300],
+  ] as const)('Given %s, when the keyboard opens, then the sheet makes room only if the phone does not', async (platform, event, room) => {
+    Platform.OS = platform;
+    await render(
+      <Sheet onClose={jest.fn()} avoidKeyboard testID="panel">
+        {() => <Text>Tittel</Text>}
+      </Sheet>,
+    );
+    const area = screen.getByTestId('panel').parent!.parent!;
+    await fireEvent(area, 'layout', {
+      persist: () => undefined,
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+    });
+
+    await act(async () => {
+      DeviceEventEmitter.emit(event, { duration: 0, endCoordinates: { screenX: 0, screenY: 500, width: 400, height: 300 } });
+    });
+
+    const style = StyleSheet.flatten(screen.getByTestId('panel').parent!.parent!.props.style);
+    expect(style.paddingBottom ?? 0).toBe(room);
+    expect(style.height).toBeUndefined();
   });
 });
 
