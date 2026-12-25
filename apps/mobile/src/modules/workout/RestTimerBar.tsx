@@ -35,17 +35,19 @@ export function RestTimerBar({ timer }: { timer: RestTimer }) {
 
   if (!state || left === 0) return null;
 
+  const buttonStyle = ({ pressed }: { pressed: boolean }) => [styles.button, pressed && styles.pressed];
+
   return (
     <View style={styles.bar}>
       <View style={[styles.progress, { width: `${(left / state.totalS) * 100}%` }]} />
-      <Pressable style={styles.button} onPress={() => timer.adjust(-STEP_S)} hitSlop={8}>
+      <Pressable style={buttonStyle} onPress={() => timer.adjust(-STEP_S)} hitSlop={8}>
         <Text style={styles.buttonText}>−{STEP_S}</Text>
       </Pressable>
       <Text style={styles.time}>{t('rest.label', { time: formatElapsed(new Date(0), new Date(left * 1000)) })}</Text>
-      <Pressable style={styles.button} onPress={() => timer.adjust(STEP_S)} hitSlop={8}>
+      <Pressable style={buttonStyle} onPress={() => timer.adjust(STEP_S)} hitSlop={8}>
         <Text style={styles.buttonText}>+{STEP_S}</Text>
       </Pressable>
-      <Pressable style={styles.button} onPress={timer.skip} hitSlop={8}>
+      <Pressable style={buttonStyle} onPress={timer.skip} hitSlop={8}>
         <Text style={styles.buttonText}>{t('rest.skip')}</Text>
       </Pressable>
     </View>
@@ -68,5 +70,6 @@ const createStyles = (colors: ThemeColors) =>
   progress: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.onPrimaryFill },
   time: { flex: 1, color: colors.onPrimary, fontSize: 18, fontWeight: '700', textAlign: 'center', fontVariant: ['tabular-nums'] },
   button: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.onPrimaryFill },
+  pressed: { opacity: 0.6 },
   buttonText: { color: colors.onPrimary, fontWeight: '700' },
 });
