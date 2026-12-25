@@ -55,9 +55,11 @@ const SCROLL_MAX = 520;
 /**
  * Scroll speed in points per second while a row is held: positive down the list, negative up,
  * 0 away from the edges. `center` is the held row's center in the overlay, `dy` the finger's
- * travel since the row was grabbed. Faster the closer to the edge.
+ * travel since the row was grabbed. Faster the closer to the edge. An overlay too low to leave
+ * room between the zones (a new routine) never scrolls: its rows show below it anyway.
  */
 export function dragScrollSpeed(center: number, height: number, dy: number): number {
+  if (height < 3 * SCROLL_ZONE) return 0;
   const speed = (depth: number) => SCROLL_MIN + (SCROLL_MAX - SCROLL_MIN) * Math.min(1, depth / SCROLL_ZONE);
   const intoBottom = center - (height - SCROLL_ZONE);
   if (dy > SCROLL_START && intoBottom > 0) return speed(intoBottom);

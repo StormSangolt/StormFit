@@ -118,8 +118,10 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
         const from = scrollY.get();
         // A late frame moves at most two frames' worth, so the list never jumps.
         const elapsed = last === null ? 0 : Math.min(32, time - last);
-        const to = Math.max(min, Math.min(max, from + (speed * elapsed) / 1000));
         if (speed > 0 ? from >= max : from <= min) return;
+        const next = from + (speed * elapsed) / 1000;
+        // Only the end it moves towards: the other may have changed with the height (keyboard closing).
+        const to = speed > 0 ? Math.min(max, next) : Math.max(min, next);
         last = time;
         if (to !== from) {
           scrollY.set(to);

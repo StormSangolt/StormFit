@@ -280,6 +280,19 @@ describe('dragging a row', () => {
       expect(onMove).toHaveBeenCalledWith('9', 0);
     });
 
+    it('Given the list has scrolled down, when it gets taller and I drag up, then it scrolls back without a jump', async () => {
+      const { drag } = await grab(2, 640);
+      await act(() => drag().update(2, 30));
+      await wait(5000);
+      const before = drag().scrollY.get();
+      drag().overlayHeight.set(1000); // the end of the list is now closer than `before`
+      await act(() => drag().update(2, -600));
+      await wait(50);
+      const after = drag().scrollY.get();
+      expect(after).toBeLessThan(before);
+      expect(before - after).toBeLessThan(40);
+    });
+
     it('Given I grab an exercise near the bottom, when I hold still or drag up, then the list does not scroll', async () => {
       const { drag } = await grab(2, 660);
       await act(() => drag().update(2, 3));
@@ -322,6 +335,8 @@ describe('dragging a row', () => {
       expect(dragScrollSpeed(350, 700, 100)).toBe(0);
       expect(dragScrollSpeed(690, 700, 100)).toBeGreaterThan(dragScrollSpeed(630, 700, 100));
       expect(dragScrollSpeed(10, 700, -100)).toBeLessThan(dragScrollSpeed(70, 700, -100));
+      // A new routine's low list has no room for the zones.
+      expect(dragScrollSpeed(200, 210, 100)).toBe(0);
       // Three rows in the middle of the screen: nothing to scroll to.
       expect(dragScrollBounds(300, 1, 3, 56, 700)).toEqual({ min: 0, max: 0 });
     });
