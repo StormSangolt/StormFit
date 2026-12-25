@@ -130,11 +130,13 @@ Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateD
 
 ## modules/social
 
-Social module: finding other users, showing their profile, following them and answering follow requests.
+Social module: finding other users, showing their profile, following them, answering follow requests, and the feed on H…
 
-Exports: SOCIAL_ERRORS, followUser, loadProfileWithFollow, unfollowUser, FollowRequestsScreen, PrivateProfileSetting, acceptFollowRequest, declineFollowRequest, loadFollowRequests, setProfilePrivate, UserProfileScreen, loadUserProfile, searchUsers, UserSearchScreen  
-Types: FollowState, ProfileWithFollow, UserProfile
+Exports: SOCIAL_ERRORS, followUser, loadProfileWithFollow, unfollowUser, FollowRequestsScreen, PrivateProfileSetting, acceptFollowRequest, declineFollowRequest, loadFollowRequests, setProfilePrivate, FEED_LIMIT, loadFeed, FeedList, UserProfileScreen, loadUserProfile, searchUsers, UserSearchScreen  
+Types: FollowState, ProfileWithFollow, FeedItem, UserProfile
 
+- `FeedList.tsx` The feed on Hjem (#11): workouts of the people the user follows, with pull to refresh.
+- `FeedRow.tsx` One workout in the feed (#11): who and when, the note, duration, volume and sets, and the exercises.
 - `FollowButton.tsx` «Følg» / «Slutt å følge» on a profile (#7), or withdraw a request to a private one (#8).
 - `FollowRequestsScreen.tsx` «Følgeforespørsler» (#8): who asks to follow the user, with accept and decline.
 - `LoadFailed.tsx` What a social screen shows when the server gave no profiles: the reason, the code and «Prøv igjen».
@@ -144,6 +146,7 @@ Types: FollowState, ProfileWithFollow, UserProfile
 - `UserSearchScreen.tsx` «Finn folk» (#6): search for users by username and open a profile, or the user's follow requests (#8).
 - `errorText.ts` The calm text for something in the social module that did not work: the reason and the code.
 - `errors.ts` Error codes for the social module (SP-SOCIAL-NNN).
+- `feed.ts` The feed on Hjem (#11): the newest workouts of the people the user follows.
 - `follows.ts` Following another user (#7).
 - `request.ts` One request to the social schema: a time limit, and expected failures as return values.
 - `requests.ts` Requests to follow the signed-in user, and whether their profile is private (#8).
