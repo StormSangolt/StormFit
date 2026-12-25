@@ -7,12 +7,30 @@ const REPO = process.env.GH_REPO || 'StormSangolt/StormFit';
 const api = (path) => JSON.parse(execFileSync('gh', ['api', `repos/${REPO}/${path}`, '--paginate', '--slurp'], { encoding: 'utf8', maxBuffer: 1 << 26 })).flat();
 const one = (path) => JSON.parse(execFileSync('gh', ['api', `repos/${REPO}/${path}`], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 
+export function latestRuns(runs) {
+  const byName = new Map();
+  for (const run of runs) {
+    const prev = byName.get(run.name);
+    if (!prev) {
+      byName.set(run.name, run);
+      continue;
+    }
+    const newer =
+      typeof run.id === 'number' && typeof prev.id === 'number'
+        ? run.id >= prev.id
+        : (run.started_at ?? '') >= (prev.started_at ?? '');
+    if (newer) byName.set(run.name, run);
+  }
+  return [...byName.values()];
+}
+
 export function summarizeChecks(runs) {
-  const failed = runs.filter((r) => ['failure', 'timed_out', 'cancelled', 'action_required'].includes(r.conclusion)).map((r) => r.name);
-  const pending = runs.filter((r) => r.status !== 'completed').map((r) => r.name);
+  const latest = latestRuns(runs);
+  const failed = latest.filter((r) => ['failure', 'timed_out', 'cancelled', 'action_required'].includes(r.conclusion)).map((r) => r.name);
+  const pending = latest.filter((r) => r.status !== 'completed').map((r) => r.name);
   if (failed.length) return `RØD (${failed.join(', ')})`;
   if (pending.length) return `kjører (${pending.join(', ')})`;
-  return runs.length ? 'grønn' : 'ingen sjekker';
+  return latest.length ? 'grønn' : 'ingen sjekker';
 }
 
 export function hasAttribution(body) {
