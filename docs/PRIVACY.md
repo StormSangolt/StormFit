@@ -64,6 +64,6 @@ Appen spør Expo (EAS Update) om nye versjoner. Expo får da IP-adresse, plattfo
 - **Eksport av egne data:** Innstillinger → «Eksporter til JSON (alt)» gir én fil med profil, fullførte økter, rutiner, egne øvelser, pausetider, kroppsvekt og kroppsmål. «Eksporter til CSV» gir øktene alene.
 - **Slette økter og rutiner:** Du kan slette enkeltøkter og rutiner direkte i appen. Når du er innlogget, synkroniseres slettingen også til serveren.
 - **Slette lokal data:** Avinstallering av appen fjerner den lokale databasen på telefonen.
-- **Slette konto og skydata:** Innstillinger → «Slett konto» sletter kontoen, treningsdataene, profilen og Hevy-nøkkelen for godt. Økter som alt er sendt til Hevy, må slettes der.
+- **Slette konto og skydata:** Innstillinger → «Slett konto» sletter kontoen, treningsdataene, profilen, profilbildet og Hevy-nøkkelen for godt. Økter som alt er sendt til Hevy, må slettes der.
 - **Behandlingsgrunnlag:** konto- og treningsdata: nødvendig for å levere tjenesten du har bedt om. Kroppsvekt og kroppsmål: samtykke, siden de er frivillige. Feilrapporter: berettiget interesse i å finne og rette feil.
 - **Oppbevaringstid:** til du sletter dataene eller kontoen. Inaktive kontoer slettes ikke automatisk. Det tas ingen faste sikkerhetskopier av databasen. Feilrapporter slettes etter 90 dager.

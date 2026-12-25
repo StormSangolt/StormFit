@@ -6,7 +6,8 @@
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('avatars', 'avatars', true, 1048576, array['image/jpeg']);
 
--- Only the user's own folder. No update policy: a file is never overwritten, not even by its owner.
+-- Only the user's own folder, and only while the account exists: a sign-in on another phone stays valid for a while
+-- after the account is deleted, and nobody could remove a file added then. No update policy: a file is never overwritten, not even by its owner.
 -- Reading here is for listing and removing; showing a picture goes through the public address.
 create policy "avatars: read own"
   on storage.objects for select to authenticated
@@ -15,6 +16,7 @@ create policy "avatars: add own"
   on storage.objects for insert to authenticated
   with check (
     bucket_id = 'avatars'
+    and exists (select 1 from social.profiles p where p.id = (select auth.uid()))
     and name ~ ('^' || (select auth.uid())::text || '/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg$')
   );
 create policy "avatars: remove own"

@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(13);
 
 -- #2: a user adds and removes only their own profile pictures, and nobody can overwrite one.
 insert into auth.users (id, email) values
@@ -63,6 +63,15 @@ select throws_ok(
 );
 select policies_are('storage', 'objects', array['avatars: read own', 'avatars: add own', 'avatars: remove own'],
   'there are no other rules for files');
+
+reset role;
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000d1';
+set local role authenticated;
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name) values
+     ('avatars', '00000000-0000-0000-0000-0000000000d1/44444444-4444-4444-8444-444444444444.jpg') $$,
+  '42501', null, 'a sign-in left over from a deleted account cannot add a picture'
+);
 
 select * from finish();
 rollback;

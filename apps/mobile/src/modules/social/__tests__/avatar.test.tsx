@@ -142,14 +142,14 @@ describe('#2 showing the profile picture', () => {
   test('Given I close the picker, then nothing changes', async () => {
     await open({ pickAndSave: async () => ok(null), load: async () => ok(OLD_PATH) });
     await tap('profile-avatar');
-    await tap('confirm-dialog-confirm');
+    await tap('confirm-dialog-alternative');
     expect(hasPicture()).toBe(true);
   });
 
   test('Given a picture, when I choose «Fjern bildet», then my initials show', async () => {
     const { remove, pickAndSave } = await open({ load: async () => ok(OLD_PATH) });
     await tap('profile-avatar');
-    await tap('confirm-dialog-alternative');
+    await tap('confirm-dialog-confirm');
     expect(remove).toHaveBeenCalledTimes(1);
     expect(pickAndSave).not.toHaveBeenCalled();
     expect(hasPicture()).toBe(false);
@@ -160,7 +160,7 @@ describe('#2 showing the profile picture', () => {
     await open({ load: async () => fail(SOCIAL_ERRORS.network), pickAndSave: async () => fail(SOCIAL_ERRORS.network) });
     expect(hasPicture()).toBe(true);
     await tap('profile-avatar');
-    await tap('confirm-dialog-confirm');
+    await tap('confirm-dialog-alternative');
     expect(await screen.findByText(/Får ikke kontakt.*SP-SOCIAL-001/)).toBeTruthy();
     expect(hasPicture()).toBe(true);
   });

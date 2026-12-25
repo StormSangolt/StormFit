@@ -38,7 +38,7 @@ const setPath = (client: SupabaseClient, userId: string, path: string | null) =>
 /** Removes the user's files, except `keep`. */
 async function removeFiles(client: SupabaseClient, userId: string, keep: string | null): Promise<Result<unknown>> {
   const bucket = client.storage.from(BUCKET);
-  const listed = await request(answer(bucket.list(userId)), 'listAvatars', SOCIAL_ERRORS.avatarFailed, REQUEST_TIMEOUT_MS);
+  const listed = await request(answer(bucket.list(userId, { limit: 1000 })), 'listAvatars', SOCIAL_ERRORS.avatarFailed, REQUEST_TIMEOUT_MS);
   if (!listed.ok) return listed;
   const old = ((listed.value ?? []) as { name: string }[]).map((file) => `${userId}/${file.name}`).filter((path) => path !== keep);
   if (old.length === 0) return ok(null);
@@ -60,8 +60,8 @@ export async function saveAvatar(
 ): Promise<Result<string>> {
   const path = `${userId}/${newId()}.jpg`;
   const uploaded = await request(
-    // The name is never used again, so phones may keep the picture for a year.
-    answer(client.storage.from(BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', cacheControl: '31536000' })),
+    // Servers in between may keep a copy this long, so a removed picture is gone within minutes. The app has its own cache.
+    answer(client.storage.from(BUCKET).upload(path, jpeg, { contentType: 'image/jpeg', cacheControl: '300' })),
     'uploadAvatar',
     SOCIAL_ERRORS.avatarFailed,
     UPLOAD_TIMEOUT_MS,

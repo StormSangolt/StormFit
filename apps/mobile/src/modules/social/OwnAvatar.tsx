@@ -63,14 +63,15 @@ export function OwnAvatar({ userId, initials, load, pickAndSave, remove }: OwnAv
       ? await choose({
           title: t('avatar.title'),
           message: t('avatar.message'),
-          confirmLabel: t('avatar.choose'),
-          alternativeLabel: t('avatar.remove'),
+          alternativeLabel: t('avatar.choose'),
+          confirmLabel: t('avatar.remove'),
           cancelLabel: t('avatar.cancel'),
+          destructive: true,
         })
-      : 'confirm';
+      : 'alternative';
     if (choice === 'cancel') return;
     setBusy(true);
-    const removing = choice === 'alternative';
+    const removing = choice === 'confirm';
     const result = await (removing ? remove() : pickAndSave());
     if (result.ok) {
       if (removing || result.value) show(result.value);
