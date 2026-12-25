@@ -14,7 +14,7 @@ const OWN_NUMBERS = [
 
 describe('Shared animation values (#214)', () => {
   test('Given something is animated, then its duration and spring come from lib/ui/motion.ts', () => {
-    const files = readdirSync('src', { recursive: true }).filter(
+    const files = readdirSync('src', { recursive: true }).map((file) => file.replaceAll('\\', '/')).filter(
       (file) => /\.tsx?$/.test(file) && !file.includes('__tests__') && !file.startsWith('test/') && !OWN_MOTION.includes(file),
     );
     expect(files).toContain('modules/stats/StatsScreen.tsx');

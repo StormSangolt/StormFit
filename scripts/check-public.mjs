@@ -4,6 +4,7 @@
 //   npm run check:public
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const FORBIDDEN_PATHS = [
   [/(^|\/)hevy-exercises\.json$/, 'Hevy exercise list (fetch it locally, see docs/OPERATIONS.md)'],
@@ -51,7 +52,7 @@ function trackedFiles() {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const problems = findPublicLeaks(trackedFiles());
   if (problems.length > 0) {
     console.error(`Not allowed in the public repo:\n${problems.map((p) => `- ${p}`).join('\n')}`);

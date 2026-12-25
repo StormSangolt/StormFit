@@ -4,9 +4,10 @@
 // common last segment can hide a truly unused key. Check each key by hand before deleting it.
 //   npm run audit
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const src = new URL('../apps/mobile/', import.meta.url).pathname;
+const src = fileURLToPath(new URL('../apps/mobile/', import.meta.url));
 const locales = join(src, 'src/i18n/locales/nb');
 
 export function flatten(obj, prefix = '') {
@@ -33,7 +34,7 @@ function files(dir) {
   });
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+if (process.argv[1] && import.meta.url.endsWith(basename(process.argv[1]))) {
   const code = files(join(src, 'src')).map((f) => readFileSync(f, 'utf8')).join('\n');
   const unused = [];
   let total = 0;

@@ -2,8 +2,9 @@
 // Fails if any translation key exists in one language but not another.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../apps/mobile/src/i18n/locales/', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../apps/mobile/src/i18n/locales/', import.meta.url));
 const languages = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 
 function flatten(obj, prefix = '') {
