@@ -7,3 +7,6 @@ export function formatElapsed(from: Date, to: Date): string {
   const ss = String(s).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
+
+/** «fredag 25. desember» → «Fredag 25. desember». Only the first letter, unlike the `capitalize` style (#311). */
+export const capitalizeFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

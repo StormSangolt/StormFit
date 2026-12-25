@@ -266,6 +266,7 @@ export function SettingsScreen({
                 </View>
                 <Switch
                   testID="settings-rest-sound"
+                  accessibilityLabel={t('settings.restSound.title')}
                   value={preferences.restSoundEnabled}
                   onValueChange={(restSoundEnabled) => setPreferences({ restSoundEnabled })}
                   trackColor={{ false: colors.neutral, true: colors.primary }}
