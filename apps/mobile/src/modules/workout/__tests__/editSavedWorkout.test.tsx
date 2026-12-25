@@ -319,4 +319,38 @@ describe('#23 edit a saved workout', () => {
     expect(moveExercise(deps, USER, view().exercises[1]!.id, 0).ok).toBe(false);
     expect(readOutbox(db)).toHaveLength(queued);
   });
+
+  it('Given a saved workout with one ticked set, when I clear its reps without leaving the field and tap «Lagre», then onSave is not called', async () => {
+    const started = startWorkoutFromPlan(deps, USER, {
+      routineId: null,
+      exercises: [{ exerciseId: squat, sets: 1 }],
+    });
+    if (!started.ok) throw new Error(started.code);
+    const singleId = started.value;
+    updateSet(deps, getWorkoutView(db, singleId)!.exercises[0]!.sets[0]!.id, { weightKg: 100, reps: 5 }, true);
+    finishWorkout(deps, USER, singleId);
+
+    const onSave = jest.fn();
+    const onClose = jest.fn();
+    await render(
+      <I18nextProvider i18n={i18n}>
+        <WorkoutEditScreen
+          workout={getWorkoutView(db, singleId)!}
+          newId={deps.newId}
+          now={deps.now}
+          takePicked={() => []}
+          onAddExercises={() => {}}
+          onSave={onSave}
+          onClose={onClose}
+        />
+        <ConfirmDialogHost />
+      </I18nextProvider>,
+    );
+
+    await fireEvent.changeText(screen.getByDisplayValue('5'), '');
+    await fireEvent.press(screen.getByText('Lagre'));
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

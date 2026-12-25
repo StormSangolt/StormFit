@@ -159,7 +159,7 @@ describe('dragging a row', () => {
       measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => cb(320, 260, 36, 40),
     } as unknown as ComponentRef<typeof View>;
 
-    act(() => {
+    await act(() => {
       // Even if RNGH absoluteY had a status-bar/content offset (e.g. 310), handle+overlay measureInWindow wins.
       result.current.start(0, 310, 0, handleView);
     });
@@ -174,5 +174,61 @@ describe('dragging a row', () => {
     expect([0, 1, 2, 3].map((i) => shiftFor(i, 3, 1))).toEqual([0, 1, 1, 0]);
     // Dragging row 0 down to 2: rows 1 and 2 move up.
     expect([0, 1, 2, 3].map((i) => shiftFor(i, 0, 2))).toEqual([0, -1, -1, 0]);
+  });
+
+  it('Given a drag that just ended, when a new drag starts before the fade-out finishes, then the old timer does not clear order', async () => {
+    const items = [
+      { id: 'a', name: 'Bench' },
+      { id: 'b', name: 'Squat' },
+    ];
+    const { result } = await renderHook(() => useExerciseDrag(items, jest.fn()));
+    jest.useFakeTimers();
+    try {
+      await act(() => {
+        result.current.start(0, 100, 0);
+      });
+      await act(() => {
+        result.current.end(0, 0, true);
+      });
+      expect(result.current.order).not.toBeNull();
+
+      // Start a second drag before the first fade-out timeout fires.
+      await act(() => {
+        jest.advanceTimersByTime(100);
+        result.current.start(1, 160, 0);
+      });
+      await act(() => {
+        jest.advanceTimersByTime(500);
+      });
+
+      expect(result.current.dragging).toBe(true);
+      expect(result.current.order).toEqual(items);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('Given a drag that just ended, when the hook unmounts before the fade-out finishes, then the timer is cleared', async () => {
+    const { result, unmount } = await renderHook(() => useExerciseDrag([{ id: 'a', name: 'Bench' }], jest.fn()));
+    jest.useFakeTimers();
+    const clearTimeoutSpy = jest.spyOn(globalThis, 'clearTimeout');
+    try {
+      await act(() => {
+        result.current.start(0, 100, 0);
+      });
+      await act(() => {
+        result.current.end(0, 0, true);
+      });
+      clearTimeoutSpy.mockClear();
+      await unmount();
+
+      expect(clearTimeoutSpy).toHaveBeenCalledTimes(1);
+      await act(() => {
+        jest.advanceTimersByTime(500);
+      });
+    } finally {
+      clearTimeoutSpy.mockRestore();
+      jest.useRealTimers();
+    }
   });
 });

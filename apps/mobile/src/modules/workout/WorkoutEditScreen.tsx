@@ -47,6 +47,9 @@ interface Props {
   focused?: boolean;
 }
 
+const hasCompletedSet = (d: EditDraft) =>
+  d.exercises.some((e) => e.sets.some((x) => x.completedAt !== null && hasRequiredValues(e.type, x)));
+
 /** Edits a saved workout on a copy (#23): sets, adding and removing exercises and sets. «Lagre» writes it all at once. */
 export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExercises, onSave, onClose, focused = true }: Props) {
   const { t } = useTranslation('workout');
@@ -122,7 +125,7 @@ export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExerci
   }
 
   // Nothing would be kept (every set removed or unticked): «Lagre» is greyed out instead of failing.
-  const canSave = draft.exercises.some((e) => e.sets.some((x) => x.completedAt !== null && hasRequiredValues(e.type, x)));
+  const canSave = hasCompletedSet(draft);
 
   const save = () => {
     if (saving.current || !canSave) return;
@@ -138,7 +141,8 @@ export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExerci
       });
       return;
     }
-    if (!draftRef.current) return;
+    // Flushing may have cleared a required field on the last ticked set.
+    if (!draftRef.current || !hasCompletedSet(draftRef.current)) return;
     saving.current = true;
     if (onSave(draftRef.current).ok) onClose();
     else saving.current = false;
