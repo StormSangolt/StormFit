@@ -5,7 +5,13 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { NORMAL_MS } from '@/lib/ui';
 
-export function KeypadPanel({ children }: { children: ReactNode }) {
+interface Props {
+  children: ReactNode;
+  /** Called once the panel measures its height, so the list above can scroll the focused field into view. */
+  onHeightChange?: (height: number) => void;
+}
+
+export function KeypadPanel({ children, onHeightChange }: Props) {
   const height = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ height: height.get() }));
   return (
@@ -15,7 +21,11 @@ export function KeypadPanel({ children }: { children: ReactNode }) {
         style={styles.content}
         // Taps between the keys must not reach the wrapper that dismisses the keyboard.
         onStartShouldSetResponder={() => true}
-        onLayout={(e) => height.set(withTiming(e.nativeEvent.layout.height, { duration: NORMAL_MS }))}
+        onLayout={(e) => {
+          const next = e.nativeEvent.layout.height;
+          height.set(withTiming(next, { duration: NORMAL_MS }));
+          if (next > 0) onHeightChange?.(next);
+        }}
       >
         {children}
       </View>

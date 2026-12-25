@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import { radius, spacing, type ThemeColors, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { Button, Chip, ClearableTextInput, DismissKeyboard, ListRow, ScreenHeader } from '@/lib/ui';
+import { Button, Chip, ClearableTextInput, DismissKeyboard, ListRow, ModalSafeArea, ScreenHeader } from '@/lib/ui';
 
 import { CreateExerciseForm } from './CreateExerciseForm';
 import type { CreateExerciseDeps } from './customExerciseStorage';
@@ -257,18 +257,20 @@ export function ExercisePickerList({
       {/* A modal over the list, so the search and filters are kept and Android back only closes the form. */}
       {userId ? (
         <Modal visible={creating} animationType="slide" onRequestClose={() => setCreating(false)}>
-          <CreateExerciseForm
-            db={db}
-            createDeps={createDeps}
-            userId={userId}
-            initialName={typed}
-            onCreated={(id) => {
-              setCreating(false);
-              setCreatedCount((n) => n + 1);
-              onCreated(id);
-            }}
-            onCancel={() => setCreating(false)}
-          />
+          <ModalSafeArea>
+            <CreateExerciseForm
+              db={db}
+              createDeps={createDeps}
+              userId={userId}
+              initialName={typed}
+              onCreated={(id) => {
+                setCreating(false);
+                setCreatedCount((n) => n + 1);
+                onCreated(id);
+              }}
+              onCancel={() => setCreating(false)}
+            />
+          </ModalSafeArea>
         </Modal>
       ) : null}
     </>

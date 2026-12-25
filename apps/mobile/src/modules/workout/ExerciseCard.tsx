@@ -25,6 +25,7 @@ export type TextInputHandle = ComponentRef<typeof TextInput>;
 interface BoundSetRowProps {
   exerciseIndex: number;
   index: number;
+  setCount: number;
   displayNumber: number;
   set: WorkoutSet;
   fields: SetField[];
@@ -40,7 +41,7 @@ interface BoundSetRowProps {
   onDeleteSet: (setId: string, n: number, undoable: boolean) => void;
   onRegisterInput: (setId: string, fieldIndex: number, input: TextInputHandle | null) => void;
   onRegisterFlusher: (key: string, flush: (() => boolean) | null) => void;
-  onFocusExercise: (exerciseIndex: number) => void;
+  onFocusExercise: (exerciseIndex: number, setIndex?: number, setCount?: number) => void;
   onAdvanceInput: (setId: string, fieldIndex: number) => void;
   onSetCompleted: (setId: string) => void;
   onKeypad: (setId: string, keypad: NumberKeypadProps | null) => void;
@@ -50,6 +51,7 @@ const BoundSetRow = memo(
   function BoundSetRow({
     exerciseIndex,
     index,
+    setCount,
     displayNumber,
     set,
     fields,
@@ -90,7 +92,10 @@ const BoundSetRow = memo(
       (flush: (() => boolean) | null) => onRegisterFlusher(`set:${set.id}`, flush),
       [onRegisterFlusher, set.id],
     );
-    const onFocusInput = useCallback(() => onFocusExercise(exerciseIndex), [onFocusExercise, exerciseIndex]);
+    const onFocusInput = useCallback(
+      () => onFocusExercise(exerciseIndex, index, setCount),
+      [onFocusExercise, exerciseIndex, index, setCount],
+    );
     const onSubmitField = useCallback(
       (fieldIndex: number) => onAdvanceInput(set.id, fieldIndex),
       [onAdvanceInput, set.id],
@@ -147,7 +152,7 @@ interface ExerciseCardProps {
   onAddSet: (workoutExerciseId: string) => void;
   onRegisterInput: (setId: string, fieldIndex: number, input: TextInputHandle | null) => void;
   onRegisterFlusher: (key: string, flush: (() => boolean) | null) => void;
-  onFocusExercise: (exerciseIndex: number) => void;
+  onFocusExercise: (exerciseIndex: number, setIndex?: number, setCount?: number) => void;
   onAdvanceInput: (setId: string, fieldIndex: number) => void;
   onSetCompleted: (setId: string) => void;
   onKeypad: (setId: string, keypad: NumberKeypadProps | null) => void;
@@ -372,6 +377,7 @@ export const ExerciseCard = memo(
                 <BoundSetRow
                   exerciseIndex={index}
                   index={i}
+                  setCount={item.sets.length}
                   displayNumber={displayNumbers[i]!}
                   set={set}
                   fields={fields}

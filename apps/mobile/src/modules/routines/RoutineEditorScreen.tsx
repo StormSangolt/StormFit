@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+/** Editor for creating or changing a workout routine, with unsaved-change confirmation on both platforms. */
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Keyboard, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, FlatList, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, ConfirmDialog, DismissKeyboard, ShakeView } from '@/lib/ui';
+import { ClearableTextInput, ConfirmDialog, DismissKeyboard, ShakeView, ModalSafeArea } from '@/lib/ui';
+import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { ExerciseArtwork, ExerciseDetailScreen, ExercisePickerList, ExercisePickerScreen, getExerciseListItem } from '@/modules/exercises';
 import {
   DragHandle,
@@ -36,6 +38,10 @@ interface Props {
   onSave: (draft: RoutineDraft) => Result<string>;
   onDelete?: () => void;
   onClose: () => void;
+  /** Reports whether the draft differs from its initial state, so the modal route can guard iOS pull-down. */
+  onUnsavedChange?: (unsaved: boolean) => void;
+  /** Exposes the guarded cancel flow so route-level leave prevention can ask before discarding. */
+  cancelRef?: RefObject<GuardedCancel | null>;
 }
 
 interface Item {
@@ -59,22 +65,54 @@ function detailsOf(details: Map<string, ExerciseDetails>, exerciseId: string) {
 let nextKey = 0;
 const newKey = () => `new-${++nextKey}`;
 
-/** True while the keyboard is up. */
+/** True while the keyboard is up. Listens to `will` events on iOS too so layout follows the animation. */
 function useKeyboardOpen() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    const subs = [
+      Keyboard.addListener('keyboardDidShow', () => setOpen(true)),
+      Keyboard.addListener('keyboardDidHide', () => setOpen(false)),
+    ];
+    if (Platform.OS === 'ios') {
+      subs.push(
+        Keyboard.addListener('keyboardWillShow', () => setOpen(true)),
+        Keyboard.addListener('keyboardWillHide', () => setOpen(false)),
+      );
+    }
     return () => {
-      shown.remove();
-      hidden.remove();
+      for (const sub of subs) sub.remove();
     };
   }, []);
   return open;
 }
 
+interface Snapshot {
+  name: string;
+  exercises: { exerciseId: string; targetSets: number }[];
+}
+
+function isSnapshotDirty(initial: Snapshot, name: string, items: readonly Item[]): boolean {
+  if (name !== initial.name || items.length !== initial.exercises.length) return true;
+  return items.some(
+    (item, idx) =>
+      item.exerciseId !== initial.exercises[idx]?.exerciseId ||
+      item.targetSets !== initial.exercises[idx]?.targetSets,
+  );
+}
+
 /** Make or change a routine: name, exercises in order (hold ≡ and drag) and sets per exercise. Saved on «Lagre». */
-export function RoutineEditorScreen({ routine, initialDraft, db, userId, exerciseDetails, onSave, onDelete, onClose }: Props) {
+export function RoutineEditorScreen({
+  routine,
+  initialDraft,
+  db,
+  userId,
+  exerciseDetails,
+  onSave,
+  onDelete,
+  onClose,
+  onUnsavedChange,
+  cancelRef,
+}: Props) {
   const { t } = useTranslation('routines');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -102,8 +140,47 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
   const [picking, setPicking] = useState(false);
   const [previewExerciseId, setPreviewExerciseId] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [pendingDiscard, setPendingDiscard] = useState<{ proceed: () => void } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
+
+  const [initial] = useState<Snapshot>(() => ({
+    name,
+    exercises: items.map(({ exerciseId, targetSets }) => ({ exerciseId, targetSets })),
+  }));
+  const hasUnsaved = isSnapshotDirty(initial, name, items);
+
+  useEffect(() => {
+    onUnsavedChange?.(hasUnsaved);
+  }, [hasUnsaved, onUnsavedChange]);
+
+  const cancel = useCallback(
+    (proceed?: () => void) => {
+      const finishClose = proceed ?? onClose;
+      if (!hasUnsaved) return finishClose();
+      setPendingDiscard((current) => current ?? { proceed: finishClose });
+    },
+    [hasUnsaved, onClose],
+  );
+
+  useEffect(() => {
+    if (!cancelRef) return;
+    cancelRef.current = cancel;
+    return () => {
+      cancelRef.current = null;
+    };
+  }, [cancel, cancelRef]);
+
+  // Android back asks before throwing edits away when no child modal is open on top.
+  const modalOpen = picking || previewExerciseId !== null || confirmingDelete || pendingDiscard !== null;
+  useEffect(() => {
+    if (modalOpen || !hasUnsaved) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      cancel();
+      return true;
+    });
+    return () => sub.remove();
+  }, [cancel, hasUnsaved, modalOpen]);
 
   const drag = useExerciseDrag(
     items.map((i) => ({ id: i.key, name: i.name })),
@@ -162,7 +239,7 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
     <DismissKeyboard>
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <View style={styles.header}>
-          <Pressable onPress={onClose} hitSlop={12}>
+          <Pressable onPress={() => cancel()} hitSlop={12}>
             <Text style={styles.link}>{t('editor.cancel')}</Text>
           </Pressable>
           <Text style={styles.title}>{routine ? t('editor.editTitle') : t('editor.newTitle')}</Text>
@@ -303,30 +380,32 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
             else setPicking(false);
           }}
         >
-          {/* Stays mounted while the modal closes, so iOS does not slide down an empty sheet. */}
-          {embedded ? null : (
-            <View style={[styles.flex, previewExerciseId ? styles.hidden : null]}>
-              <ExercisePickerScreen
-                db={db}
-                userId={userId}
-                onShowExercise={(exerciseId) => setPreviewExerciseId(exerciseId)}
-                onConfirm={(ids) => {
-                  setPreviewExerciseId(null);
-                  addPicked(ids);
-                }}
-                onCancel={() => {
-                  setPreviewExerciseId(null);
-                  setPicking(false);
-                }}
+          <ModalSafeArea>
+            {/* Stays mounted while the modal closes, so iOS does not slide down an empty sheet. */}
+            {embedded ? null : (
+              <View style={[styles.flex, previewExerciseId ? styles.hidden : null]}>
+                <ExercisePickerScreen
+                  db={db}
+                  userId={userId}
+                  onShowExercise={(exerciseId) => setPreviewExerciseId(exerciseId)}
+                  onConfirm={(ids) => {
+                    setPreviewExerciseId(null);
+                    addPicked(ids);
+                  }}
+                  onCancel={() => {
+                    setPreviewExerciseId(null);
+                    setPicking(false);
+                  }}
+                />
+              </View>
+            )}
+            {previewExerciseId ? (
+              <ExerciseDetailScreen
+                exercise={getExerciseListItem(db, previewExerciseId)}
+                onBack={() => setPreviewExerciseId(null)}
               />
-            </View>
-          )}
-          {previewExerciseId ? (
-            <ExerciseDetailScreen
-              exercise={getExerciseListItem(db, previewExerciseId)}
-              onBack={() => setPreviewExerciseId(null)}
-            />
-          ) : null}
+            ) : null}
+          </ModalSafeArea>
         </Modal>
 
         {/* Rendered here, not via the root-level confirm(): this screen is a native modal route, and on iOS a Modal
@@ -343,6 +422,22 @@ export function RoutineEditorScreen({ routine, initialDraft, db, userId, exercis
               onDelete?.();
             }}
             onCancel={() => setConfirmingDelete(false)}
+          />
+        ) : null}
+
+        {pendingDiscard ? (
+          <ConfirmDialog
+            title={t('editor.discardTitle')}
+            message={t('editor.discardMessage')}
+            confirmLabel={t('editor.discard')}
+            cancelLabel={t('editor.continueEditing')}
+            destructive
+            onConfirm={() => {
+              const { proceed } = pendingDiscard;
+              setPendingDiscard(null);
+              proceed();
+            }}
+            onCancel={() => setPendingDiscard(null)}
           />
         ) : null}
       </SafeAreaView>

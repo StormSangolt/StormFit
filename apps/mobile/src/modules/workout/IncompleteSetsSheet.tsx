@@ -3,14 +3,14 @@ import { BlurView } from 'expo-blur';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
 import { isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard, DragSheet, LIST_EXITING, LIST_LAYOUT, PressableScale } from '@/lib/ui';
+import { DismissKeyboard, DragSheet, LIST_EXITING, LIST_LAYOUT, ModalToastHost, PressableScale, useSheetInsets } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import type { SetValues, WorkoutSet, WorkoutView } from './storage';
@@ -46,6 +46,7 @@ export function IncompleteSetsSheet({
 }: Props) {
   const { t } = useTranslation('workout');
   const { colors, scheme } = useTheme();
+  const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const flushersRef = useRef(new Map<string, () => boolean>());
   const registerFlusher = useCallback((setId: string, flush: (() => boolean) | null) => {
@@ -98,10 +99,14 @@ export function IncompleteSetsSheet({
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.tint]} />
       )}
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        style={[styles.backdrop, { paddingTop: insets.top }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} accessibilityLabel={t('finish.continue')} />
+        <View style={styles.sheetArea} pointerEvents="box-none">
         <DragSheet onDismiss={handleClose} style={styles.sheet} testID="incomplete-sets">
-          <DismissKeyboard style={styles.sheetContent}>
+          <DismissKeyboard style={[styles.sheetContent, { paddingBottom: Math.max(24, insets.bottom + 12) }]}>
             <Text style={styles.title}>{title}</Text>
             {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
             <ScrollView
@@ -168,7 +173,9 @@ export function IncompleteSetsSheet({
             </View>
           </DismissKeyboard>
         </DragSheet>
-      </View>
+        </View>
+      </KeyboardAvoidingView>
+      <ModalToastHost />
       </GestureHandlerRootView>
     </Modal>
   );
@@ -226,6 +233,7 @@ const createStyles = (colors: ThemeColors) =>
   root: { flex: 1 },
   tint: { backgroundColor: colors.overlayTint },
   backdrop: { flex: 1, justifyContent: 'flex-end' },
+  sheetArea: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '80%',
     backgroundColor: colors.surface,

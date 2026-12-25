@@ -7,7 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
 import type { Result } from '@/lib/result';
-import { DragSheet, PressableScale } from '@/lib/ui';
+import { DragSheet, ModalToastHost, PressableScale, useSheetInsets } from '@/lib/ui';
 
 import { formatElapsed } from './format';
 import { applyRestChoice, describeRestSelection, REST_STEP_SEC, restChoices, stepRest } from './restSettings';
@@ -30,6 +30,7 @@ interface Props {
 export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
   const { t } = useTranslation('workout');
   const { colors } = useTheme();
+  const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [selected, setSelected] = useState<number | null>(value);
   const { marked } = describeRestSelection(selected);
@@ -37,9 +38,9 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { paddingTop: insets.top }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <DragSheet onDismiss={onClose} style={styles.sheet}>
+        <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(26, insets.bottom + 12) }]}>
           <Text style={styles.title}>{t('rest.pickerTitle')}</Text>
           <Text style={styles.subtitle} numberOfLines={1}>
             {exerciseName}
@@ -80,6 +81,7 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
           </PressableScale>
         </DragSheet>
       </View>
+      <ModalToastHost />
       </GestureHandlerRootView>
     </Modal>
   );

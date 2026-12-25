@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DragSheet } from '@/lib/ui';
+import { DragSheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   routineName: string;
@@ -17,6 +17,7 @@ interface Props {
 export function RoutineMenu({ routineName, onEdit, onDelete, onClose }: Props) {
   const { t } = useTranslation('routines');
   const { colors } = useTheme();
+  const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const option = (testID: string, label: string, onPress: () => void, destructive = false) => (
@@ -36,9 +37,9 @@ export function RoutineMenu({ routineName, onEdit, onDelete, onClose }: Props) {
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
-        <View style={styles.backdrop}>
+        <View style={[styles.backdrop, { paddingTop: insets.top }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('menu.close')} />
-          <DragSheet onDismiss={onClose} style={styles.sheet} testID="routine-menu">
+          <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="routine-menu">
             <Text style={styles.title} numberOfLines={1}>
               {routineName}
             </Text>

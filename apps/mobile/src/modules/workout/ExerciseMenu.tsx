@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DragSheet } from '@/lib/ui';
+import { DragSheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   exerciseName: string;
@@ -19,6 +19,7 @@ interface Props {
 export function ExerciseMenu({ exerciseName, onReplace, onBusy, onDelete, onClose }: Props) {
   const { t } = useTranslation('workout');
   const { colors } = useTheme();
+  const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const option = (label: string, hint: string | null, onPress: () => void, danger = false) => (
@@ -40,9 +41,9 @@ export function ExerciseMenu({ exerciseName, onReplace, onBusy, onDelete, onClos
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
-        <View style={styles.backdrop}>
+        <View style={[styles.backdrop, { paddingTop: insets.top }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('set.cancel')} />
-          <DragSheet onDismiss={onClose} style={styles.sheet} testID="exercise-menu">
+          <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="exercise-menu">
             <Text style={styles.title}>{exerciseName}</Text>
             {onBusy ? option(t('menu.busy'), t('menu.busyHint'), onBusy) : null}
             {onReplace ? option(t('replace.label'), null, onReplace) : null}

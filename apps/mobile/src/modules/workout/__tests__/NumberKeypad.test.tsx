@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { applyKey, NumberKeypad } from '@/modules/workout';
@@ -59,6 +59,27 @@ describe('applyKey pure keypad logic (#323 / #76)', () => {
 });
 
 describe('NumberKeypad component (#323 / #76)', () => {
+  test.each([
+    ['ios', 1],
+    ['android', 0],
+  ] as const)('Given %s, when the keypad is open, then it has %i close buttons: Android has the back button (#301)', async (os, count) => {
+    const platform = jest.replaceProperty(Platform, 'OS', os);
+    try {
+      const onDismiss = jest.fn();
+      await render(
+        <I18nextProvider i18n={i18n}>
+          <NumberKeypad value="80" step={2.5} allowDecimal onChange={jest.fn()} onNext={jest.fn()} onDismiss={onDismiss} />
+        </I18nextProvider>,
+      );
+      const buttons = screen.queryAllByRole('button', { name: 'Lukk tastatur' });
+      expect(buttons).toHaveLength(count);
+      if (buttons[0]) await fireEvent.press(buttons[0]);
+      expect(onDismiss).toHaveBeenCalledTimes(count);
+    } finally {
+      platform.restore();
+    }
+  });
+
   test('Given NumberKeypad, when pressing digits, decimal, backspace, +/-step and Neste, then onChange and onNext are called and keys are >= 48 dp', async () => {
     const onChange = jest.fn();
     const onNext = jest.fn();

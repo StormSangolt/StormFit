@@ -13,7 +13,7 @@ import { safeBack } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, MetricRow, ShakeView } from '@/lib/ui';
+import { confirm, DismissKeyboard, MetricRow, ShakeView } from '@/lib/ui';
 import { displayWeightToKg, kgToDisplayWeight, type WeightUnit } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
 import { TrendChart } from '@/modules/stats';
@@ -218,49 +218,52 @@ export function BodyWeightScreen({ deps }: Props) {
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('settings.back')}
-          onPress={() => safeBack()}
-          hitSlop={10}
-          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-        >
-          <SymbolView
-            name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-            tintColor={colors.text}
-            size={18}
-          />
-        </Pressable>
-        <Text style={styles.title}>{t('bodyWeight.title')}</Text>
-      </View>
-      <FlatList
-        testID="body-weight-list"
-        data={entries}
-        keyExtractor={(e) => e.id}
-        keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={styles.empty}>{t('bodyWeight.empty')}</Text>}
-        renderItem={({ item }) => (
-          <View style={styles.row} testID={`body-weight-row-${item.id}`}>
-            <Text style={styles.rowDate}>{fullDate.format(item.date)}</Text>
-            <Text style={styles.rowValue}>{show(item.weightKg)}</Text>
-            <Pressable
-              testID={`body-weight-delete-${item.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={t('bodyWeight.deleteLabel', { date: fullDate.format(item.date) })}
-              onPress={() => remove(item)}
-              hitSlop={8}
-              style={({ pressed }) => pressed && styles.pressed}
-            >
-              <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.danger} size={18} />
-            </Pressable>
-          </View>
-        )}
-        contentContainerStyle={styles.content}
-      />
-    </SafeAreaView>
+    <DismissKeyboard>
+      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+        <View style={styles.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('settings.back')}
+            onPress={() => safeBack()}
+            hitSlop={10}
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          >
+            <SymbolView
+              name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+              tintColor={colors.text}
+              size={18}
+            />
+          </Pressable>
+          <Text style={styles.title}>{t('bodyWeight.title')}</Text>
+        </View>
+        <FlatList
+          testID="body-weight-list"
+          data={entries}
+          keyExtractor={(e) => e.id}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          ListHeaderComponent={header}
+          ListEmptyComponent={<Text style={styles.empty}>{t('bodyWeight.empty')}</Text>}
+          renderItem={({ item }) => (
+            <View style={styles.row} testID={`body-weight-row-${item.id}`}>
+              <Text style={styles.rowDate}>{fullDate.format(item.date)}</Text>
+              <Text style={styles.rowValue}>{show(item.weightKg)}</Text>
+              <Pressable
+                testID={`body-weight-delete-${item.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={t('bodyWeight.deleteLabel', { date: fullDate.format(item.date) })}
+                onPress={() => remove(item)}
+                hitSlop={8}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.danger} size={18} />
+              </Pressable>
+            </View>
+          )}
+          contentContainerStyle={styles.content}
+        />
+      </SafeAreaView>
+    </DismissKeyboard>
   );
 }
 

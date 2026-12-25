@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { setKinds, type SetKind } from '@/db/schema';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DragSheet } from '@/lib/ui';
+import { DragSheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   value: SetKind;
@@ -18,14 +18,15 @@ interface Props {
 export function SetKindPicker({ value, onSelect, onClose }: Props) {
   const { t } = useTranslation('workout');
   const { colors } = useTheme();
+  const insets = useSheetInsets();
   const { styles, badgeBg, badgeText } = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { paddingTop: insets.top }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('set.cancel')} />
-        <DragSheet onDismiss={onClose} style={styles.sheet} testID="set-kind-picker">
+        <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="set-kind-picker">
           <Text style={styles.title}>{t('set.kindTitle')}</Text>
           {setKinds.map((kind) => {
             const active = kind === value;

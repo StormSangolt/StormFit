@@ -8,7 +8,7 @@ import type { Visibility } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, DismissKeyboard, DragSheet, PressableScale, ShakeView } from '@/lib/ui';
+import { ClearableTextInput, DismissKeyboard, DragSheet, ModalToastHost, PressableScale, ShakeView, useSheetInsets } from '@/lib/ui';
 import { formatVolume, type WeightUnit } from '@/lib/weight';
 
 import { formatElapsed } from './format';
@@ -51,6 +51,7 @@ export function FinishSummarySheet({
 }: Props) {
   const { t, i18n } = useTranslation('workout');
   const { colors } = useTheme();
+  const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { weightUnit } = usePreferences().preferences;
   const [title, setTitle] = useState(workout.title ?? '');
@@ -111,12 +112,13 @@ export function FinishSummarySheet({
     <Modal transparent animationType="fade" onRequestClose={onBack}>
       <GestureHandlerRootView style={styles.root}>
       <KeyboardAvoidingView
-        style={styles.backdrop}
+        style={[styles.backdrop, { paddingTop: insets.top }]}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <Pressable style={StyleSheet.absoluteFill} onPress={onBack} accessibilityLabel={t('finish.back')} />
+        <View style={styles.sheetArea} pointerEvents="box-none">
         <DragSheet onDismiss={onBack} style={styles.sheet} testID="finish-summary">
-          <DismissKeyboard style={styles.sheetContent}>
+          <DismissKeyboard style={[styles.sheetContent, { paddingBottom: Math.max(28, insets.bottom + 12) }]}>
             <Text style={styles.title}>{t('finish.summaryTitle')}</Text>
             <View style={styles.statsRow}>
               <View style={styles.statBox}>
@@ -277,7 +279,9 @@ export function FinishSummarySheet({
             </View>
           </DismissKeyboard>
         </DragSheet>
+        </View>
       </KeyboardAvoidingView>
+      <ModalToastHost />
       </GestureHandlerRootView>
     </Modal>
   );
@@ -334,6 +338,10 @@ const createStyles = (colors: ThemeColors) =>
     flex: 1,
     justifyContent: 'flex-end',
     backgroundColor: colors.overlayTint,
+  },
+  sheetArea: {
+    flex: 1,
+    justifyContent: 'flex-end',
   },
   sheet: {
     maxHeight: '85%',

@@ -5,7 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, spacing, typography, useTheme } from '@/lib/theme';
-import { Button, DragSheet, ListRow } from '@/lib/ui';
+import { Button, DragSheet, ListRow, ModalSafeArea } from '@/lib/ui';
 
 interface Props<K extends string> {
   title: string;
@@ -23,44 +23,46 @@ export function OptionSheet<K extends string>({ title, options, selected, onPick
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <GestureHandlerRootView style={styles.flex}>
-        <View style={[styles.backdrop, { backgroundColor: colors.backdrop }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
-          <DragSheet onDismiss={onClose} style={[styles.sheet, { backgroundColor: colors.surface }]}>
-            <View style={styles.header}>
-              <Text accessibilityRole="header" style={[typography.heading, styles.flex, { color: colors.text }]}>
-                {title}
-              </Text>
-              <Button label={closeLabel} variant="text" size="small" onPress={onClose} />
-            </View>
-            <ScrollView style={styles.list}>
-              {options.map(({ key, label }) => {
-                const isSelected = key === selected;
-                return (
-                  <ListRow
-                    key={key}
-                    testID={`option-${key}`}
-                    title={label}
-                    role="radio"
-                    selected={isSelected}
-                    onPress={() => onPick(key)}
-                    trailing={
-                      isSelected ? (
-                        <SymbolView
-                          name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                          tintColor={colors.onPrimarySoft}
-                          size={20}
-                        />
-                      ) : null
-                    }
-                  />
-                );
-              })}
-            </ScrollView>
-            <SafeAreaView edges={['bottom']} />
-          </DragSheet>
-        </View>
-      </GestureHandlerRootView>
+      <ModalSafeArea>
+        <GestureHandlerRootView style={styles.flex}>
+          <View style={[styles.backdrop, { backgroundColor: colors.backdrop }]}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
+            <DragSheet onDismiss={onClose} style={[styles.sheet, { backgroundColor: colors.surface }]}>
+              <View style={styles.header}>
+                <Text accessibilityRole="header" style={[typography.heading, styles.flex, { color: colors.text }]}>
+                  {title}
+                </Text>
+                <Button label={closeLabel} variant="text" size="small" onPress={onClose} />
+              </View>
+              <ScrollView style={styles.list}>
+                {options.map(({ key, label }) => {
+                  const isSelected = key === selected;
+                  return (
+                    <ListRow
+                      key={key}
+                      testID={`option-${key}`}
+                      title={label}
+                      role="radio"
+                      selected={isSelected}
+                      onPress={() => onPick(key)}
+                      trailing={
+                        isSelected ? (
+                          <SymbolView
+                            name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                            tintColor={colors.onPrimarySoft}
+                            size={20}
+                          />
+                        ) : null
+                      }
+                    />
+                  );
+                })}
+              </ScrollView>
+              <SafeAreaView edges={['bottom']} />
+            </DragSheet>
+          </View>
+        </GestureHandlerRootView>
+      </ModalSafeArea>
     </Modal>
   );
 }

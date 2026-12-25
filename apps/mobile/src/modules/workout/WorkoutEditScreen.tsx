@@ -1,8 +1,8 @@
 /** Editor for a finished workout: change, add and remove exercises and sets, then save. */
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT } from '@/lib/ui';
+import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import {
@@ -45,13 +46,28 @@ interface Props {
   onClose: () => void;
   /** False while another screen (the exercise picker) is on top; Android back then belongs to that screen. */
   focused?: boolean;
+  /** Reports whether the editor has unsaved edits (including uncommitted text in a focused set row). */
+  onUnsavedChange?: (unsaved: boolean) => void;
+  /** Exposes the guarded cancel flow so route-level leave prevention (iOS swipe-back) can invoke it. */
+  cancelRef?: RefObject<GuardedCancel | null>;
 }
 
 const hasCompletedSet = (d: EditDraft) =>
   d.exercises.some((e) => e.sets.some((x) => x.completedAt !== null && hasRequiredValues(e.type, x)));
 
 /** Edits a saved workout on a copy (#23): sets, adding and removing exercises and sets. «Lagre» writes it all at once. */
-export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExercises, onSave, onClose, focused = true }: Props) {
+export function WorkoutEditScreen({
+  workout,
+  newId,
+  now,
+  takePicked,
+  onAddExercises,
+  onSave,
+  onClose,
+  focused = true,
+  onUnsavedChange,
+  cancelRef,
+}: Props) {
   const { t } = useTranslation('workout');
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -60,9 +76,26 @@ export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExerci
   const draftRef = useRef(draft);
   const initialDraft = useRef(draft);
   const [dirty, setDirty] = useState(false);
+  const dirtyRowsRef = useRef(new Set<string>());
+  const [dirtyRowCount, setDirtyRowCount] = useState(0);
   const flushers = useRef(new Map<string, () => boolean>());
   // A second tap on «Lagre» before the screen closes must not save again.
   const saving = useRef(false);
+  // Prevents opening a second discard dialog if back/swipe fires while one is already open.
+  const confirming = useRef(false);
+
+  const hasUnsaved = dirty || dirtyRowCount > 0;
+  useEffect(() => {
+    onUnsavedChange?.(hasUnsaved);
+  }, [hasUnsaved, onUnsavedChange]);
+
+  const setRowDirty = useCallback((setId: string, isDirty: boolean) => {
+    const had = dirtyRowsRef.current.has(setId);
+    if (had === isDirty) return;
+    if (isDirty) dirtyRowsRef.current.add(setId);
+    else dirtyRowsRef.current.delete(setId);
+    setDirtyRowCount(dirtyRowsRef.current.size);
+  }, []);
 
   const update = useCallback((fn: (d: EditDraft) => EditDraft) => {
     if (!draftRef.current) return;
@@ -84,22 +117,37 @@ export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExerci
     [update, newId],
   );
 
-  const cancel = useCallback(() => {
-    // Text still being typed in a field is not in the draft yet: commit it first, so leaving
-    // never throws it away unasked. A value that cannot be committed counts as a change too.
-    let committed = true;
-    for (const flush of flushers.current.values()) committed = flush() && committed;
-    if (!dirty && committed && draftRef.current === initialDraft.current) return onClose();
-    void confirm({
-      title: t('edit.discardTitle'),
-      message: t('edit.discardMessage'),
-      confirmLabel: t('edit.discard'),
-      cancelLabel: t('edit.keepEditing'),
-      destructive: true,
-    }).then((confirmed) => {
-      if (confirmed) onClose();
-    });
-  }, [dirty, onClose, t]);
+  const cancel = useCallback(
+    (proceed?: () => void) => {
+      const finishClose = proceed ?? onClose;
+      // Text still being typed in a field is not in the draft yet: commit it first, so leaving
+      // never throws it away unasked. A value that cannot be committed counts as a change too.
+      let committed = true;
+      for (const flush of flushers.current.values()) committed = flush() && committed;
+      if (!dirty && committed && draftRef.current === initialDraft.current) return finishClose();
+      if (confirming.current) return;
+      confirming.current = true;
+      void confirm({
+        title: t('edit.discardTitle'),
+        message: t('edit.discardMessage'),
+        confirmLabel: t('edit.discard'),
+        cancelLabel: t('edit.keepEditing'),
+        destructive: true,
+      }).then((confirmed) => {
+        confirming.current = false;
+        if (confirmed) finishClose();
+      });
+    },
+    [dirty, onClose, t],
+  );
+
+  useEffect(() => {
+    if (!cancelRef) return;
+    cancelRef.current = cancel;
+    return () => {
+      cancelRef.current = null;
+    };
+  }, [cancel, cancelRef]);
 
   // Android back (button or gesture) asks before throwing edits away, like «Avbryt».
   useEffect(() => {
@@ -152,7 +200,7 @@ export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExerci
     <DismissKeyboard>
       <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <View style={styles.header}>
-          <Pressable onPress={cancel} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
+          <Pressable onPress={() => cancel()} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
             <Text style={styles.link}>{t('set.cancel')}</Text>
           </Pressable>
           <Text style={styles.headerTitle} numberOfLines={1}>
@@ -169,34 +217,37 @@ export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExerci
             <Text style={[styles.link, styles.save, !canSave && styles.saveDisabled]}>{t('edit.save')}</Text>
           </Pressable>
         </View>
-        <ScrollView style={styles.flex} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-          <VisibilityPicker
-            value={draft.visibility}
-            onChange={(visibility) => update((d) => changeDraftVisibility(d, visibility))}
-          />
-          {draft.exercises.map((e) => (
-            <EditExerciseCard
-              key={e.id}
-              item={e}
-              styles={styles}
-              onChangeSet={(setId, values, completed) => {
-                update((d) => changeDraftSet(d, setId, values, completed, now()));
-                return ok();
-              }}
-              onAddSet={() => update((d) => addDraftSet(d, e.id, newId(), now()))}
-              onDeleteSet={(setId) => update((d) => removeDraftSet(d, setId))}
-              onRemove={() => update((d) => removeDraftExercise(d, e.id))}
-              onChangeNotes={(notes) => update((d) => changeDraftNotes(d, e.id, notes))}
-              registerFlush={(setId, flush) => {
-                if (flush) flushers.current.set(setId, flush);
-                else flushers.current.delete(setId);
-              }}
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView style={styles.flex} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+            <VisibilityPicker
+              value={draft.visibility}
+              onChange={(visibility) => update((d) => changeDraftVisibility(d, visibility))}
             />
-          ))}
-          <Pressable style={({ pressed }) => [styles.addButton, pressed && styles.pressedSoft]} onPress={() => onAddExercises(draft.exercises.map((e) => e.exerciseId))}>
-            <Text style={styles.addText}>{t('active.addExercises')}</Text>
-          </Pressable>
-        </ScrollView>
+            {draft.exercises.map((e) => (
+              <EditExerciseCard
+                key={e.id}
+                item={e}
+                styles={styles}
+                onChangeSet={(setId, values, completed) => {
+                  update((d) => changeDraftSet(d, setId, values, completed, now()));
+                  return ok();
+                }}
+                onAddSet={() => update((d) => addDraftSet(d, e.id, newId(), now()))}
+                onDeleteSet={(setId) => update((d) => removeDraftSet(d, setId))}
+                onRemove={() => update((d) => removeDraftExercise(d, e.id))}
+                onChangeNotes={(notes) => update((d) => changeDraftNotes(d, e.id, notes))}
+                onSetDirty={setRowDirty}
+                registerFlush={(setId, flush) => {
+                  if (flush) flushers.current.set(setId, flush);
+                  else flushers.current.delete(setId);
+                }}
+              />
+            ))}
+            <Pressable style={({ pressed }) => [styles.addButton, pressed && styles.pressedSoft]} onPress={() => onAddExercises(draft.exercises.map((e) => e.exerciseId))}>
+              <Text style={styles.addText}>{t('active.addExercises')}</Text>
+            </Pressable>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </DismissKeyboard>
   );
@@ -210,10 +261,11 @@ interface CardProps {
   onDeleteSet: (setId: string) => void;
   onRemove: () => void;
   onChangeNotes: (notes: string) => void;
+  onSetDirty: (setId: string, isDirty: boolean) => void;
   registerFlush: (setId: string, flush: (() => boolean) | null) => void;
 }
 
-function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, onRemove, onChangeNotes, registerFlush }: CardProps) {
+function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, onRemove, onChangeNotes, onSetDirty, registerFlush }: CardProps) {
   const { t } = useTranslation('workout');
   const { colors } = useTheme();
   const { weightUnit } = usePreferences().preferences;
@@ -268,6 +320,7 @@ function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, on
           canDelete={item.sets.length > 1}
           onChange={(values, completed) => onChangeSet(set.id, values, completed)}
           onDelete={() => onDeleteSet(set.id)}
+          onDirtyChange={(isDirty) => onSetDirty(set.id, isDirty)}
           registerFlush={(flush) => registerFlush(set.id, flush)}
         />
         </Animated.View>

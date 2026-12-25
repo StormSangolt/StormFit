@@ -273,6 +273,15 @@ describe('rest alarm and notification permission (review findings)', () => {
     await createNotificationAlarm(api, text).schedule(T0);
     expect(scheduled[0]).toEqual({ channelId: 'rest-timer' });
   });
+
+  it('Given an iPhone, when the alarm is scheduled, then no Android channel is made or used (#301)', async () => {
+    const createChannel = jest.fn(() => Promise.resolve());
+    const { api, phone, scheduled } = fakePhone({ isAndroid: false, createChannel });
+    phone.granted = true;
+    expect(await createNotificationAlarm(api, text).schedule(T0)).toBe('n1');
+    expect(createChannel).not.toHaveBeenCalled();
+    expect(scheduled[0]).toEqual({ channelId: undefined });
+  });
 });
 
 describe('rest picker marks exactly one choice', () => {
