@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react-native';
-import { Platform, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { useSheetInsets } from '@/lib/ui';
+import { ScreenSafeArea, useSheetInsets } from '@/lib/ui';
 
 function Probe() {
   const { top, bottom } = useSheetInsets();
@@ -24,5 +24,31 @@ describe('Room for the notch and home indicator in sheets (#301)', () => {
       </SafeAreaInsetsContext.Provider>,
     );
     expect(screen.getByTestId('insets').props.children).toBe(expected);
+  });
+});
+
+describe('Room for the status bar and navigation bar on a screen', () => {
+  let platform: jest.ReplaceProperty<typeof Platform.OS> | undefined;
+  afterEach(() => platform?.restore());
+
+  const paddingOnAndroid = async (edges: ('top' | 'bottom')[], style: object) => {
+    platform = jest.replaceProperty(Platform, 'OS', 'android');
+    await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 54, right: 0, bottom: 24, left: 0 }}>
+        <ScreenSafeArea edges={edges} style={style}>
+          <Text testID="content">Hei</Text>
+        </ScreenSafeArea>
+      </SafeAreaInsetsContext.Provider>,
+    );
+    const { paddingTop, paddingBottom } = StyleSheet.flatten(screen.getByTestId('content').parent!.props.style);
+    return [paddingTop, paddingBottom];
+  };
+
+  it('Given Android, when a screen is drawn the first time, then its content is already below the status bar', async () => {
+    expect(await paddingOnAndroid(['top', 'bottom'], { flex: 1 })).toEqual([54, 24]);
+  });
+
+  it('Given a screen with its own padding and only the top edge, when it is drawn on Android, then the inset is added at the top only', async () => {
+    expect(await paddingOnAndroid(['top'], { padding: 20, paddingBottom: 0 })).toEqual([74, 0]);
   });
 });

@@ -2,12 +2,11 @@
 import { type RefObject, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { attempt, ok, type Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import type { RepositoryDeps } from '@/modules/workout';
-import { ConfirmDialog, ShakeView } from '@/lib/ui';
+import { ConfirmDialog, ScreenSafeArea, ShakeView } from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 
 import { HEVY_IMPORT_ERRORS } from './errors';
@@ -200,7 +199,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutin
     ) : null;
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+    <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{t('title')}</Text>
         <View style={styles.card}>
@@ -334,7 +333,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutin
           onCancel={() => setPendingDiscard(null)}
         />
       ) : null}
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

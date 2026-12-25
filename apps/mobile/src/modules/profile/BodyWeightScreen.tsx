@@ -4,7 +4,6 @@ import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import type { RepositoryDeps } from '@/lib/deps';
@@ -13,7 +12,7 @@ import { safeBack } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, MetricRow, ShakeView } from '@/lib/ui';
+import { confirm, DismissKeyboard, MetricRow, ScreenSafeArea, ShakeView } from '@/lib/ui';
 import { displayWeightToKg, kgToDisplayWeight, type WeightUnit } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
 import { TrendChart } from '@/modules/stats';
@@ -223,7 +222,7 @@ export function BodyWeightScreen({ deps }: Props) {
 
   return (
     <DismissKeyboard>
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
         <View style={styles.topBar}>
           <Pressable
             accessibilityRole="button"
@@ -266,7 +265,7 @@ export function BodyWeightScreen({ deps }: Props) {
           )}
           contentContainerStyle={styles.content}
         />
-      </SafeAreaView>
+      </ScreenSafeArea>
     </DismissKeyboard>
   );
 }

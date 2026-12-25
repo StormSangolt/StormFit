@@ -1,12 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { safePush } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase';
 import { spacing, type ThemeColors, TOUCH_TARGET, useTheme } from '@/lib/theme';
-import { Button } from '@/lib/ui';
+import { Button, ScreenSafeArea } from '@/lib/ui';
 import { useAuth } from '@/modules/auth';
 import { FeedList, loadFeed } from '@/modules/social';
 
@@ -24,7 +23,7 @@ export default function HomeScreen() {
     </View>
   );
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <ScreenSafeArea style={styles.container} edges={['top']}>
       <View style={styles.topBar}>
         <Text style={styles.title}>{t('tabs.home')}</Text>
         {/* An offline-mode build has no server to search. */}
@@ -49,7 +48,7 @@ export default function HomeScreen() {
           onOpenWorkout={(id) => safePush({ pathname: '/feed/[id]', params: { id } })}
         />
       )}
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

@@ -3,11 +3,10 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Result } from '@/lib/result';
 import { radius, spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { Button, ClearableTextInput, ListRow, ScreenHeader } from '@/lib/ui';
+import { Button, ClearableTextInput, ListRow, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
 
 import { LoadFailed } from './LoadFailed';
 import { ProfileAvatar } from './ProfileAvatar';
@@ -84,7 +83,7 @@ export function UserSearchScreen({ search, requestCount, ownId, onOpenRequests, 
   } else empty = <Text style={[styles.hint, { color: colors.textMuted }]}>{t('search.empty', { query })}</Text>;
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top']}>
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top']}>
       <ScreenHeader title={t('search.title')} left={<Button label={t('back')} variant="text" size="small" onPress={onBack} />} />
       <View style={styles.searchRow}>
         <ClearableTextInput
@@ -131,7 +130,7 @@ export function UserSearchScreen({ search, requestCount, ownId, onOpenRequests, 
           );
         }}
       />
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

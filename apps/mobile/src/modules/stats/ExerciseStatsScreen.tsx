@@ -2,10 +2,10 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { usePreferences } from "@/lib/preferences";
 import { radius, spacing, type ThemeColors, useTheme } from "@/lib/theme";
+import { ScreenSafeArea } from "@/lib/ui";
 import { kgToDisplayWeight } from "@/lib/weight";
 
 import { ExerciseProgressCard } from "./ExerciseProgressCard";
@@ -40,7 +40,7 @@ export function ExerciseStatsScreen({
   const weight = (v: number) => t("weight", { value: number.format(v), unit });
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+    <ScreenSafeArea style={styles.screen} edges={["top", "bottom"]}>
       <View style={styles.header}>
         <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button">
           <Text style={styles.link}>{t("back")}</Text>
@@ -97,7 +97,7 @@ export function ExerciseStatsScreen({
       ) : (
         <Text style={styles.note}>{t("notFound")}</Text>
       )}
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

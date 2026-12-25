@@ -1,12 +1,13 @@
 /** Safe-area helpers that work inside React Native Modals on iOS and in tests without a root provider. */
 import { type ReactNode, useContext } from 'react';
-import { Dimensions, Platform } from 'react-native';
+import { Dimensions, Platform, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import {
   type EdgeInsets,
   initialWindowMetrics,
   type Metrics,
   SafeAreaInsetsContext,
   SafeAreaProvider,
+  SafeAreaView,
 } from 'react-native-safe-area-context';
 
 const ZERO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -35,4 +36,46 @@ export function ModalSafeArea({ children }: { children: ReactNode }) {
     insets: parentInsets ?? ZERO_INSETS,
   };
   return <SafeAreaProvider initialMetrics={initialWindowMetrics ?? fallbackMetrics}>{children}</SafeAreaProvider>;
+}
+
+/**
+ * The outermost view of a screen, clear of the status bar and the navigation bar. On Android `SafeAreaView` gets its
+ * insets only after the first layout, so the content is drawn under the status bar and then jumps down; the insets
+ * from the root provider are there from the start. iOS keeps `SafeAreaView`, which also measures modal cards right.
+ * Not for content inside a `Modal`: that window has insets of its own.
+ */
+export function ScreenSafeArea({
+  edges,
+  style,
+  children,
+}: {
+  edges: readonly ('top' | 'bottom')[];
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const insets = useSafeInsets();
+  if (Platform.OS !== 'android') {
+    return (
+      <SafeAreaView style={style} edges={edges}>
+        {children}
+      </SafeAreaView>
+    );
+  }
+  // Like SafeAreaView, the insets come on top of the padding the screen has itself.
+  const own = StyleSheet.flatten(style) ?? {};
+  const room = (side: 'top' | 'bottom', padding: ViewStyle['padding']) =>
+    (typeof padding === 'number' ? padding : 0) + (edges.includes(side) ? insets[side] : 0);
+  return (
+    <View
+      style={[
+        own,
+        {
+          paddingTop: room('top', own.paddingTop ?? own.paddingVertical ?? own.padding),
+          paddingBottom: room('bottom', own.paddingBottom ?? own.paddingVertical ?? own.padding),
+        },
+      ]}
+    >
+      {children}
+    </View>
+  );
 }

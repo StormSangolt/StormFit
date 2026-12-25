@@ -3,11 +3,10 @@ import { SymbolView } from 'expo-symbols';
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import { radius, spacing, type ThemeColors, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { AppModal, Button, Chip, ClearableTextInput, DismissKeyboard, ListRow, ModalSafeArea, ScreenHeader } from '@/lib/ui';
+import { AppModal, Button, Chip, ClearableTextInput, DismissKeyboard, ListRow, ModalSafeArea, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
 
 import { CreateExerciseForm } from './CreateExerciseForm';
 import type { CreateExerciseDeps } from './customExerciseStorage';
@@ -294,7 +293,7 @@ export function ExercisePickerScreen({ onConfirm, onCancel, ...list }: Props) {
 
   return (
     <DismissKeyboard>
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
         <ExercisePickerList
           {...list}
           renderHeader={(newButton) => (
@@ -319,7 +318,7 @@ export function ExercisePickerScreen({ onConfirm, onCancel, ...list }: Props) {
             />
           </View>
         )}
-      </SafeAreaView>
+      </ScreenSafeArea>
     </DismissKeyboard>
   );
 }

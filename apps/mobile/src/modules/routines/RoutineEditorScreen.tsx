@@ -3,12 +3,11 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from 'react-i18next';
 import { BackHandler, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { AppModal, ClearableTextInput, ConfirmDialog, DismissKeyboard, ShakeView, ModalSafeArea } from '@/lib/ui';
+import { AppModal, ClearableTextInput, ConfirmDialog, DismissKeyboard, ModalSafeArea, ScreenSafeArea, ShakeView } from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { ExerciseArtwork, ExerciseDetailScreen, ExercisePickerList, ExercisePickerScreen, getExerciseListItem } from '@/modules/exercises';
 import {
@@ -237,7 +236,7 @@ export function RoutineEditorScreen({
 
   return (
     <DismissKeyboard>
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <Pressable onPress={() => cancel()} hitSlop={12}>
             <Text style={styles.link}>{t('editor.cancel')}</Text>
@@ -440,7 +439,7 @@ export function RoutineEditorScreen({
             onCancel={() => setPendingDiscard(null)}
           />
         ) : null}
-      </SafeAreaView>
+      </ScreenSafeArea>
     </DismissKeyboard>
   );
 }

@@ -3,12 +3,11 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, EmptyState, NORMAL_MS, SegmentedControl } from '@/lib/ui';
+import { ClearableTextInput, EmptyState, NORMAL_MS, ScreenSafeArea, SegmentedControl } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
@@ -122,7 +121,7 @@ export function StatsScreen({
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+    <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button">
           <Text style={styles.link}>{t('back')}</Text>
@@ -282,7 +281,7 @@ export function StatsScreen({
           );
         }}
       />
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

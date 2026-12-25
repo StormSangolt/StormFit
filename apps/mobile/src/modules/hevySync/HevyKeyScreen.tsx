@@ -5,11 +5,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Result } from '@/lib/result';
 import { radius, spacing, typography, useTheme } from '@/lib/theme';
-import { Button, confirm, ScreenHeader } from '@/lib/ui';
+import { Button, confirm, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
 
 import { HEVY_SYNC_ERRORS } from './errors';
 import type { HevyStatus } from './hevyStatus';
@@ -147,7 +146,7 @@ export function HevyKeyScreen({ api, onClose }: Props) {
   };
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
       <ScreenHeader title={t('title')} left={<Button variant="text" size="small" label={t('back')} onPress={onClose} />} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={[typography.body, { color: colors.textMuted }]}>{t('intro')}</Text>
@@ -214,7 +213,7 @@ export function HevyKeyScreen({ api, onClose }: Props) {
           <Button testID="hevy-key-retry" variant="text" label={t('retry')} onPress={retry} disabled={busy} />
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

@@ -3,12 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { SetKind, Visibility } from '@/db/schema';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS } from '@/lib/ui';
+import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS, ScreenSafeArea } from '@/lib/ui';
 
 import { ActiveWorkoutHeader } from './ActiveWorkoutHeader';
 import { applySetChange } from './applySetChange';
@@ -378,7 +377,7 @@ export function ActiveWorkoutScreen({
   return (
     // iOS only: on Android the wrapper would take the drag from the list while the keypad is open (#163).
     <DismissKeyboard active={Platform.OS === 'ios' && keypad !== null} onDismiss={dismissKeypad}>
-      <SafeAreaView style={[styles.screen, { backgroundColor: themeColors.background }]} edges={['top', 'bottom']}>
+      <ScreenSafeArea style={[styles.screen, { backgroundColor: themeColors.background }]} edges={['top', 'bottom']}>
         <ActiveWorkoutHeader workout={workout} onMinimize={handleMinimize} onFinish={confirmFinish} />
 
         <KeyboardAvoidingView
@@ -496,7 +495,7 @@ export function ActiveWorkoutScreen({
             onClose={() => setSetKindFor(null)}
           />
         )}
-      </SafeAreaView>
+      </ScreenSafeArea>
     </DismissKeyboard>
   );
 }

@@ -2,11 +2,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Result } from '@/lib/result';
 import { spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { Button, EmptyState, ScreenHeader } from '@/lib/ui';
+import { Button, EmptyState, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
 
 import { errorText } from './errorText';
 import type { FollowState } from './follows';
@@ -68,7 +67,7 @@ export function FollowRequestsScreen({ load, onAccept, onDecline, onOpen, onBack
   }
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
       <ScreenHeader title={t('requests.title')} left={<Button label={t('back')} variant="text" size="small" onPress={onBack} />} />
       <FlatList
         style={styles.flex}
@@ -99,7 +98,7 @@ export function FollowRequestsScreen({ load, onAccept, onDecline, onOpen, onBack
           {errorText(t, failedCode)}
         </Text>
       ) : null}
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

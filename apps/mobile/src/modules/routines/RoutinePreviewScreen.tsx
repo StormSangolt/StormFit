@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ExerciseArtwork } from '@/modules/exercises';
-import { PressableScale } from '@/lib/ui';
+import { PressableScale, ScreenSafeArea } from '@/lib/ui';
 
 import type { RoutineView } from './routineStorage';
 import { TemplateBadge } from './TemplateBadge';
@@ -25,7 +24,7 @@ export function RoutinePreviewScreen({ routine, onStart, onEdit, onClose, onOpen
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+    <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable onPress={onClose} hitSlop={12}>
           <Text style={styles.link}>{t('preview.close')}</Text>
@@ -67,7 +66,7 @@ export function RoutinePreviewScreen({ routine, onStart, onEdit, onClose, onOpen
       >
         <Text style={styles.startText}>{t('start')}</Text>
       </PressableScale>
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

@@ -3,12 +3,11 @@ import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm } from '@/lib/ui';
+import { confirm, ScreenSafeArea } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -49,7 +48,7 @@ export function WorkoutDetailScreen({
 
   if (!workout) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <Pressable onPress={onBack} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
             <Text style={styles.link}>{t('detail.back')}</Text>
@@ -58,7 +57,7 @@ export function WorkoutDetailScreen({
         <View style={styles.centered}>
           <Text style={styles.empty}>{t('detail.notFound')}</Text>
         </View>
-      </SafeAreaView>
+      </ScreenSafeArea>
     );
   }
 
@@ -84,7 +83,7 @@ export function WorkoutDetailScreen({
     });
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+    <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable onPress={onBack} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
           <Text style={styles.link}>{t('detail.back')}</Text>
@@ -196,7 +195,7 @@ export function WorkoutDetailScreen({
           );
         })}
       </ScrollView>
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

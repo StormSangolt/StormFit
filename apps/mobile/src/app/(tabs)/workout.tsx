@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PauseWhenHidden } from '@/db/PauseWhenHidden';
 import { useDbQuery } from '@/db/useDbQuery';
@@ -24,7 +23,7 @@ import {
   templateToRoutineDraft,
 } from '@/modules/routines';
 import { getActiveWorkoutId, UndoBar } from '@/modules/workout';
-import { PressableScale } from '@/lib/ui';
+import { PressableScale, ScreenSafeArea } from '@/lib/ui';
 
 export default function WorkoutTab() {
   return (
@@ -101,7 +100,7 @@ function WorkoutTabContent() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <ScreenSafeArea style={styles.screen} edges={['top']}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
         <View style={styles.header}>
           <Text style={styles.kicker}>{t('trainingHomeKicker')}</Text>
@@ -159,7 +158,7 @@ function WorkoutTabContent() {
           onDismiss={dismissAdded}
         />
       ) : null}
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 
