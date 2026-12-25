@@ -203,6 +203,7 @@ Types: ExerciseHeadline, ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, Exe
 - `periods.ts` Stats periods and time buckets: resolves a period to a date range and picks day, week, month or quarter buckets.
 - `prMarks.ts` Pure: which sets in the active workout are personal records, using the rules in records.ts.
 - `records.ts` Pure personal-record detection while logging sets and for a finished workout, against a running baseline.
+- `useCrossFade.ts` Fades old content out while new content fades in; with «reduce motion» the content is simply swapped (#214).
 - `workoutsInRange.ts` Finished workouts started in a date range, read from local SQLite (only the range, not the whole history).
 
 ## modules/sync

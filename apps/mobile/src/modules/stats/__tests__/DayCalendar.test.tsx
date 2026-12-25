@@ -3,7 +3,7 @@ import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 import { usePanGesture } from 'react-native-gesture-handler';
-import { withSpring } from 'react-native-reanimated';
+import { useReducedMotion, withSpring } from 'react-native-reanimated';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, PreferencesProvider } from '@/lib/preferences';
@@ -95,6 +95,21 @@ describe('DayCalendar: swipe between months (#214)', () => {
     await release(-120);
     expect(title()).toBe('Desember 2026 ▾');
     expect(screen.queryByTestId('day-calendar-next-page', { includeHiddenElements: true })).toBeNull();
+  });
+
+  test.each([
+    ['off', false, true],
+    ['on', true, false],
+  ])('Given «reduce motion» is %s, when I go from days to months, then the content fades only if motion is allowed', async (_, reduced, fades) => {
+    jest.mocked(useReducedMotion).mockReturnValue(reduced);
+    try {
+      await open({ value: new Date(2026, 9, 1) });
+      await fireEvent.press(screen.getByTestId('day-calendar-title'));
+      const { entering, exiting } = screen.getByTestId('day-calendar-months').props;
+      expect([entering !== undefined, exiting !== undefined]).toEqual([fades, fades]);
+    } finally {
+      jest.mocked(useReducedMotion).mockReturnValue(false);
+    }
   });
 
   test('Given I swiped to September, when I tap the 9th, then 9 September is chosen, and the hidden months are not read aloud', async () => {

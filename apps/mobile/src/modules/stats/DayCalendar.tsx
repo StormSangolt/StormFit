@@ -8,7 +8,9 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { buildMonthGrid, localDateKey, monthWeeks } from '@/lib/monthGrid';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { LIST_ENTERING, LIST_EXITING, useMonthPager } from '@/lib/ui';
+import { useMonthPager } from '@/lib/ui';
+
+import { useCrossFade } from './useCrossFade';
 
 const COLUMNS = 7;
 const ROW_HEIGHT = 44;
@@ -31,6 +33,7 @@ const monthNumber = (date: Date) => date.getFullYear() * 12 + date.getMonth();
 export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onPick }: Props) {
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
+  const crossFade = useCrossFade();
   const styles = useMemo(() => createStyles(colors), [colors]);
   /** Shown month as year × 12 + month, so stepping never has to handle the turn of the year. */
   const [shown, setShown] = useState(() => monthNumber(value));
@@ -131,7 +134,7 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
 
       <View style={styles.body}>
         {choosingMonth ? (
-          <Animated.View key="months" entering={LIST_ENTERING} exiting={LIST_EXITING} style={styles.months}>
+          <Animated.View key="months" testID="day-calendar-months" {...crossFade} style={styles.months}>
             {Array.from({ length: 12 }, (_, index) => {
               const number = year * 12 + index;
               const disabled = number < firstMonth || number > lastMonth;
@@ -158,7 +161,7 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
             })}
           </Animated.View>
         ) : (
-          <Animated.View key="days" entering={LIST_ENTERING} exiting={LIST_EXITING}>
+          <Animated.View key="days" {...crossFade}>
             <View style={styles.week}>
               {Array.from({ length: COLUMNS }, (_, index) => (
                 // 2026-01-05 is a Monday.
