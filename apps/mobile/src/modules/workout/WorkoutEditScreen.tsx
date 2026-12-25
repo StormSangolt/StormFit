@@ -297,7 +297,6 @@ function EditExerciseCard({ item, styles, onChangeSet, onAddSet, onDeleteSet, on
         onChangeText={onChangeNotes}
       />
       <View style={styles.headRow}>
-        <View style={styles.headRemove} />
         <Text style={[styles.head, styles.headIndex]}>{t('set.header')}</Text>
         <View style={styles.headPrevious} />
         {fields.map((f) => (
@@ -363,7 +362,6 @@ function createStyles(colors: ThemeColors) {
     headIndex: { width: 38 },
     headPrevious: { width: 56 },
     headCheck: { width: 36 },
-    headRemove: { width: 20 },
     addSet: {
       marginTop: 8,
       minHeight: 42,

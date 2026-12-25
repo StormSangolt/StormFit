@@ -95,6 +95,7 @@ function Choice({ label, selected, onPress, styles }: { label: string; selected:
       style={[styles.choice, selected && styles.choiceOn]}
       onPress={onPress}
       accessibilityRole="radio"
+      accessibilityLabel={label} // without the hidden ✓
       accessibilityState={{ selected }}
     >
       {/* The ✓ always takes its space, so the buttons never move when one is picked. */}

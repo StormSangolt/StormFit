@@ -340,6 +340,7 @@ Types: Db, AppDb
 - `ui/useDragRelease.ts` Vertical drag with a rubber band past the edge and a spring that keeps the thumb's speed on release (#39).
 - `ui/useShake.ts` —
 - `useLeaveGuard.ts` Lets a route with unsaved edits ask before iOS swipe-back or pull-down removes it (#301).
+- `useScreenFocus.ts` Runs an effect while the screen is in focus.
 - `useToday.ts` Hook: the current local day for screens that stay open, rolling over at midnight and when the app comes back.
 - `uuidv5.ts` Name-based UUIDs (RFC 9562 version 5, SHA-1): the same namespace and name always give the same UUID.
 - `weight.ts` Supported weight display/input units.

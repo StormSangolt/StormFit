@@ -55,7 +55,7 @@ export function RoutineMenu({ routineName, onEdit, onDelete, onClose }: Props) {
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     root: { flex: 1 },
-    backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlayTint },
+    backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.backdrop },
     sheet: {
       backgroundColor: colors.surface,
       borderTopLeftRadius: radius.xl,

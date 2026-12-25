@@ -368,7 +368,7 @@ const createStyles = (colors: ThemeColors) =>
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: colors.overlayTint,
+    backgroundColor: colors.backdrop,
   },
   sheetArea: {
     flex: 1,

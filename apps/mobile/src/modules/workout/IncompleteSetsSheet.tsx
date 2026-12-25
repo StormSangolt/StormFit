@@ -231,7 +231,7 @@ function IncompleteSetRow({
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
   root: { flex: 1 },
-  tint: { backgroundColor: colors.overlayTint },
+  tint: { backgroundColor: colors.backdrop },
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheetArea: { flex: 1, justifyContent: 'flex-end' },
   sheet: {

@@ -354,7 +354,6 @@ export const ExerciseCard = memo(
               <Text style={styles.suggestionText}>{t('set.suggestedFrom', { name: suggestion.fromName })}</Text>
             ) : null}
             <View style={styles.headRow}>
-              <View style={styles.headRemove} />
               <Text style={[styles.head, styles.headIndex]} numberOfLines={1}>{t('set.header')}</Text>
               <Text style={[styles.head, styles.headPrevious]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 {t('set.previous')}
@@ -449,7 +448,6 @@ const createStyles = (colors: ThemeColors) =>
     headIndex: { width: 38 },
     headPrevious: { width: 56, fontSize: 10, textAlign: 'center' },
     headCheck: { width: 36 },
-    headRemove: { width: 20 },
     addSet: {
       marginTop: 8,
       minHeight: 42,
