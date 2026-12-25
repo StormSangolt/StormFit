@@ -160,6 +160,52 @@ describe('App keypad in the active workout (#48)', () => {
     expect(focusSpy).toHaveBeenCalledTimes(2);
   });
 
+  const spyOnFocus = () => {
+    const focused: (string | undefined)[] = [];
+    jest.spyOn(TextInput.prototype, 'focus').mockImplementation(function (this: { props: { testID?: string } }) {
+      focused.push(this.props.testID);
+    });
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+    return { focused, dismiss };
+  };
+  // Index 0 is the column header «✓»; the set rows follow.
+  const tick = async (row: number) => {
+    await fireEvent.press(screen.getAllByText('✓')[row]!);
+  };
+
+  test('Given the keypad is open, when I tick the set, then the cursor goes to the first field of the next set (#300)', async () => {
+    const { focused, dismiss } = spyOnFocus();
+    await renderScreen();
+    await focus('set-input-s1-reps');
+
+    await tick(1);
+
+    expect(focused).toEqual(['set-input-s2-weight']);
+    expect(dismiss).not.toHaveBeenCalled();
+  });
+
+  test('Given the keypad is open, when I tick the last set, then the keypad closes (#300)', async () => {
+    const { focused, dismiss } = spyOnFocus();
+    await renderScreen();
+    await focus('set-input-s2-reps');
+
+    await tick(2);
+
+    expect(focused).toEqual([]);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('Given the keypad is open, when I untick a set, then the cursor stays (#300)', async () => {
+    const { focused } = spyOnFocus();
+    await renderScreen();
+    await tick(1);
+    await focus('set-input-s1-reps');
+
+    await tick(1);
+
+    expect(focused).toEqual([]);
+  });
+
   test('Given a value typed on the keypad, when the field loses focus, then the set is saved as before and the keypad closes', async () => {
     const onChangeSet = await renderScreen();
 
