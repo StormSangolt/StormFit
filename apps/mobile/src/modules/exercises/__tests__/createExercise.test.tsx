@@ -79,6 +79,45 @@ describe('#26 create an exercise from the picker', () => {
     expect(screen.getByLabelText('Navn på øvelsen').props.value).toBe('Belt squat');
   });
 
+  describe('leaving the form (#320)', () => {
+    const openForm = async () => {
+      await render(
+        <I18nextProvider i18n={i18n}>
+          <ExercisePickerScreen db={db} userId={USER} createDeps={deps} onConfirm={jest.fn()} onCancel={jest.fn()} />
+        </I18nextProvider>,
+      );
+      await fireEvent.press(screen.getByRole('button', { name: 'Ny øvelse' }));
+    };
+    const nameField = () => screen.queryByPlaceholderText('Navn på øvelsen');
+    const androidBack = () => fireEvent(screen.getByTestId('create-exercise-modal'), 'requestClose');
+
+    it('Given nothing filled in, when I press back, then the form closes without asking', async () => {
+      await openForm();
+      await androidBack();
+      expect(nameField()).toBeNull();
+    });
+
+    it('Given a name, when I press back, then I am asked, and the name is kept if I go on editing', async () => {
+      await openForm();
+      await fireEvent.changeText(nameField()!, 'Belt Squat');
+      await androidBack();
+      expect(screen.getByText('Forkaste øvelsen?')).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByText('Fortsett å redigere'));
+      expect(nameField()!.props.value).toBe('Belt Squat');
+    });
+
+    it('Given a name, when I tap «Avbryt» and «Forkast», then the form closes and nothing is saved', async () => {
+      await openForm();
+      await fireEvent.changeText(nameField()!, 'Belt Squat');
+      await fireEvent.press(screen.getAllByText('Avbryt').at(-1)!);
+      await fireEvent.press(screen.getByText('Forkast'));
+
+      expect(nameField()).toBeNull();
+      expect(names(db)).not.toContain('Belt Squat');
+    });
+  });
+
   it('Given a filter hides every hit, when I clear the filters, then the exercise is shown instead of creating it again (#225)', async () => {
     createCustomExercise(deps, USER, { name: 'Belt Squat', type: 'weight_reps', primaryMuscle: 'quadriceps' });
     await render(
