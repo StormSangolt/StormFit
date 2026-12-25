@@ -9,6 +9,7 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ClearableTextInput, EmptyState, NORMAL_MS, SegmentedControl } from '@/lib/ui';
+import { useToday } from '@/lib/useToday';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
 import { formatDuration, type WorkoutView } from '@/modules/workout';
@@ -34,7 +35,6 @@ import { type RangeMuscleStats, summarizeMuscleTraining } from './muscleCounts';
 import { PeriodPicker, type PeriodRange } from './PeriodPicker';
 import { previousDateRange, resolveDateRange, type ResolvedDateRange, type StatsPeriod } from './periods';
 import { TrendChart } from './TrendChart';
-import { useToday } from './useToday';
 
 interface Props {
   /** undefined while the first read is pending: no empty state is shown until then. */

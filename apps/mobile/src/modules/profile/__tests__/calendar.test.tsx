@@ -498,4 +498,30 @@ describe('Workout calendar (#119)', () => {
       expectJanuary2027();
     });
   });
+
+  test('Given CalendarScreen stays open across New Year midnight without backgrounding, when local midnight passes, then the next month unlocks', async () => {
+    clock = new Date(2026, 11, 31, 23, 58, 0);
+    jest.useFakeTimers();
+    try {
+      await render(
+        <I18nextProvider i18n={i18n}>
+          <PreferencesProvider store={createPreferencesStore(memoryStore())}>
+            <CalendarScreen deps={deps} />
+          </PreferencesProvider>
+        </I18nextProvider>,
+      );
+
+      expect(screen.getByTestId('calendar-month-title').props.children).toBe('Desember 2026');
+      expect(screen.getByTestId('calendar-next-month').props.accessibilityState?.disabled).toBe(true);
+
+      clock = new Date(2027, 0, 1, 0, 0, 2);
+      await act(async () => {
+        jest.advanceTimersByTime(3 * 60 * 1000);
+      });
+
+      expect(screen.getByTestId('calendar-next-month').props.accessibilityState?.disabled).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
