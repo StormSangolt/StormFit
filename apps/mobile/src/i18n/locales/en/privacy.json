@@ -4,7 +4,7 @@
   "intro": "This is what StormFit stores about you, where it is kept and what you can do with it.",
   "stored": {
     "title": "What we store",
-    "body": "Account: your email address, an encrypted password, your username, who you follow, who follows you and the language you chose.\n\nTraining: workouts with times, exercises, sets and notes, routines and exercises you create.\n\nBody: body weight, and fat percentage and measurements if you import them.\n\nTheme, weight unit and rest times are stored on your phone only."
+    "body": "Account: your email address, an encrypted password, your username, who you follow, who follows you and the language you chose. If you sign in with Google, your name, the address of your profile picture and your Google id are stored instead of the password.\n\nTraining: workouts with times, exercises, sets and notes, routines and exercises you create.\n\nBody: body weight, and fat percentage and measurements if you import them.\n\nTheme, weight unit and rest times are stored on your phone only."
   },
   "where": {
     "title": "Where it is kept",

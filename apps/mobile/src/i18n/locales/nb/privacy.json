@@ -4,7 +4,7 @@
   "intro": "Her står det hva StormFit lagrer om deg, hvor det ligger, og hva du kan gjøre med det.",
   "stored": {
     "title": "Hva vi lagrer",
-    "body": "Konto: e-postadressen din, et kryptert passord, brukernavnet ditt, hvem du følger, hvem som følger deg, og språket du har valgt.\n\nTrening: økter med tidspunkt, øvelser, sett og notater, rutiner og øvelser du lager selv.\n\nKropp: kroppsvekt, og fettprosent og kroppsmål hvis du importerer dem.\n\nTema, vektenhet og pausetider lagres bare på telefonen."
+    "body": "Konto: e-postadressen din, et kryptert passord, brukernavnet ditt, hvem du følger, hvem som følger deg, og språket du har valgt. Logger du inn med Google, lagres navnet ditt, adressen til profilbildet og Google-id-en din i stedet for passordet.\n\nTrening: økter med tidspunkt, øvelser, sett og notater, rutiner og øvelser du lager selv.\n\nKropp: kroppsvekt, og fettprosent og kroppsmål hvis du importerer dem.\n\nTema, vektenhet og pausetider lagres bare på telefonen."
   },
   "where": {
     "title": "Hvor det ligger",
