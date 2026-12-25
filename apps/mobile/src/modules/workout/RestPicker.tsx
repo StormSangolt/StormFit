@@ -1,13 +1,13 @@
 /** Picker for one exercise's rest time: preset choices, step buttons or off. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
 import type { Result } from '@/lib/result';
-import { DragSheet, PressableScale } from '@/lib/ui';
+import { AppModal, DragSheet, ModalToastHost, PressableScale, useSheetInsets } from '@/lib/ui';
 
 import { formatElapsed } from './format';
 import { applyRestChoice, describeRestSelection, REST_STEP_SEC, restChoices, stepRest } from './restSettings';
@@ -31,17 +31,18 @@ interface Props {
 export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
   const { t } = useTranslation('workout');
   const { colors } = useTheme();
+  const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [selected, setSelected] = useState<number | null>(value);
   const { marked } = describeRestSelection(selected);
   const step = (delta: number) => setSelected((current) => (current === null ? current : stepRest(current, delta)));
   const save = () => applyRestChoice(() => onChange(selected), onClose);
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { paddingTop: insets.top }]}>
         <Pressable testID="rest-backdrop" style={StyleSheet.absoluteFill} onPress={selected === value ? onClose : save} />
-        <DragSheet onDismiss={onClose} style={styles.sheet}>
+        <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(26, insets.bottom + 12) }]}>
           <Text style={styles.title}>{t('rest.pickerTitle')}</Text>
           <Text style={styles.subtitle} numberOfLines={1}>
             {exerciseName}
@@ -82,8 +83,9 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
           </PressableScale>
         </DragSheet>
       </View>
+      <ModalToastHost />
       </GestureHandlerRootView>
-    </Modal>
+    </AppModal>
   );
 }
 
@@ -95,6 +97,7 @@ function Choice({ label, selected, onPress, styles }: { label: string; selected:
       style={[styles.choice, selected && styles.choiceOn]}
       onPress={onPress}
       accessibilityRole="radio"
+      accessibilityLabel={label} // without the hidden ✓
       accessibilityState={{ selected }}
     >
       {/* The ✓ always takes its space, so the buttons never move when one is picked. */}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { buildMonthGrid, localDateKey } from '@/lib/monthGrid';
+import { buildMonthGrid, localDateKey, monthWeeks } from '@/lib/monthGrid';
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
 
 const COLUMNS = 7;
@@ -158,24 +158,28 @@ export function DayCalendar({ value, minimumDate, maximumDate, workoutDates, onP
                     ),
                 )}
               </Svg>
-              {cells.map((cell, index) =>
-                cell === null ? (
-                  <View key={`pad-${index}`} style={styles.cell} />
-                ) : (
-                  <Pressable
-                    key={cell.day}
-                    testID={`day-calendar-day-${cell.day}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={[format.day.format(cell.date), cell.trained && t('dayCalendar.trained')].filter(Boolean).join(', ')}
-                    accessibilityState={{ selected: cell.selected, disabled: cell.disabled }}
-                    disabled={cell.disabled}
-                    onPress={() => onPick(cell.date)}
-                    style={styles.cell}
-                  >
-                    <Text style={[styles.day, cell.selected && styles.daySelected, cell.disabled && styles.disabled]}>{cell.day}</Text>
-                  </Pressable>
-                ),
-              )}
+              {monthWeeks(cells).map((week, row) => (
+                <View key={row} testID="day-calendar-week" style={styles.weekRow}>
+                  {week.map((cell, column) =>
+                    cell === null ? (
+                      <View key={`pad-${column}`} style={styles.cell} />
+                    ) : (
+                      <Pressable
+                        key={cell.day}
+                        testID={`day-calendar-day-${cell.day}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={[format.day.format(cell.date), cell.trained && t('dayCalendar.trained')].filter(Boolean).join(', ')}
+                        accessibilityState={{ selected: cell.selected, disabled: cell.disabled }}
+                        disabled={cell.disabled}
+                        onPress={() => onPick(cell.date)}
+                        style={styles.cell}
+                      >
+                        <Text style={[styles.day, cell.selected && styles.daySelected, cell.disabled && styles.disabled]}>{cell.day}</Text>
+                      </Pressable>
+                    ),
+                  )}
+                </View>
+              ))}
             </View>
           </>
         )}
@@ -226,8 +230,9 @@ const createStyles = (colors: ThemeColors) =>
     body: { height: 24 + ROWS * ROW_HEIGHT },
     week: { flexDirection: 'row', height: 24, alignItems: 'center' },
     weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: colors.textMuted },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', height: ROWS * ROW_HEIGHT, alignContent: 'flex-start' },
-    cell: { width: `${100 / COLUMNS}%`, height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+    grid: { height: ROWS * ROW_HEIGHT },
+    weekRow: { flexDirection: 'row' },
+    cell: { flex: 1, height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
     day: { fontSize: 15, fontWeight: '500', color: colors.text, fontVariant: ['tabular-nums'] },
     daySelected: { color: colors.onPrimary, fontWeight: '700' },
     months: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'space-between' },

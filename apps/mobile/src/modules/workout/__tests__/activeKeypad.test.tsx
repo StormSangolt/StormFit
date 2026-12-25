@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import { Keyboard, TextInput } from 'react-native';
+import { Keyboard, Platform, TextInput } from 'react-native';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
@@ -123,6 +123,33 @@ describe('App keypad in the active workout (#48)', () => {
 
     await press('keypad-plus');
     expect(input('set-input-s1-weight').props.value).toBe('82,5');
+  });
+
+  test.each([
+    ['ios', true],
+    ['android', false],
+  ] as const)('Given %s and the app keypad open, when a touch starts outside, then the screen takes it: %s, so the list still scrolls on Android (#163, #301)', async (os, takes) => {
+    const platform = jest.replaceProperty(Platform, 'OS', os);
+    try {
+      await renderScreen();
+      await focus('set-input-s1-weight');
+      expect(screen.root!.props.onStartShouldSetResponder()).toBe(takes);
+    } finally {
+      platform.restore();
+    }
+  });
+
+  test.each([
+    ['ios', undefined],
+    ['android', 'next'],
+  ] as const)('Given %s, when the app keypad is used, then the field has the return key %s, so iOS adds no button of its own (#301)', async (os, key) => {
+    const platform = jest.replaceProperty(Platform, 'OS', os);
+    try {
+      await renderScreen();
+      expect(input('set-input-s1-weight').props.returnKeyType).toBe(key);
+    } finally {
+      platform.restore();
+    }
   });
 
   test('Given a set in the active workout, when I tap the reps field, then the keypad steps by 1 and typing replaces the value', async () => {
