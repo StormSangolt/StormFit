@@ -319,6 +319,7 @@ Types: Db, AppDb
 - `setRules.ts` The one place for which sets count and how volume is summed, for both JS and SQL.
 - `supabase.ts` —
 - `theme.ts` —
+- `ui/AppModal.tsx` React Native's `Modal`, made safe to open right after another one closes on iOS.
 - `ui/Button.tsx` The app's button: filled for the main action, text only for the rest, in two sizes (#224).
 - `ui/Chip.tsx` The app's chip: a choice that is on or off, or a filter button that opens a list and can be cleared (#224).
 - `ui/ClearableTextInput.tsx` —

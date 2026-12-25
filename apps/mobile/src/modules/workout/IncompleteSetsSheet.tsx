@@ -3,14 +3,14 @@ import { BlurView } from 'expo-blur';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
 import { isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DismissKeyboard, DragSheet, LIST_EXITING, LIST_LAYOUT, ModalToastHost, PressableScale, useSheetInsets } from '@/lib/ui';
+import { AppModal, DismissKeyboard, DragSheet, LIST_EXITING, LIST_LAYOUT, ModalToastHost, PressableScale, useSheetInsets } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import type { SetValues, WorkoutSet, WorkoutView } from './storage';
@@ -91,7 +91,7 @@ export function IncompleteSetsSheet({
         : null;
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={handleClose}>
+    <AppModal transparent animationType="fade" onRequestClose={handleClose}>
       <GestureHandlerRootView style={styles.root}>
       {/* Same frosted look as moving exercises; Android's blur hides what is under it, so a tint there. */}
       {Platform.OS === 'ios' ? (
@@ -177,7 +177,7 @@ export function IncompleteSetsSheet({
       </KeyboardAvoidingView>
       <ModalToastHost />
       </GestureHandlerRootView>
-    </Modal>
+    </AppModal>
   );
 }
 

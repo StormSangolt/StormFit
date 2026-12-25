@@ -1,11 +1,11 @@
 /** Full page for choosing the main or secondary muscles of an exercise: a body map, and the names of one body part at a time (#225). */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { Button, ModalSafeArea, ScreenHeader } from '@/lib/ui';
+import { AppModal, Button, ModalSafeArea, ScreenHeader } from '@/lib/ui';
 
 import { SECONDARY_MUSCLES_MAX } from './customExercise';
 import { MuscleMap } from './MuscleMap';
@@ -55,7 +55,7 @@ export function MusclePickerPage({ target, primary, secondary, onPick, onClose }
   const rows = [names.slice(0, NAMES_PER_ROW), names.slice(NAMES_PER_ROW)];
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose}>
+    <AppModal animationType="slide" onRequestClose={onClose}>
       <ModalSafeArea>
         <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
           <ScreenHeader
@@ -156,7 +156,7 @@ export function MusclePickerPage({ target, primary, secondary, onPick, onClose }
           </ScrollView>
         </SafeAreaView>
       </ModalSafeArea>
-    </Modal>
+    </AppModal>
   );
 }
 

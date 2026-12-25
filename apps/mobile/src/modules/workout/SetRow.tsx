@@ -468,7 +468,8 @@ export const SetRow = memo(function SetRow({
               placeholder={hints[i] || (field === 'weight' && suggestion) || fieldPlaceholder}
               placeholderTextColor={colors.placeholder}
               keyboardType={field === 'duration' ? 'numbers-and-punctuation' : field === 'reps' || field === 'floors' || field === 'steps' ? 'number-pad' : 'decimal-pad'}
-              returnKeyType={hasNext ? 'next' : 'done'}
+              // iOS puts its own button bar on number fields with a return key, on top of the app's keypad (#301).
+              returnKeyType={usesKeypad && Platform.OS === 'ios' ? undefined : hasNext ? 'next' : 'done'}
               submitBehavior={hasNext && onSubmitField ? 'submit' : 'blurAndSubmit'}
               selectTextOnFocus
               // Android: a centred single-line field counts as scrollable sideways, so React Native keeps the

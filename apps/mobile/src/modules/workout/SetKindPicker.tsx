@@ -1,12 +1,12 @@
 /** Picker for a set's kind (normal, warmup, drop set, failure). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { setKinds, type SetKind } from '@/db/schema';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DragSheet, useSheetInsets } from '@/lib/ui';
+import { AppModal, DragSheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   value: SetKind;
@@ -22,7 +22,7 @@ export function SetKindPicker({ value, onSelect, onClose }: Props) {
   const { styles, badgeBg, badgeText } = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
       <View style={[styles.backdrop, { paddingTop: insets.top }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('set.cancel')} />
@@ -53,7 +53,7 @@ export function SetKindPicker({ value, onSelect, onClose }: Props) {
         </DragSheet>
       </View>
       </GestureHandlerRootView>
-    </Modal>
+    </AppModal>
   );
 }
 

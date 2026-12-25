@@ -1,14 +1,14 @@
 /** Editor for creating or changing a workout routine, with unsaved-change confirmation on both platforms. */
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, FlatList, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, ConfirmDialog, DismissKeyboard, ShakeView, ModalSafeArea } from '@/lib/ui';
+import { AppModal, ClearableTextInput, ConfirmDialog, DismissKeyboard, ShakeView, ModalSafeArea } from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { ExerciseArtwork, ExerciseDetailScreen, ExercisePickerList, ExercisePickerScreen, getExerciseListItem } from '@/modules/exercises';
 import {
@@ -372,7 +372,7 @@ export function RoutineEditorScreen({
           </View>
         )}
 
-        <Modal
+        <AppModal
           visible={picking || previewExerciseId !== null}
           animationType="slide"
           onRequestClose={() => {
@@ -406,7 +406,7 @@ export function RoutineEditorScreen({
               />
             ) : null}
           </ModalSafeArea>
-        </Modal>
+        </AppModal>
 
         {/* Rendered here, not via the root-level confirm(): this screen is a native modal route, and on iOS a Modal
             from the root cannot be presented on top of it. */}

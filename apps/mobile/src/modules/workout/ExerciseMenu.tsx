@@ -1,11 +1,11 @@
 /** The «⋯» menu of one exercise in the active workout: replace it, swap it with the next when it is busy (#171), or delete it (#205). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { DragSheet, useSheetInsets } from '@/lib/ui';
+import { AppModal, DragSheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   exerciseName: string;
@@ -39,7 +39,7 @@ export function ExerciseMenu({ exerciseName, onReplace, onBusy, onDelete, onClos
   );
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
         <View style={[styles.backdrop, { paddingTop: insets.top }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('set.cancel')} />
@@ -51,7 +51,7 @@ export function ExerciseMenu({ exerciseName, onReplace, onBusy, onDelete, onClos
           </DragSheet>
         </View>
       </GestureHandlerRootView>
-    </Modal>
+    </AppModal>
   );
 }
 

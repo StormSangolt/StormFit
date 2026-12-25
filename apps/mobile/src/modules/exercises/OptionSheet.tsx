@@ -1,11 +1,11 @@
 /** Bottom sheet with a list to choose one from: the filters, and the rarer things an exercise can log (#225). */
 import { SymbolView } from 'expo-symbols';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, spacing, typography, useTheme } from '@/lib/theme';
-import { Button, DragSheet, ListRow, ModalSafeArea } from '@/lib/ui';
+import { AppModal, Button, DragSheet, ListRow, ModalSafeArea } from '@/lib/ui';
 
 interface Props<K extends string> {
   title: string;
@@ -22,7 +22,7 @@ export function OptionSheet<K extends string>({ title, options, selected, onPick
   const { colors } = useTheme();
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal transparent animationType="fade" onRequestClose={onClose}>
       <ModalSafeArea>
         <GestureHandlerRootView style={styles.flex}>
           <View style={[styles.backdrop, { backgroundColor: colors.backdrop }]}>
@@ -63,7 +63,7 @@ export function OptionSheet<K extends string>({ title, options, selected, onPick
           </View>
         </GestureHandlerRootView>
       </ModalSafeArea>
-    </Modal>
+    </AppModal>
   );
 }
 

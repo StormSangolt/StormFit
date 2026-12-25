@@ -238,7 +238,7 @@ const text = () => ({ title: 'Rest over', body: 'Next set' });
 describe('rest alarm and notification permission (review findings)', () => {
   it('Given I said no to notifications, when I turn them on in settings and start a new rest, then the alarm is scheduled', async () => {
     const { api, phone, scheduled } = fakePhone();
-    const alarm = createNotificationAlarm(api, text);
+    const alarm = createNotificationAlarm(api, text, () => at(-90));
     expect(await alarm.schedule(T0)).toBeNull();
     phone.granted = true; // turned on in the phone settings
     expect(await alarm.schedule(T0)).toBe('n1');
@@ -254,7 +254,7 @@ describe('rest alarm and notification permission (review findings)', () => {
       },
     });
     phone.granted = true;
-    const alarm = createNotificationAlarm(api, text);
+    const alarm = createNotificationAlarm(api, text, () => at(-90));
     expect(await alarm.schedule(T0)).toBeNull();
     expect(await alarm.schedule(T0)).toBe('n1');
   });
@@ -262,7 +262,7 @@ describe('rest alarm and notification permission (review findings)', () => {
   it('Given Android refuses the rest-timer channel, when the alarm is scheduled, then it uses the default channel', async () => {
     const { api, phone, scheduled } = fakePhone({ createChannel: () => Promise.reject(new Error('NullPointerException')) });
     phone.granted = true;
-    const alarm = createNotificationAlarm(api, text);
+    const alarm = createNotificationAlarm(api, text, () => at(-90));
     expect(await alarm.schedule(T0)).toBe('n1');
     expect(scheduled[0]).toEqual({ channelId: undefined });
   });
@@ -270,7 +270,7 @@ describe('rest alarm and notification permission (review findings)', () => {
   it('Given the channel was created, when the alarm is scheduled, then it uses the rest-timer channel', async () => {
     const { api, phone, scheduled } = fakePhone();
     phone.granted = true;
-    await createNotificationAlarm(api, text).schedule(T0);
+    await createNotificationAlarm(api, text, () => at(-90)).schedule(T0);
     expect(scheduled[0]).toEqual({ channelId: 'rest-timer' });
   });
 
@@ -278,9 +278,21 @@ describe('rest alarm and notification permission (review findings)', () => {
     const createChannel = jest.fn(() => Promise.resolve());
     const { api, phone, scheduled } = fakePhone({ isAndroid: false, createChannel });
     phone.granted = true;
-    expect(await createNotificationAlarm(api, text).schedule(T0)).toBe('n1');
+    expect(await createNotificationAlarm(api, text, () => at(-90)).schedule(T0)).toBe('n1');
     expect(createChannel).not.toHaveBeenCalled();
     expect(scheduled[0]).toEqual({ channelId: undefined });
+  });
+
+  it('Given the phone asks about notifications, when the rest is over before I answer, then no alarm is scheduled in the past (#301)', async () => {
+    let now = at(-90);
+    const { api, scheduled } = fakePhone({
+      requestPermissions: () => {
+        now = at(5);
+        return Promise.resolve({ granted: true });
+      },
+    });
+    expect(await createNotificationAlarm(api, text, () => now).schedule(T0)).toBeNull();
+    expect(scheduled).toHaveLength(0);
   });
 });
 

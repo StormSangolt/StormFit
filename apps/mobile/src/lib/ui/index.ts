@@ -1,3 +1,4 @@
+export { AppModal } from './AppModal';
 export { Button, type ButtonProps } from './Button';
 export { Chip, type ChipProps } from './Chip';
 export { ClearableTextInput } from './ClearableTextInput';

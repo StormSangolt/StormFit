@@ -139,6 +139,19 @@ describe('App keypad in the active workout (#48)', () => {
     }
   });
 
+  test.each([
+    ['ios', undefined],
+    ['android', 'next'],
+  ] as const)('Given %s, when the app keypad is used, then the field has the return key %s, so iOS adds no button of its own (#301)', async (os, key) => {
+    const platform = jest.replaceProperty(Platform, 'OS', os);
+    try {
+      await renderScreen();
+      expect(input('set-input-s1-weight').props.returnKeyType).toBe(key);
+    } finally {
+      platform.restore();
+    }
+  });
+
   test('Given a set in the active workout, when I tap the reps field, then the keypad steps by 1 and typing replaces the value', async () => {
     await renderScreen();
     expect(input('set-input-s1-reps').props.showSoftInputOnFocus).toBe(false);

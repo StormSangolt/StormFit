@@ -1,13 +1,13 @@
 /** Picker for one exercise's rest time: preset choices, step buttons or off. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
 import type { Result } from '@/lib/result';
-import { DragSheet, ModalToastHost, PressableScale, useSheetInsets } from '@/lib/ui';
+import { AppModal, DragSheet, ModalToastHost, PressableScale, useSheetInsets } from '@/lib/ui';
 
 import { formatElapsed } from './format';
 import { applyRestChoice, describeRestSelection, REST_STEP_SEC, restChoices, stepRest } from './restSettings';
@@ -36,7 +36,7 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
   const { marked } = describeRestSelection(selected);
   const step = (delta: number) => setSelected((current) => (current === null ? current : stepRest(current, delta)));
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
       <View style={[styles.backdrop, { paddingTop: insets.top }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
@@ -83,7 +83,7 @@ export function RestPicker({ exerciseName, value, onChange, onClose }: Props) {
       </View>
       <ModalToastHost />
       </GestureHandlerRootView>
-    </Modal>
+    </AppModal>
   );
 }
 
