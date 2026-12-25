@@ -7,11 +7,11 @@ import {
   getWorkoutView,
   type RepositoryDeps,
   saveWorkout,
-  startEmptyWorkout,
   WORKOUT_ERRORS,
 } from '@/modules/workout';
 import { readOutbox } from '@/modules/sync';
 import { createTestDb } from '@/test/createTestDb';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const OTHER_USER = '00000000-0000-4000-8000-000000000002';

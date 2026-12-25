@@ -13,11 +13,11 @@ import {
   finishWorkout,
   getWorkoutView,
   type RepositoryDeps,
-  startEmptyWorkout,
   updateSet,
 } from '@/modules/workout';
 import { loadExerciseHistory } from '@/modules/stats';
 import { createTestDb } from '@/test/createTestDb';
+import { startEmptyWorkout } from '@/test/workouts';
 
 // The artwork is decorative and hidden from screen readers on purpose; queries must still see it.
 configure({ defaultIncludeHiddenElements: true });

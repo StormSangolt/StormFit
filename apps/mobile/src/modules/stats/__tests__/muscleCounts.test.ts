@@ -14,11 +14,11 @@ import {
   finishWorkout,
   getWorkoutView,
   type RepositoryDeps,
-  startEmptyWorkout,
   updateSet,
   updateSetKind,
 } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const OTHER_USER = '00000000-0000-4000-8000-000000000002';

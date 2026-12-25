@@ -5,12 +5,13 @@ import type { AppDb } from '@/db';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
 import { seedExerciseLibrary } from '@/modules/exercises';
 import { adoptLocalUser, pushOutbox, readOutbox, type RemoteStore } from '@/modules/sync';
-import { clearRejectedValues, getWorkout, type RepositoryDeps, saveWorkout, SET_FIELD_MAX, type SetValues } from '@/modules/workout';
+import { clearRejectedValues, type RepositoryDeps, saveWorkout, SET_FIELD_MAX, type SetValues } from '@/modules/workout';
 import { createFakeCloud } from '@/test/fakeCloud';
 import { createTestDb } from '@/test/createTestDb';
 import { TEST_BENCH_ID, TEST_EXERCISES } from '@/test/exerciseFixture';
 
 import { useClearRejectedValues } from '../clearRejectedValues';
+import { getWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-0000000000aa';
 const OTHER_USER = '00000000-0000-4000-8000-0000000000bb';

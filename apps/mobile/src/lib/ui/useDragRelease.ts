@@ -1,6 +1,6 @@
 /** Vertical drag with a rubber band past the edge and a spring that keeps the thumb's speed on release (#39). */
 import { usePanGesture } from 'react-native-gesture-handler';
-import { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { type SharedValue, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { SPRING } from './motion';
@@ -29,9 +29,11 @@ interface Options {
   /** Follow the thumb 1:1 towards the action (sheets). Otherwise it is rubber band both ways (bubble). */
   follow: boolean;
   onRelease: () => void;
+  /** Moves the element down on top of the drag, as a share of its own height. */
+  away?: SharedValue<number>;
 }
 
-export function useDragRelease({ direction, threshold, follow, onRelease }: Options) {
+export function useDragRelease({ direction, threshold, follow, onRelease, away }: Options) {
   const offset = useSharedValue(0);
   const gesture = usePanGesture({
     // Taps and sideways movement are left alone.
@@ -51,7 +53,8 @@ export function useDragRelease({ direction, threshold, follow, onRelease }: Opti
   });
   const style = useAnimatedStyle(() => {
     'worklet';
-    return { transform: [{ translateY: offset.get() }] };
+    const drag = { translateY: offset.get() };
+    return { transform: away ? [drag, { translateY: `${away.get() * 100}%` as const }] : [drag] };
   });
   return { gesture, style };
 }

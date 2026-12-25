@@ -270,10 +270,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
             title={t('create.typeLabel')}
             options={MORE_TYPES.map((key) => ({ key, label: t(`create.type.${key}`) }))}
             selected={type}
-            onPick={(key) => {
-              setType(key);
-              closeSheet();
-            }}
+            onPick={setType}
             closeLabel={t('cancel')}
             onClose={closeSheet}
           />

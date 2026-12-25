@@ -14,13 +14,13 @@ import {
   type RepositoryDeps,
   restoreSet,
   SetRow,
-  startEmptyWorkout,
   UndoBar,
   updateSet,
 } from '@/modules/workout';
 import { fail } from '@/lib/result';
 import { createTestDb } from '@/test/createTestDb';
 import { WORKOUT_ERRORS } from '@/modules/workout';
+import { startEmptyWorkout } from '@/test/workouts';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const BENCH = 'f0000000-0000-4000-8000-000000000001';

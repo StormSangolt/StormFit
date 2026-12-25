@@ -60,7 +60,12 @@
       "failed": "Could not export the data ({{code}}). Try again.",
       "unavailable": "Sharing is not available on this device.",
       "json": "Export to JSON (everything)",
-      "emptyJson": "Nothing to export yet."
+      "emptyJson": "Nothing to export yet.",
+      "chooseMessage": "Save the file in a folder you choose, or share it.",
+      "save": "Save to phone",
+      "share": "Share",
+      "cancel": "Cancel",
+      "saved": "File saved"
     },
     "deleteAccount": {
       "button": "Delete account",

@@ -1,8 +1,9 @@
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
-import { getWorkout, saveWorkout, type RepositoryDeps, type Workout } from '@/modules/workout';
+import { saveWorkout, type RepositoryDeps, type Workout } from '@/modules/workout';
 import { readOutbox } from '@/modules/sync';
 import { createTestDb } from '@/test/createTestDb';
+import { getWorkout } from '@/test/workouts';
 
 const NOW = new Date('2026-12-10T12:00:00.000Z');
 const SQUAT_ID = '00000000-0000-4000-8000-0000000000e1';
