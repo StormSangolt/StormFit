@@ -1,8 +1,8 @@
 /** The one bottom sheet: the backdrop fades and the panel slides up, and back down when it is closed (#214). */
-import { type ReactNode, useEffect, useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { KeyboardAvoidingView, type KeyboardAvoidingViewProps, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
@@ -72,18 +72,20 @@ export function Sheet({
       }),
     );
   };
+  // Not before the phone says the sheet shows: on iOS that is later than when it was asked for.
+  const slideIn = () => {
+    if (!leaving.get()) away.set(withTiming(0, { duration: NORMAL_MS }));
+  };
   const dismiss = (how: SheetDismissal) => (onDismiss ? onDismiss(how, close) : close());
 
-  // The modal itself fades in; only the way out is ours, so the backdrop leaves together with the panel.
   const backdropStyle = useAnimatedStyle(() => {
     'worklet';
-    return { opacity: leaving.get() ? 1 - away.get() : 1 };
+    return { opacity: 1 - away.get() };
   });
 
   return (
-    <AppModal testID={modalTestID} transparent animationType="fade" onRequestClose={() => dismiss('back')}>
+    <AppModal testID={modalTestID} transparent animationType="none" onShow={slideIn} onRequestClose={() => dismiss('back')}>
       <GestureHandlerRootView style={styles.fill}>
-        <SlideIn away={away} />
         <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>
           {backdrop ?? <View style={[styles.fill, styles.dim]} />}
         </Animated.View>
@@ -106,14 +108,6 @@ export function Sheet({
       </GestureHandlerRootView>
     </AppModal>
   );
-}
-
-/** Inside the modal, so the slide starts when the sheet shows: on iOS that can be later than when it was asked for. */
-function SlideIn({ away }: { away: SharedValue<number> }) {
-  useEffect(() => {
-    away.set(withTiming(0, { duration: NORMAL_MS }));
-  }, [away]);
-  return null;
 }
 
 const createStyles = (colors: ThemeColors) =>

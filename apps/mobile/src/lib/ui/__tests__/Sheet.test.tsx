@@ -33,6 +33,8 @@ const sheet = (props: { onClose: () => void; onDismiss?: (how: SheetDismissal, c
   </Sheet>
 );
 const hidden = { includeHiddenElements: true };
+/** The phone reports that the modal is on screen. */
+const phoneShows = () => fireEvent(screen.getByTestId('modal', hidden), 'show');
 const dragDown = () => {
   const config = jest.mocked(usePanGesture).mock.lastCall?.[0] as unknown as {
     onDeactivate: (e: { translationY: number; velocityY: number; canceled: boolean }) => void;
@@ -51,6 +53,8 @@ describe('Sheet (#214)', () => {
     const { end } = holdAnimations();
     const onClose = jest.fn();
     await render(sheet({ onClose }));
+    expect(withTiming).not.toHaveBeenCalled();
+    await phoneShows();
     expect(withTiming).toHaveBeenLastCalledWith(0, { duration: NORMAL_MS });
 
     await fireEvent.press(screen.getByTestId('backdrop', hidden));
@@ -157,6 +161,8 @@ describe('Sheet on iOS (#214)', () => {
       expect(withTiming).not.toHaveBeenCalled();
 
       await act(async () => jest.advanceTimersByTime(MODAL_CLOSE_MS));
+      expect(withTiming).not.toHaveBeenCalled();
+      await phoneShows();
       expect(withTiming).toHaveBeenLastCalledWith(0, { duration: NORMAL_MS });
     } finally {
       gate.AppModal = standIn;
