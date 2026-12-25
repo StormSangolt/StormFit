@@ -21,6 +21,13 @@ export interface RestAlarm {
   cancel: (id: string) => Promise<void>;
 }
 
+/** Shows the time left outside the app while a rest runs. Both calls are safe to repeat. */
+export interface RestCountdown {
+  /** `sourceId` is the set that started the rest, if any. */
+  show: (endsAt: Date, sourceId: string | null) => void;
+  hide: () => void;
+}
+
 export interface RestState {
   endsAt: Date;
   totalS: number;
@@ -74,6 +81,7 @@ export interface RestTimer {
 export function createRestTimer(deps: {
   now: () => Date;
   alarm: RestAlarm;
+  countdown?: RestCountdown;
   store?: RestStore;
   defer?: (save: () => void) => void;
 }): RestTimer {
@@ -116,7 +124,10 @@ export function createRestTimer(deps: {
       alarmId = pending;
       void pending.then((id) => {
         // Only if this rest is still the one running.
-        if (id && state === next) persist({ ...next, alarmId: id, userId });
+        if (state !== next) return;
+        if (id) persist({ ...next, alarmId: id, userId });
+        // After the alarm, which asks for permission to notify at the first rest.
+        deps.countdown?.show(endsAt, sourceId);
       });
     } catch {
       alarmId = null;
@@ -160,17 +171,20 @@ export function createRestTimer(deps: {
       if (!saved) return;
       if (next === null || saved.userId !== next || saved.endsAt.getTime() <= deps.now().getTime()) {
         // No one signed in, someone else's rest, or one that ran out: drop it and its alarm.
+        deps.countdown?.hide();
         if (saved.alarmId) void deps.alarm.cancel(saved.alarmId).catch(() => undefined);
         return void persist(null);
       }
       state = { endsAt: saved.endsAt, totalS: saved.totalS, sourceId: saved.sourceId };
       alarmId = Promise.resolve(saved.alarmId);
+      deps.countdown?.show(saved.endsAt, saved.sourceId);
       emit();
     },
   };
 
   function timerSkip() {
     cancelAlarm();
+    deps.countdown?.hide();
     state = null;
     clearPending = true;
     emit();

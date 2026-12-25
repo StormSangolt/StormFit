@@ -1,7 +1,15 @@
 import { db } from '@/db';
 import i18n from '@/i18n';
 import { defaultPreferencesStore } from '@/lib/preferences';
-import { createRestTimer, notificationAlarm, type RestAlarm, restStore } from '@/modules/workout';
+import {
+  createRestCountdown,
+  createRestTimer,
+  exerciseNameOfSet,
+  nativeRestCountdown,
+  notificationAlarm,
+  type RestAlarm,
+  restStore,
+} from '@/modules/workout';
 
 /** Wraps a rest alarm so scheduling is skipped when the user disables rest alerts in Settings. */
 export function createGatedRestAlarm(baseAlarm: RestAlarm, isEnabled: () => boolean): RestAlarm {
@@ -19,10 +27,23 @@ const baseAlarm = notificationAlarm(() => ({
   body: i18n.t('workout:rest.doneBody'),
 }));
 
+const isEnabled = () => defaultPreferencesStore.get().restSoundEnabled;
+
 /** The app's one rest timer. Lives outside the screens, so it keeps running when the workout view is closed. */
 export const appRestTimer = createRestTimer({
   now: () => new Date(),
-  alarm: createGatedRestAlarm(baseAlarm, () => defaultPreferencesStore.get().restSoundEnabled),
+  alarm: createGatedRestAlarm(baseAlarm, isEnabled),
+  countdown: createRestCountdown(
+    nativeRestCountdown(),
+    (sourceId) => {
+      const exercise = sourceId ? exerciseNameOfSet(db, sourceId) : null;
+      return {
+        title: exercise ? i18n.t('workout:rest.countdownFor', { exercise }) : i18n.t('workout:rest.countdownTitle'),
+        channelName: i18n.t('workout:rest.countdownChannel'),
+      };
+    },
+    isEnabled,
+  ),
   // Read only after the local database is migrated (appRestTimer.setUser() in the root layout, after sign-in is known).
   store: restStore(db),
   defer: (save) => void setTimeout(save, 50),
