@@ -3,7 +3,6 @@ import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { attempt } from '@/lib/result';
@@ -11,7 +10,7 @@ import { notify } from '@/lib/ErrorView';
 import { navPressProps, prefetchRoute, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { EmptyState, MetricRow } from '@/lib/ui';
+import { EmptyState, MetricRow, ScreenSafeArea } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { kgToDisplayWeight } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
@@ -233,7 +232,7 @@ export function ProfileScreen({ deps, today: todayProp, hevyProblems }: ProfileS
   );
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top']}>
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top']}>
       <FlatList
         testID="profile-history"
         style={styles.flex}
@@ -268,7 +267,7 @@ export function ProfileScreen({ deps, today: todayProp, hevyProblems }: ProfileS
         onEndReachedThreshold={2}
         contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
       />
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

@@ -3,13 +3,12 @@ import type { CompletedExercise, CompletedSet } from '@stormfit/contracts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { isAssisted, setNumbers } from '@/lib/setRules';
 import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button, EmptyState, ScreenHeader } from '@/lib/ui';
+import { Button, EmptyState, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
 import { formatPreviousSet, setFieldsFor } from '@/modules/workout';
 
 import { SOCIAL_ERRORS } from './errors';
@@ -60,10 +59,10 @@ export function FeedWorkoutScreen({ load, onOpenUser, onBack }: FeedWorkoutScree
   } else content = <LoadFailed code={result.code} onRetry={retry} />;
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
       <ScreenHeader title={t('workout.title')} left={<Button label={t('back')} variant="text" size="small" onPress={onBack} />} />
       <ScrollView contentContainerStyle={styles.content}>{content}</ScrollView>
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

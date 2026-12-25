@@ -3,7 +3,6 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { attempt } from '@/lib/result';
@@ -11,7 +10,7 @@ import { notify } from '@/lib/ErrorView';
 import { safeBack, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { SegmentedControl } from '@/lib/ui';
+import { ScreenSafeArea, SegmentedControl } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { formatVolume } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
@@ -223,7 +222,7 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
   const isCurrentYear = cursorYear >= today.getFullYear();
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <Pressable
           accessibilityRole="button"
@@ -319,7 +318,7 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
           <CalendarStatsCard stats={dynamicStats} />
         )}
       </ScrollView>
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 

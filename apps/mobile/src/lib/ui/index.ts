@@ -10,7 +10,7 @@ export { ListRow, type ListRowProps } from './ListRow';
 export { MetricRow, type MetricItem } from './MetricRow';
 export { FAST_MS, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, NORMAL_MS, SPRING } from './motion';
 export { PressableScale } from './PressableScale';
-export { ModalSafeArea, useSafeInsets, useSheetInsets } from './safeArea';
+export { ModalSafeArea, ScreenSafeArea, useSafeInsets, useSheetInsets } from './safeArea';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { SegmentedControl, type SegmentedOption } from './SegmentedControl';
 export { ShakeView } from './ShakeView';

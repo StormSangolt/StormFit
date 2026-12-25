@@ -4,13 +4,12 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from 'react-i18next';
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ok, type Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT } from '@/lib/ui';
+import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, ScreenSafeArea } from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -161,14 +160,14 @@ export function WorkoutEditScreen({
 
   if (!draft) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <Pressable onPress={onClose} hitSlop={12}>
             <Text style={styles.link}>{t('detail.back')}</Text>
           </Pressable>
         </View>
         <Text style={styles.empty}>{t('detail.notFound')}</Text>
-      </SafeAreaView>
+      </ScreenSafeArea>
     );
   }
 
@@ -198,7 +197,7 @@ export function WorkoutEditScreen({
 
   return (
     <DismissKeyboard>
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <Pressable onPress={() => cancel()} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
             <Text style={styles.link}>{t('set.cancel')}</Text>
@@ -248,7 +247,7 @@ export function WorkoutEditScreen({
             </Pressable>
           </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </ScreenSafeArea>
     </DismissKeyboard>
   );
 }

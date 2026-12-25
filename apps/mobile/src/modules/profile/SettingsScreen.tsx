@@ -5,7 +5,6 @@ import * as Sharing from 'expo-sharing';
 import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { storedLanguageChoice } from '@/i18n';
 import { navPressProps, safeBack } from '@/lib/navigation';
@@ -18,7 +17,7 @@ import {
 } from '@/lib/preferences';
 import { log } from '@/lib/log';
 import { ACCENT_SWATCHES, radius, spacing, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, SegmentedControl } from '@/lib/ui';
+import { confirm, DismissKeyboard, ScreenSafeArea, SegmentedControl } from '@/lib/ui';
 import { WEIGHT_UNITS, type WeightUnit } from '@/lib/weight';
 import { AUTH_ERRORS, signOut, useAuth } from '@/modules/auth';
 import { workoutsToCsv } from '@/modules/hevyImport';
@@ -158,7 +157,7 @@ export function SettingsScreen({
 
   return (
     <DismissKeyboard>
-      <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+      <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <Pressable
             accessibilityRole="button"
@@ -454,7 +453,7 @@ export function SettingsScreen({
             {t('settings.version', { version: appVersion })}
           </Text>
         </ScrollView>
-      </SafeAreaView>
+      </ScreenSafeArea>
     </DismissKeyboard>
   );
 }

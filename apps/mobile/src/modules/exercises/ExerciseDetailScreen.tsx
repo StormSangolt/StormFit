@@ -1,11 +1,10 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorView } from '@/lib/ErrorView';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { SegmentedControl } from '@/lib/ui';
+import { ScreenSafeArea, SegmentedControl } from '@/lib/ui';
 
 import { EquipmentIcon, normalizeEquipment } from './EquipmentIcon';
 import { EXERCISES_ERRORS } from './errors';
@@ -58,7 +57,7 @@ export function ExerciseDetailScreen({
     (muscleGroups as readonly string[]).includes(muscle) ? t(`muscle.${muscle as MuscleGroup}`) : muscle;
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+    <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button">
           <Text style={styles.link}>{t('detail.back')}</Text>
@@ -157,7 +156,7 @@ export function ExerciseDetailScreen({
           ) : null}
         </ScrollView>
       )}
-    </SafeAreaView>
+    </ScreenSafeArea>
   );
 }
 
