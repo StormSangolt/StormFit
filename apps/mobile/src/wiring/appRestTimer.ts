@@ -1,10 +1,11 @@
 import { db } from '@/db';
 import i18n from '@/i18n';
 import { defaultPreferencesStore } from '@/lib/preferences';
+import { exerciseImageUri } from '@/modules/exercises';
 import {
   createRestCountdown,
   createRestTimer,
-  exerciseNameOfSet,
+  exerciseOfSet,
   nativeRestCountdown,
   notificationAlarm,
   type RestAlarm,
@@ -36,10 +37,12 @@ export const appRestTimer = createRestTimer({
   countdown: createRestCountdown(
     nativeRestCountdown(),
     (sourceId) => {
-      const exercise = sourceId ? exerciseNameOfSet(db, sourceId) : null;
+      const exercise = sourceId ? exerciseOfSet(db, sourceId) : null;
       return {
-        title: exercise ? i18n.t('workout:rest.countdownFor', { exercise }) : i18n.t('workout:rest.countdownTitle'),
+        title: exercise ? i18n.t('workout:rest.countdownFor', { exercise: exercise.name }) : i18n.t('workout:rest.countdownTitle'),
         channelName: i18n.t('workout:rest.countdownChannel'),
+        exercise: exercise?.name ?? null,
+        picture: exerciseImageUri(exercise?.hevyTemplateId),
       };
     },
     isEnabled,
