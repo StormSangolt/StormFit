@@ -110,6 +110,24 @@ describe('#85 Hevy import screen', () => {
     expect(screen.getByText('Ingen treff som passer til settene i filen')).toBeTruthy();
   });
 
+  it('Given an unknown name without matches, when I open the search, then it is empty and shows exercises to choose', async () => {
+    await show();
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Velg øvelse: Mystery Machine Press' }));
+
+    expect(screen.getByLabelText('Søk i øvelser').props.value).toBe('');
+    expect(screen.queryByText('Ingen treff som passer til settene i filen')).toBeNull();
+  });
+
+  it('Given an unknown name with matches, when I open the search, then it starts with that name', async () => {
+    await show(SAMPLE.replaceAll('Mystery Machine Press', 'Squat (Mystery)'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Velg øvelse: Squat (Mystery)' }));
+
+    expect(screen.getByLabelText('Søk i øvelser').props.value).toBe('Squat');
+    expect(screen.getByRole('button', { name: 'Squat (Barbell)' })).toBeTruthy();
+  });
+
   it('Given an imported file, when I choose it again, then nothing new is offered', async () => {
     await show();
     await fireEvent.press(screen.getByRole('button', { name: 'Velg fil' }));
