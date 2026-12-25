@@ -194,6 +194,9 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
 - The username is chosen at sign-up and sent as metadata; `social.handle_new_user` stores it in the transaction
   that creates the account, so a taken name (unique constraint) gives no account. Auth has no code for this, so the
   app then asks `public.is_username_taken`. Accounts without one choose it in Settings (`auth/username.ts`, #255).
+- «Fortsett med Google» (`auth/google.ts`, #3) opens `/auth/v1/authorize` in the system's sign-in browser with a PKCE
+  challenge, returns to `stormfit:///sign-in` with a one-time code, swaps it for tokens and hands them to
+  `supabase.auth.setSession`. A new Google user gets a profile without a username and chooses it in Settings.
 - Expired saved sessions still start the app offline; token refresh runs only in the
   foreground. Sign-out works offline.
 - «Slett konto» (`profile/deleteAccount.ts`, #28) needs the network and goes in this order: the RPC

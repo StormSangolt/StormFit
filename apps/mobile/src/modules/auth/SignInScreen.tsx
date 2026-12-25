@@ -24,6 +24,7 @@ import {
   validateSignIn,
   validateSignUp,
 } from './form';
+import { signInWithGoogle } from './google';
 import { createPasswordReset, requestPasswordReset } from './passwordReset';
 
 /** Shared by every field: no capital letters, no autocorrect, no spell check. */
@@ -301,6 +302,15 @@ export function SignInScreen() {
               </Text>
             </Pressable>
           )}
+          {mode === 'signIn' || mode === 'signUp' ? (
+            <Button
+              testID="sign-in-google"
+              label={t('continueWithGoogle')}
+              variant="text"
+              onPress={() => void run(() => signInWithGoogle())}
+              disabled={busy}
+            />
+          ) : null}
         </ShakeView>
         <Button
           testID="sign-in-privacy"

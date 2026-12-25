@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import i18n from '@/i18n';
 
 import { type AuthResult, signIn } from '../actions';
+import { signInWithGoogle } from '../google';
 import { requestPasswordReset } from '../passwordReset';
 import { SignInScreen } from '../SignInScreen';
 
@@ -14,6 +15,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: { auth: {} } }));
 jest.mock('../actions', () => ({ signIn: jest.fn(), signUp: jest.fn(), resendSignUpCode: jest.fn(), verifySignUpCode: jest.fn() }));
 const mockReset = jest.fn();
 jest.mock('../passwordReset', () => ({ requestPasswordReset: jest.fn(), createPasswordReset: () => (...args: unknown[]) => mockReset(...args) }));
+jest.mock('../google', () => ({ signInWithGoogle: jest.fn() }));
 
 describe('SignInScreen', () => {
   beforeEach(async () => {
@@ -70,5 +72,18 @@ describe('SignInScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Gjenta passord'), 'nytt-passord');
     await fireEvent.press(screen.getByText('Lagre passord'));
     expect(mockReset).toHaveBeenCalledWith('a@example.com', '123456', 'nytt-passord');
+  });
+
+  test('Given a signed-out user, when I press «Fortsett med Google» twice, then Google sign-in starts once', async () => {
+    let answer: (result: AuthResult) => void = () => {};
+    jest.mocked(signInWithGoogle).mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await render(<SignInScreen />);
+    const google = screen.getByText('Fortsett med Google');
+    await fireEvent.press(google);
+    await fireEvent.press(google);
+    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+
+    await act(async () => answer({ ok: false, error: 'network' }));
+    expect(screen.getByText(i18n.t('auth:errors.network'))).toBeTruthy();
   });
 });

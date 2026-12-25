@@ -11,7 +11,7 @@ export type AuthResult = { ok: true; needsCode: boolean } | { ok: false; error: 
 type SupabaseAuthError = { code?: string; name?: string; status?: number };
 
 /** Maps the error and logs the ones the app has no message for (code only, never the email). */
-export function fail(error: SupabaseAuthError, operation: string): AuthResult {
+export function authFailure(error: SupabaseAuthError, operation: string): AuthResult {
   const key = authErrorKey(error);
   if (key === 'unknown') {
     const { code, name, status } = error;
@@ -27,7 +27,7 @@ export function fail(error: SupabaseAuthError, operation: string): AuthResult {
 
 export async function signIn(email: string, password: string): Promise<AuthResult> {
   const { error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password });
-  return error ? fail(error, 'signIn') : { ok: true, needsCode: false };
+  return error ? authFailure(error, 'signIn') : { ok: true, needsCode: false };
 }
 
 /**
@@ -49,7 +49,7 @@ export async function signUp(email: string, password: string, username: string):
     // like no network (status 0), and other versions give a code. So on any such answer, ask the server.
     const unclear = (error.status ?? 0) >= 500 || authErrorKey(error) === 'unknown';
     if (unclear && (await isUsernameTaken(name))) return { ok: false, error: 'usernameTaken' };
-    return fail(error, 'signUp');
+    return authFailure(error, 'signUp');
   }
   // With email confirmation on, Supabase answers an already confirmed address
   // with a user that has no identities instead of an error.
@@ -64,12 +64,12 @@ async function isUsernameTaken(username: string): Promise<boolean> {
 
 export async function verifySignUpCode(email: string, code: string): Promise<AuthResult> {
   const { error } = await supabase.auth.verifyOtp({ email: normalizeEmail(email), token: cleanCode(code), type: 'signup' });
-  return error ? fail(error, 'verifySignUpCode') : { ok: true, needsCode: false };
+  return error ? authFailure(error, 'verifySignUpCode') : { ok: true, needsCode: false };
 }
 
 export async function resendSignUpCode(email: string): Promise<AuthResult> {
   const { error } = await supabase.auth.resend({ email: normalizeEmail(email), type: 'signup' });
-  return error ? fail(error, 'resendSignUpCode') : { ok: true, needsCode: true };
+  return error ? authFailure(error, 'resendSignUpCode') : { ok: true, needsCode: true };
 }
 
 /**

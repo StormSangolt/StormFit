@@ -19,6 +19,9 @@ if (!config) {
   );
 }
 
+/** The address and the public key, for the one auth call the client cannot do itself (`auth/google.ts`). */
+export const SUPABASE_CONFIG = config;
+
 /**
  * Where Supabase saves the session on the phone. Same value as supabase-js's
  * default (`sb-<project ref>-auth-token`), written out so startup can read the

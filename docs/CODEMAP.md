@@ -17,6 +17,7 @@ Types: AuthResult, StartupDeps
 - `devAutoSignIn.ts` Dev-only auto sign-in with the seeded test user (see supabase/seed.sql).
 - `errors.ts` —
 - `form.ts` Pure rules for the sign-in / create-account form.
+- `google.ts` «Fortsett med Google» (#3): opens Google in the system's sign-in browser and comes back with a one-time code.
 - `passwordReset.ts` «Glemt passord»: a 6-digit code by email, then a new password (#4).
 - `startup.ts` —
 - `username.ts` The user's own username (#255), for accounts made before it was part of sign-up.
