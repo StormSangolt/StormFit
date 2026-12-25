@@ -118,6 +118,8 @@ describe('#26 create an exercise from the picker', () => {
       // The dialog goes first: iOS leaves an empty page when both close at once.
       expect(screen.queryByText('Forkaste øvelsen?')).toBeNull();
       expect(nameField()).not.toBeNull();
+      // A quick tap on «Opprett» meanwhile must not save what was thrown away.
+      await fireEvent.press(screen.getByText('Opprett'));
       await act(async () => void jest.advanceTimersByTime(MODAL_CLOSE_MS));
       jest.useRealTimers();
       expect(nameField()).toBeNull();

@@ -79,10 +79,13 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
   const [error, setError] = useState<CustomExerciseErrorCode | string | null>(null);
 
   const [askDiscard, setAskDiscard] = useState(false);
+  /** Discarded, and only waiting for the dialog to be gone: nothing can be saved or asked any more. */
+  const [leaving, setLeaving] = useState(false);
 
   const edited =
     name !== initialName || type !== 'weight_reps' || equipment !== null || primary !== null || secondary.length > 0;
   const cancel = () => {
+    if (leaving) return;
     if (!edited) return onCancel();
     Keyboard.dismiss();
     setAskDiscard(true);
@@ -93,7 +96,6 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
 
   // iOS closes only the dialog when both modals go at once, and leaves the form as an empty page. So the dialog
   // goes first, and the form when it is gone.
-  const [leaving, setLeaving] = useState(false);
   const discard = () => {
     setAskDiscard(false);
     if (Platform.OS === 'ios') setLeaving(true);
@@ -110,6 +112,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
   }, [leaving]);
 
   const save = () => {
+    if (leaving) return;
     const saved = attempt(
       () =>
         createCustomExercise({ db, ...createDeps }, userId, {
