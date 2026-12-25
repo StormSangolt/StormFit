@@ -20,7 +20,11 @@
     "deleteTitle": "Delete routine?",
     "deleteMessage": "«{{name}}» is deleted. Workouts you did from it are kept.",
     "deleteConfirm": "Delete",
-    "keepEditing": "Cancel"
+    "keepEditing": "Cancel",
+    "discardTitle": "Discard changes?",
+    "discardMessage": "Your changes to this routine will not be saved.",
+    "discard": "Discard",
+    "continueEditing": "Keep editing"
   },
   "menu": {
     "open": "Options for {{name}}",

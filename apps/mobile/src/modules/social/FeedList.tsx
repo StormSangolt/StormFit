@@ -1,5 +1,4 @@
 /** The feed on Hjem (#11): workouts of the people the user follows, with pull to refresh. */
-import { useFocusEffect } from 'expo-router';
 import { type ReactElement, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-native';
@@ -7,6 +6,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet } from 'react-n
 import { notify } from '@/lib/ErrorView';
 import type { Result } from '@/lib/result';
 import { spacing, useTheme } from '@/lib/theme';
+import { useScreenFocus } from '@/lib/useScreenFocus';
 
 import type { FeedItem } from './feed';
 import { FeedRow } from './FeedRow';
@@ -42,7 +42,7 @@ export function FeedList({ load, onOpenUser, onOpenWorkout, empty }: FeedListPro
 
   // Also when coming back to Hjem, for example after following someone. Workouts already shown stay,
   // and a failure is silent then: without network a message on every visit to Hjem would only be noise.
-  useFocusEffect(useCallback(() => void update(), [update]));
+  useScreenFocus(useCallback(() => void update(), [update]));
 
   const pull = async () => {
     setRefreshing(true);
