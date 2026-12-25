@@ -49,6 +49,7 @@ Types: HevyExerciseTemplate, CustomExerciseErrorCode, CustomExerciseInput, Custo
 - `similar.ts` —
 - `starterReplacements.ts` Which starter exercises have a Hevy exercise to take their place, once the Hevy list is seeded over the starter list.
 - `synonyms.ts` Pure Norwegian-to-English exercise synonym expansion and search relevance ranking (#156).
+- `typos.ts` Finds what a misspelled search word was meant to be (#298).
 - `useExerciseLibrary.ts` —
 
 ## modules/hevyImport
