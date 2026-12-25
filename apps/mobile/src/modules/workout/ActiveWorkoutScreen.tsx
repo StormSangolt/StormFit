@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { SetKind, Visibility } from '@/db/schema';
+import { PUSH_COOLDOWN_MS } from '@/lib/navigation';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS } from '@/lib/ui';
@@ -279,11 +280,15 @@ export function ActiveWorkoutScreen({
   useEffect(() => {
     replaceRef.current = onReplaceExercise;
   });
+  // The picker takes a moment to cover the screen; «Finish» tapped meanwhile would open its sheet on top of the picker.
+  const leftForPickerAt = useRef(-Infinity);
   const replaceExercise = useCallback((workoutExerciseId: string) => {
+    leftForPickerAt.current = Date.now();
     Keyboard.dismiss();
     replaceRef.current?.(workoutExerciseId);
   }, []);
   const addExercises = () => {
+    leftForPickerAt.current = Date.now();
     Keyboard.dismiss();
     onAddExercises();
   };
@@ -371,6 +376,8 @@ export function ActiveWorkoutScreen({
   };
 
   const confirmFinish = () => {
+    const sinceLeft = Date.now() - leftForPickerAt.current;
+    if (sinceLeft >= 0 && sinceLeft < PUSH_COOLDOWN_MS) return;
     if (!flushPendingEdits()) return;
     finish.start();
   };
