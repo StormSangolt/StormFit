@@ -236,6 +236,7 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 - `SetKindPicker.tsx` Picker for a set's kind (normal, warmup, drop set, failure).
 - `SetRow.tsx` One set row in a workout: the fields for the exercise type, previous values, kind and done tick.
 - `UndoBar.tsx` Snackbar with «Angre» shown for a short time after something that can be undone.
+- `VisibilityPicker.tsx` Who can see a workout (#12): the user's followers or only the user.
 - `WorkoutDetailScreen.tsx` Read-only view of a finished workout with edit, repeat, save as routine and delete.
 - `WorkoutEditScreen.tsx` Editor for a finished workout: change, add and remove exercises and sets, then save.
 - `WorkoutHistoryCard.tsx` Card for one finished workout in the history list, with its sync status.

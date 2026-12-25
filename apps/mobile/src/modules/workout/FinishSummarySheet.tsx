@@ -13,6 +13,7 @@ import { formatVolume, type WeightUnit } from '@/lib/weight';
 import { formatElapsed } from './format';
 import type { ExerciseComparison, FinishDetails, WorkoutComparison, WorkoutView } from './storage';
 import { summarizeWorkout } from './summary';
+import { VisibilityPicker } from './VisibilityPicker';
 
 interface Props {
   workout: WorkoutView;
@@ -32,7 +33,7 @@ interface Props {
 
 /**
  * Shown on «Fullfør» before saving (#24): duration, volume, sets, exercises,
- * plus optional title and session note. Back keeps the workout active.
+ * plus optional title and session note, and who can see it (#12). Back keeps the workout active.
  */
 export function FinishSummarySheet({
   workout,
@@ -50,6 +51,7 @@ export function FinishSummarySheet({
   const { weightUnit } = usePreferences().preferences;
   const [title, setTitle] = useState(workout.title ?? '');
   const [notes, setNotes] = useState(workout.notes ?? '');
+  const [visibility, setVisibility] = useState(workout.visibility);
   const [savingRoutine, setSavingRoutine] = useState(false);
   const [routineName, setRoutineName] = useState('');
   const [shakeKey, setShakeKey] = useState(0);
@@ -164,6 +166,8 @@ export function FinishSummarySheet({
                 />
               </View>
 
+              <VisibilityPicker value={visibility} onChange={setVisibility} />
+
               <View style={styles.exerciseList}>
                 {doneExercises.map((e) => (
                   <Text key={e.id} style={styles.exerciseLine}>
@@ -239,7 +243,7 @@ export function FinishSummarySheet({
             {onSaveAndUpdateRoutine ? (
               <Pressable
                 style={({ pressed }) => [styles.updateRoutineButton, pressed && styles.pressedSoft]}
-                onPress={() => onSaveAndUpdateRoutine({ title, notes })}
+                onPress={() => onSaveAndUpdateRoutine({ title, notes, visibility })}
                 accessibilityRole="button"
               >
                 <Text style={styles.updateRoutineText}>{t('finish.finishAndUpdateRoutine')}</Text>
@@ -256,7 +260,7 @@ export function FinishSummarySheet({
               </Pressable>
               <PressableScale
                 style={({ pressed }) => [styles.button, styles.primary, pressed && styles.primaryPressed]}
-                onPress={() => onSave({ title, notes })}
+                onPress={() => onSave({ title, notes, visibility })}
                 accessibilityRole="button"
               >
                 <Text style={styles.primaryText}>{t('finish.button')}</Text>

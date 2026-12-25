@@ -144,7 +144,7 @@ describe('save a workout as a routine from the app screens (#95)', () => {
 
     // Can finish right from the same summary sheet without leaving.
     await fireEvent.press(screen.getByRole('button', { name: 'Fullfør' }));
-    expect(onSave).toHaveBeenCalledWith({ title: 'Bein', notes: '' });
+    expect(onSave).toHaveBeenCalledWith({ title: 'Bein', notes: '', visibility: 'followers' });
   });
 
   it('Given a workout saved as a routine from the finish summary, when I close and reopen the summary (also after the app was killed) and save again, then only one routine is saved (#292)', async () => {

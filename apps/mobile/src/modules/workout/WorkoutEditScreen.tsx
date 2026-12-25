@@ -18,6 +18,7 @@ import {
   addDraftSet,
   changeDraftNotes,
   changeDraftSet,
+  changeDraftVisibility,
   draftFromView,
   type DraftExercise,
   type EditDraft,
@@ -29,6 +30,7 @@ import { subscribePicks } from './editPicks';
 import type { SetValues, WorkoutView } from './storage';
 import { hasRequiredValues, requiredFieldsFor, setFieldsFor } from './setFields';
 import { SetRow } from './SetRow';
+import { VisibilityPicker } from './VisibilityPicker';
 
 interface Props {
   workout: WorkoutView | null;
@@ -164,6 +166,10 @@ export function WorkoutEditScreen({ workout, newId, now, takePicked, onAddExerci
           </Pressable>
         </View>
         <ScrollView style={styles.flex} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          <VisibilityPicker
+            value={draft.visibility}
+            onChange={(visibility) => update((d) => changeDraftVisibility(d, visibility))}
+          />
           {draft.exercises.map((e) => (
             <EditExerciseCard
               key={e.id}

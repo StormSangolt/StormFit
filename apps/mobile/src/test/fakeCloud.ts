@@ -45,6 +45,7 @@ export interface FakeCloudOptions {
 /** Snapshot captured when `publishCompletedWorkouts` publishes a workout.completed.v1 event (#37). */
 export interface FakePublishedWorkout {
   workoutId: string;
+  visibility: unknown;
   exerciseIds: string[];
   setIds: string[];
 }
@@ -63,7 +64,7 @@ export interface FakeCloud {
   sent: Row[];
   /** How many times each row id was included in an upsert request. */
   attemptsByEntityId: Map<string, number>;
-  /** Events published via `publishCompletedWorkouts` (at most once per workout). */
+  /** Events published via `publishCompletedWorkouts` (again only when the workout has changed). */
   publishedWorkouts: FakePublishedWorkout[];
   /** Every `publishCompletedWorkouts` call, including idempotent retries. */
   publishCalls: string[][];
@@ -76,6 +77,8 @@ export interface FakeCloud {
   failNextPublish(status?: number | null, message?: string): void;
   /** Reject the next upsert requests with this status and message. */
   failNextUpserts(count: number, status?: number, message?: string): void;
+  /** Run `fn` during the next `publishCompletedWorkouts` call, after the server has published. */
+  whilePublishing(fn: () => void): void;
   /** Run `fn` during the next upsert request, before it is stored or rejected. */
   whileSending(fn: () => void): void;
   /** Move the server clock by `ms` (for `server_updated_at` and tombstone times). */
@@ -137,6 +140,7 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
   let failMessage = 'row violates check constraint';
   let nextPublishFailure: { status: number | null; message: string } | null = null;
   let duringUpsert: (() => void) | undefined;
+  let duringPublish: (() => void) | undefined;
   let serverTime = (options.serverTime ?? new Date(0)).getTime();
 
   const tables = new Map<string, Map<string, Row>>();
@@ -144,7 +148,8 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
   const tombstones = new Map<string, FakeTombstone>();
   const sent: Row[] = [];
   const attemptsByEntityId = new Map<string, number>();
-  const publishedIds = new Set<string>();
+  /** Content each workout was last published with, like `completed_published_content`. */
+  const publishedContent = new Map<string, string>();
   const publishedWorkouts: FakePublishedWorkout[] = [];
   const publishCalls: string[][] = [];
 
@@ -188,7 +193,7 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
     }
     table(entity).delete(id);
     owners.delete(key(entity, id));
-    if (entity === 'workouts.workouts') publishedIds.delete(id);
+    if (entity === 'workouts.workouts') publishedContent.delete(id);
   };
 
   const stamp = (): string => {
@@ -339,17 +344,25 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
           const owner = owners.get(key('workouts.workouts', id)) ?? inferOwner('workouts.workouts', workout);
           if (owner !== undefined && owner !== actingUser) continue;
         }
-        if (publishedIds.has(id)) continue;
-        publishedIds.add(id);
         const exerciseIds = [...table('workouts.workout_exercises').values()]
           .filter((we) => String(we.workout_id) === id)
           .map((we) => String(we.id));
         const exerciseSet = new Set(exerciseIds);
-        const setIds = [...table('workouts.sets').values()]
-          .filter((s) => exerciseSet.has(String(s.workout_exercise_id)))
-          .map((s) => String(s.id));
-        publishedWorkouts.push({ workoutId: id, exerciseIds, setIds });
+        const ownSets = [...table('workouts.sets').values()].filter((s) => exerciseSet.has(String(s.workout_exercise_id)));
+        const setIds = ownSets.map((s) => String(s.id));
+        const content = JSON.stringify([
+          workout.notes,
+          workout.visibility,
+          exerciseIds,
+          ownSets.map((s) => [s.id, s.set_kind, s.weight_kg, s.reps, s.completed_at]),
+        ]);
+        if (publishedContent.get(id) === content) continue;
+        publishedContent.set(id, content);
+        publishedWorkouts.push({ workoutId: id, visibility: workout.visibility, exerciseIds, setIds });
       }
+      const hook = duringPublish;
+      duringPublish = undefined;
+      hook?.();
       return { ok: true };
     },
 
@@ -412,6 +425,7 @@ export function createFakeCloud(options: FakeCloudOptions = {}): FakeCloud {
       failStatus = status;
       failMessage = message;
     },
+    whilePublishing: (fn) => void (duringPublish = fn),
     whileSending: (fn) => void (duringUpsert = fn),
     tick: (ms) => void (serverTime += ms),
   };

@@ -119,9 +119,11 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
   parents first in `SYNCED_ENTITIES` order (`sync/entities.ts`); deletes keep queue order. Sent rows
   are removed only if their payload did not change meanwhile. After the outbox drains, `pushOutbox`
   flushes the signed-in user's `pending_completed_publishes` in `app_meta` (queued by
-  `finishWorkout` and on workout resurrection in `pull.ts` #242) through the
+  `finishWorkout`, by `saveWorkoutEdits` when something changed (#12), and on workout resurrection in
+  `pull.ts` #242) through the
   `workouts.publish_workouts_completed` RPC once all queued writes for that workout, its exercises
-  and its sets have succeeded (#37).
+  and its sets have succeeded (#37). A workout edited while that call runs stays pending. Editing a
+  private Hevy import does not queue it; sharing it does.
 - Only the user who made a change sends it. Another user's rows stay queued on the phone, are not
   counted in sync status and do not hold back `workout.completed.v1`. A round still running at
   sign-out stops before its next request, so nothing goes out with the next user's session.
@@ -238,18 +240,22 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
   processed_events), `hevy` (links,
   sync_jobs, exercise_mappings, processed_events), `events` (subscriptions and pgmq publish).
 - Today the app reads/writes `workouts` through PostgREST and calls the
-  `workouts.publish_workouts_completed` RPC after pushing a finished workout's rows, which stamps
+  `workouts.publish_workouts_completed` RPC after pushing a finished or edited workout's rows, which stamps
   the server-guarded `workouts.workouts.completed_published_at` column atomically and fans out
   `workout.completed.v1` through `events.publish` to `social_workout_events` and
   `hevy_workout_events` (#37). Body weight counts in its `totalVolumeKg`, but rounded to 10 kg and moved by up to
   5 kg at random (`workouts.shared_body_weight_kg`), so followers cannot work out the exact weight (#259).
-  The user's own screens use the exact, local number. `social` and `events` are ready for phases 3–5 and the
+  The user's own screens use the exact, local number.
+  The event is sent again when times, note, visibility, exercises or working sets differ from the last one
+  (`completed_published_content`, a fingerprint); an unchanged workout gives no new event. A published workout
+  that becomes `private` is published by a trigger as soon as its row arrives, so a refused set cannot
+  keep it visible (#12). `social` and `events` are ready for phases 3–5 and the
   future Edge Functions. Event shapes live in `services/contracts/src/events.ts`.
 - Hevy jobs (#19): pg_cron runs `hevy.consume_workout_events()` every minute. It reads
   `hevy_workout_events` and makes one `hevy.sync_jobs` row per workout when `hevy.links.enabled` is
   true for the user, otherwise none. `hevy.processed_events` and the primary key on `workout_id` make
   repeated events harmless. The job keeps the event's payload in `hevy.sync_jobs.payload`, because
-  `hevy` may not read `workouts` and the event is sent only once; the worker (#21) must set it to null
+  `hevy` may not read `workouts`; a later event about the same workout (#12) does not change the job. The worker (#21) must set it to null
   when the job has succeeded. Handled messages are deleted; one that fails 60 times
   (about an hour) goes to `pgmq.a_hevy_workout_events`; after fixing the cause, send its `message` again
   with `pgmq.send('hevy_workout_events', message)`. Nothing sends the jobs to Hevy yet.

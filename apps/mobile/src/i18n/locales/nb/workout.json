@@ -183,5 +183,10 @@
     "set": "{{weight}} × {{reps}}",
     "repsOnly": "{{reps}} reps",
     "noWeight": "–"
+  },
+  "visibility": {
+    "label": "Hvem kan se økten",
+    "followers": "Følgere",
+    "private": "Bare meg"
   }
 }

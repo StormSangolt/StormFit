@@ -183,5 +183,10 @@
     "set": "{{weight}} × {{reps}}",
     "repsOnly": "{{reps}} reps",
     "noWeight": "–"
+  },
+  "visibility": {
+    "label": "Who can see this workout",
+    "followers": "Followers",
+    "private": "Only me"
   }
 }

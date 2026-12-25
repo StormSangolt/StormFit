@@ -30,7 +30,7 @@ export type RemoteResult = { ok: true } | RemoteFailure;
 export interface RemoteStore {
   upsert(entity: string, rows: Record<string, unknown>[]): Promise<RemoteResult>;
   remove(entity: string, ids: string[]): Promise<RemoteResult>;
-  /** Publishes `workout.completed.v1` on the server once a finished workout and its rows have synced (#37). */
+  /** Publishes `workout.completed.v1` for finished workouts that are new or changed, once their rows have synced (#37, #12). */
   publishCompletedWorkouts?(workoutIds: string[]): Promise<RemoteResult>;
   /**
    * Renews the session after a 401. When the server refuses the renewal, it
@@ -463,7 +463,11 @@ export async function pushOutbox(
     }
   }
 
-  // Publish workout.completed.v1 for the signed-in user's finished workouts whose rows are all synced (#37).
+  /** An edit saved while the call was on its way is not in what was published: that workout stays pending (#12). */
+  const removePublished = (ids: readonly string[]) =>
+    db.transaction((tx) => removePendingPublishes(tx, ids.filter((id) => !hasPendingWorkoutWrites(db, userId, id))));
+
+  // Publish workout.completed.v1 for the signed-in user's finished or edited workouts whose rows are all synced (#37, #12).
   prunePendingPublishes(db);
   for (;;) {
     if (!isActive()) return failureResult();
@@ -477,7 +481,7 @@ export async function pushOutbox(
     // Before the #37 migration is deployed: keep the pending ids, do not pause or report a failed sync.
     if (!published.ok && published.notDeployed) return failureResult();
     if (published.ok) {
-      db.transaction((tx) => removePendingPublishes(tx, readyToPublish));
+      removePublished(readyToPublish);
       return failureResult();
     }
     if (classifySyncError(published.status) !== 'rejected') {
@@ -496,7 +500,7 @@ export async function pushOutbox(
       if (!isActive()) return failureResult();
       const single = await remote.publishCompletedWorkouts([id]);
       if (single.ok) {
-        db.transaction((tx) => removePendingPublishes(tx, [id]));
+        removePublished([id]);
       } else if (classifySyncError(single.status) === 'rejected') {
         failedCode ??= SYNC_ERRORS.pushFailed.code;
         failedStatus ??= single.status ?? null;
