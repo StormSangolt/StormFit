@@ -63,6 +63,8 @@ jest.mock('@/modules/auth', () => ({
   useAuth: () => ({ session: { user: { id: '00000000-0000-4000-8000-000000000001' } }, offline: false }),
 }));
 // expo-router's own test mocks would replace the Reanimated stand-in from jestSetup.ts.
+// Home's question about a username has its own test (#358).
+jest.mock('@/modules/profile', () => ({ UsernamePrompt: () => null }));
 jest.mock('expo-router/build/testing-library/mocks', () => ({}));
 
 const client = () => jest.requireMock('@/lib/supabase').supabase as SupabaseClient;
