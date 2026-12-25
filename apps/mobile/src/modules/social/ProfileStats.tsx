@@ -28,8 +28,8 @@ export function ProfileTotals({ stats }: { stats: ProfileStats }) {
   );
 }
 
-/** Heading and bars for the workouts per week, and the heading of the exercises below. */
-export function ProfileWeeks({ weeks }: Pick<ProfileStats, 'weeks'>) {
+/** Heading and bars for the workouts per week, and the heading of the exercises below when there are any. */
+export function ProfileWeeks({ weeks, exercises }: Pick<ProfileStats, 'weeks' | 'exercises'>) {
   const { t, i18n } = useTranslation('social');
   const { colors } = useTheme();
   const points = useMemo(() => {
@@ -41,7 +41,7 @@ export function ProfileWeeks({ weeks }: Pick<ProfileStats, 'weeks'>) {
     <View style={styles.weeks}>
       <Text accessibilityRole="header" style={heading}>{t('stats.perWeek')}</Text>
       <TrendChart points={points} variant="bar" />
-      <Text accessibilityRole="header" style={heading}>{t('stats.mostTrained')}</Text>
+      {exercises.length > 0 ? <Text accessibilityRole="header" style={heading}>{t('stats.mostTrained')}</Text> : null}
     </View>
   );
 }

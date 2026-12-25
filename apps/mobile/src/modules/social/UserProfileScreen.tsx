@@ -159,7 +159,7 @@ function ProfileDetails({ profile, follow: loaded, loadWorkouts, loadStats, onFo
               { value: 'stats', label: t('stats.tabStats') },
             ]}
           />
-          {tab === 'stats' ? <ProfileWeeks weeks={training.stats.weeks} /> : null}
+          {tab === 'stats' ? <ProfileWeeks weeks={training.stats.weeks} exercises={training.stats.exercises} /> : null}
         </>
       ) : null}
     </View>
