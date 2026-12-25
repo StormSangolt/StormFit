@@ -1,4 +1,4 @@
-/** Another user's profile (#6): name and username, and that a private profile does not show its workouts. */
+/** Another user's profile (#6): name and username, that a private profile does not show its workouts, and the follow button (#7). */
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,21 +10,25 @@ import { spacing, typography, useTheme } from '@/lib/theme';
 import { Button, EmptyState, ScreenHeader } from '@/lib/ui';
 
 import { SOCIAL_ERRORS } from './errors';
+import { FollowButton } from './FollowButton';
+import type { FollowState, ProfileWithFollow } from './follows';
 import { LoadFailed } from './LoadFailed';
 import { ProfileAvatar } from './ProfileAvatar';
-import { profileName, type UserProfile } from './users';
+import { profileName } from './users';
 
 interface UserProfileScreenProps {
   /** Must keep its identity between renders: a new function loads again. */
-  load: () => Promise<Result<UserProfile>>;
+  load: () => Promise<Result<ProfileWithFollow>>;
+  onFollow: () => Promise<Result<FollowState>>;
+  onUnfollow: () => Promise<Result<FollowState>>;
   onBack: () => void;
 }
 
-export function UserProfileScreen({ load, onBack }: UserProfileScreenProps) {
+export function UserProfileScreen({ load, onFollow, onUnfollow, onBack }: UserProfileScreenProps) {
   const { t } = useTranslation('social');
   const { colors } = useTheme();
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Result<UserProfile> | null>(null);
+  const [result, setResult] = useState<Result<ProfileWithFollow> | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -43,7 +47,7 @@ export function UserProfileScreen({ load, onBack }: UserProfileScreenProps) {
 
   let content;
   if (!result) content = <ActivityIndicator testID="user-profile-loading" color={colors.primary} style={styles.spinner} />;
-  else if (result.ok) content = <ProfileDetails profile={result.value} />;
+  else if (result.ok) content = <ProfileDetails {...result.value} onFollow={onFollow} onUnfollow={onUnfollow} />;
   else if (result.code === SOCIAL_ERRORS.profileNotFound.code) {
     content = (
       <EmptyState
@@ -62,7 +66,9 @@ export function UserProfileScreen({ load, onBack }: UserProfileScreenProps) {
   );
 }
 
-function ProfileDetails({ profile }: { profile: UserProfile }) {
+type ProfileDetailsProps = ProfileWithFollow & Pick<UserProfileScreenProps, 'onFollow' | 'onUnfollow'>;
+
+function ProfileDetails({ profile, follow, onFollow, onUnfollow }: ProfileDetailsProps) {
   const { t } = useTranslation('social');
   const { colors } = useTheme();
   return (
@@ -81,6 +87,9 @@ function ProfileDetails({ profile }: { profile: UserProfile }) {
           <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={colors.textMuted} size={18} />
           <Text style={[typography.caption, styles.privateText, { color: colors.textMuted }]}>{t('profile.privateNote')}</Text>
         </View>
+      ) : null}
+      {follow ? (
+        <FollowButton key={profile.id} initial={follow} isPrivate={profile.isPrivate} onFollow={onFollow} onUnfollow={onUnfollow} />
       ) : null}
     </>
   );

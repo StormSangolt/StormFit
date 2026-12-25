@@ -4,12 +4,21 @@ import { useCallback } from 'react';
 
 import { safeBack } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase';
-import { loadUserProfile, UserProfileScreen } from '@/modules/social';
+import { useAuth } from '@/modules/auth';
+import { followUser, loadProfileWithFollow, unfollowUser, UserProfileScreen } from '@/modules/social';
 
 export { ScreenErrorBoundary as ErrorBoundary } from '@/lib/ErrorView';
 
 export default function UserProfileRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const load = useCallback(() => loadUserProfile(supabase, id), [id]);
-  return <UserProfileScreen load={load} onBack={() => safeBack()} />;
+  const ownId = useAuth().session?.user.id ?? '';
+  const load = useCallback(() => loadProfileWithFollow(supabase, ownId, id), [ownId, id]);
+  return (
+    <UserProfileScreen
+      load={load}
+      onFollow={() => followUser(supabase, ownId, id)}
+      onUnfollow={() => unfollowUser(supabase, ownId, id)}
+      onBack={() => safeBack()}
+    />
+  );
 }

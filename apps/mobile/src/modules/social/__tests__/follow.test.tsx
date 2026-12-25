@@ -1,0 +1,85 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { createInstance } from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
+
+import { defaultNS, resources } from '@/i18n/resources';
+import { ok, type Result } from '@/lib/result';
+import { type FollowState, type ProfileWithFollow, SOCIAL_ERRORS, UserProfileScreen } from '@/modules/social';
+
+const OLA = { id: '00000000-0000-4000-8000-000000000002', username: 'ola', displayName: 'Ola Nordmann', isPrivate: false };
+
+const i18n = createInstance();
+void i18n.use(initReactI18next).init({
+  resources,
+  defaultNS,
+  ns: Object.keys(resources.nb),
+  lng: 'nb',
+  interpolation: { escapeValue: false },
+  initAsync: false,
+});
+
+async function open(value: ProfileWithFollow) {
+  const onFollow = jest.fn<Promise<Result<FollowState>>, []>(async () => ok('accepted'));
+  const onUnfollow = jest.fn<Promise<Result<FollowState>>, []>(async () => ok('none'));
+  const load = async () => ok(value);
+  await render(
+    <I18nextProvider i18n={i18n}>
+      <UserProfileScreen load={load} onFollow={onFollow} onUnfollow={onUnfollow} onBack={() => undefined} />
+    </I18nextProvider>,
+  );
+  await act(async () => undefined);
+  return { onFollow, onUnfollow };
+}
+
+const press = (label: string) => act(async () => void fireEvent.press(screen.getByText(label)));
+
+describe('#7 follow an open profile', () => {
+  test('Given ola has an open profile, when I press Følg, then I follow at once and can stop following', async () => {
+    const { onFollow, onUnfollow } = await open({ profile: OLA, follow: 'none' });
+    await press('Følg');
+    expect(onFollow).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Følg')).toBeNull();
+
+    await press('Slutt å følge');
+    expect(onUnfollow).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Følg')).toBeTruthy();
+  });
+
+  test('Given the server has not answered, then the button still says Følg and cannot be pressed again', async () => {
+    const { onFollow } = await open({ profile: OLA, follow: 'none' });
+    let answer!: (result: Result<FollowState>) => void;
+    onFollow.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await press('Følg');
+    await press('Følg');
+    expect(onFollow).toHaveBeenCalledTimes(1);
+    await act(async () => answer(ok('accepted')));
+    expect(screen.getByText('Slutt å følge')).toBeTruthy();
+  });
+
+  test('Given no network, when I press Følg, then the button is unchanged with a calm error, and a new press works', async () => {
+    const { onFollow } = await open({ profile: OLA, follow: 'none' });
+    onFollow.mockResolvedValueOnce({ ok: false, code: SOCIAL_ERRORS.network.code });
+    await press('Følg');
+    expect(screen.getByText(/Får ikke kontakt.*SP-SOCIAL-001/)).toBeTruthy();
+
+    await press('Følg');
+    expect(screen.queryByTestId('user-follow-error')).toBeNull();
+    expect(screen.getByText('Slutt å følge')).toBeTruthy();
+  });
+
+  test('Given my own profile, then there is no button', async () => {
+    await open({ profile: OLA, follow: null });
+    expect(screen.queryByTestId('user-follow')).toBeNull();
+  });
+
+  test('Given a private profile I do not follow, then there is no button until requests exist (#8)', async () => {
+    await open({ profile: { ...OLA, isPrivate: true }, follow: 'none' });
+    expect(screen.queryByTestId('user-follow')).toBeNull();
+  });
+
+  test('Given a pending request, then I can withdraw it', async () => {
+    const { onUnfollow } = await open({ profile: { ...OLA, isPrivate: true }, follow: 'pending' });
+    await press('Trekk tilbake forespørselen');
+    expect(onUnfollow).toHaveBeenCalledTimes(1);
+  });
+});

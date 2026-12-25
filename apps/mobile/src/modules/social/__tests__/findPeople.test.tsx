@@ -33,7 +33,7 @@ function mockAnswer(filters: { like?: string; eq?: string }): Answer {
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     schema: () => ({
-      from: () => {
+      from: (table: string) => {
         const filters: { like?: string; eq?: string } = {};
         const chain = {
           select: () => chain,
@@ -44,6 +44,8 @@ jest.mock('@/lib/supabase', () => ({
           like: (_: string, pattern: string) => ((filters.like = pattern), chain),
           eq: (_: string, id: string) => ((filters.eq = id), chain),
           then: (resolve: (value: unknown) => unknown) => {
+            // Nobody is followed here; following is tested in follow.test.tsx.
+            if (table === 'follows') return Promise.resolve({ data: null, error: null, status: 200 }).then(resolve);
             const held = mockHeld;
             if (!held) return Promise.resolve(mockAnswer(filters)).then(resolve);
             return new Promise<void>((release) => held.set(filters.like!, release)).then(() => resolve(mockAnswer(filters)));

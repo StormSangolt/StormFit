@@ -49,7 +49,7 @@ events.
 | `exercises` | Exercise library (`starter-exercises.json`, or local `hevy-exercises.json` via Metro), search/filter, picker, own exercises («Ny øvelse», `createCustomExercise` via `writeAndQueue`, #26). |
 | `profile` | Profile, history, calendar, settings, language, data export, privacy statement (`/privacy`, also open without a session), body weight log (`body_measurements` via `writeAndQueue`). |
 | `stats` | Local statistics: muscle counts, trends, records, comparison. |
-| `social` | Find users by username and show a profile (#6). Read straight from `social.profiles` over PostgREST: needs the network, not stored in SQLite, not part of sync. |
+| `social` | Find users by username, show a profile (#6) and follow it (#7). Goes straight to `social.profiles` and `social.follows` over PostgREST: needs the network, not stored in SQLite, not part of sync. |
 | `hevyImport` | Import workouts or body measurements from a Hevy CSV. |
 | `hevySync` | Save, replace and remove the user's Hevy key on the server (#18). Online only: the key is never in SQLite or the outbox. |
 
@@ -92,7 +92,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
   changes do not refresh screens.
 - Statistics, history and comparisons are pure local computations over SQLite (`modules/stats`).
   Nothing on the read path needs the network. The exception is other users' profiles (`modules/social`),
-  which are read from the server and show a normal error without network.
+  which are read from the server and show a normal error without network. Following (#7) is also online
+  only, never in the outbox: the server decides the status (`accepted` or `pending`) and the button shows its answer.
 
 ### Writing (offline-first)
 
@@ -260,6 +261,8 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `social`, `sync`.
   the user's id, from all queues and archives. Never nest user ids deeper in an event (#28).
 - `social.profiles`: every signed-in user can find every profile, but the column grant gives only id, username,
   display name, avatar and whether it is private (#6). Workouts of others come only through `social.feed_items`.
+- `social.follows` (#7): the app inserts only the two ids; a trigger sets `accepted` for an open profile and
+  `pending` for a private one. Only the two users can see or remove a follow.
 - RLS is enabled on every table with explicit policies. Never a service-role key in the app.
   A workout or routine exercise can only name a shared exercise or the user's own; anything else is
   refused with 403, which push treats as a rejected row (#233).
