@@ -106,6 +106,8 @@ export function BodyWeightScreen({ deps }: Props) {
       operation: 'log',
     });
     if (result.ok) {
+      // Out of the way of the graph and the new entry; it stays up after an error, to correct the number (#372).
+      Keyboard.dismiss();
       setText('');
       setError(null);
       // Back to today: a date left on an old day would let the next weight replace that day's (#311).
