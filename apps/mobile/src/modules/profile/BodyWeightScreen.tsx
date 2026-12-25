@@ -314,6 +314,7 @@ function DateField({
           display="compact"
           maximumDate={maximumDate}
           accentColor={accent}
+          style={styles.iosDate}
           onValueChange={(_event, next) => onChange(next)}
         />
       )}
@@ -333,6 +334,8 @@ function createStyles(colors: ThemeColors) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
+    // iOS draws the compact picker 8 points in from its own edge.
+    iosDate: { alignSelf: 'flex-start', marginLeft: -8 },
     backButton: {
       width: 36,
       height: 36,
