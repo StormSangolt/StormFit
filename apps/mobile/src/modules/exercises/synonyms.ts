@@ -151,6 +151,9 @@ const MUSCLE_QUERY_MAP: Readonly<Record<string, readonly string[]>> = {
   legs: ['quadriceps', 'hamstrings', 'glutes', 'calves'],
 };
 
+/** Every Norwegian and English word the search knows, normalized. */
+export const searchKeywords: readonly string[] = [...Object.keys(NORWEGIAN_SYNONYMS), ...Object.keys(MUSCLE_QUERY_MAP)];
+
 /**
  * Returns the primary muscle group keys if the token is a Norwegian or English muscle name;
  * otherwise returns an empty list so callers fall back to exercise-name matching.

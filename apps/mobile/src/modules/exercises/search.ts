@@ -5,6 +5,7 @@ import { exercises, type ExerciseRow } from '@/db/schema';
 
 import { starterReplacements } from './starterReplacements';
 import { expandSearchTerm, matchMuscleQuery, searchMatchRank } from './synonyms';
+import { correctTypo, MIN_TYPO_LENGTH } from './typos';
 
 /** Muscle groups as Hevy names them. Translated under `exercises:muscle.<key>`. */
 export const muscleGroups = [
@@ -73,6 +74,8 @@ const nameHasWord = (word: string) => {
   return sql`${spaced} like ${`% ${word.toLowerCase()}${word.length <= 3 ? ' ' : ''}%`}`;
 };
 
+const nameContains = (term: string) => sql`${like(exercises.name, `%${escapeLike(term)}%`)} escape '\\'`;
+
 const hasMuscle = (column: AnyColumn, muscle: string) =>
   sql`exists (select 1 from json_each(${column}) where json_each.value = ${muscle})`;
 
@@ -83,6 +86,11 @@ export function searchExercises(db: AppDb, filter: ExerciseFilter = {}): Exercis
   if (replaced.length > 0) conditions.push(notInArray(exercises.id, replaced));
   if (filter.userId) conditions.push(or(isNull(exercises.ownerId), eq(exercises.ownerId, filter.userId))!);
   const expandedGroups: string[][] = [];
+  const ownNames = and(...conditions);
+  let names: string[] | null = null;
+  /** The names that can be found at all, read only when a word may be misspelled. */
+  const libraryNames = () =>
+    (names ??= db.select({ name: exercises.name }).from(exercises).where(ownNames).all().map((row) => row.name.toLowerCase()));
 
   for (const word of (filter.query ?? '').trim().split(/\s+/).filter(Boolean)) {
     const matchedMuscles = matchMuscleQuery(word);
@@ -92,12 +100,17 @@ export function searchExercises(db: AppDb, filter: ExerciseFilter = {}): Exercis
     }
 
     const terms = expandSearchTerm(word);
-    expandedGroups.push(terms);
-    if (terms.length === 1) {
-      conditions.push(sql`${like(exercises.name, `%${escapeLike(terms[0]!)}%`)} escape '\\'`);
-    } else {
-      conditions.push(or(...terms.map((t) => sql`${like(exercises.name, `%${escapeLike(t)}%`)} escape '\\'`))!);
+    // Only a word that finds nothing is taken as misspelled (#298), so near matches never crowd out exact ones.
+    if (word.length >= MIN_TYPO_LENGTH && !libraryNames().some((name) => terms.some((term) => name.includes(term)))) {
+      const near = correctTypo(word, libraryNames());
+      if (near.terms.length + near.muscles.length > 0) {
+        if (near.terms.length > 0) expandedGroups.push(near.terms);
+        conditions.push(or(...near.terms.map(nameContains), ...near.muscles.map((m) => hasMuscle(exercises.primaryMuscles, m)))!);
+        continue;
+      }
     }
+    expandedGroups.push(terms);
+    conditions.push(or(...terms.map(nameContains))!);
   }
   if (filter.muscle) {
     conditions.push(hasMuscle(exercises.primaryMuscles, filter.muscle));
