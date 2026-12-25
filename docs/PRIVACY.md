@@ -13,6 +13,7 @@
 
 ### Konto (ved innlogging)
 - E-postadresse, passord (kryptert) og innloggingssesjon (håndteres av Supabase Auth).
+- Logger du inn med Google: navn, e-postadresse, adressen til profilbildet og Google-id-en din, i stedet for et passord.
 - Profil: id, brukernavn, om profilen er privat, opprettelsesdato og valgt språk.
 - Hvem du følger, og hvem som følger deg.
 

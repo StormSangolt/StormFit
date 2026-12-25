@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { log } from '@/lib/log';
 import { createTemporaryClient, supabase } from '@/lib/supabase';
 
-import { type AuthResult, fail, signIn } from './actions';
+import { type AuthResult, authFailure, signIn } from './actions';
 import { cleanCode, normalizeEmail } from './form';
 
 type AuthClient = { auth: Pick<SupabaseClient['auth'], 'verifyOtp' | 'updateUser'> };
@@ -15,7 +15,7 @@ type AuthClient = { auth: Pick<SupabaseClient['auth'], 'verifyOtp' | 'updateUser
  */
 export async function requestPasswordReset(email: string): Promise<AuthResult> {
   const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email));
-  if (error && error.code !== 'over_email_send_rate_limit') return fail(error, 'requestPasswordReset');
+  if (error && error.code !== 'over_email_send_rate_limit') return authFailure(error, 'requestPasswordReset');
   return { ok: true, needsCode: true };
 }
 
@@ -34,7 +34,7 @@ export function createPasswordReset(temporaryClient: () => AuthClient = createTe
     if (checked?.key !== key) {
       const client = temporaryClient();
       const { error } = await client.auth.verifyOtp({ email: address, token, type: 'recovery' });
-      if (error) return fail(error, 'resetPassword.code');
+      if (error) return authFailure(error, 'resetPassword.code');
       checked = { key, client };
     }
 
@@ -45,7 +45,7 @@ export function createPasswordReset(temporaryClient: () => AuthClient = createTe
         checked = null;
         return { ok: false, error: 'codeInvalid' };
       }
-      return fail(error, 'resetPassword.save');
+      return authFailure(error, 'resetPassword.save');
     }
 
     const result = await signIn(address, password);
