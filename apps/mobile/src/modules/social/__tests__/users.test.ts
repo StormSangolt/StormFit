@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { loadUserProfile, searchUsers, SOCIAL_ERRORS } from '@/modules/social';
 
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const OLA = '00000000-0000-4000-8000-000000000002';
 const OLA_ROW = { id: OLA, username: 'ola', display_name: 'Ola Nordmann', is_private: false };
 
@@ -21,10 +23,10 @@ describe('#6 searchUsers', () => {
     const { client, calls } = stubClient(answered([OLA_ROW]));
     expect(await searchUsers(client, ' @OL')).toEqual({
       ok: true,
-      value: [{ id: OLA, username: 'ola', displayName: 'Ola Nordmann', isPrivate: false }],
+      value: [{ id: OLA, username: 'ola', displayName: 'Ola Nordmann', isPrivate: false, avatarPath: null }],
     });
     expect(calls).toContainEqual(['schema', 'social']);
-    expect(calls).toContainEqual(['select', 'id, username, display_name, is_private']);
+    expect(calls).toContainEqual(['select', 'id, username, display_name, is_private, avatar_url']);
     expect(calls).toContainEqual(['like', 'username', 'ol%']);
   });
 
@@ -61,7 +63,7 @@ describe('#6 loadUserProfile', () => {
     const { client, calls } = stubClient(answered({ ...OLA_ROW, display_name: null, is_private: true }));
     expect(await loadUserProfile(client, OLA)).toEqual({
       ok: true,
-      value: { id: OLA, username: 'ola', displayName: null, isPrivate: true },
+      value: { id: OLA, username: 'ola', displayName: null, isPrivate: true, avatarPath: null },
     });
     expect(calls).toContainEqual(['eq', 'id', OLA]);
   });

@@ -293,6 +293,10 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
   the user's id, from all queues and archives. Never nest user ids deeper in an event (#28).
 - `social.profiles`: every signed-in user can find every profile, but the column grant gives only id, username,
   display name, avatar and whether it is private (#6). Workouts of others come only through `social.feed_items`.
+- Profile pictures (#2): bucket `avatars`, one JPEG per picture at `<user id>/<random id>.jpg`. The bucket is public, so
+  whoever has the address can open a picture; only the owner can list, add and remove, and nobody can overwrite.
+  `avatar_url` holds that path, and a check keeps it in the user's own folder. The app uploads, points the profile to the
+  new file and then removes old ones. Files do not go with the account, so the app removes them before `delete_own_account()`.
 - `social.follows` (#7): the app inserts only the two ids; a trigger sets `accepted` for an open profile and
   `pending` for a private one. Only the two users can see or remove a follow.
   Only the followee can accept (`pending` → `accepted`, never back); declining or withdrawing deletes the row (#8).

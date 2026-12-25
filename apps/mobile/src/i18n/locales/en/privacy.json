@@ -8,7 +8,7 @@
   },
   "stored": {
     "title": "What we store",
-    "body": "Account: your email address, an encrypted password, your username, who you follow, who follows you and the language you chose. If you sign in with Google, your name, the address of your profile picture and your Google id are stored instead of the password.\n\nTraining: workouts with times, exercises, sets and notes, routines and exercises you create.\n\nBody: body weight, and fat percentage and measurements if you import them.\n\nTheme, weight unit and rest times are stored on your phone only."
+    "body": "Account: your email address, an encrypted password, your username, your profile picture if you choose one, who you follow, who follows you and the language you chose. If you sign in with Google, your name, the address of your profile picture and your Google id are stored instead of the password.\n\nTraining: workouts with times, exercises, sets and notes, routines and exercises you create.\n\nBody: body weight, and fat percentage and measurements if you import them.\n\nTheme, weight unit and rest times are stored on your phone only."
   },
   "why": {
     "title": "Why we may store it",
@@ -20,7 +20,7 @@
   },
   "access": {
     "title": "Who can see it",
-    "body": "Your followers see finished workouts you share with followers, with exercises, sets, records and the note on the workout. That is the default. Choose “Only me” on a workout to hide it.\n\nIf your profile is open, anyone signed in can follow you without asking. With a private profile you approve them first. Others can search for your username, but never see your email.\n\nYour routines and body data are not shown to others. If you have logged your body weight, it counts roughly towards the volume your followers see for bodyweight exercises.\n\nWhoever runs StormFit has technical access to the database in order to operate it. We do not sell data or show ads."
+    "body": "Your followers see finished workouts you share with followers, with exercises, sets, records and the note on the workout. That is the default. Choose “Only me” on a workout to hide it.\n\nIf your profile is open, anyone signed in can follow you without asking. With a private profile you approve them first. Others can search for your username, but never see your email. Your profile picture can be seen by everyone who uses StormFit, and by others who get its address.\n\nYour routines and body data are not shown to others. If you have logged your body weight, it counts roughly towards the volume your followers see for bodyweight exercises.\n\nWhoever runs StormFit has technical access to the database in order to operate it. We do not sell data or show ads."
   },
   "hevy": {
     "title": "Hevy",
@@ -40,11 +40,11 @@
   },
   "delete": {
     "title": "Deleting data",
-    "body": "You can delete workouts, routines and body weight in the app. If you are signed in, they are also removed from the training data in your account the next time the app syncs. A technical copy of finished workouts may remain on the server.\n\nImported measurements and fat percentage cannot be deleted in the app yet.\n\nChoose “$t(profile:settings.deleteAccount.button)” in Settings to delete the account for good, with workouts, routines, your own exercises, body data, profile and Hevy key.\n\nUninstalling the app removes the data from the phone, but not from your account."
+    "body": "You can delete workouts, routines and body weight in the app. If you are signed in, they are also removed from the training data in your account the next time the app syncs. A technical copy of finished workouts may remain on the server.\n\nImported measurements and fat percentage cannot be deleted in the app yet.\n\nChoose “$t(profile:settings.deleteAccount.button)” in Settings to delete the account for good, with workouts, routines, your own exercises, body data, profile, profile picture and Hevy key.\n\nUninstalling the app removes the data from the phone, but not from your account."
   },
   "keep": {
     "title": "How long we keep it",
-    "body": "The information stays in your account until you delete it or the account. Accounts that are not used are not deleted automatically.\n\nWe do not take regular backups of the database. A technical sign-in log may keep your email address after the account is deleted. Write to us if you want it removed."
+    "body": "The information stays in your account until you delete it or the account. Accounts that are not used are not deleted automatically.\n\nWe do not take regular backups of the database."
   },
   "rights": {
     "title": "Your rights",

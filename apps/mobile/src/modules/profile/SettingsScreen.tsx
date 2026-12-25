@@ -25,7 +25,7 @@ import { useSyncStatus } from '@/modules/sync';
 import { getWorkoutViews, listFinishedWorkoutIds, type RepositoryDeps } from '@/modules/workout';
 
 import { buildDataExport } from './dataExport';
-import { deleteAccountAndLocalData, EXPORT_FILES } from './deleteAccount';
+import { type AccountPicture, deleteAccountAndLocalData, EXPORT_FILES } from './deleteAccount';
 import { PROFILE_ERRORS } from './errors';
 import { LanguagePicker } from './LanguagePicker';
 import { saveToPickedFolder } from './saveExport';
@@ -40,11 +40,14 @@ import { UsernameSetting } from './UsernameSetting';
 export function SettingsScreen({
   deps,
   forgetWorkouts,
+  picture,
   privateProfile,
 }: {
   deps: RepositoryDeps;
   /** Drops what the app remembers about these workouts outside the database, when the account is deleted. */
   forgetWorkouts?: (workoutIds: readonly string[]) => void;
+  /** The profile picture (#2), removed with the account. */
+  picture?: AccountPicture;
   /** The switch for a private profile (#8), from the social module. Not shown in offline mode. */
   privateProfile?: ReactNode;
 }) {
@@ -162,7 +165,7 @@ export function SettingsScreen({
     });
     if (!sure) return;
     setDeleting(true);
-    const outcome = await deleteAccountAndLocalData(deps.db, userId, forgetWorkouts).finally(() => setDeleting(false));
+    const outcome = await deleteAccountAndLocalData(deps.db, userId, forgetWorkouts, picture).finally(() => setDeleting(false));
     if (outcome.kind === 'deleted') return;
     const text =
       outcome.kind === 'localDataLeft' ? 'localDataLeft' : outcome.code === AUTH_ERRORS.deleteAccountOffline.code ? 'offline' : 'failed';

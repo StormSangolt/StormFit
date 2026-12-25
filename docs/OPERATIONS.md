@@ -128,6 +128,8 @@ cd apps/mobile && npm run update:go -- "hva som er nytt"
 
 Merk: `eas update` leser ikke `env` i `eas.json` — skal oppdateringen peke mot sky-Supabase må `EXPO_PUBLIC_SUPABASE_URL` og `EXPO_PUBLIC_SUPABASE_ANON_KEY` sendes med eksplisitt, ellers brukes `.env.local`. `runtimeVersion` står på `exposdk:58.0.0` for Expo Go.
 
+Ikke send en oppdatering til kanalen `apk` hvis koden bruker en innebygd del som APK-ene ute hos folk mangler. `runtimeVersion` er lik for alle, så gamle APK-er henter den og krasjer. APK 0.5.0 mangler `expo-image-picker` og `expo-image-manipulator` (#2): alt etter det krever ny APK.
+
 ## Oppdatere øvelseslisten fra Hevy
 
 Alt i én kommando (henter lista, skriver server-SQL, gzipper og laster opp til EAS; databasen røres bare med `--local` eller `--db`):

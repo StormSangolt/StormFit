@@ -11,19 +11,22 @@ export interface UserProfile {
   username: string | null;
   displayName: string | null;
   isPrivate: boolean;
+  /** The picture's path in the `avatars` bucket, or null without one (#2). */
+  avatarPath?: string | null;
 }
 
 export const MIN_QUERY_LENGTH = 2;
 export const MAX_RESULTS = 20;
 
 /** Only what it takes to recognize someone; the server grants few other columns. */
-export const PROFILE_COLUMNS = 'id, username, display_name, is_private';
+export const PROFILE_COLUMNS = 'id, username, display_name, is_private, avatar_url';
 
 export interface ProfileRow {
   id: string;
   username: string | null;
   display_name: string | null;
   is_private: boolean;
+  avatar_url?: string | null;
 }
 
 export const toProfile = (row: ProfileRow): UserProfile => ({
@@ -31,6 +34,7 @@ export const toProfile = (row: ProfileRow): UserProfile => ({
   username: row.username,
   displayName: row.display_name?.trim() || null,
   isPrivate: row.is_private,
+  avatarPath: row.avatar_url ?? null,
 });
 
 /** What the user typed as a username is stored: lower case, without spaces around it or a leading @. */

@@ -19,17 +19,28 @@ export type DeleteAccountOutcome =
   /** The account is gone and the user signed out, but clearing this phone failed. */
   | { kind: 'localDataLeft'; code: string };
 
+/** The profile picture (#2), from the social module. */
+export interface AccountPicture {
+  remove: () => Promise<Result<unknown>>;
+  forget: () => void;
+}
+
 export async function deleteAccountAndLocalData(
   db: AppDb,
   userId: string,
   forgetWorkouts: (workoutIds: readonly string[]) => void = () => undefined,
+  picture?: AccountPicture,
 ): Promise<DeleteAccountOutcome> {
+  // Files on the server do not go with the account, and afterwards nobody may remove them: so the picture goes first.
+  const pictureRemoved = await picture?.remove();
+  if (pictureRemoved && !pictureRemoved.ok) return { kind: 'failed', code: pictureRemoved.code };
   const deleted = await deleteAccount();
   if (!deleted.ok) return { kind: 'failed', code: deleted.code };
 
   const workoutIds = db.select({ id: workouts.id }).from(workouts).where(eq(workouts.userId, userId)).all().map((w) => w.id);
   clearLocalUser(db, userId);
   forgetWorkouts(workoutIds);
+  picture?.forget();
   removeExportFiles();
   await signOut();
   // Again once sync has stopped: a pull that was under way may have written rows back.

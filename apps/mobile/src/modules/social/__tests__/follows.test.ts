@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { followUser, loadProfileWithFollow, SOCIAL_ERRORS, unfollowUser } from '@/modules/social';
 
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const ME = '00000000-0000-4000-8000-000000000001';
 const OLA = '00000000-0000-4000-8000-000000000002';
 const OLA_ROW = { id: OLA, username: 'ola', display_name: 'Ola Nordmann', is_private: false };

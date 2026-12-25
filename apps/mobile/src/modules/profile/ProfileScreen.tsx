@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -33,6 +33,8 @@ interface ProfileScreenProps {
   today?: Date;
   /** Workouts that are not in Hevy yet (#22), by id. */
   hevyProblems?: ReadonlyMap<string, 'waiting' | 'failed'>;
+  /** The user's picture (#2), from the social module. Without it the initials show. */
+  avatar?: (initials: string) => ReactNode;
 }
 
 /**
@@ -40,7 +42,7 @@ interface ProfileScreenProps {
  * pending/failed, «This week» strip linking to Calendar, and the user's workout history
  * newest first. More is read from local SQLite when the list reaches the bottom.
  */
-export function ProfileScreen({ deps, today: todayProp, hevyProblems }: ProfileScreenProps) {
+export function ProfileScreen({ deps, today: todayProp, hevyProblems, avatar }: ProfileScreenProps) {
   const { t, i18n } = useTranslation('profile');
   const { session, offline } = useAuth();
   const { colors } = useTheme();
@@ -110,9 +112,11 @@ export function ProfileScreen({ deps, today: todayProp, hevyProblems }: ProfileS
       {/* Profile Identity + KPI Row */}
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.identityRow}>
-          <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
-            <Text style={[styles.avatarText, { color: colors.primary }]}>{initials}</Text>
-          </View>
+          {avatar?.(initials) ?? (
+            <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
+              <Text style={[styles.avatarText, { color: colors.primary }]}>{initials}</Text>
+            </View>
+          )}
           <View style={styles.identityText}>
             <Text style={[styles.displayName, { color: colors.text }]} numberOfLines={1}>
               {displayName}

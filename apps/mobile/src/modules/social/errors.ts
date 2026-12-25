@@ -11,4 +11,6 @@ export const SOCIAL_ERRORS = {
   feedFailed: { code: 'SP-SOCIAL-007', meaning: 'The server refused or failed a request for the feed or a workout in it' },
   workoutNotFound: { code: 'SP-SOCIAL-008', meaning: 'The workout to show does not exist, is private or belongs to someone the user does not follow' },
   statsFailed: { code: 'SP-SOCIAL-009', meaning: 'The server refused or failed a request for the numbers on a profile' },
+  avatarFailed: { code: 'SP-SOCIAL-010', meaning: 'The server refused or failed to store or remove a profile picture' },
+  avatarUnreadable: { code: 'SP-SOCIAL-011', meaning: 'The phone could not open or shrink the chosen picture' },
 } as const satisfies Record<string, AppError>;
