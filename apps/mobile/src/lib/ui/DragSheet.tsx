@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated from 'react-native-reanimated';
+import Animated, { type SharedValue } from 'react-native-reanimated';
 
 import { useTheme } from '@/lib/theme';
 
@@ -12,6 +12,8 @@ const CLOSE_DISTANCE = 80;
 
 interface Props {
   onDismiss: () => void;
+  /** How far the panel is out of view, from 0 to 1 of its height; `Sheet` animates it. */
+  away?: SharedValue<number>;
   style?: StyleProp<ViewStyle>;
   testID?: string;
   children: ReactNode;
@@ -21,9 +23,9 @@ interface Props {
  * Only the handle drags, so scrolling inside the sheet is untouched. Inside a `Modal` it needs its own
  * `GestureHandlerRootView` around it (Android).
  */
-export function DragSheet({ onDismiss, style, testID, children }: Props) {
+export function DragSheet({ onDismiss, away, style, testID, children }: Props) {
   const { colors } = useTheme();
-  const drag = useDragRelease({ direction: 1, threshold: CLOSE_DISTANCE, follow: true, onRelease: onDismiss });
+  const drag = useDragRelease({ direction: 1, threshold: CLOSE_DISTANCE, follow: true, onRelease: onDismiss, away });
   return (
     <Animated.View testID={testID} style={[style, drag.style]}>
       <GestureDetector gesture={drag.gesture}>

@@ -13,6 +13,7 @@ export { PressableScale } from './PressableScale';
 export { ModalSafeArea, ScreenSafeArea, useSafeInsets, useSheetInsets } from './safeArea';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { SegmentedControl, type SegmentedOption } from './SegmentedControl';
+export { Sheet, type SheetDismissal } from './Sheet';
 export { ShakeView } from './ShakeView';
 export { clearToast, ModalToastHost, showToast, TOAST_DURATION_MS, ToastHost } from './Toast';
 export { FLING_VELOCITY, releases, rubberBand, useDragRelease } from './useDragRelease';

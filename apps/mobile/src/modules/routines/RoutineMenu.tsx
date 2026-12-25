@@ -1,11 +1,10 @@
 /** The «⋯» menu of one routine card: edit or delete it (#76). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { AppModal, DragSheet, useSheetInsets } from '@/lib/ui';
+import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { Sheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   routineName: string;
@@ -35,38 +34,23 @@ export function RoutineMenu({ routineName, onEdit, onDelete, onClose }: Props) {
   );
 
   return (
-    <AppModal transparent animationType="fade" onRequestClose={onClose}>
-      <GestureHandlerRootView style={styles.root}>
-        <View style={[styles.backdrop, { paddingTop: insets.top }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('menu.close')} />
-          <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="routine-menu">
+    <Sheet onClose={onClose} closeLabel={t('menu.close')} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="routine-menu">
+      {() => (
+        <>
             <Text style={styles.title} numberOfLines={1}>
               {routineName}
             </Text>
             {option('routine-menu-edit', t('menu.edit'), onEdit)}
             {option('routine-menu-delete', t('menu.delete'), onDelete, true)}
-          </DragSheet>
-        </View>
-      </GestureHandlerRootView>
-    </AppModal>
+        </>
+      )}
+    </Sheet>
   );
 }
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    root: { flex: 1 },
-    backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.backdrop },
-    sheet: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: radius.xl,
-      borderTopRightRadius: radius.xl,
-      borderTopWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.screen,
-      paddingTop: 0, // the drag handle gives the space
-      paddingBottom: 28,
-      gap: 8,
-    },
+    sheet: { gap: 8 },
     title: { fontSize: 17, fontWeight: '700', color: colors.text, marginBottom: 4 },
     option: {
       paddingVertical: 11,

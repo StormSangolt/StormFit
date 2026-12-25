@@ -342,6 +342,7 @@ Types: Db, AppDb
 - `ui/ScreenHeader.tsx` The app's top bar: one action on each side and the screen's name in the middle (#224).
 - `ui/SegmentedControl.tsx` —
 - `ui/ShakeView.tsx` A view that shakes sideways each time `shakeKey` changes: invalid input or a failed save (#39).
+- `ui/Sheet.tsx` The one bottom sheet: the backdrop fades and the panel slides up, and back down when it is closed (#214).
 - `ui/Toast.tsx` Non-blocking toast banner shown on both iOS and Android, including over modals (#301).
 - `ui/index.ts` —
 - `ui/motion.ts` The app's animation values (#214): fast, normal and one spring.
