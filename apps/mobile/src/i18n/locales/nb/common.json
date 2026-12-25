@@ -6,6 +6,11 @@
     "retry": "Prøv igjen",
     "withCode": "Noe gikk galt ({{code}})."
   },
+  "notFound": {
+    "title": "Fant ikke siden",
+    "description": "Lenken er gammel eller skrevet feil.",
+    "home": "Gå til appen"
+  },
   "tabs": {
     "home": "Hjem",
     "workout": "Trening",

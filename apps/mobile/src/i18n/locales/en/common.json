@@ -6,6 +6,11 @@
     "retry": "Try again",
     "withCode": "Something went wrong ({{code}})."
   },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The link is old or mistyped.",
+    "home": "Go to the app"
+  },
   "tabs": {
     "home": "Home",
     "workout": "Workout",
