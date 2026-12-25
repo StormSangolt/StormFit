@@ -4,6 +4,9 @@ import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'rea
 
 import { radius, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
 
+import { PRESSED } from './motion';
+import { PressableScale } from './PressableScale';
+
 export interface ButtonProps {
   label: string;
   onPress: () => void;
@@ -35,8 +38,11 @@ export function Button({
   const filled = variant === 'filled';
   const color = filled ? colors.onPrimary : colors.primary;
 
+  // The main action gives a little under the finger, like the app's other filled buttons (#214).
+  const Press = filled ? PressableScale : Pressable;
+
   return (
-    <Pressable
+    <Press
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -60,7 +66,7 @@ export function Button({
       >
         {label}
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -76,7 +82,7 @@ const styles = StyleSheet.create({
   large: { minHeight: 52, paddingVertical: 10 },
   small: {},
   filled: { paddingHorizontal: 14, borderRadius: radius.md },
-  pressed: { opacity: 0.6 },
+  pressed: PRESSED,
   disabled: { opacity: 0.5 },
   filledText: { fontWeight: '700', textAlign: 'center' },
   text: { fontWeight: '500' },

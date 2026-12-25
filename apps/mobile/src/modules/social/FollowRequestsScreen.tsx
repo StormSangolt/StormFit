@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 
 import type { Result } from '@/lib/result';
 import { spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { Button, EmptyState, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
+import { Button, EmptyState, PRESSED, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
 
 import { errorText } from './errorText';
 import type { FollowState } from './follows';
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 14 },
   name: { minHeight: TOUCH_TARGET, justifyContent: 'center', gap: 2 },
   nameText: { fontWeight: '500' },
-  pressed: { opacity: 0.6 },
+  pressed: PRESSED,
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: TOUCH_TARGET },
   error: { paddingHorizontal: spacing.screen, paddingVertical: spacing.compact, lineHeight: 20 },
 });

@@ -10,7 +10,7 @@ import { notify } from '@/lib/ErrorView';
 import { safeBack, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { ScreenSafeArea, SegmentedControl } from '@/lib/ui';
+import { PRESSED, ScreenSafeArea, SegmentedControl, useMonthPager } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { formatVolume } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
@@ -37,7 +37,6 @@ import { CalendarMonthView } from './CalendarMonthView';
 import { CalendarMultiYearView } from './CalendarMultiYearView';
 import { type CalendarStat, CalendarStatsCard } from './CalendarStatsCard';
 import { CalendarYearView } from './CalendarYearView';
-import { useMonthPager } from './useMonthPager';
 
 type CalendarZoom = 'month' | 'year' | 'multi';
 
@@ -142,7 +141,8 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
   // Lives here, not in the month view, so the pager keeps its place when the zoom changes.
   const pager = useMonthPager({
     monthIndex,
-    todayMonthIndex,
+    lastMonthIndex: todayMonthIndex,
+    sideSpace: spacing.screen + spacing.card + 1,
     onPreview: setPreviewDelta,
     onCommit: handleSwipeCommit,
   });
@@ -353,5 +353,5 @@ const styles = StyleSheet.create({
   dayWorkoutsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   dayWorkoutsTitle: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   clearSelection: { fontSize: 12, fontWeight: '700' },
-  pressed: { opacity: 0.8 },
+  pressed: PRESSED,
 });

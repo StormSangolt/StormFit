@@ -2,12 +2,14 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { AppModal, DragSheet, useSheetInsets } from '@/lib/ui';
+import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
 
 import { DayCalendar } from './DayCalendar';
+import { SmoothHeight } from './SmoothHeight';
+import { useCrossFade } from './useCrossFade';
 import { resolveDateRange, STATS_PERIODS, type StatsPeriod } from './periods';
 
 export interface PeriodRange {
@@ -59,6 +61,7 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
   const { t, i18n } = useTranslation('stats');
   const { colors } = useTheme();
   const insets = useSheetInsets();
+  const crossFade = useCrossFade();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const today = useMemo(() => todayProp ?? new Date(), [todayProp]);
 
@@ -103,13 +106,13 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
 
   const closeSheet = () => setOpen(false);
 
-  const choose = (period: StatsPeriod) => {
+  const choose = (period: StatsPeriod, close: () => void) => {
     if (period === 'custom') {
       setShowCustom(true);
       return;
     }
     onChange(period);
-    closeSheet();
+    close();
   };
 
   const openCalendar = (end: 'from' | 'to') => {
@@ -129,14 +132,14 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
     setPicking(null);
   };
 
-  const applyCustom = () => {
+  const applyCustom = (close: () => void) => {
     const from = parseIsoDate(fromText);
     const to = parseIsoDate(toText);
     if (!from || !to) return;
     const resolved = resolveDateRange('custom', today, { customFrom: from, customTo: to });
     setAppliedCustom({ from: formatIsoDate(from), to: formatIsoDate(to) });
     onChange('custom', { from: resolved.from, to: resolved.to });
-    setOpen(false);
+    close();
   };
 
   return (
@@ -151,13 +154,16 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
         <Text style={styles.buttonText}>{`${customDates ?? optionLabel} ▾`}</Text>
       </Pressable>
       {open ? (
-        <AppModal transparent animationType="fade" visible onRequestClose={picking ? () => setPicking(null) : closeSheet}>
-          <GestureHandlerRootView style={styles.root}>
-          <View style={[styles.backdrop, { paddingTop: insets.top }]}>
-            <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
-            <DragSheet onDismiss={closeSheet} style={[styles.sheet, { paddingBottom: Math.max(26, insets.bottom + 12) }]} testID="period-picker-sheet">
+        <Sheet
+          onClose={closeSheet}
+          onDismiss={(how, close) => (how === 'back' && picking ? setPicking(null) : close())}
+          style={[styles.sheet, { paddingBottom: Math.max(26, insets.bottom + 12) }]}
+          testID="period-picker-sheet"
+        >
+          {(close) => (
+            <SmoothHeight>
               {picking ? (
-                <>
+                <Animated.View key="calendar" {...crossFade} style={styles.content}>
                   <View style={styles.calendarHeader}>
                     <Pressable testID="period-picker-back" accessibilityRole="button" hitSlop={12} onPress={() => setPicking(null)}>
                       <Text style={styles.back}>{`‹ ${t('dayCalendar.back')}`}</Text>
@@ -171,9 +177,9 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
                     workoutDates={workoutDates}
                     onPick={pickDay}
                   />
-                </>
+                </Animated.View>
               ) : (
-                <>
+                <Animated.View key="periods" {...crossFade} style={styles.content}>
                   <Text style={styles.title}>{t('periodPicker.title')}</Text>
                   <View style={styles.grid}>
                     {STATS_PERIODS.map((period) => (
@@ -182,7 +188,7 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
                         testID={`period-picker-option-${period}`}
                         label={t(`periodPicker.options.${period}`)}
                         selected={selected === period}
-                        onPress={() => choose(period)}
+                        onPress={() => choose(period, close)}
                         styles={styles}
                       />
                     ))}
@@ -193,22 +199,21 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
                         <DateField testID="period-picker-from" label={t('periodPicker.from')} value={fromText} onPress={() => openCalendar('from')} styles={styles} />
                         <DateField testID="period-picker-to" label={t('periodPicker.to')} value={toText} onPress={() => openCalendar('to')} styles={styles} />
                       </View>
-                      <Pressable
+                      <PressableScale
                         testID="period-picker-apply"
                         style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
-                        onPress={applyCustom}
+                        onPress={() => applyCustom(close)}
                         accessibilityRole="button"
                       >
                         <Text style={styles.primaryText}>{t('periodPicker.apply')}</Text>
-                      </Pressable>
+                      </PressableScale>
                     </View>
                   ) : null}
-                </>
+                </Animated.View>
               )}
-            </DragSheet>
-          </View>
-          </GestureHandlerRootView>
-        </AppModal>
+            </SmoothHeight>
+          )}
+        </Sheet>
       ) : null}
     </>
   );
@@ -292,19 +297,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     buttonPressed: { backgroundColor: colors.surfaceMuted },
     buttonText: { fontSize: 14, fontWeight: '600', color: colors.text },
-    root: { flex: 1 },
-    backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end' },
-    sheet: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: radius.xl,
-      borderTopRightRadius: radius.xl,
-      borderTopWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.screen,
-      paddingTop: 0, // the drag handle gives the space
-      paddingBottom: 26,
-      gap: 8,
-    },
+    sheet: { gap: 8 },
+    content: { gap: 8 },
     title: { fontSize: 18, fontWeight: '700', color: colors.text, marginBottom: 4 },
     calendarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
     calendarTitle: { fontSize: 16, fontWeight: '700', color: colors.text },

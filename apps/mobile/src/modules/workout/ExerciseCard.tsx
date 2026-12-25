@@ -9,7 +9,7 @@ import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PressableScale } from '@/lib/ui';
+import { ClearableTextInput, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PressableScale, PRESSED } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import { DragHandle, type ExerciseDrag } from './ExerciseDrag';
@@ -458,5 +458,5 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
     },
     addSetText: { color: colors.primary, fontWeight: '700' },
-    pressedSoft: { opacity: 0.72, transform: [{ scale: 0.98 }] },
+    pressedSoft: PRESSED,
   });

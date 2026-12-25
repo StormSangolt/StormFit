@@ -2,7 +2,7 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
@@ -73,7 +73,7 @@ export function ResumeBubble({ startedAt, restTimer, onPress, onDiscard }: Props
         </View>
         <SymbolView name={{ ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' }} tintColor={colors.onPrimary} size={24} />
       </PressableScale>
-      <Pressable
+      <PressableScale
         style={({ pressed }) => [styles.trash, pressed && styles.pressed]}
         onPress={() => confirmDiscardWorkout(t, onDiscard)}
         accessibilityRole="button"
@@ -81,7 +81,7 @@ export function ResumeBubble({ startedAt, restTimer, onPress, onDiscard }: Props
         hitSlop={8}
       >
         <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.onPrimary} size={22} />
-      </Pressable>
+      </PressableScale>
     </Animated.View>
     </GestureDetector>
   );

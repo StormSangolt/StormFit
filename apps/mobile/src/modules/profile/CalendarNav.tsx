@@ -2,6 +2,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
+import { PRESSED } from '@/lib/ui';
 
 interface ArrowProps {
   testID: string;
@@ -67,5 +68,5 @@ const styles = StyleSheet.create({
   navCenter: { flex: 1, alignItems: 'center', gap: 2 },
   navTitle: { fontSize: 15, fontWeight: '700' },
   navSubtitle: { fontSize: 11, fontWeight: '500' },
-  pressed: { opacity: 0.8 },
+  pressed: PRESSED,
 });

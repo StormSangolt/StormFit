@@ -10,7 +10,7 @@ import type { AppDb } from '@/db';
 import type { ExerciseType } from '@/db/schema';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, typography, useTheme } from '@/lib/theme';
-import { Button, ConfirmDialog, DismissKeyboard, ListRow, MODAL_CLOSE_MS, ScreenHeader } from '@/lib/ui';
+import { Button, ConfirmDialog, DismissKeyboard, ListRow, MODAL_CLOSE_MS, PRESSED, ScreenHeader } from '@/lib/ui';
 
 import {
   CUSTOM_EXERCISE_NAME_MAX,
@@ -270,10 +270,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
             title={t('create.typeLabel')}
             options={MORE_TYPES.map((key) => ({ key, label: t(`create.type.${key}`) }))}
             selected={type}
-            onPick={(key) => {
-              setType(key);
-              closeSheet();
-            }}
+            onPick={setType}
             closeLabel={t('cancel')}
             onClose={closeSheet}
           />
@@ -377,5 +374,5 @@ const createStyles = (colors: ThemeColors) =>
     tileTextSelected: { color: colors.onPrimarySoft },
     muscles: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden' },
     divider: { height: 1, marginLeft: spacing.screen, backgroundColor: colors.border },
-    pressed: { opacity: 0.6 },
+    pressed: PRESSED,
   });

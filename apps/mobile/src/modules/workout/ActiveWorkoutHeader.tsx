@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { PressableScale } from '@/lib/ui';
+import { PressableScale, PRESSED } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 
 import { ElapsedClock } from './ElapsedClock';
@@ -99,5 +99,5 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
     },
     finishText: { color: colors.onPrimary, fontWeight: '700' },
-    pressedSoft: { opacity: 0.72, transform: [{ scale: 0.98 }] },
+    pressedSoft: PRESSED,
   });

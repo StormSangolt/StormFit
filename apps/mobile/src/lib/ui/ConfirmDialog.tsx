@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
 import { AppModal } from './AppModal';
+import { PRESSED } from './motion';
 
 export interface ConfirmOptions {
   title: string;
@@ -233,5 +234,5 @@ const createStyles = (colors: ThemeColors) =>
       fontWeight: '700',
       textAlign: 'center',
     },
-    pressed: { opacity: 0.8 },
+    pressed: PRESSED,
   });

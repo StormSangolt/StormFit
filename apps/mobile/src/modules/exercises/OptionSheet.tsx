@@ -1,11 +1,9 @@
 /** Bottom sheet with a list to choose one from: the filters, and the rarer things an exercise can log (#225). */
 import { SymbolView } from 'expo-symbols';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { radius, spacing, typography, useTheme } from '@/lib/theme';
-import { AppModal, Button, DragSheet, ListRow, ModalSafeArea } from '@/lib/ui';
+import { spacing, typography, useTheme } from '@/lib/theme';
+import { Button, ListRow, Sheet, useSheetInsets } from '@/lib/ui';
 
 interface Props<K extends string> {
   title: string;
@@ -20,19 +18,17 @@ interface Props<K extends string> {
 
 export function OptionSheet<K extends string>({ title, options, selected, onPick, closeLabel, onClose }: Props<K>) {
   const { colors } = useTheme();
+  const insets = useSheetInsets();
 
   return (
-    <AppModal transparent animationType="fade" onRequestClose={onClose}>
-      <ModalSafeArea>
-        <GestureHandlerRootView style={styles.flex}>
-          <View style={[styles.backdrop, { backgroundColor: colors.backdrop }]}>
-            <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
-            <DragSheet onDismiss={onClose} style={[styles.sheet, { backgroundColor: colors.surface }]}>
+    <Sheet onClose={onClose} style={[styles.sheet, { paddingBottom: spacing.compact + insets.bottom }]}>
+      {(close) => (
+        <>
               <View style={styles.header}>
                 <Text accessibilityRole="header" style={[typography.heading, styles.flex, { color: colors.text }]}>
                   {title}
                 </Text>
-                <Button label={closeLabel} variant="text" size="small" onPress={onClose} />
+                <Button label={closeLabel} variant="text" size="small" onPress={() => close()} />
               </View>
               <ScrollView style={styles.list}>
                 {options.map(({ key, label }) => {
@@ -44,7 +40,10 @@ export function OptionSheet<K extends string>({ title, options, selected, onPick
                       title={label}
                       role="radio"
                       selected={isSelected}
-                      onPress={() => onPick(key)}
+                      onPress={() => {
+                        onPick(key);
+                        close();
+                      }}
                       trailing={
                         isSelected ? (
                           <SymbolView
@@ -58,19 +57,15 @@ export function OptionSheet<K extends string>({ title, options, selected, onPick
                   );
                 })}
               </ScrollView>
-              <SafeAreaView edges={['bottom']} />
-            </DragSheet>
-          </View>
-        </GestureHandlerRootView>
-      </ModalSafeArea>
-    </AppModal>
+        </>
+      )}
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { maxHeight: '80%', borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingBottom: spacing.compact },
+  sheet: { maxHeight: '80%', borderTopWidth: 0, paddingHorizontal: 0 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.screen, paddingBottom: 4 },
   list: { flexGrow: 0, flexShrink: 1 },
 });

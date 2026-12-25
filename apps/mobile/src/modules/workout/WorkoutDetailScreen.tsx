@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, ScreenSafeArea } from '@/lib/ui';
+import { confirm, PressableScale, PRESSED, ScreenSafeArea } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -139,13 +139,13 @@ export function WorkoutDetailScreen({
         </View>
 
         {onRepeat ? (
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             onPress={() => onRepeat(workout.id)}
             style={({ pressed }) => [styles.repeatButton, pressed && styles.repeatPressed]}
           >
             <Text style={styles.repeatText}>{t('detail.trainAgain')}</Text>
-          </Pressable>
+          </PressableScale>
         ) : null}
 
         {onSaveAsRoutine ? (
@@ -288,7 +288,7 @@ function createStyles(colors: ThemeColors) {
     badge: { width: 28, height: 28, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
     badgeText: { fontSize: 13, fontWeight: '800' },
     setValue: { fontSize: 15, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] },
-    pressedSoft: { opacity: 0.72 },
+    pressedSoft: PRESSED,
   });
 
   return { styles, badgeBg, badgeText };

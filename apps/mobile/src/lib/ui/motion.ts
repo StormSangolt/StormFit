@@ -11,3 +11,6 @@ export const SPRING = { damping: 34, stiffness: 300, mass: 1, overshootClamping:
 export const LIST_LAYOUT = LinearTransition.duration(NORMAL_MS);
 export const LIST_ENTERING = FadeIn.duration(NORMAL_MS);
 export const LIST_EXITING = FadeOut.duration(NORMAL_MS);
+
+/** While something is held: rows, links and quiet buttons dim. Filled main buttons use `PressableScale` instead. */
+export const PRESSED = { opacity: 0.7 } as const;

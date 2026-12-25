@@ -2,11 +2,11 @@
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { reportScreenError } from './screenError';
 import { radius, spacing, type ThemeColors, useTheme } from './theme';
-import { showToast } from './ui';
+import { PressableScale, showToast } from './ui';
 
 /** Friendly error page: what happened, the code, and «Prøv igjen». */
 export function ErrorView({ code, onRetry }: { code: string; onRetry: () => void }) {
@@ -18,9 +18,9 @@ export function ErrorView({ code, onRetry }: { code: string; onRetry: () => void
       <View style={styles.card}>
         <Text style={styles.title}>{t('error.title')}</Text>
         <Text style={styles.code}>{t('error.code', { code })}</Text>
-        <Pressable style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]} onPress={onRetry}>
+        <PressableScale style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]} onPress={onRetry}>
           <Text style={styles.buttonText}>{t('error.retry')}</Text>
-        </Pressable>
+        </PressableScale>
       </View>
     </View>
   );

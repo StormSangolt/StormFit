@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ConfirmDialog, EmptyState, PressableScale } from '@/lib/ui';
+import { ConfirmDialog, EmptyState, PressableScale, PRESSED } from '@/lib/ui';
 import { BUNDLED_EXERCISES, type HevyExerciseTemplate } from '@/modules/exercises';
 
 import { RoutineMenu } from './RoutineMenu';
@@ -122,14 +122,14 @@ export function RoutineList({
                   <Text style={styles.moreText}>⋯</Text>
                 </Pressable>
               ) : null}
-              <Pressable
+              <PressableScale
                 style={({ pressed }) => [styles.start, pressed && styles.startPressed]}
                 onPress={() => onStart(r.id)}
                 accessibilityRole="button"
                 accessibilityLabel={t('startNamed', { name: r.name })}
               >
                 <Text style={styles.startText}>{t('startShort')}</Text>
-              </Pressable>
+              </PressableScale>
             </PressableScale>
           ))}
           <Pressable
@@ -263,7 +263,7 @@ const createStyles = (colors: ThemeColors) =>
     alignItems: 'center',
     justifyContent: 'center',
   },
-  newButtonPressed: { opacity: 0.8 },
+  newButtonPressed: PRESSED,
   newButtonText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
   card: {
     flexDirection: 'row',
@@ -274,7 +274,7 @@ const createStyles = (colors: ThemeColors) =>
     borderColor: colors.border,
     overflow: 'hidden',
   },
-  cardPressed: { backgroundColor: colors.background },
+  cardPressed: PRESSED,
   info: { flex: 1, padding: spacing.card, gap: 4 },
   more: { minWidth: 40, minHeight: 44, marginRight: 4, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   morePressed: { backgroundColor: colors.neutral },
@@ -325,7 +325,7 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: 1,
     borderColor: colors.primary,
   },
-  copyButtonPressed: { opacity: 0.8 },
+  copyButtonPressed: PRESSED,
   copyButtonAdded: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   copyText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
   copyTextAdded: { color: colors.textMuted },

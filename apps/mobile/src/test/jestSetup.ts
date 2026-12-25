@@ -52,7 +52,11 @@ jest.mock('react-native-reanimated', () => {
       quad: (t: number) => t,
     },
     withSpring: jest.fn(<T,>(v: T, _config?: unknown) => v),
-    withTiming: jest.fn(<T,>(v: T, _config?: unknown) => v),
+    // Done at once, so what waits for the end of an animation happens in the same tap.
+    withTiming: jest.fn(<T,>(v: T, _config?: unknown, done?: (finished: boolean) => void) => {
+      done?.(true);
+      return v;
+    }),
     withDelay: jest.fn(<T,>(_delayMs: number, v: T) => v),
     withSequence: jest.fn(<T,>(...values: T[]) => values[values.length - 1] as T),
   };

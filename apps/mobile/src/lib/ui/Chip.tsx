@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
 
+import { PRESSED } from './motion';
+
 interface BaseProps {
   label: string;
   selected: boolean;
@@ -101,5 +103,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.6 },
+  pressed: PRESSED,
 });

@@ -1,11 +1,10 @@
 /** The «⋯» menu of one routine card: edit or delete it (#76). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { AppModal, DragSheet, useSheetInsets } from '@/lib/ui';
+import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { type CloseSheet, PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   routineName: string;
@@ -20,53 +19,40 @@ export function RoutineMenu({ routineName, onEdit, onDelete, onClose }: Props) {
   const insets = useSheetInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const option = (testID: string, label: string, onPress: () => void, destructive = false) => (
+  const option = (close: CloseSheet, testID: string, label: string, onPress: () => void, destructive = false) => (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
-      onPress={() => {
-        onClose();
-        onPress();
-      }}
+      onPress={() =>
+        close(() => {
+          onClose();
+          onPress();
+        })
+      }
     >
       <Text style={[styles.label, destructive && styles.destructive]}>{label}</Text>
     </Pressable>
   );
 
   return (
-    <AppModal transparent animationType="fade" onRequestClose={onClose}>
-      <GestureHandlerRootView style={styles.root}>
-        <View style={[styles.backdrop, { paddingTop: insets.top }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('menu.close')} />
-          <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="routine-menu">
+    <Sheet onClose={onClose} closeLabel={t('menu.close')} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="routine-menu">
+      {(close) => (
+        <>
             <Text style={styles.title} numberOfLines={1}>
               {routineName}
             </Text>
-            {option('routine-menu-edit', t('menu.edit'), onEdit)}
-            {option('routine-menu-delete', t('menu.delete'), onDelete, true)}
-          </DragSheet>
-        </View>
-      </GestureHandlerRootView>
-    </AppModal>
+            {option(close, 'routine-menu-edit', t('menu.edit'), onEdit)}
+            {option(close, 'routine-menu-delete', t('menu.delete'), onDelete, true)}
+        </>
+      )}
+    </Sheet>
   );
 }
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    root: { flex: 1 },
-    backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.backdrop },
-    sheet: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: radius.xl,
-      borderTopRightRadius: radius.xl,
-      borderTopWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.screen,
-      paddingTop: 0, // the drag handle gives the space
-      paddingBottom: 28,
-      gap: 8,
-    },
+    sheet: { gap: 8 },
     title: { fontSize: 17, fontWeight: '700', color: colors.text, marginBottom: 4 },
     option: {
       paddingVertical: 11,
@@ -76,7 +62,7 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1,
       borderColor: colors.border,
     },
-    optionPressed: { opacity: 0.78 },
+    optionPressed: PRESSED,
     label: { fontSize: 15, fontWeight: '600', color: colors.text },
     destructive: { color: colors.danger },
   });

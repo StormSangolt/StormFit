@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { PRESSED } from '@/lib/ui';
 import { kgToDisplayWeight } from '@/lib/weight';
 import { formatPreviousSet, setFieldsFor } from '@/modules/workout';
 
@@ -116,7 +117,7 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.border,
       gap: 4,
     },
-    rowPressed: { opacity: 0.75 },
+    rowPressed: PRESSED,
     date: { fontSize: 14, fontWeight: '700', color: colors.text },
     sets: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
     pr: { fontSize: 11, fontWeight: '800', color: colors.primary },

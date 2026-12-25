@@ -2,11 +2,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { setKinds, type SetKind } from '@/db/schema';
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { AppModal, DragSheet, useSheetInsets } from '@/lib/ui';
+import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   value: SetKind;
@@ -22,11 +21,9 @@ export function SetKindPicker({ value, onSelect, onClose }: Props) {
   const { styles, badgeBg, badgeText } = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <AppModal transparent animationType="fade" onRequestClose={onClose}>
-      <GestureHandlerRootView style={styles.root}>
-      <View style={[styles.backdrop, { paddingTop: insets.top }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('set.cancel')} />
-        <DragSheet onDismiss={onClose} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="set-kind-picker">
+    <Sheet onClose={onClose} closeLabel={t('set.cancel')} style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 12) }]} testID="set-kind-picker">
+      {(close) => (
+        <>
           <Text style={styles.title}>{t('set.kindTitle')}</Text>
           {setKinds.map((kind) => {
             const active = kind === value;
@@ -37,7 +34,7 @@ export function SetKindPicker({ value, onSelect, onClose }: Props) {
                 style={({ pressed }) => [styles.option, active && styles.optionActive, pressed && styles.optionPressed]}
                 onPress={() => {
                   onSelect(kind);
-                  onClose();
+                  close();
                 }}
               >
                 <View style={[styles.badge, badgeBg[kind]]}>
@@ -50,10 +47,9 @@ export function SetKindPicker({ value, onSelect, onClose }: Props) {
               </Pressable>
             );
           })}
-        </DragSheet>
-      </View>
-      </GestureHandlerRootView>
-    </AppModal>
+        </>
+      )}
+    </Sheet>
   );
 }
 
@@ -73,23 +69,7 @@ function createStyles(colors: ThemeColors) {
   });
 
   const styles = StyleSheet.create({
-    root: { flex: 1 },
-    backdrop: {
-      flex: 1,
-      justifyContent: 'flex-end',
-      backgroundColor: colors.backdrop,
-    },
-    sheet: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: radius.xl,
-      borderTopRightRadius: radius.xl,
-      borderTopWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.screen,
-      paddingTop: 0, // the drag handle gives the space
-      paddingBottom: 28,
-      gap: 8,
-    },
+    sheet: { gap: 8 },
     title: { fontSize: 17, fontWeight: '700', color: colors.text, marginBottom: 4 },
     option: {
       flexDirection: 'row',
@@ -103,7 +83,7 @@ function createStyles(colors: ThemeColors) {
       borderColor: colors.border,
     },
     optionActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-    optionPressed: { opacity: 0.78 },
+    optionPressed: PRESSED,
     badge: {
       width: 28,
       height: 28,

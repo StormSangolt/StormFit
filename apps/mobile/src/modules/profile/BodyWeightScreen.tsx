@@ -12,7 +12,7 @@ import { safeBack } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, MetricRow, ScreenSafeArea, ShakeView } from '@/lib/ui';
+import { confirm, DismissKeyboard, MetricRow, PRESSED, ScreenSafeArea, ShakeView } from '@/lib/ui';
 import { displayWeightToKg, kgToDisplayWeight, type WeightUnit } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
 import { TrendChart } from '@/modules/stats';
@@ -405,6 +405,6 @@ function createStyles(colors: ThemeColors) {
     },
     rowDate: { flex: 1, fontSize: 15, color: colors.text },
     rowValue: { fontSize: 15, fontWeight: '700', color: colors.text },
-    pressed: { opacity: 0.8 },
+    pressed: PRESSED,
   });
 }

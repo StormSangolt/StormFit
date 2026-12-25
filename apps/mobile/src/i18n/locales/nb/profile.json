@@ -60,7 +60,12 @@
       "failed": "Kunne ikke eksportere dataene ({{code}}). Prøv igjen.",
       "unavailable": "Deling er ikke tilgjengelig på denne enheten.",
       "json": "Eksporter til JSON (alt)",
-      "emptyJson": "Ingenting å eksportere ennå."
+      "emptyJson": "Ingenting å eksportere ennå.",
+      "chooseMessage": "Lagre filen i en mappe du velger, eller del den.",
+      "save": "Lagre på telefonen",
+      "share": "Del",
+      "cancel": "Avbryt",
+      "saved": "Filen er lagret"
     },
     "deleteAccount": {
       "button": "Slett konto",

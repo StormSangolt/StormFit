@@ -91,7 +91,7 @@ Types: HevyProblem, HevyStatus, HevyProblems, HevyKeyApi
 
 ## modules/profile
 
-Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, resolveMonthSwipeDelta, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen  
+Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen  
 Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint, BodyWeightRecord, MonthCalendarSummary, WeekStreakSummary, YearCalendarSummary, ProfileHistory, CurrentWeekSummary, ProfileOverview, WeekDayStatus
 
 - `BodyWeightScreen.tsx` Body weight screen (#35): log a weight for a day, see the trend graph and the entries newest first.
@@ -118,7 +118,7 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint
 - `errors.ts` —
 - `history.ts` The user's own training history on Profil: finished workouts only, newest first, a page at a time.
 - `overview.ts` —
-- `useMonthPager.ts` The month pager's swipe: track position, spring settling and which month a swipe lands on.
+- `saveExport.ts` Android only: saves an export file in a folder the user picks (#341).
 
 ## modules/routines
 
@@ -184,6 +184,7 @@ Types: ExerciseHeadline, ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, Exe
 - `MuscleHeatmapCard.tsx` Card with the muscle map colored by how many sets each muscle got.
 - `PeriodPicker.tsx` Picker for the stats period: preset periods or a custom date range.
 - `ProgressChart.tsx` Line chart of one exercise's progress over a chart period, with the pure axis and period helpers it uses.
+- `SmoothHeight.tsx` Grows and shrinks with its content instead of jumping, for a sheet that swaps what it shows (#214).
 - `SparklineView.tsx` A small line of an exercise's latest values for a row in the Øvelser list (#123); decorative, the row reads it out.
 - `StatsScreen.tsx` Stats overview screen: one row per logged exercise with its best value (heaviest set, reps, time or least help) and bes…
 - `TrendChart.tsx` Line or bar chart for a trend series (volume, sets, duration or workouts per time bucket).
@@ -203,6 +204,7 @@ Types: ExerciseHeadline, ExerciseRow, ExerciseRowFilter, ExerciseRowSortKey, Exe
 - `periods.ts` Stats periods and time buckets: resolves a period to a date range and picks day, week, month or quarter buckets.
 - `prMarks.ts` Pure: which sets in the active workout are personal records, using the rules in records.ts.
 - `records.ts` Pure personal-record detection while logging sets and for a finished workout, against a running baseline.
+- `useCrossFade.ts` Fades old content out while new content fades in; with «reduce motion» the content is simply swapped (#214).
 - `workoutsInRange.ts` Finished workouts started in a date range, read from local SQLite (only the range, not the whole history).
 
 ## modules/sync
@@ -231,7 +233,7 @@ Types: OutboxRow, QueuedChange, AdoptResult, AdoptState, EntityDefinition, Entit
 
 Workout module: active workout, set logging, rest timer, notes, finish.
 
-Exports: formatElapsed, addExercisesToWorkout, deleteWorkout, discardWorkout, finishWorkout, finishWorkoutInTx, countFinishedWorkouts, findWorkoutIds, findWorkoutStartSeconds, listFinishedWorkoutIds, moveExercise, removeExercise, replaceExercise, countSetsLostByReplace, updateExerciseNotes, addSet, deleteSet, restoreSet, updateSet, updateSetKind, getActiveWorkoutId, getActiveWorkoutStart, getPreviousSets, getWorkout, getWorkoutView, getWorkoutViews, saveWorkout, saveWorkoutEdits, setWorkoutVisibility, getExerciseInfos, startEmptyWorkout, startWorkoutAgain, startWorkoutFromPlan, detachRoutineFromWorkouts, WORKOUT_ERRORS, clearRejectedValues, WORKOUT_TITLE_MAX, ActiveWorkoutScreen, ReplaceLosesSetsDialog, askStartOverActive, ResumeBubble, SetRow, UndoBar, UNDO_MS, PrNotice, PR_NOTICE_MS, createNotificationAlarm, notificationAlarm, createRestCountdown, exerciseNameOfSet, nativeRestCountdown, formatRest, RestPicker, RestTimerBar, createRestTimer, endWorkoutAndStopRest, removeExerciseAndStopRest, restSecondsFor, restStore, SET_FIELD_MAX, copyFromPrevious, formatDuration, formatField, fillFromPrevious, formatPreviousSet, hasRequiredValues, isUnusuallyHeavyWeight, parseDecimal, parseDuration, parseField, planSetCommit, requiredFieldsFor, sanitizeFieldInput, setFieldsFor, SOFT_MAX_WEIGHT_KG, summarizeWorkout, WorkoutHistoryCard, WorkoutDetailScreen, WorkoutEditScreen, draftExerciseIds, pickForEdit, setDraftExercises, takePickedForEdit, addDraftExercises, addDraftSet, changeDraftNotes, changeDraftSet, draftFromView, removeDraftExercise, removeDraftSet, dragScrollBounds, dragScrollSpeed, dropIndex, moveItem, planDrop, rowOffset, shiftFor, anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFullListStyle, applyKey, NumberKeypad, applyRestChoice, describeRestSelection, getRestSettings, restChoices, setExerciseRest, stepRest, getWeightSuggestions  
+Exports: formatElapsed, addExercisesToWorkout, deleteWorkout, discardWorkout, finishWorkout, finishWorkoutInTx, countFinishedWorkouts, findWorkoutIds, findWorkoutStartSeconds, listFinishedWorkoutIds, moveExercise, removeExercise, replaceExercise, countSetsLostByReplace, updateExerciseNotes, addSet, deleteSet, restoreSet, updateSet, updateSetKind, getActiveWorkoutId, getActiveWorkoutStart, getPreviousSets, getWorkoutView, getWorkoutViews, saveWorkout, saveWorkoutEdits, setWorkoutVisibility, getExerciseInfos, startWorkoutAgain, startWorkoutFromPlan, detachRoutineFromWorkouts, WORKOUT_ERRORS, clearRejectedValues, WORKOUT_TITLE_MAX, ActiveWorkoutScreen, ReplaceLosesSetsDialog, askStartOverActive, ResumeBubble, SetRow, UndoBar, UNDO_MS, PrNotice, PR_NOTICE_MS, createNotificationAlarm, notificationAlarm, createRestCountdown, exerciseNameOfSet, nativeRestCountdown, formatRest, RestPicker, RestTimerBar, createRestTimer, endWorkoutAndStopRest, removeExerciseAndStopRest, restSecondsFor, restStore, SET_FIELD_MAX, copyFromPrevious, formatDuration, formatField, fillFromPrevious, formatPreviousSet, hasRequiredValues, isUnusuallyHeavyWeight, parseDecimal, parseDuration, parseField, planSetCommit, requiredFieldsFor, sanitizeFieldInput, setFieldsFor, SOFT_MAX_WEIGHT_KG, summarizeWorkout, WorkoutHistoryCard, WorkoutDetailScreen, WorkoutEditScreen, draftExerciseIds, pickForEdit, setDraftExercises, takePickedForEdit, addDraftExercises, addDraftSet, changeDraftNotes, changeDraftSet, draftFromView, removeDraftExercise, removeDraftSet, dragScrollBounds, dragScrollSpeed, dropIndex, moveItem, planDrop, rowOffset, shiftFor, anchorTop, DragHandle, DragOverlay, grabOffset, useExerciseDrag, useFullListStyle, applyKey, NumberKeypad, applyRestChoice, describeRestSelection, getRestSettings, restChoices, setExerciseRest, stepRest, getWeightSuggestions  
 Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails, SetValues, Tx, WorkoutPlan, RepositoryDeps, Workout, WorkoutComparison, WorkoutExercise, ExerciseArtworkData, WorkoutExerciseView, WorkoutSet, WorkoutView, ClearedValues, PrNoticeData, NotificationApi, NativeRestCountdown, RestAlarm, RestCountdown, RestState, RestStore, RestTimer, SavedRest, SetCommit, SetField, WorkoutSummary, DraftExercise, EditDraft, ExerciseInfo, DragItem, KeypadDigit, KeypadKey, KeypadOptions, NumberKeypadProps, WeightSuggestion
 
 - `ActiveWorkoutHeader.tsx` Top of the active workout: minimize, elapsed time, «Fullfør» and the live volume and set count.
@@ -342,11 +344,13 @@ Types: Db, AppDb
 - `ui/ScreenHeader.tsx` The app's top bar: one action on each side and the screen's name in the middle (#224).
 - `ui/SegmentedControl.tsx` —
 - `ui/ShakeView.tsx` A view that shakes sideways each time `shakeKey` changes: invalid input or a failed save (#39).
+- `ui/Sheet.tsx` The one bottom sheet: the backdrop fades and the panel slides up, and back down when it is closed (#214).
 - `ui/Toast.tsx` Non-blocking toast banner shown on both iOS and Android, including over modals (#301).
 - `ui/index.ts` —
 - `ui/motion.ts` The app's animation values (#214): fast, normal and one spring.
 - `ui/safeArea.tsx` Safe-area helpers that work inside React Native Modals on iOS and in tests without a root provider.
 - `ui/useDragRelease.ts` Vertical drag with a rubber band past the edge and a spring that keeps the thumb's speed on release (#39).
+- `ui/useMonthPager.ts` The swipe of a month calendar, shared by the profile calendar and the period calendar (#214): track position, spring se…
 - `ui/useShake.ts` —
 - `useLeaveGuard.ts` Lets a route with unsaved edits ask before iOS swipe-back or pull-down removes it (#301).
 - `useScreenFocus.ts` Runs an effect while the screen is in focus.
