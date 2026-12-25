@@ -117,7 +117,7 @@ describe('#11 loadFeed', () => {
       value: [
         {
           workoutId: WORKOUT,
-          author: { id: OLA, username: 'ola', displayName: 'Ola Nordmann', isPrivate: false },
+          author: { id: OLA, username: 'ola', displayName: 'Ola Nordmann', isPrivate: false, avatarPath: null },
           endedAt: new Date('2026-12-24T11:12:20Z'),
           durationMin: 72,
           notes: 'Tung dag',

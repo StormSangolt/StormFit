@@ -78,5 +78,19 @@
   "offline": {
     "title": "Can't connect",
     "description": "Check your connection and try again."
+  },
+  "avatar": {
+    "title": "Profile picture",
+    "message": "Everyone who uses StormFit can see the picture.",
+    "choose": "Choose a new picture",
+    "remove": "Remove the picture",
+    "cancel": "Cancel",
+    "add": "Add a profile picture",
+    "change": "Change profile picture",
+    "failedTitle": "Profile picture",
+    "offline": "Could not connect. Check your network and try again.",
+    "unreadable": "The picture could not be opened. Try another one.",
+    "failed": "Something went wrong. Try again.",
+    "close": "OK"
   }
 }

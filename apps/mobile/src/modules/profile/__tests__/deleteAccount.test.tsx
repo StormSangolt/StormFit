@@ -20,6 +20,7 @@ const T0 = new Date('2026-12-10T17:00:00.000Z');
 const mockDeleteAccount = jest.fn();
 const mockSignOut = jest.fn();
 const forgetWorkouts = jest.fn();
+const picture = { remove: jest.fn(), forget: jest.fn() };
 jest.mock('@/modules/auth', () => ({
   AUTH_ERRORS: jest.requireActual('@/modules/auth/errors').AUTH_ERRORS,
   useAuth: () => ({ session: { user: { id: '00000000-0000-4000-8000-0000000000aa', email: 'test@example.com' } }, offline: false }),
@@ -51,6 +52,7 @@ describe('#28 «Slett konto» in Settings', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     mockSignOut.mockResolvedValue(undefined);
+    picture.remove.mockResolvedValue(ok());
     db = await createTestDb();
     let n = 0;
     const deps: RepositoryDeps = { db, now: () => T0, newId: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` };
@@ -59,7 +61,7 @@ describe('#28 «Slett konto» in Settings', () => {
     await render(
       <I18nextProvider i18n={i18n}>
         <PreferencesProvider store={createPreferencesStore({ getItemSync: () => null, setItemSync: () => undefined })}>
-          <SettingsScreen deps={deps} forgetWorkouts={forgetWorkouts} />
+          <SettingsScreen deps={deps} forgetWorkouts={forgetWorkouts} picture={picture} />
           <ConfirmDialogHost />
         </PreferencesProvider>
       </I18nextProvider>,
@@ -84,8 +86,18 @@ describe('#28 «Slett konto» in Settings', () => {
     await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
     expect(localRows()).toBe(0);
     expect(forgetWorkouts).toHaveBeenCalledWith(['w1']);
+    expect(picture.remove.mock.invocationCallOrder[0]!).toBeLessThan(mockDeleteAccount.mock.invocationCallOrder[0]!);
+    expect(picture.forget).toHaveBeenCalledTimes(1);
     expect(new File(Paths.cache, 'stormfit-data.json').exists).toBe(false);
     expect(screen.queryByTestId('confirm-dialog')).toBeNull();
+  });
+
+  test('Given the profile picture cannot be removed (#2), when I confirm, then the account is not deleted', async () => {
+    picture.remove.mockResolvedValue(fail(AUTH_ERRORS.deleteAccountOffline));
+    await fireEvent.press(screen.getByTestId('confirm-dialog-confirm'));
+    expect(await screen.findByText('Fikk ikke kontakt')).toBeTruthy();
+    expect(mockDeleteAccount).not.toHaveBeenCalled();
+    expect(localRows()).toBe(2);
   });
 
   test.each([

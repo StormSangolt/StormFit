@@ -42,6 +42,14 @@
       "expo-sqlite",
       "expo-localization",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "StormFit bruker bildet du velger som profilbilde.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",

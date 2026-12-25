@@ -7,6 +7,8 @@ import { defaultNS, resources } from '@/i18n/resources';
 import { fail, ok, type Result } from '@/lib/result';
 import { FollowRequestsScreen, type FollowState, PrivateProfileSetting, SOCIAL_ERRORS, type UserProfile } from '@/modules/social';
 
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const KARI = { id: '00000000-0000-4000-8000-000000000003', username: 'kari', displayName: 'Kari Nordmann', isPrivate: false };
 const PER = { id: '00000000-0000-4000-8000-000000000004', username: 'per', displayName: null, isPrivate: true };
 

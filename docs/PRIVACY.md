@@ -12,7 +12,7 @@
 ### Konto (ved innlogging)
 - E-postadresse, passord (kryptert) og innloggingssesjon (håndteres av Supabase Auth).
 - Logger du inn med Google: navn, e-postadresse, adressen til profilbildet og Google-id-en din, i stedet for et passord.
-- Profil: id, brukernavn, om profilen er privat, opprettelsesdato og valgt språk.
+- Profil: id, brukernavn, profilbilde hvis du velger et, om profilen er privat, opprettelsesdato og valgt språk.
 - Hvem du følger, og hvem som følger deg.
 
 ### Treningsdata (synkroniseres når du er innlogget)
@@ -41,6 +41,7 @@
 - **Følgere** ser fullførte økter som deles med følgere, med øvelser, sett, rekorder og notatet på økten. Det er standardvalget. Økter satt til «Bare meg» vises ikke til andre.
 - **Åpen profil:** alle innloggede kan følge deg uten å spørre. **Privat profil:** du godkjenner følgere først.
 - Innloggede brukere kan søke opp brukernavnet ditt, men ser aldri e-posten din.
+- Profilbildet kan ses av alle som bruker StormFit, og av andre som får adressen til det.
 - Rutiner og kroppsdata vises ikke til andre. Kroppsvekten regnes omtrentlig med i volumet følgere ser på kroppsvektøvelser.
 - Tilgangen styres med radnivå-tilgangskontroll (RLS) på alle tabeller i Supabase.
 - **Hevy:** har du lagret en Hevy-nøkkel, sendes nye fullførte økter til Hevy-kontoen din, med tittel, tidspunkt, notater, øvelser og sett. Økter satt til «Bare meg» sendes også, og blir private i Hevy. Fjerner du nøkkelen, stopper sendingen.
@@ -63,6 +64,6 @@ Appen spør Expo (EAS Update) om nye versjoner. Expo får da IP-adresse, plattfo
 - **Eksport av egne data:** Innstillinger → «Eksporter til JSON (alt)» gir én fil med profil, fullførte økter, rutiner, egne øvelser, pausetider, kroppsvekt og kroppsmål. «Eksporter til CSV» gir øktene alene.
 - **Slette økter og rutiner:** Du kan slette enkeltøkter og rutiner direkte i appen. Når du er innlogget, synkroniseres slettingen også til serveren.
 - **Slette lokal data:** Avinstallering av appen fjerner den lokale databasen på telefonen.
-- **Slette konto og skydata:** Innstillinger → «Slett konto» sletter kontoen, treningsdataene, profilen og Hevy-nøkkelen for godt. Økter som alt er sendt til Hevy, må slettes der. Supabase sin innloggingslogg kan beholde e-postadressen etterpå; den fjernes på forespørsel.
+- **Slette konto og skydata:** Innstillinger → «Slett konto» sletter kontoen, treningsdataene, profilen og Hevy-nøkkelen for godt. Økter som alt er sendt til Hevy, må slettes der.
 - **Behandlingsgrunnlag:** konto- og treningsdata: nødvendig for å levere tjenesten du har bedt om. Kroppsvekt og kroppsmål: samtykke, siden de er frivillige. Feilrapporter: berettiget interesse i å finne og rette feil.
 - **Oppbevaringstid:** til du sletter dataene eller kontoen. Inaktive kontoer slettes ikke automatisk. Det tas ingen faste sikkerhetskopier av databasen. Feilrapporter slettes etter 90 dager.

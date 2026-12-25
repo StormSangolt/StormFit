@@ -8,7 +8,7 @@
   },
   "stored": {
     "title": "Hva vi lagrer",
-    "body": "Konto: e-postadressen din, et kryptert passord, brukernavnet ditt, hvem du følger, hvem som følger deg, og språket du har valgt. Logger du inn med Google, lagres navnet ditt, adressen til profilbildet og Google-id-en din i stedet for passordet.\n\nTrening: økter med tidspunkt, øvelser, sett og notater, rutiner og øvelser du lager selv.\n\nKropp: kroppsvekt, og fettprosent og kroppsmål hvis du importerer dem.\n\nTema, vektenhet og pausetider lagres bare på telefonen."
+    "body": "Konto: e-postadressen din, et kryptert passord, brukernavnet ditt, profilbildet hvis du velger et, hvem du følger, hvem som følger deg, og språket du har valgt. Logger du inn med Google, lagres navnet ditt, adressen til profilbildet og Google-id-en din i stedet for passordet.\n\nTrening: økter med tidspunkt, øvelser, sett og notater, rutiner og øvelser du lager selv.\n\nKropp: kroppsvekt, og fettprosent og kroppsmål hvis du importerer dem.\n\nTema, vektenhet og pausetider lagres bare på telefonen."
   },
   "why": {
     "title": "Hvorfor vi kan lagre det",
@@ -20,7 +20,7 @@
   },
   "access": {
     "title": "Hvem som kan se det",
-    "body": "Følgerne dine ser fullførte økter du deler med følgere, med øvelser, sett, rekorder og notatet på økten. Det er standardvalget. Velg «Bare meg» på en økt for å skjule den.\n\nHar du åpen profil, kan alle innloggede følge deg uten å spørre. Med privat profil må du godkjenne dem først. Andre kan søke opp brukernavnet ditt, men ser aldri e-posten din.\n\nRutinene og kroppsdataene dine vises ikke til andre. Har du logget kroppsvekt, regnes den omtrentlig med i volumet følgerne ser på kroppsvektøvelser.\n\nDen som driver StormFit, har teknisk tilgang til databasen for å drifte den. Vi selger ikke data og viser ikke reklame."
+    "body": "Følgerne dine ser fullførte økter du deler med følgere, med øvelser, sett, rekorder og notatet på økten. Det er standardvalget. Velg «Bare meg» på en økt for å skjule den.\n\nHar du åpen profil, kan alle innloggede følge deg uten å spørre. Med privat profil må du godkjenne dem først. Andre kan søke opp brukernavnet ditt, men ser aldri e-posten din. Profilbildet kan ses av alle som bruker StormFit, og av andre som får adressen til det.\n\nRutinene og kroppsdataene dine vises ikke til andre. Har du logget kroppsvekt, regnes den omtrentlig med i volumet følgerne ser på kroppsvektøvelser.\n\nDen som driver StormFit, har teknisk tilgang til databasen for å drifte den. Vi selger ikke data og viser ikke reklame."
   },
   "hevy": {
     "title": "Hevy",
@@ -40,11 +40,11 @@
   },
   "delete": {
     "title": "Slette data",
-    "body": "Du kan slette økter, rutiner og kroppsvekt i appen. Er du logget inn, forsvinner de også fra treningsdataene på kontoen neste gang appen synkroniserer. En teknisk kopi av fullførte økter kan bli liggende på serveren.\n\nImporterte kroppsmål og fettprosent kan ikke slettes i appen ennå.\n\nVelg «$t(profile:settings.deleteAccount.button)» i innstillingene for å slette kontoen med økter, rutiner, egne øvelser, kroppsdata, profil og Hevy-nøkkel for godt.\n\nAvinstallerer du appen, forsvinner dataene fra telefonen, men ikke fra kontoen."
+    "body": "Du kan slette økter, rutiner og kroppsvekt i appen. Er du logget inn, forsvinner de også fra treningsdataene på kontoen neste gang appen synkroniserer. En teknisk kopi av fullførte økter kan bli liggende på serveren.\n\nImporterte kroppsmål og fettprosent kan ikke slettes i appen ennå.\n\nVelg «$t(profile:settings.deleteAccount.button)» i innstillingene for å slette kontoen med økter, rutiner, egne øvelser, kroppsdata, profil, profilbilde og Hevy-nøkkel for godt.\n\nAvinstallerer du appen, forsvinner dataene fra telefonen, men ikke fra kontoen."
   },
   "keep": {
     "title": "Hvor lenge vi lagrer det",
-    "body": "Opplysningene ligger på kontoen til du sletter dem eller kontoen. Kontoer som ikke er i bruk, slettes ikke automatisk.\n\nVi tar ikke faste sikkerhetskopier av databasen. En teknisk innloggingslogg kan beholde e-postadressen din etter at kontoen er slettet. Skriv til oss hvis du vil ha den fjernet."
+    "body": "Opplysningene ligger på kontoen til du sletter dem eller kontoen. Kontoer som ikke er i bruk, slettes ikke automatisk.\n\nVi tar ikke faste sikkerhetskopier av databasen."
   },
   "rights": {
     "title": "Rettighetene dine",

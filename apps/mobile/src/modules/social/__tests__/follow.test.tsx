@@ -6,6 +6,8 @@ import { defaultNS, resources } from '@/i18n/resources';
 import { ok, type Result } from '@/lib/result';
 import { type FollowState, type ProfileStats, type ProfileWithFollow, SOCIAL_ERRORS, UserProfileScreen, type WorkoutPage } from '@/modules/social';
 
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const OLA = { id: '00000000-0000-4000-8000-000000000002', username: 'ola', displayName: 'Ola Nordmann', isPrivate: false };
 
 // The workouts and numbers have their own tests (#271); here they never answer.

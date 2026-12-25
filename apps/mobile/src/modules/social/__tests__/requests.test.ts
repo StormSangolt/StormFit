@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { acceptFollowRequest, declineFollowRequest, loadFollowRequests, setProfilePrivate, SOCIAL_ERRORS } from '@/modules/social';
 
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const ME = '00000000-0000-4000-8000-000000000001';
 const KARI = '00000000-0000-4000-8000-000000000003';
 const KARI_ROW = { id: KARI, username: 'kari', display_name: null, is_private: false };
@@ -28,7 +30,7 @@ describe('#8 loadFollowRequests', () => {
     const { client, calls } = stubClient(answered([{ follower: KARI_ROW }]));
     expect(await loadFollowRequests(client, ME)).toEqual({
       ok: true,
-      value: [{ id: KARI, username: 'kari', displayName: null, isPrivate: false }],
+      value: [{ id: KARI, username: 'kari', displayName: null, isPrivate: false, avatarPath: null }],
     });
     expect(calls).toContainEqual(['eq', 'followee_id', ME]);
     expect(calls).toContainEqual(['eq', 'status', 'pending']);

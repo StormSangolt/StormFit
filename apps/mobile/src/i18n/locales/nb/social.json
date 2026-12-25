@@ -78,5 +78,19 @@
   "offline": {
     "title": "Får ikke kontakt",
     "description": "Sjekk at du har nett, og prøv igjen."
+  },
+  "avatar": {
+    "title": "Profilbilde",
+    "message": "Alle som bruker StormFit, kan se bildet.",
+    "choose": "Velg nytt bilde",
+    "remove": "Fjern bildet",
+    "cancel": "Avbryt",
+    "add": "Legg til profilbilde",
+    "change": "Endre profilbilde",
+    "failedTitle": "Profilbildet",
+    "offline": "Får ikke kontakt. Sjekk at du har nett, og prøv igjen.",
+    "unreadable": "Bildet kunne ikke åpnes. Prøv et annet.",
+    "failed": "Noe gikk galt. Prøv igjen.",
+    "close": "OK"
   }
 }
