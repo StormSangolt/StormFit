@@ -10,7 +10,7 @@ import { notify } from '@/lib/ErrorView';
 import { navPressProps, prefetchRoute, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { EmptyState, MetricRow, ScreenSafeArea } from '@/lib/ui';
+import { EmptyState, MetricRow, PRESSED, ScreenSafeArea } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { kgToDisplayWeight } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
@@ -336,5 +336,5 @@ const styles = StyleSheet.create({
   statsRowChevron: { fontSize: 20, fontWeight: '600' },
   rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowValue: { fontSize: 14, fontWeight: '600' },
-  pressed: { opacity: 0.8 },
+  pressed: PRESSED,
 });

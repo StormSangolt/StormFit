@@ -9,7 +9,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { SPRING } from '@/lib/ui';
+import { PRESSED, SPRING } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import type { RepositoryDeps } from '@/modules/workout';
 
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 12,
   },
-  cardPressed: { opacity: 0.94 },
+  cardPressed: PRESSED,
   weekHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -542,5 +542,5 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   weekStatText: { fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.8 },
+  pressed: PRESSED,
 });

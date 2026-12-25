@@ -7,7 +7,7 @@ import Animated from 'react-native-reanimated';
 import type { AppDb } from '@/db';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { AppModal, ClearableTextInput, ConfirmDialog, DismissKeyboard, ModalSafeArea, ScreenSafeArea, ShakeView } from '@/lib/ui';
+import { AppModal, ClearableTextInput, ConfirmDialog, DismissKeyboard, ModalSafeArea, PressableScale, PRESSED, ScreenSafeArea, ShakeView } from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { ExerciseArtwork, ExerciseDetailScreen, ExercisePickerList, ExercisePickerScreen, getExerciseListItem } from '@/modules/exercises';
 import {
@@ -242,9 +242,9 @@ export function RoutineEditorScreen({
             <Text style={styles.link}>{t('editor.cancel')}</Text>
           </Pressable>
           <Text style={styles.title}>{routine ? t('editor.editTitle') : t('editor.newTitle')}</Text>
-          <Pressable onPress={save} hitSlop={12} style={({ pressed }) => [styles.save, pressed && styles.savePressed]}>
+          <PressableScale onPress={save} hitSlop={12} style={({ pressed }) => [styles.save, pressed && styles.savePressed]}>
             <Text style={styles.saveText}>{t('editor.save')}</Text>
-          </Pressable>
+          </PressableScale>
         </View>
 
         <ClearableTextInput
@@ -534,5 +534,5 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
     },
     deleteText: { color: colors.danger, fontSize: 15, fontWeight: '700' },
-    pressed: { opacity: 0.8 },
+    pressed: PRESSED,
   });

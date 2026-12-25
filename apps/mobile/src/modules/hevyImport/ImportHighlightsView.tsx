@@ -8,6 +8,7 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { attempt, ok } from '@/lib/result';
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { PRESSED } from '@/lib/ui';
 import { formatVolume, kgToDisplayWeight } from '@/lib/weight';
 import { isRoutineNameTaken, listRoutines } from '@/modules/routines';
 import type { LatestRecord } from '@/modules/stats';
@@ -117,7 +118,7 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: radius.md,
       backgroundColor: colors.neutral,
     },
-    pressed: { opacity: 0.7 },
+    pressed: PRESSED,
     routineName: { flex: 1, color: colors.text, fontWeight: '700' },
     action: { color: colors.primary, fontWeight: '700', fontSize: 13 },
   });

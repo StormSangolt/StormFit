@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { Sheet, useSheetInsets } from '@/lib/ui';
+import { PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
 
 import { DayCalendar } from './DayCalendar';
 import { SmoothHeight } from './SmoothHeight';
@@ -199,14 +199,14 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
                         <DateField testID="period-picker-from" label={t('periodPicker.from')} value={fromText} onPress={() => openCalendar('from')} styles={styles} />
                         <DateField testID="period-picker-to" label={t('periodPicker.to')} value={toText} onPress={() => openCalendar('to')} styles={styles} />
                       </View>
-                      <Pressable
+                      <PressableScale
                         testID="period-picker-apply"
                         style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
                         onPress={() => applyCustom(close)}
                         accessibilityRole="button"
                       >
                         <Text style={styles.primaryText}>{t('periodPicker.apply')}</Text>
-                      </Pressable>
+                      </PressableScale>
                     </View>
                   ) : null}
                 </Animated.View>

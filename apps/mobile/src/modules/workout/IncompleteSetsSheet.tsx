@@ -9,7 +9,7 @@ import Animated from 'react-native-reanimated';
 import type { Result } from '@/lib/result';
 import { isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { type CloseSheet, DismissKeyboard, LIST_EXITING, LIST_LAYOUT, PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
+import { type CloseSheet, DismissKeyboard, LIST_EXITING, LIST_LAYOUT, PressableScale, PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import { KeypadPanel } from './KeypadPanel';
@@ -306,7 +306,7 @@ const createStyles = (colors: ThemeColors) =>
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
   exerciseName: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 2 },
   exerciseRemove: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
-  removePressed: { opacity: 0.6 },
+  removePressed: PRESSED,
   keypad: { paddingBottom: 24, backgroundColor: colors.background },
   buttons: { flexDirection: 'row', gap: 8, marginTop: 6 },
   button: { flex: 1, minHeight: 46, paddingVertical: 12, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },

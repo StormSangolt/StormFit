@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
+import { PRESSED } from '@/lib/ui';
 
 import { buildYearWeekMatrix, type CalendarWorkout, localDateKey } from './calendar';
 import { shortMonthNames } from './calendarFormat';
@@ -150,5 +151,5 @@ const styles = StyleSheet.create({
   yearBlockHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   yearBlockTitle: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
   yearBlockCount: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.8 },
+  pressed: PRESSED,
 });

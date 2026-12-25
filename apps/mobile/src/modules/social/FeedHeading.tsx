@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
+import { PRESSED } from '@/lib/ui';
 import { kgToDisplayVolume } from '@/lib/weight';
 
 import type { FeedItem } from './feed';
@@ -87,7 +88,7 @@ export function FeedExercises({ item }: { item: FeedItem }) {
 
 const styles = StyleSheet.create({
   author: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: TOUCH_TARGET },
-  pressed: { opacity: 0.6 },
+  pressed: PRESSED,
   heading: { flex: 1, gap: 2 },
   name: { fontWeight: '500' },
   stats: { fontWeight: '500' },

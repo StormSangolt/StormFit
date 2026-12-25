@@ -17,7 +17,7 @@ import {
 } from '@/lib/preferences';
 import { log } from '@/lib/log';
 import { ACCENT_SWATCHES, radius, spacing, useTheme } from '@/lib/theme';
-import { choose, confirm, DismissKeyboard, ScreenSafeArea, SegmentedControl, showToast } from '@/lib/ui';
+import { choose, confirm, DismissKeyboard, PRESSED, ScreenSafeArea, SegmentedControl, showToast } from '@/lib/ui';
 import { WEIGHT_UNITS, type WeightUnit } from '@/lib/weight';
 import { AUTH_ERRORS, signOut, useAuth } from '@/modules/auth';
 import { workoutsToCsv } from '@/modules/hevyImport';
@@ -568,6 +568,6 @@ const styles = StyleSheet.create({
   deleteAccount: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   deleteAccountText: { fontSize: 15, fontWeight: '500' },
   version: { fontSize: 12, textAlign: 'center', marginTop: 4 },
-  pressed: { opacity: 0.8 },
+  pressed: PRESSED,
   disabled: { opacity: 0.5 },
 });

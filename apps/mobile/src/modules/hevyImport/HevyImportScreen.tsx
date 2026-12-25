@@ -6,7 +6,7 @@ import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text
 import { attempt, ok, type Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import type { RepositoryDeps } from '@/modules/workout';
-import { ConfirmDialog, ScreenSafeArea, ShakeView } from '@/lib/ui';
+import { ConfirmDialog, PressableScale, ScreenSafeArea, ShakeView } from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 
 import { HEVY_IMPORT_ERRORS } from './errors';
@@ -214,14 +214,14 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutin
           {state.step === 'choose' || state.step === 'reading' ? (
             <>
               <Text style={styles.body}>{t('intro')}</Text>
-              <Pressable
+              <PressableScale
                 style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed]}
                 onPress={() => void choose()}
                 disabled={state.step === 'reading'}
                 accessibilityRole="button"
               >
                 {state.step === 'reading' ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.primaryText}>{t('choose')}</Text>}
-              </Pressable>
+              </PressableScale>
             </>
           ) : null}
 
@@ -250,7 +250,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutin
                   ))}
                 </View>
               ) : null}
-              <Pressable
+              <PressableScale
                 style={({ pressed }) => [
                   styles.primary,
                   pressed && styles.primaryPressed,
@@ -266,7 +266,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutin
                 ) : (
                   <Text style={styles.primaryText}>{t('import', { count: state.plan.workouts.length })}</Text>
                 )}
-              </Pressable>
+              </PressableScale>
               <Pressable style={styles.secondary} onPress={() => setState({ step: 'choose' })} disabled={importing} accessibilityRole="button">
                 <Text style={styles.secondaryText}>{t('chooseOther')}</Text>
               </Pressable>
@@ -277,7 +277,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutin
             <>
               <Text style={styles.fileName}>{state.name}</Text>
               <MeasurementsPreview plan={state.plan} done={false} />
-              <Pressable
+              <PressableScale
                 style={({ pressed }) => [styles.primary, pressed && styles.primaryPressed, state.plan.rows.length === 0 && styles.disabled]}
                 disabled={state.plan.rows.length === 0 || importing}
                 onPress={() => runImport(() => importMeasurements(state.file))}
@@ -289,7 +289,7 @@ export function HevyImportScreen({ deps, userId, pickFile, onClose, onMakeRoutin
                 ) : (
                   <Text style={styles.primaryText}>{t('measurements.import', { count: state.plan.rows.length })}</Text>
                 )}
-              </Pressable>
+              </PressableScale>
               <Pressable style={styles.secondary} onPress={() => setState({ step: 'choose' })} disabled={importing} accessibilityRole="button">
                 <Text style={styles.secondaryText}>{t('chooseOther')}</Text>
               </Pressable>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { spacing, TOUCH_TARGET, useTheme } from '@/lib/theme';
+import { PRESSED } from '@/lib/ui';
 
 import type { FeedItem } from './feed';
 import { FeedAuthor, FeedDate, FeedExercises, FeedSummary } from './FeedHeading';
@@ -46,5 +47,5 @@ const styles = StyleSheet.create({
   divided: { borderTopWidth: StyleSheet.hairlineWidth },
   workout: { gap: spacing.compact, minHeight: TOUCH_TARGET, paddingBottom: spacing.card },
   belowAuthor: { paddingTop: spacing.compact },
-  pressed: { opacity: 0.6 },
+  pressed: PRESSED,
 });

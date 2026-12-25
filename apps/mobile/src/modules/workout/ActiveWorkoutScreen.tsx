@@ -8,7 +8,7 @@ import type { SetKind, Visibility } from '@/db/schema';
 import { PUSH_COOLDOWN_MS } from '@/lib/navigation';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS, ScreenSafeArea } from '@/lib/ui';
+import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS, PRESSED, ScreenSafeArea } from '@/lib/ui';
 
 import { ActiveWorkoutHeader } from './ActiveWorkoutHeader';
 import { applySetChange } from './applySetChange';
@@ -534,7 +534,7 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
     },
     addText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
-    pressedSoft: { opacity: 0.72, transform: [{ scale: 0.98 }] },
+    pressedSoft: PRESSED,
     prOverlay: {
       position: 'absolute',
       top: 10,

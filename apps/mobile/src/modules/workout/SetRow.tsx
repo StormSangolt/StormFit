@@ -10,7 +10,7 @@ import type { Result } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
 import { usePreferences } from '@/lib/preferences';
 import { useTheme } from '@/lib/theme';
-import { PressableScale, ShakeView } from '@/lib/ui';
+import { PressableScale, PRESSED, ShakeView } from '@/lib/ui';
 import { kgToDisplayWeight } from '@/lib/weight';
 
 import type { NumberKeypadProps } from './NumberKeypad';
@@ -616,14 +616,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   previousText: { width: '100%', fontSize: 11, fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] },
-  previousPressed: { opacity: 0.6 },
+  previousPressed: PRESSED,
   input: { flex: 1, minHeight: 40, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, fontSize: 15, textAlign: 'center', textAlignVertical: 'center' },
   check: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   checkDisabled: { opacity: 0.35 },
-  checkPressed: { opacity: 0.8 },
+  checkPressed: PRESSED,
   checkText: { fontSize: 18, fontWeight: '700' },
   swipeDelete: { width: 96, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
-  removePressed: { opacity: 0.5, transform: [{ scale: 0.9 }] },
+  removePressed: PRESSED,
   heavyWarning: {
     flexDirection: 'row',
     alignItems: 'center',

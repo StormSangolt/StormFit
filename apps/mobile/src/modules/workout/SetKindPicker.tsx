@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { setKinds, type SetKind } from '@/db/schema';
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { Sheet, useSheetInsets } from '@/lib/ui';
+import { PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
 
 interface Props {
   value: SetKind;
@@ -83,7 +83,7 @@ function createStyles(colors: ThemeColors) {
       borderColor: colors.border,
     },
     optionActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-    optionPressed: { opacity: 0.78 },
+    optionPressed: PRESSED,
     badge: {
       width: 28,
       height: 28,

@@ -2,6 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, useTheme } from '@/lib/theme';
 
+import { PRESSED } from './motion';
+
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
@@ -82,7 +84,5 @@ const styles = StyleSheet.create({
   labelSelected: {
     fontWeight: '700',
   },
-  pressed: {
-    opacity: 0.8,
-  },
+  pressed: PRESSED,
 });
