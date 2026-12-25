@@ -7,6 +7,8 @@ import type { RemoteFailure, RemoteStore } from './push';
 
 /** Rows per request, so a large Hevy import is not one huge body. */
 const CHUNK = 500;
+/** Ids per delete: they are part of the address, which servers refuse when it gets too long. */
+const DELETE_CHUNK = 100;
 /** Rows per page when pulling own history from PostgREST. */
 const PAGE = 1000;
 
@@ -68,8 +70,15 @@ export function supabaseRemote(client: SupabaseClient, takeRetryAfter: () => str
     async remove(entity, ids) {
       takeRetryAfter();
       const [schema, table] = split(entity);
-      const { error, status } = await client.schema(schema).from(table).delete().in('id', ids);
-      return error ? failure(error.message, status) : { ok: true };
+      for (let i = 0; i < ids.length; i += DELETE_CHUNK) {
+        const { error, status } = await client
+          .schema(schema)
+          .from(table)
+          .delete()
+          .in('id', ids.slice(i, i + DELETE_CHUNK));
+        if (error) return failure(error.message, status);
+      }
+      return { ok: true };
     },
     async publishCompletedWorkouts(workoutIds) {
       takeRetryAfter();

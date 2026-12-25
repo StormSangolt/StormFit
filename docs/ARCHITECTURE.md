@@ -159,7 +159,7 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
     reached it last, so phones agree on every row the server has;
   - a row merely missing from the response is kept; deletions apply only from
     `workouts.tombstones`. Triggers write one for each deleted workout, routine, body measurement,
-    routine exercise, workout exercise and set (#64). Rows that go because their parent was deleted
+    routine exercise, workout exercise and set (#64), one per user and row. Rows that go because their parent was deleted
     get none; the parent's covers them. Inserting the row again clears its tombstone,
     except for a workout exercise;
   - an active workout is never deleted remotely, and neither are its exercises and sets: the cursor
