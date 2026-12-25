@@ -21,3 +21,15 @@ export function buildMonthGrid(year: number, monthIndex: number): (number | null
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
   return cells;
 }
+
+/**
+ * Splits month cells into weeks of exactly seven, the last one filled up with `null`. Draw one row per week with
+ * `flex: 1` cells: seven cells of 1/7 width that wrap can round up to more than the row, so Sunday drops a line (#316).
+ */
+export function monthWeeks<T>(cells: readonly (T | null)[]): (T | null)[][] {
+  const weeks: (T | null)[][] = [];
+  for (let start = 0; start < cells.length; start += 7) {
+    weeks.push(Array.from({ length: 7 }, (_, column) => cells[start + column] ?? null));
+  }
+  return weeks;
+}

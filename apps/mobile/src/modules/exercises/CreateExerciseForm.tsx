@@ -127,7 +127,7 @@ export function CreateExerciseForm({ db, createDeps = defaultDeps, userId, initi
           left={<Button label={t('cancel')} variant="text" size="small" onPress={onCancel} />}
           right={<Button label={t('create.save')} variant="text" size="small" onPress={save} />}
         />
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <View>
             <TextInput
               style={[styles.name, error !== null && styles.nameError]}

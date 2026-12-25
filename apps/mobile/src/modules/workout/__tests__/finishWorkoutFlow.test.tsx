@@ -2,11 +2,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { useState } from 'react';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import { Alert, Keyboard } from 'react-native';
+import { Keyboard } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
+import * as errorView from '@/lib/ErrorView';
 import { fail, type Result } from '@/lib/result';
 import { ConfirmDialogHost } from '@/lib/ui';
 import {
@@ -47,7 +48,7 @@ function sequentialIds(): () => string {
   return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 }
 
-type AlertCall = [string];
+type NotifyCall = [string];
 
 // The first test pays for the cold start of the whole screen (module loading, database, i18n); on a
 // slow CI runner that exceeded Jest's 5 s default (it passed locally in ~1 s). Later tests are fast.
@@ -63,7 +64,7 @@ describe('«Fullfør» on the workout screen', () => {
   let db: AppDb;
   let deps: RepositoryDeps;
   let workoutId: string;
-  let alert: jest.SpyInstance;
+  let notify: jest.SpyInstance;
   let onDiscard: jest.Mock;
 
   beforeEach(async () => {
@@ -72,11 +73,11 @@ describe('«Fullfør» on the workout screen', () => {
     db.insert(exercises).values({ id: SQUAT, name: 'Squat (Barbell)', type: 'weight_reps' }).run();
     workoutId = startEmptyWorkout(deps, USER);
     addExercisesToWorkout(deps, USER, workoutId, [SQUAT]); // one empty set
-    alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    notify = jest.spyOn(errorView, 'notify').mockImplementation(() => undefined);
     onDiscard = jest.fn();
   });
 
-  afterEach(() => alert.mockRestore());
+  afterEach(() => notify.mockRestore());
 
   /** Fills and ticks the first `n` sets of the workout. */
   function tick(n: number) {
@@ -156,7 +157,7 @@ describe('«Fullfør» on the workout screen', () => {
   const sheet = () => within(screen.getByTestId('incomplete-sets'));
   const summary = () => within(screen.getByTestId('finish-summary'));
 
-  const titles = () => (alert.mock.calls as AlertCall[]).map((c) => c[0]);
+  const titles = () => (notify.mock.calls as NotifyCall[]).map((c) => c[0]);
   const dialogTitle = () => screen.getByTestId('confirm-dialog-title').props.children;
   const dialogButtons = () => {
     const dialog = within(screen.getByTestId('confirm-dialog'));
@@ -176,7 +177,7 @@ describe('«Fullfør» on the workout screen', () => {
     tick(1);
     addEmptySets(2);
     await pressFinish();
-    expect(alert).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
     expect(sheet().getByText('2 sett er ikke ferdige')).toBeTruthy();
     expect(sheet().getAllByText('✓')).toHaveLength(2);
     expect(sheet().getByText('Fortsett økten')).toBeTruthy();
@@ -243,7 +244,7 @@ describe('«Fullfør» on the workout screen', () => {
     await pressFinish();
     await fireEvent.press(sheet().getByRole('button', { name: 'Fjern Squat (Barbell)' }));
 
-    expect(alert).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
     expect(sheet().queryByText('Squat (Barbell)')).toBeNull();
     expect(getWorkoutView(db, workoutId)!.exercises).toHaveLength(2);
 

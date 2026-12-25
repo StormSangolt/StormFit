@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import { Alert } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { exercises } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
+import * as errorView from '@/lib/ErrorView';
 import type { Result } from '@/lib/result';
 import { ConfirmDialogHost } from '@/lib/ui';
 import {
@@ -48,7 +48,7 @@ function sequentialIds(): () => string {
   return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 }
 
-type AlertCall = [string];
+type NotifyCall = [string];
 
 jest.setTimeout(30_000);
 
@@ -57,7 +57,7 @@ describe('update the routine from the finish summary (#110)', () => {
   let deps: RepositoryDeps;
   let routineId: string;
   let workoutId: string;
-  let alert: jest.SpyInstance;
+  let notify: jest.SpyInstance;
 
   beforeEach(async () => {
     db = await createTestDb();
@@ -77,10 +77,10 @@ describe('update the routine from the finish summary (#110)', () => {
     const started = startRoutine(deps, USER, routineId);
     if (!started.ok) throw new Error(started.code);
     workoutId = started.value;
-    alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    notify = jest.spyOn(errorView, 'notify').mockImplementation(() => undefined);
   });
 
-  afterEach(() => alert.mockRestore());
+  afterEach(() => notify.mockRestore());
 
   function tickAll() {
     for (const exercise of getWorkoutView(db, workoutId)!.exercises) {
@@ -141,7 +141,7 @@ describe('update the routine from the finish summary (#110)', () => {
     return { onFinish, onFinishAndUpdateRoutine, summary: () => within(screen.getByTestId('finish-summary')) };
   }
 
-  const alerts = () => (alert.mock.calls as AlertCall[]).map((c) => c[0]);
+  const alerts = () => (notify.mock.calls as NotifyCall[]).map((c) => c[0]);
 
   it('Given a workout from «Push» where I added an exercise, when I tap «Fullfør», then I see both «Fullfør» and «Fullfør og oppdater rutinen», and updating saves the exercises to «Push»', async () => {
     addBenchAndTick();

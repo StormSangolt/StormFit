@@ -1,9 +1,10 @@
 /** Route: search for users (#6), with the way to the user's follow requests (#8). */
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { safeBack, safePush } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase';
+import { useScreenFocus } from '@/lib/useScreenFocus';
 import { useAuth } from '@/modules/auth';
 import { loadFollowRequests, searchUsers, UserSearchScreen } from '@/modules/social';
 
@@ -14,7 +15,7 @@ export default function UserSearchRoute() {
   const search = useCallback((query: string) => searchUsers(supabase, query), []);
   const [requestCount, setRequestCount] = useState(0);
   // Again when coming back from the requests, where some may have been answered.
-  useFocusEffect(
+  useScreenFocus(
     useCallback(() => {
       let current = true;
       void loadFollowRequests(supabase, userId).then((result) => {
