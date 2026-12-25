@@ -17,16 +17,16 @@ export const MIN_QUERY_LENGTH = 2;
 export const MAX_RESULTS = 20;
 
 /** Only what it takes to recognize someone; the server grants few other columns. */
-const COLUMNS = 'id, username, display_name, is_private';
+export const PROFILE_COLUMNS = 'id, username, display_name, is_private';
 
-interface ProfileRow {
+export interface ProfileRow {
   id: string;
   username: string | null;
   display_name: string | null;
   is_private: boolean;
 }
 
-const toProfile = (row: ProfileRow): UserProfile => ({
+export const toProfile = (row: ProfileRow): UserProfile => ({
   id: row.id,
   username: row.username,
   displayName: row.display_name?.trim() || null,
@@ -57,7 +57,7 @@ export async function searchUsers(
     client
       .schema('social')
       .from('profiles')
-      .select(COLUMNS)
+      .select(PROFILE_COLUMNS)
       // `_` means «any character» in LIKE.
       .like('username', `${query.replace(/_/g, '\\_')}%`)
       .neq('id', ownId)
@@ -76,7 +76,7 @@ export async function loadUserProfile(
   timeoutMs: number = REQUEST_TIMEOUT_MS,
 ): Promise<Result<UserProfile>> {
   const result = await request(
-    client.schema('social').from('profiles').select(COLUMNS).eq('id', id).maybeSingle(),
+    client.schema('social').from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle(),
     'loadUserProfile',
     SOCIAL_ERRORS.readFailed,
     timeoutMs,

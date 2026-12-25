@@ -130,19 +130,23 @@ Types: RoutineDraft, RoutineDraftExercise, RoutineDraftWorkout, RoutineTemplateD
 
 ## modules/social
 
-Social module: finding other users, showing their profile and following them.
+Social module: finding other users, showing their profile, following them and answering follow requests.
 
-Exports: SOCIAL_ERRORS, followUser, loadProfileWithFollow, unfollowUser, UserProfileScreen, loadUserProfile, searchUsers, UserSearchScreen  
+Exports: SOCIAL_ERRORS, followUser, loadProfileWithFollow, unfollowUser, FollowRequestsScreen, PrivateProfileSetting, acceptFollowRequest, declineFollowRequest, loadFollowRequests, setProfilePrivate, UserProfileScreen, loadUserProfile, searchUsers, UserSearchScreen  
 Types: FollowState, ProfileWithFollow, UserProfile
 
-- `FollowButton.tsx` «Følg» / «Slutt å følge» on a profile (#7).
+- `FollowButton.tsx` «Følg» / «Slutt å følge» on a profile (#7), or withdraw a request to a private one (#8).
+- `FollowRequestsScreen.tsx` «Følgeforespørsler» (#8): who asks to follow the user, with accept and decline.
 - `LoadFailed.tsx` What a social screen shows when the server gave no profiles: the reason, the code and «Prøv igjen».
+- `PrivateProfileSetting.tsx` Settings → Account (#8): the switch for a private profile.
 - `ProfileAvatar.tsx` Round picture of a user: the first letter of the name until profile pictures exist (#2).
-- `UserProfileScreen.tsx` Another user's profile (#6): name and username, that a private profile does not show its workouts, and the follow butto…
-- `UserSearchScreen.tsx` «Finn folk» (#6): search for users by username and open a profile.
+- `UserProfileScreen.tsx` Another user's profile (#6): name and username, what a private profile means for the user (#8), and the follow button (…
+- `UserSearchScreen.tsx` «Finn folk» (#6): search for users by username and open a profile, or the user's follow requests (#8).
+- `errorText.ts` The calm text for something in the social module that did not work: the reason and the code.
 - `errors.ts` Error codes for the social module (SP-SOCIAL-NNN).
 - `follows.ts` Following another user (#7).
 - `request.ts` One request to the social schema: a time limit, and expected failures as return values.
+- `requests.ts` Requests to follow the signed-in user, and whether their profile is private (#8).
 - `users.ts` Finding users by username and reading one profile (#6).
 
 ## modules/stats
@@ -347,7 +351,8 @@ Types: Db, AppDb
 - `stats/[exerciseId].tsx` —
 - `stats/index.tsx` —
 - `users/[id].tsx` Route: another user's profile (#6).
-- `users/index.tsx` Route: search for users (#6).
+- `users/index.tsx` Route: search for users (#6), with the way to the user's follow requests (#8).
+- `users/requests.tsx` Route: requests to follow the user (#8).
 - `workout/[id].tsx` —
 - `workout/active.tsx` —
 - `workout/edit.tsx` —

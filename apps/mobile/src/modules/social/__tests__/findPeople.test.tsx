@@ -7,6 +7,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import HomeRoute from '@/app/(tabs)/index';
 import UserProfileRoute from '@/app/users/[id]';
 import UserSearchRoute from '@/app/users/index';
+import FollowRequestsRoute from '@/app/users/requests';
 import { defaultNS, resources } from '@/i18n/resources';
 import { resetNavigationGuard } from '@/lib/navigation';
 import { createPreferencesStore, PreferencesProvider } from '@/lib/preferences';
@@ -19,6 +20,7 @@ type Answer = { data: unknown; error: { message: string } | null; status: number
 
 let mockOffline = false;
 let mockHasNetwork = true;
+let mockRequests: { follower: Row }[] = [];
 /** Set to hold answers back until the test releases them, keyed by the LIKE pattern. */
 let mockHeld: Map<string, () => void> | null = null;
 
@@ -34,18 +36,20 @@ jest.mock('@/lib/supabase', () => ({
   supabase: {
     schema: () => ({
       from: (table: string) => {
-        const filters: { like?: string; eq?: string } = {};
+        const filters: { like?: string; eq?: string; list?: boolean } = {};
         const chain = {
           select: () => chain,
           neq: () => chain,
           order: () => chain,
-          limit: () => chain,
+          limit: () => ((filters.list = true), chain),
           maybeSingle: () => chain,
           like: (_: string, pattern: string) => ((filters.like = pattern), chain),
           eq: (_: string, id: string) => ((filters.eq = id), chain),
           then: (resolve: (value: unknown) => unknown) => {
-            // Nobody is followed here; following is tested in follow.test.tsx.
-            if (table === 'follows') return Promise.resolve({ data: null, error: null, status: 200 }).then(resolve);
+            // Nobody is followed here; following is tested in follow.test.tsx. A list means the requests to the user.
+            if (table === 'follows') {
+              return Promise.resolve({ data: filters.list ? mockRequests : null, error: null, status: 200 }).then(resolve);
+            }
             const held = mockHeld;
             if (!held) return Promise.resolve(mockAnswer(filters)).then(resolve);
             return new Promise<void>((release) => held.set(filters.like!, release)).then(() => resolve(mockAnswer(filters)));
@@ -87,6 +91,7 @@ async function open(initialUrl: string) {
       index: HomeRoute,
       'users/index': UserSearchRoute,
       'users/[id]': UserProfileRoute,
+      'users/requests': FollowRequestsRoute,
     },
     { initialUrl },
   );
@@ -107,6 +112,7 @@ describe('#6 find users and see a profile', () => {
     mockOffline = false;
     mockHasNetwork = true;
     mockHeld = null;
+    mockRequests = [];
   });
   afterEach(() => jest.useRealTimers());
 
@@ -127,7 +133,7 @@ describe('#6 find users and see a profile', () => {
   test('Given a private profile, when I open it, then it says that workouts are not shown', async () => {
     await open(`/users/${OLGA.id}`);
     expect(screen.getByText('@olga')).toBeTruthy();
-    expect(screen.getByText('Profilen er privat. Øktene vises ikke.')).toBeTruthy();
+    expect(screen.getByText('Profilen er privat. Øktene vises først når du er godtatt som følger.')).toBeTruthy();
   });
 
   test('Given no network, when I search, then a normal error is shown and «Prøv igjen» searches again', async () => {
@@ -170,6 +176,16 @@ describe('#6 find users and see a profile', () => {
     await settle();
     expect(screen.getByText('@olga')).toBeTruthy();
     expect(screen.queryByText('Ola Nordmann')).toBeNull();
+  });
+
+  test('Given a follow request, when I open Finn folk, then the number shows and the requests open from there (#8)', async () => {
+    mockRequests = [{ follower: OLA }];
+    await open('/users');
+    expect(screen.getByText('1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('open-follow-requests'));
+    await settle();
+    expect(screen.getByTestId(`follow-request-${OLA.id}`)).toBeTruthy();
+    expect(screen.getByText('Ola Nordmann')).toBeTruthy();
   });
 
   test('Given an offline-mode build, then Hjem has no search', async () => {

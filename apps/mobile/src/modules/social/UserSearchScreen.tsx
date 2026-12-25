@@ -1,4 +1,4 @@
-/** «Finn folk» (#6): search for users by username and open a profile. */
+/** «Finn folk» (#6): search for users by username and open a profile, or the user's follow requests (#8). */
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,11 +19,14 @@ export const SEARCH_DELAY_MS = 300;
 interface UserSearchScreenProps {
   /** Must keep its identity between renders: a new function searches again. */
   search: (query: string) => Promise<Result<UserProfile[]>>;
+  /** Follow requests waiting for an answer; 0 shows no number. */
+  requestCount: number;
+  onOpenRequests: () => void;
   onOpen: (userId: string) => void;
   onBack: () => void;
 }
 
-export function UserSearchScreen({ search, onOpen, onBack }: UserSearchScreenProps) {
+export function UserSearchScreen({ search, requestCount, onOpenRequests, onOpen, onBack }: UserSearchScreenProps) {
   const { t } = useTranslation('social');
   const { colors } = useTheme();
   const [text, setText] = useState('');
@@ -55,7 +58,20 @@ export function UserSearchScreen({ search, onOpen, onBack }: UserSearchScreenPro
     active && answer?.result.ok ? answer.result.value.filter((user) => user.username?.startsWith(query)) : [];
 
   let empty = null;
-  if (!active) empty = <Text style={[styles.hint, { color: colors.textMuted }]}>{t('search.hint')}</Text>;
+  if (!active) {
+    empty = (
+      <>
+        <Text style={[styles.hint, { color: colors.textMuted }]}>{t('search.hint')}</Text>
+        <ListRow
+          testID="open-follow-requests"
+          title={t('requests.title')}
+          value={requestCount > 0 ? String(requestCount) : undefined}
+          chevron
+          onPress={onOpenRequests}
+        />
+      </>
+    );
+  }
   else if (loading) empty = <ActivityIndicator testID="user-search-loading" color={colors.primary} style={styles.spinner} />;
   else if (answer && !answer.result.ok) {
     empty = (

@@ -1,4 +1,4 @@
-/** Another user's profile (#6): name and username, that a private profile does not show its workouts, and the follow button (#7). */
+/** Another user's profile (#6): name and username, what a private profile means for the user (#8), and the follow button (#7). */
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +47,7 @@ export function UserProfileScreen({ load, onFollow, onUnfollow, onBack }: UserPr
 
   let content;
   if (!result) content = <ActivityIndicator testID="user-profile-loading" color={colors.primary} style={styles.spinner} />;
-  else if (result.ok) content = <ProfileDetails {...result.value} onFollow={onFollow} onUnfollow={onUnfollow} />;
+  else if (result.ok) content = <ProfileDetails key={result.value.profile.id} {...result.value} onFollow={onFollow} onUnfollow={onUnfollow} />;
   else if (result.code === SOCIAL_ERRORS.profileNotFound.code) {
     content = (
       <EmptyState
@@ -66,11 +66,21 @@ export function UserProfileScreen({ load, onFollow, onUnfollow, onBack }: UserPr
   );
 }
 
+const NOTES = {
+  own: 'profile.privateNote',
+  none: 'profile.privateNone',
+  pending: 'profile.privatePending',
+  accepted: 'profile.privateAccepted',
+} as const;
+
 type ProfileDetailsProps = ProfileWithFollow & Pick<UserProfileScreenProps, 'onFollow' | 'onUnfollow'>;
 
-function ProfileDetails({ profile, follow, onFollow, onUnfollow }: ProfileDetailsProps) {
+function ProfileDetails({ profile, follow: loaded, onFollow, onUnfollow }: ProfileDetailsProps) {
   const { t } = useTranslation('social');
   const { colors } = useTheme();
+  const [follow, setFollow] = useState(loaded);
+  // The profile may have been opened or closed since the request was sent, so the request counts too.
+  const showNote = profile.isPrivate || follow === 'pending';
   return (
     <>
       <View style={styles.identity}>
@@ -82,14 +92,14 @@ function ProfileDetails({ profile, follow, onFollow, onUnfollow }: ProfileDetail
           ) : null}
         </View>
       </View>
-      {profile.isPrivate ? (
+      {showNote ? (
         <View testID="user-profile-private" style={styles.private}>
           <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={colors.textMuted} size={18} />
-          <Text style={[typography.caption, styles.privateText, { color: colors.textMuted }]}>{t('profile.privateNote')}</Text>
+          <Text style={[typography.caption, styles.privateText, { color: colors.textMuted }]}>{t(NOTES[follow ?? 'own'])}</Text>
         </View>
       ) : null}
       {follow ? (
-        <FollowButton key={profile.id} initial={follow} isPrivate={profile.isPrivate} onFollow={onFollow} onUnfollow={onUnfollow} />
+        <FollowButton follow={follow} onChange={setFollow} onFollow={onFollow} onUnfollow={onUnfollow} />
       ) : null}
     </>
   );
@@ -102,5 +112,6 @@ const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   names: { flex: 1, gap: 2 },
   private: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  privateText: { flex: 1, lineHeight: 20 },
+  // Room for two lines, so the button stays when the text changes.
+  privateText: { flex: 1, lineHeight: 20, minHeight: 40 },
 });

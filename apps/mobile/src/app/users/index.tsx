@@ -1,19 +1,36 @@
-/** Route: search for users (#6). */
-import { useCallback } from 'react';
+/** Route: search for users (#6), with the way to the user's follow requests (#8). */
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 import { safeBack, safePush } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/modules/auth';
-import { searchUsers, UserSearchScreen } from '@/modules/social';
+import { loadFollowRequests, searchUsers, UserSearchScreen } from '@/modules/social';
 
 export { ScreenErrorBoundary as ErrorBoundary } from '@/lib/ErrorView';
 
 export default function UserSearchRoute() {
   const userId = useAuth().session?.user.id ?? '';
   const search = useCallback((query: string) => searchUsers(supabase, userId, query), [userId]);
+  const [requestCount, setRequestCount] = useState(0);
+  // Again when coming back from the requests, where some may have been answered.
+  useFocusEffect(
+    useCallback(() => {
+      let current = true;
+      void loadFollowRequests(supabase, userId).then((result) => {
+        // A failure only means no number here; the requests screen shows the error.
+        if (current) setRequestCount(result.ok ? result.value.length : 0);
+      });
+      return () => {
+        current = false;
+      };
+    }, [userId]),
+  );
   return (
     <UserSearchScreen
       search={search}
+      requestCount={requestCount}
+      onOpenRequests={() => safePush('/users/requests')}
       onOpen={(id) => safePush({ pathname: '/users/[id]', params: { id } })}
       onBack={() => safeBack()}
     />

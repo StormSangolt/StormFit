@@ -11,13 +11,31 @@
     "private": "Privat profil",
     "privateNote": "Profilen er privat. Øktene vises ikke.",
     "noName": "Uten navn",
-    "missing": "Fant ikke profilen"
+    "missing": "Fant ikke profilen",
+    "privateNone": "Profilen er privat. Øktene vises først når du er godtatt som følger.",
+    "privatePending": "Forespørselen er sendt. Øktene vises først når den er godtatt.",
+    "privateAccepted": "Profilen er privat. Du er godtatt som følger."
   },
   "follow": {
     "follow": "Følg",
     "unfollow": "Slutt å følge",
     "withdraw": "Trekk tilbake forespørselen",
     "failed": "Det gikk ikke. Prøv igjen."
+  },
+  "requests": {
+    "title": "Følgeforespørsler",
+    "empty": "Ingen forespørsler nå",
+    "accept": "Godta",
+    "decline": "Avslå",
+    "acceptName": "Godta {{name}}",
+    "declineName": "Avslå {{name}}",
+    "accepted": "Godtatt",
+    "declined": "Avslått",
+    "withdrawn": "Forespørselen er trukket tilbake"
+  },
+  "privacy": {
+    "title": "Privat profil",
+    "note": "Du godtar nye følgere før de får se øktene dine."
   },
   "offline": {
     "title": "Får ikke kontakt",

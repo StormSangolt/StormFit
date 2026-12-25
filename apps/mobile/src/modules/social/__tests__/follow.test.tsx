@@ -72,14 +72,26 @@ describe('#7 follow an open profile', () => {
     expect(screen.queryByTestId('user-follow')).toBeNull();
   });
 
-  test('Given a private profile I do not follow, then there is no button until requests exist (#8)', async () => {
-    await open({ profile: { ...OLA, isPrivate: true }, follow: 'none' });
-    expect(screen.queryByTestId('user-follow')).toBeNull();
-  });
+});
 
-  test('Given a pending request, then I can withdraw it', async () => {
-    const { onUnfollow } = await open({ profile: { ...OLA, isPrivate: true }, follow: 'pending' });
+describe('#8 ask to follow a private profile', () => {
+  const PRIVATE = { ...OLA, isPrivate: true };
+
+  test('Given ola has a private profile, when I press Følg, then a request is sent and I can withdraw it', async () => {
+    const { onFollow, onUnfollow } = await open({ profile: PRIVATE, follow: 'none' });
+    expect(screen.getByText('Profilen er privat. Øktene vises først når du er godtatt som følger.')).toBeTruthy();
+    onFollow.mockResolvedValueOnce(ok('pending'));
+    await press('Følg');
+    expect(screen.getByText('Forespørselen er sendt. Øktene vises først når den er godtatt.')).toBeTruthy();
+
     await press('Trekk tilbake forespørselen');
     expect(onUnfollow).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Følg')).toBeTruthy();
+  });
+
+  test('Given ola accepted the request, when I open the profile, then it says I am a follower', async () => {
+    await open({ profile: PRIVATE, follow: 'accepted' });
+    expect(screen.getByText('Profilen er privat. Du er godtatt som følger.')).toBeTruthy();
+    expect(screen.getByText('Slutt å følge')).toBeTruthy();
   });
 });
