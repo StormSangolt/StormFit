@@ -168,7 +168,9 @@ Leaves (no imports from other modules): `auth`, `hevySync`, `sync`.
     routine exercise, workout exercise and set (#64), one per user and row. Rows that go because their parent was deleted
     get none; the parent's covers them. Inserting the row again clears its tombstone,
     except for a workout exercise;
-  - an active workout is never deleted remotely, and neither are its exercises and sets: the cursor
+  - an active workout deleted on another phone goes here too when no set is ticked and nothing is unsent
+    (#384). With a ticked set it is queued again, since the other phone may not have seen the set;
+  - single exercises and sets of an active workout are not deleted remotely: the cursor
     stays, so those tombstones are pulled again and applied once the workout is finished;
   - deleted on another phone but edited here → the whole workout is queued again and push runs
     in the same sync round (#242). Same for a deleted workout exercise that has unsent changes, or

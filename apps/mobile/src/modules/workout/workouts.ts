@@ -2,7 +2,7 @@
  * A workout's life: start (empty or from a plan), finish, discard, delete.
  * «Forkast og start» stays one transaction in `startWorkoutFromPlan`.
  */
-import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
 import { exercises, sets, type Visibility, workoutExercises, workouts } from '@/db/schema';
 import { isDerivedId } from '@/lib/importedIds';
@@ -33,6 +33,7 @@ export function saveWorkout(deps: RepositoryDeps, workout: Workout): void {
  * copy: new rows with empty, unticked sets, so changes during the workout
  * never touch the plan. Fails with `activeExists` while another workout is
  * active, unless `discardActive` is set: then that one is discarded first.
+ * An older unfinished workout, from another phone, is kept and shows once the new one is done (#384).
  */
 export function startWorkoutFromPlan(
   deps: RepositoryDeps,
@@ -45,10 +46,11 @@ export function startWorkoutFromPlan(
       .select({ id: workouts.id })
       .from(workouts)
       .where(and(eq(workouts.userId, userId), isNull(workouts.endedAt)))
-      .all();
-    if (active.length > 0 && !options.discardActive) return fail(WORKOUT_ERRORS.activeExists);
+      .orderBy(desc(workouts.startedAt)) // The one the app shows, as in getActiveWorkoutId.
+      .get();
+    if (active && !options.discardActive) return fail(WORKOUT_ERRORS.activeExists);
     // Discarding and starting happen together, so a failure leaves the active workout as it was.
-    for (const a of active) removeWorkout(tx, deps, userId, a.id);
+    if (active) removeWorkout(tx, deps, userId, active.id);
 
     const id = deps.newId();
     writeWorkout(tx, deps, {

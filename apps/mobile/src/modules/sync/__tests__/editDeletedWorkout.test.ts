@@ -1,9 +1,12 @@
 import type { AppDb } from '@/db';
+import { outbox, workouts } from '@/db/schema';
 import { seedExerciseLibrary } from '@/modules/exercises';
 import { pullOwnData, pushOutbox, readOutbox } from '@/modules/sync';
 import {
   deleteWorkout,
+  discardWorkout,
   finishWorkout,
+  getActiveWorkoutId,
   getWorkoutView,
   listFinishedWorkoutIds,
   startWorkoutFromPlan,
@@ -102,12 +105,13 @@ describe('#242 a workout edited on one phone and deleted on another', () => {
     expect(readOutbox(b.db)).toEqual([]);
   });
 
-  test('Given my active workout was deleted on another phone, when I sync and later log a set, then the workout is back on the server and nothing is refused', async () => {
+  test('Given my active workout with a ticked set was deleted on another phone, when I sync and later log a set, then the workout is back on the server and nothing is refused', async () => {
     const server = createFakeCloud({ tombstones: true });
     let clock = T0;
     const b = await phone('b000', () => clock);
-    const started = startWorkoutFromPlan(b, USER, { routineId: null, exercises: [{ exerciseId: BENCH, sets: 1 }] });
+    const started = startWorkoutFromPlan(b, USER, { routineId: null, exercises: [{ exerciseId: BENCH, sets: 2 }] });
     if (!started.ok) throw new Error(started.code);
+    updateSet(b, getWorkoutView(b.db, started.value)!.exercises[0]!.sets[1]!.id, { weightKg: 50, reps: 10 }, true);
     await sync(b, server);
     await server.remote.remove('workouts.workouts', [started.value]);
 
@@ -120,6 +124,98 @@ describe('#242 a workout edited on one phone and deleted on another', () => {
     await sync(b, server);
     expect(readOutbox(b.db)).toEqual([]);
     expect(server.table('workouts.sets').get(setId)?.weight_kg).toBe(60);
+  });
+
+  test('Given two phones have the same active workout with nothing ticked, when A starts a new one instead, then both have only the new one (#384)', async () => {
+    const server = createFakeCloud({ tombstones: true });
+    let clock = T0;
+    const a = await phone('a000', () => clock);
+    const b = await phone('b000', () => clock);
+    const plan = { routineId: null, exercises: [{ exerciseId: BENCH, sets: 2 }] };
+    const old = startWorkoutFromPlan(a, USER, plan);
+    if (!old.ok) throw new Error(old.code);
+    await sync(a, server);
+    await sync(b, server);
+    expect(getActiveWorkoutId(b.db, USER)).toBe(old.value);
+
+    clock = new Date(T0.getTime() + 60_000);
+    const next = startWorkoutFromPlan(a, USER, plan, { discardActive: true });
+    if (!next.ok) throw new Error(next.code);
+    await sync(a, server);
+    await sync(b, server);
+    await sync(a, server);
+
+    expect([...server.table('workouts.workouts').keys()]).toEqual([next.value]);
+    for (const p of [a, b]) {
+      expect(getWorkoutView(p.db, old.value)).toBeNull();
+      expect(getActiveWorkoutId(p.db, USER)).toBe(next.value);
+      expect(readOutbox(p.db)).toEqual([]);
+    }
+  });
+
+  test('Given B has unsent changes in the active workout, when A discards it, then B keeps it (#384)', async () => {
+    const server = createFakeCloud({ tombstones: true });
+    const a = await phone('a000', () => T0);
+    const b = await phone('b000', () => T0);
+    const old = startWorkoutFromPlan(a, USER, { routineId: null, exercises: [{ exerciseId: BENCH, sets: 1 }] });
+    if (!old.ok) throw new Error(old.code);
+    await sync(a, server);
+    await sync(b, server);
+
+    updateSet(b, getWorkoutView(b.db, old.value)!.exercises[0]!.sets[0]!.id, { weightKg: 60 });
+    expect(discardWorkout(a, USER, old.value).ok).toBe(true);
+    await sync(a, server);
+    await sync(b, server);
+
+    expect(getWorkoutView(b.db, old.value)!.exercises[0]!.sets[0]!.weightKg).toBe(60);
+    expect(server.table('workouts.workouts').has(old.value)).toBe(true);
+  });
+
+  test('Given a set in the active workout was sent while the answer was on its way, when the answer says the workout is deleted, then it is kept until the next pull (#384)', async () => {
+    const server = createFakeCloud({ tombstones: true });
+    const b = await phone('b000', () => T0);
+    const old = startWorkoutFromPlan(b, USER, { routineId: null, exercises: [{ exerciseId: BENCH, sets: 1 }] });
+    if (!old.ok) throw new Error(old.code);
+    await sync(b, server);
+    await server.remote.remove('workouts.workouts', [old.value]);
+
+    updateSet(b, getWorkoutView(b.db, old.value)!.exercises[0]!.sets[0]!.id, { weightKg: 60 });
+    const pull = (fetchOwnData: typeof server.remote.fetchOwnData) =>
+      pullOwnData(b.db, { fetchOwnData }, USER, { full: true, now: () => T0.getTime(), newId: b.newId });
+    await pull(async (...args) => {
+      const answer = await server.remote.fetchOwnData(...args);
+      b.db.delete(outbox).run(); // Another push round sent it.
+      return answer;
+    });
+    expect(getActiveWorkoutId(b.db, USER)).toBe(old.value);
+
+    await pull((...args) => server.remote.fetchOwnData(...args));
+    expect(getActiveWorkoutId(b.db, USER)).toBeNull();
+  });
+
+  test('Given an older unfinished workout behind the one I see, when I discard and start a new one, then the older one is kept (#384)', async () => {
+    let clock = T0;
+    const a = await phone('a000', () => clock);
+    const older = startWorkoutFromPlan(a, USER, { routineId: null, exercises: [{ exerciseId: BENCH, sets: 1 }] });
+    if (!older.ok) throw new Error(older.code);
+    const setId = getWorkoutView(a.db, older.value)!.exercises[0]!.sets[0]!.id;
+    updateSet(a, setId, { weightKg: 100, reps: 5 }, true);
+    // A newer active workout that came from another phone.
+    const NEWER = '00000000-0000-4000-c000-000000000384';
+    clock = new Date(T0.getTime() + 60_000);
+    a.db.insert(workouts).values({ id: NEWER, userId: USER, routineId: null, startedAt: clock, endedAt: null, notes: null, visibility: 'followers', updatedAt: clock }).run();
+    expect(getActiveWorkoutId(a.db, USER)).toBe(NEWER);
+
+    clock = new Date(T0.getTime() + 120_000);
+    const next = startWorkoutFromPlan(a, USER, { routineId: null, exercises: [] }, { discardActive: true });
+    if (!next.ok) throw new Error(next.code);
+    expect(getActiveWorkoutId(a.db, USER)).toBe(next.value);
+    expect(getWorkoutView(a.db, NEWER)).toBeNull();
+
+    // Once the new one is gone, the older one shows again with its set.
+    expect(discardWorkout(a, USER, next.value).ok).toBe(true);
+    expect(getActiveWorkoutId(a.db, USER)).toBe(older.value);
+    expect(getWorkoutView(a.db, older.value)!.exercises[0]!.sets[0]!.weightKg).toBe(100);
   });
 
   test('Given the workout and its routine were deleted on phone A and the workout edited on phone B, when B syncs, then the workout comes back without the routine and nothing is refused', async () => {

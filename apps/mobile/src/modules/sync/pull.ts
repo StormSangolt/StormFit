@@ -340,31 +340,38 @@ export async function pullOwnData(
     counts.requeued += removed.requeued;
     if (removed.deferred) incomplete = true;
 
-    // Apply deletions made on another device: remove finished local workouts the
-    // server marked as deleted, unless they have pending local changes.
+    // Apply deletions made on another device: remove local workouts the server marked as
+    // deleted, unless they have pending local changes or are active with ticked sets.
     const workoutsWithPendingChildren = new Set<string>();
+    const workoutsSentMeanwhile = new Set<string>();
     for (const we of localWorkoutExercises.values()) {
       if (pendingIds.has(we.id)) workoutsWithPendingChildren.add(we.workoutId);
+      if (queuedAtStart.has(we.id)) workoutsSentMeanwhile.add(we.workoutId);
     }
     for (const s of localSets.values()) {
-      if (pendingIds.has(s.id)) {
-        const we = localWorkoutExercises.get(s.workoutExerciseId);
-        if (we) workoutsWithPendingChildren.add(we.workoutId);
-      }
+      const we = localWorkoutExercises.get(s.workoutExerciseId);
+      if (we && pendingIds.has(s.id)) workoutsWithPendingChildren.add(we.workoutId);
+      if (we && queuedAtStart.has(s.id)) workoutsSentMeanwhile.add(we.workoutId);
     }
     for (const w of localWorkouts.values()) {
       if (!tombstoned.workout.has(w.id) || remoteIds['workouts.workouts'].has(w.id)) continue;
-      if (w.endedAt === null || pendingIds.has(w.id) || workoutsWithPendingChildren.has(w.id)) {
-        // Deleted on another phone, but edited here or still active here (#242):
+      const active = w.endedAt === null;
+      if (pendingIds.has(w.id) || workoutsWithPendingChildren.has(w.id) || (active && hasTickedSet(tx, w.id))) {
+        // Deleted on another phone, but edited here or active here with ticked sets (#242):
         // this phone wins. The server no longer has the workout, so pushing only
         // the edited rows would be refused forever. Queue the whole workout
-        // again; the insert clears the tombstone. An active workout is never deleted.
+        // again; the insert clears the tombstone. The other phone may not have seen the sets.
         const routineGone = (id: string) => tombstoned.routine.has(id) && !remoteIds['workouts.routines'].has(id);
         requeueWorkout(tx, w.id, new Date(now()), newId, routineGone);
         counts.requeued++;
         continue;
       }
-      tx.delete(workouts).where(and(eq(workouts.id, w.id), isNotNull(workouts.endedAt))).run();
+      if (active && (queuedAtStart.has(w.id) || workoutsSentMeanwhile.has(w.id))) {
+        incomplete = true; // Sent while this answer was on its way: ask again before the active workout goes.
+        continue;
+      }
+      // An active workout with nothing ticked was discarded on the other phone (#384).
+      tx.delete(workouts).where(eq(workouts.id, w.id)).run();
     }
 
     // Same for routines. Their workouts lose the link first, also when the routine is already gone
@@ -409,6 +416,17 @@ export async function pullOwnData(
 }
 
 type Tx = Parameters<Parameters<AppDb['transaction']>[0]>[0];
+
+function hasTickedSet(tx: Tx, workoutId: string): boolean {
+  const ticked = tx
+    .select({ id: sets.id })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
+    .where(and(eq(workoutExercises.workoutId, workoutId), isNotNull(sets.completedAt)))
+    .limit(1)
+    .get();
+  return ticked !== undefined;
+}
 
 /**
  * Clears the link from the user's workouts to routines deleted on the server, as its
