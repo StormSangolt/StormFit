@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { eq } from 'drizzle-orm';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import { Platform } from 'react-native';
+import { Keyboard, Platform } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { bodyMeasurements, outbox } from '@/db/schema';
@@ -133,6 +133,21 @@ describe('Body weight log (#35)', () => {
     const [entry] = listBodyWeights(db, USER);
     expect(entry?.weightKg).toBe(81.5);
     expect(screen.getByTestId(`body-weight-row-${entry!.id}`)).toBeTruthy();
+  });
+
+  test('Given the keyboard is up, when I save, then it closes only once the weight is stored (#372)', async () => {
+    await renderScreen(deps);
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+
+    await fireEvent.changeText(screen.getByTestId('body-weight-input'), '5');
+    await press('body-weight-save');
+    expect(screen.getByTestId('body-weight-error')).toBeTruthy();
+    expect(dismiss).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByTestId('body-weight-input'), '81,5');
+    await press('body-weight-save');
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    dismiss.mockRestore();
   });
 
   test('Given a weight saved for an older day, when I save the next one, then it is for today and the old one is kept (#311)', async () => {
