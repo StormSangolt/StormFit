@@ -182,7 +182,7 @@ button,input,textarea{font:inherit;color:inherit;background:none;border:0}
 .set.head{min-height:22px;font-size:12px;font-weight:700;color:var(--mu);text-align:center}
 .set>span{text-align:center;min-width:0}
 .set .prev{font-size:14px;color:var(--mu);white-space:nowrap}
-.set .fld{min-height:40px}
+.set .fld{min-height:44px}
 .set.done{background:var(--oks)}
 .set.done .fld{background:transparent}
 

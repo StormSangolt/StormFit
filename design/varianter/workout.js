@@ -3,18 +3,18 @@
   const S = SF, I = SF.icon;
   const css = document.createElement('style');
   css.textContent = `
-  .wk-row{display:grid;grid-template-columns:38px 56px 1fr 1fr 36px;gap:5px;align-items:center;padding:4px 2px;border-radius:8px;text-align:center}
-  .wk-row .fld{min-height:40px;border-radius:10px;font-size:15px;font-weight:500}
+  .wk-row{display:grid;grid-template-columns:36px 54px 1fr 1fr 44px;gap:5px;align-items:center;padding:4px 2px;border-radius:8px;text-align:center}
+  .wk-row .fld{min-height:44px;border-radius:10px;font-size:15px;font-weight:500}
   .wk-row.done{background:var(--oks)}.wk-row.done .fld{background:transparent;font-weight:700}
   .wk-head{font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;padding-bottom:0}
   .wk-idx{display:flex;align-items:center;justify-content:center;min-height:30px;border-radius:8px;background:var(--nt);color:var(--ntx);font-weight:700;position:relative}
   .wk-idx.w{background:var(--wns);color:var(--wnt)}
   .wk-idx em{position:absolute;top:-6px;right:-8px;font-style:normal;font-size:9px;font-weight:800;background:var(--pr);color:var(--onpr);border-radius:5px;padding:0 3px}
   .wk-prev{font-size:11px;color:var(--mu);white-space:nowrap}
-  .wk-chk{width:36px;height:36px;border-radius:11px;background:var(--nt);color:var(--ntx);display:flex;align-items:center;justify-content:center}
+  .wk-chk{justify-self:center;width:36px;height:36px;border-radius:11px;background:var(--nt);color:var(--ntx);display:flex;align-items:center;justify-content:center}
   .wk-chk.on{background:var(--ok);color:var(--tickfg)}
   .wk-note{display:flex;gap:7px;align-items:center;color:var(--mu);font-size:14px;min-height:34px}
-  .wk-ic{width:40px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--ntx);flex:none}
+  .wk-ic{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--ntx);flex:none}
   .wk-rest{margin:0 12px 8px;padding:10px;border-radius:14px;background:var(--pr);color:var(--onpr);display:flex;align-items:center;gap:8px;position:relative;overflow:hidden;font-weight:700;flex:none}
   .wk-rest>i{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.18)}
   .wk-rest>*:not(i){position:relative}
@@ -46,7 +46,7 @@
   const cardTop = (name, o = {}) => `<div class="row g12">${o.noArt ? '' : S.art(o.art || 44)}<b class="grow">${name}</b><span class="wk-ic">${I(o.closed ? 'down' : 'up', 20)}</span><span class="wk-ic" style="margin-left:-10px">${I('more', 22)}</span></div>`;
   const exCard = (o = {}) => S.card(cardTop('Benkpress (stang)') + note(o.note) + table(o.rows || DATA, o) + bottomRow(), '', 'gap:4px');
   const card2 = () => S.card(cardTop('Skråbenk med manualer') + note() + table([{ idx: '1', prev: '22 × 10', kg: '22', reps: '10' }, { idx: '2', prev: '22 × 9', kg: '22', reps: '9' }]) + bottomRow('1:30'), '', 'gap:4px');
-  const header = (o = {}) => `<div class="hdr"><div class="side">${S.btn('Lukk', { kind: 'text', size: 's' })}</div><div class="c"><h4 class="num">24:18</h4><div class="f12 mu num">${o.stats || '1 240 kg · 3 sett'}</div></div><div class="side r">${S.btn('Fullfør', { size: 's', style: 'min-height:38px' })}</div></div>`;
+  const header = (o = {}) => `<div class="hdr"><div class="side">${S.btn('Lukk', { kind: 'text', size: 's' })}</div><div class="c"><h4 class="num">24:18</h4><div class="f12 mu num">${o.stats || '1 240 kg · 3 sett'}</div></div><div class="side r">${S.btn('Fullfør', { size: 's' })}</div></div>`;
   const footer = () => `${S.btn('+ Legg til øvelser', { kind: 'secondary', block: true, size: 's' })}<div class="c">${S.btn('Forkast økt', { kind: 'dtext', size: 's' })}</div>`;
   const nowRest = () => `<div class="wk-rest"><i style="width:62%"></i><span>−15</span><b class="num">Hvile 1:24</b><span>+15</span><span>Hopp over</span></div>`;
   const nowScreen = (o = {}) => S.screen({ header: header(), body: exCard(o) + card2() + footer(), bar: o.bar || '' });
@@ -80,7 +80,7 @@
     });
   };
   const v4 = () => {
-    const crow = (r) => `<div class="wk-row ${r.done ? 'done' : ''}" style="padding:0 2px;min-height:44px"><span class="wk-idx ${r.idx === 'O' ? 'w' : ''}">${r.idx}${r.pr ? '<em>PR</em>' : ''}</span><span class="wk-prev">${r.prev}</span><span class="fld num" style="min-height:36px">${r.kg}</span><span class="fld num" style="min-height:36px">${r.reps}</span><span class="wk-chk ${r.done ? 'on' : ''}">${I('check', 18)}</span></div>`;
+    const crow = (r) => `<div class="wk-row ${r.done ? 'done' : ''}" style="padding:0 2px;min-height:44px"><span class="wk-idx ${r.idx === 'O' ? 'w' : ''}">${r.idx}${r.pr ? '<em>PR</em>' : ''}</span><span class="wk-prev">${r.prev}</span><span class="fld num" style="min-height:44px">${r.kg}</span><span class="fld num" style="min-height:44px">${r.reps}</span><span class="wk-chk ${r.done ? 'on' : ''}">${I('check', 18)}</span></div>`;
     const ex = (name, rows, o = {}) => S.card(`<div class="row">${S.art(32)}<b class="grow f15 ell">${name}</b><span class="row g4 mu f13">${I('timer', 14)}${o.rest || '2:00'}</span><span class="wk-ic">${I(o.closed ? 'down' : 'up', 18)}</span><span class="wk-ic" style="margin-left:-10px">${I('more', 20)}</span></div>${o.closed ? '' : `<div class="wk-note" style="min-height:28px;font-size:13px">${I('pencil', 13)}<span>${o.note || 'Legg til notat for øvelsen…'}</span></div>${rows.map(crow).join('')}<div class="c">${S.btn('+ Legg til sett', { kind: 'text', size: 's' })}</div>`}`, '', 'padding:8px 10px;gap:2px');
     return S.screen({
       header: `<div class="hdr" style="min-height:48px"><div class="side">${S.ib('down')}</div><div class="row c g12"><h4 class="num">24:18</h4><span class="f12 mu num">1 240 kg · 3 sett</span></div><div class="side r">${S.btn('Fullfør', { size: 's' })}</div></div>`,
@@ -103,7 +103,7 @@
       { name: 'Rolig kort, finpusset', note: 'Som nå, med pil i stedet for «Lukk», større klokke og mørk hvilelinje med blå strek. Ulempe: hvilen synes mindre enn i dag.', html: v1 },
       { name: 'Veldig minimal', note: 'Ingen kort, bilder eller kolonnetitler; vekt × reps som store tall (trykk for å endre, navnet åpner øvelsen). Ulempe: mindre tydelig at tallene kan trykkes.', html: v2 },
       { name: 'Ett sett i fokus', note: 'Neste sett får store felt og en stor «Sett ferdig»-knapp. Ulempe: du ser færre øvelser, og må bla mer.', html: v3 },
-      { name: 'Kompakt', note: 'Små bilder, felles kolonnetitler og hviletid i tittellinjen; tre øvelser synlig. Ulempe: trangere og tyngre å treffe (feltene er 36 px høye).', html: v4 },
+      { name: 'Kompakt', note: 'Små bilder, felles kolonnetitler og hviletid i tittellinjen; tre øvelser synlig. Ulempe: trangere og tyngre å treffe.', html: v4 },
       { name: 'Glass', note: 'Overskrift og hviletimer flyter i glass, kortene er uendret. Ulempe: ekte glass bare på iPhone (iOS 26+); Android får en vanlig flate.', html: v5, glass: 'glass' },
     ],
   });
@@ -225,7 +225,7 @@
       { name: 'Smale linjer', note: 'Bare navn i tynne rader mens du drar. Ulempe: ingen bilder å kjenne igjen øvelsen på.', html: () => dragList((n, i) => `<div class="row" style="min-height:48px;padding:0 12px;border-radius:12px;border:1px solid ${i === 1 ? 'var(--pr)' : 'var(--bd)'};${i === 1 ? liftStyle + ';background:var(--sfm)' : ''}">${n}</div>`) },
       { name: 'Egen «Flytt»-visning', note: 'Store opp- og ned-knapper og «Ferdig». Ulempe: et ekstra steg, og du går ut av økten et øyeblikk.', html: () => S.screen({ header: S.header('Flytt øvelser', { right: S.btn('Ferdig', { kind: 'text', size: 's' }) }), body: names.map((n) => S.card(`<div class="row"><b class="grow">${n}</b>${S.ib('up', 'fill')}${S.ib('down', 'fill')}</div>`)).join('') }) },
       { name: 'Med håndtak', note: 'Et håndtak ≡ vises til høyre mens du drar. Ulempe: ett ikon mer.', html: () => dragList((n, i) => S.card(`<div class="row g12">${S.art(32)}<b class="grow">${n}</b>${S.ib('drag', i === 1 ? 'pr' : 'mu')}</div>`, '', 'padding:6px 10px;' + (i === 1 ? liftStyle : ''))) },
-      { name: 'Tomt felt som mål', note: 'Et stiplet felt holder av plassen der øvelsen havner. Ulempe: litt mer bevegelse i listen.', html: () => dragList((n, i) => i === 1 ? `<div style="height:74px;border:2px dashed var(--pr);border-radius:16px"></div>` : S.card(`<div class="row g12">${S.art()}<b class="grow">${n}</b></div>`)) + `<div style="position:absolute;left:30px;right:2px;top:380px;z-index:4">${S.card(`<div class="row g12">${S.art()}<b>Skråbenk med manualer</b></div>`, '', liftStyle)}</div>` },
+      { name: 'Tomt felt som mål', note: 'Et stiplet felt holder av plassen der øvelsen havner. Ulempe: litt mer bevegelse i listen.', html: () => dragList((n, i) => i === 1 ? `<div style="height:74px;border:2px dashed var(--pr);border-radius:16px"></div>` : S.card(`<div class="row g12">${S.art()}<b class="grow">${n}</b></div>`)) + `<div style="position:absolute;left:28px;right:16px;top:380px;z-index:4">${S.card(`<div class="row g12">${S.art()}<b>Skråbenk med manualer</b></div>`, '', liftStyle)}</div>` },
     ],
   });
 

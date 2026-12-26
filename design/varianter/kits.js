@@ -23,7 +23,7 @@
     lbl('Dialog'), S.dialog('Forkaste økten?', 'Økten og alle settene slettes. Det kan ikke angres.', S.btn('Forkast', { kind: 'danger', block: true }) + S.btn('Avbryt', { kind: 'neutral', block: true })),
     lbl('Melding (toast) og angre-linje'), S.toast('Økt lagret', { icon: 'check' }), S.snack('Sett 2 slettet'),
     lbl('Tom tilstand'), S.empty('dumbbell', 'Ingen rutiner ennå', 'Lag en rutine for å starte favorittøktene raskere.', 'Lag din første rutine'),
-    lbl('Fanelinje'), `<div style="margin:0 -16px">${S.tabbar('workout')}</div>`,
+    lbl('Fanelinje'), S.tabbar('workout'),
   ].join('');
   const sample = () => S.screen({
     header: S.header('Trening', { big: true, right: S.ib('plus', 'pr') }),

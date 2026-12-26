@@ -31,9 +31,9 @@
   const balance = () => S.card(title('Muskelbalanse') + radar() + `<div class="row jc g16 f12 mu"><span class="pr">● Valgt periode</span><span>● Forrige periode</span></div>` + ratios());
   const heatSeg = () => S.seg(['7 dager', '30 dager', '3 mnd'], 1);
   const heat = (w = 220) => title('Muskel-heatmap') + heatSeg() + S.muscles({ chest: 5, back: 4, shoulders: 3, quads: 4, biceps: 2, triceps: 3, glutes: 2, abs: 1 }, w) + `<div class="f13 mu">Mest trent: Bryst, Rygg, Lår<br>Lite trent: Legger, Mage<br>Primær = 1 · Sekundær = 0,5 sett (uten oppvarming)</div>`;
-  const records = () => `<div class="sec">Siste rekorder</div><div class="row" style="overflow:hidden">${[['Benkpress', '82,5 kg × 5', 'Tyngste'], ['Knebøy', '128 kg', 'Est. 1RM'], ['Nedtrekk', '10 reps', 'Flest reps']].map((r) => S.card(`<div class="f12 mu">${r[2]}</div><b class="f15">${r[1]}</b><div class="f13 ell">${r[0]}</div>`, 'grow', 'padding:10px;gap:2px;min-width:120px')).join('')}</div>`;
-  const sortChips = () => `<div class="row" style="overflow:hidden">${['Sist trent', 'Flest økter', 'Høyest 1RM', 'A–Å'].map((t, i) => S.chip(t, { on: i === 0 })).join('')}</div>`;
-  const muscleChips = () => `<div class="row" style="overflow:hidden">${['Alle muskler', 'Bryst', 'Lats', 'Lår', 'Skuldre'].map((t, i) => S.chip(t, { on: i === 0 })).join('')}</div>`;
+  const records = () => `<div class="sec">Siste rekorder</div><div class="row" style="overflow-x:auto;scrollbar-width:none">${[['Benkpress', '82,5 kg × 5', 'Tyngste'], ['Knebøy', '128 kg', 'Est. 1RM'], ['Nedtrekk', '10 reps', 'Flest reps']].map((r) => S.card(`<div class="f12 mu">${r[2]}</div><b class="f15">${r[1]}</b><div class="f13 ell">${r[0]}</div>`, 'grow', 'padding:10px;gap:2px;min-width:120px')).join('')}</div>`;
+  const sortChips = () => `<div class="row" style="overflow-x:auto;scrollbar-width:none">${['Sist trent', 'Flest økter', 'Høyest 1RM', 'A–Å'].map((t, i) => S.chip(t, { on: i === 0 })).join('')}</div>`;
+  const muscleChips = () => `<div class="row" style="overflow-x:auto;scrollbar-width:none">${['Alle muskler', 'Bryst', 'Lats', 'Lår', 'Skuldre'].map((t, i) => S.chip(t, { on: i === 0 })).join('')}</div>`;
   const controls = () => S.search('Søk i øvelser') + sortChips() + muscleChips();
   const summary = () => S.card(S.metrics([['34', 'Økter', true], ['412 t', 'Volum, tonn'], ['31 t', 'Tid']]));
   V({
