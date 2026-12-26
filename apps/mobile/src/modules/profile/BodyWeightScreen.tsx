@@ -23,7 +23,9 @@ import {
   BODY_WEIGHT_MAX_KG,
   BODY_WEIGHT_MIN_KG,
   type BodyWeightRecord,
+  countOtherMeasurements,
   deleteBodyWeight,
+  deleteOtherMeasurements,
   listBodyWeights,
   logBodyWeight,
 } from './bodyWeightStorage';
@@ -45,6 +47,7 @@ export function BodyWeightScreen({ deps }: Props) {
   const userId = session?.user.id;
 
   const entries = useDbQuery(() => (userId ? listBodyWeights(deps.db, userId) : NONE), [userId], TABLES);
+  const otherCount = useDbQuery(() => (userId ? countOtherMeasurements(deps.db, userId) : 0), [userId], TABLES);
   const [text, setText] = useState('');
   const [date, setDate] = useState(() => deps.now());
   const [error, setError] = useState<string | null>(null);
@@ -130,6 +133,23 @@ export function BodyWeightScreen({ deps }: Props) {
       });
       if (!result.ok) notify(t('error.withCode', { ns: 'common', code: result.code }));
     });
+  };
+
+  const removeOther = async () => {
+    if (!userId) return;
+    const confirmed = await confirm({
+      title: t('bodyWeight.other.deleteTitle'),
+      message: t('bodyWeight.other.deleteMessage'),
+      confirmLabel: t('bodyWeight.delete'),
+      cancelLabel: t('bodyWeight.cancel'),
+      destructive: true,
+    });
+    if (!confirmed) return;
+    const result = attempt(() => deleteOtherMeasurements(deps, userId), PROFILE_ERRORS.bodyWeightSaveFailed, {
+      flow: 'bodyWeight',
+      operation: 'deleteOther',
+    });
+    notify(result.ok ? t('bodyWeight.other.deleted') : t('error.withCode', { ns: 'common', code: result.code }));
   };
 
   const header = (
@@ -263,6 +283,22 @@ export function BodyWeightScreen({ deps }: Props) {
               </Pressable>
             </View>
           )}
+          ListFooterComponent={
+            otherCount > 0 ? (
+              <View testID="body-weight-other" style={styles.other}>
+                <Text style={styles.empty}>{t('bodyWeight.other.note', { count: otherCount })}</Text>
+                <Pressable
+                  testID="body-weight-other-delete"
+                  accessibilityRole="button"
+                  onPress={() => void removeOther()}
+                  hitSlop={8}
+                  style={({ pressed }) => pressed && styles.pressed}
+                >
+                  <Text style={styles.otherDelete}>{t('bodyWeight.other.delete')}</Text>
+                </Pressable>
+              </View>
+            ) : undefined
+          }
           contentContainerStyle={styles.content}
         />
       </ScreenSafeArea>
@@ -426,6 +462,8 @@ function createStyles(colors: ThemeColors) {
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
+    other: { gap: 8, marginTop: 12 },
+    otherDelete: { fontSize: 14, fontWeight: '700', color: colors.danger },
     rowDate: { flex: 1, fontSize: 15, color: colors.text },
     rowValue: { fontSize: 15, fontWeight: '700', color: colors.text },
     pressed: PRESSED,

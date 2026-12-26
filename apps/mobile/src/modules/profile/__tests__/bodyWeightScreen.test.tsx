@@ -194,6 +194,61 @@ describe('Body weight log (#35)', () => {
     expect(queued[0]).toMatchObject({ entityId: logged.value.id, op: 'delete' });
   });
 
+  describe('imported fat percentage and measurements (#376)', () => {
+    const OTHER_USER = '00000000-0000-4000-8000-000000000099';
+    const ONLY_WAIST = '00000000-0000-4000-8000-0000000000a1';
+    const WITH_WEIGHT = '00000000-0000-4000-8000-0000000000a2';
+    const NOT_MINE = '00000000-0000-4000-8000-0000000000a3';
+
+    function addImported() {
+      db.insert(bodyMeasurements)
+        .values([
+          { id: ONLY_WAIST, userId: USER, measuredAt: DEC_1, waistCm: 82, updatedAt: DEC_1 },
+          { id: WITH_WEIGHT, userId: USER, measuredAt: DEC_10, weightKg: 78, fatPercent: 15, updatedAt: DEC_10 },
+          { id: NOT_MINE, userId: OTHER_USER, measuredAt: DEC_10, waistCm: 90, updatedAt: DEC_10 },
+        ])
+        .run();
+    }
+
+    test('Given imported measurements on two days, when I delete them and confirm, then the weight stays and both changes are queued for sync', async () => {
+      addImported();
+      await renderScreen(deps);
+      expect(screen.getByText('Du har importert fettprosent eller kroppsmål for 2 dager.')).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId('body-weight-other-delete'));
+      await press('confirm-dialog-confirm');
+
+      expect(screen.queryByTestId('body-weight-other')).toBeNull();
+      const mine = db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, USER)).all();
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({ id: WITH_WEIGHT, measuredAt: DEC_10, weightKg: 78, fatPercent: null, updatedAt: NOW });
+      const queued = outboxRows(db);
+      expect(queued).toHaveLength(2);
+      expect(queued.find((row) => row.entityId === ONLY_WAIST)).toMatchObject({ op: 'delete' });
+      expect(queued.find((row) => row.entityId === WITH_WEIGHT)).toMatchObject({ op: 'upsert' });
+      const other = db.select().from(bodyMeasurements).where(eq(bodyMeasurements.id, NOT_MINE)).get();
+      expect(other?.waistCm).toBe(90);
+    });
+
+    test('Given imported measurements, when I cancel, then nothing is deleted or queued', async () => {
+      addImported();
+      await renderScreen(deps);
+
+      await fireEvent.press(screen.getByTestId('body-weight-other-delete'));
+      await press('confirm-dialog-cancel');
+
+      expect(db.select().from(bodyMeasurements).all()).toHaveLength(3);
+      expect(outboxRows(db)).toEqual([]);
+    });
+
+    test('Given only body weight, when I open body weight, then nothing about measurements is shown', async () => {
+      logBodyWeight(deps, USER, { date: DEC_10, weightKg: 78 });
+      await renderScreen(deps);
+
+      expect(screen.queryByTestId('body-weight-other')).toBeNull();
+    });
+  });
+
   test('Given an entry of another user, when I try to delete it, then it fails with not found', () => {
     const logged = logBodyWeight(deps, '00000000-0000-4000-8000-000000000099', { date: DEC_10, weightKg: 78 });
     if (!logged.ok) throw new Error(logged.code);

@@ -163,6 +163,14 @@
     "deleteMessage": "The entry from {{date}} will be deleted.",
     "cancel": "Cancel",
     "value": "{{value}} {{unit}}",
-    "noValue": "–"
+    "noValue": "–",
+    "other": {
+      "note_one": "You have imported fat percentage or measurements for {{count}} day.",
+      "note_other": "You have imported fat percentage or measurements for {{count}} days.",
+      "delete": "Delete fat percentage and measurements",
+      "deleteTitle": "Delete fat percentage and measurements?",
+      "deleteMessage": "Everything is deleted from the phone and your account. Your body weight stays. If you import the same file again, the numbers come back.",
+      "deleted": "Fat percentage and measurements are deleted"
+    }
   }
 }
