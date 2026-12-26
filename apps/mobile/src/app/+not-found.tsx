@@ -5,11 +5,13 @@ import { StyleSheet } from 'react-native';
 
 import { spacing, useTheme } from '@/lib/theme';
 import { EmptyState, ScreenSafeArea } from '@/lib/ui';
+import { useAuth } from '@/modules/auth';
 
 export default function NotFoundRoute() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
+  const { session } = useAuth();
   return (
     <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <EmptyState
@@ -17,7 +19,8 @@ export default function NotFoundRoute() {
         title={t('notFound.title')}
         description={t('notFound.description')}
         actionLabel={t('notFound.home')}
-        onAction={() => router.replace('/')}
+        // «/» is behind the session guard, and going there signed out does nothing.
+        onAction={() => router.replace(session ? '/' : '/sign-in')}
         actionTestID="not-found-home"
       />
     </ScreenSafeArea>
