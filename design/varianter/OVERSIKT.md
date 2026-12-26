@@ -17,63 +17,63 @@ Avkrysset = «Nå» og fem varianter finnes i `index.html`. Kildene ligger under
 - [ ] `slett-ovelse` Dialog: slette øvelsen?, `ActiveWorkoutScreen.tsx`
 - [ ] `forkast-okt` Dialog: forkaste økten?, `modules/workout/confirmDiscard.ts`
 - [ ] `erstatt-dialog` Dialog: erstatte øvelsen?, `modules/workout/ReplaceLosesSetsDialog.tsx`
-- [ ] `tung-vekt` Dialog: uvanlig tung vekt, `modules/workout/SetRow.tsx`
+- [ ] `tung-vekt` Varsel: uvanlig tung vekt (gul boks under settet), `modules/workout/SetRow.tsx`
 - [ ] `okt-pagar` Dialog: en økt pågår allerede, `modules/workout/askStartOverActive.ts`
 
 ## Hjem, Trening, Profil (tabs.js)
 - [ ] `hjem` Hjem med feed, `app/(tabs)/index.tsx`, `modules/social/FeedList.tsx`
-- [ ] `hjem-tom` Hjem uten økter, `app/(tabs)/index.tsx`
-- [ ] `velg-brukernavn` Kort: velg brukernavn, `modules/profile/UsernamePrompt.tsx`
-- [ ] `trening` Trening-fanen, `app/(tabs)/workout.tsx`, `modules/routines/RoutineList.tsx`
-- [ ] `trening-aktiv` Trening med pågående økt og uten rutiner, `app/(tabs)/workout.tsx`
-- [ ] `profil` Profil, `modules/profile/ProfileScreen.tsx`
-- [ ] `profil-tom` Profil uten økter, `modules/profile/ProfileScreen.tsx`
-- [ ] `profil-varsler` Profil med synk- og Hevy-varsler, `ProfileScreen.tsx`, `WorkoutHistoryCard.tsx`
-- [ ] `fanelinje` Fanelinjen, `app/(tabs)/_layout.tsx`
-- [ ] `profilbilde` Valg for profilbilde, `modules/social/OwnAvatar.tsx`
+- [x] `hjem-tom` Hjem uten økter, `app/(tabs)/index.tsx`
+- [x] `velg-brukernavn` Kort: velg brukernavn, `modules/profile/UsernamePrompt.tsx`
+- [x] `trening` Trening-fanen, `app/(tabs)/workout.tsx`, `modules/routines/RoutineList.tsx`
+- [x] `trening-aktiv` Trening med pågående økt og uten rutiner, `app/(tabs)/workout.tsx`
+- [x] `profil` Profil, `modules/profile/ProfileScreen.tsx`
+- [x] `profil-tom` Profil uten økter, `modules/profile/ProfileScreen.tsx`
+- [x] `profil-varsler` Profil med synk- og Hevy-varsler, `ProfileScreen.tsx`, `WorkoutHistoryCard.tsx`
+- [x] `fanelinje` Fanelinjen, `app/(tabs)/_layout.tsx`
+- [x] `profilbilde` Valg for profilbilde, `modules/social/OwnAvatar.tsx`
 
 ## Rutiner (routines.js)
-- [ ] `rutine-vis` Se en rutine, `modules/routines/RoutinePreviewScreen.tsx`
-- [ ] `rutine-rediger` Lag / rediger rutine, `modules/routines/RoutineEditorScreen.tsx`
-- [ ] `rutine-meny` Meny for en rutine, `modules/routines/RoutineMenu.tsx`
-- [ ] `ferdiglagde` Ferdiglagde programmer, `modules/routines/RoutineList.tsx`
-- [ ] `slett-rutine` Dialog: slette rutinen?, `RoutineEditorScreen.tsx`
-- [ ] `forkast-rutine` Dialog: forkaste endringene?, `RoutineEditorScreen.tsx`
+- [x] `rutine-vis` Se en rutine, `modules/routines/RoutinePreviewScreen.tsx`
+- [x] `rutine-rediger` Lag / rediger rutine, `modules/routines/RoutineEditorScreen.tsx`
+- [x] `rutine-meny` Meny for en rutine, `modules/routines/RoutineMenu.tsx`
+- [x] `ferdiglagde` Ferdiglagde programmer, `modules/routines/RoutineList.tsx`
+- [x] `slett-rutine` Dialog: slette rutinen?, `RoutineEditorScreen.tsx`
+- [x] `forkast-rutine` Dialog: forkaste endringene?, `RoutineEditorScreen.tsx`
 
 ## Øvelser (exercises.js)
-- [ ] `velg-ovelser` Velg øvelser, `modules/exercises/ExercisePickerScreen.tsx`
-- [ ] `erstatt-ovelse` Erstatt øvelse, `ExercisePickerScreen.tsx`
-- [ ] `velger-tom` Ingen treff i søket, `ExercisePickerScreen.tsx`
-- [ ] `filter-ark` Filter: muskel / utstyr, `modules/exercises/OptionSheet.tsx`
-- [ ] `ny-ovelse` Ny øvelse, `modules/exercises/CreateExerciseForm.tsx`
-- [ ] `muskelvalg` Velg muskler, `modules/exercises/MusclePickerPage.tsx`
-- [ ] `ovelse-side` Øvelsesside, Oversikt, `modules/exercises/ExerciseDetailScreen.tsx`
-- [ ] `ovelse-historikk` Øvelsesside, Historikk, `modules/stats/ExerciseHistoryList.tsx`
-- [ ] `ovelse-howto` Øvelsesside, Slik gjør du, `ExerciseDetailScreen.tsx`
-- [ ] `forkast-ovelse` Dialog: forkaste øvelsen?, `CreateExerciseForm.tsx`
+- [x] `velg-ovelser` Velg øvelser, `modules/exercises/ExercisePickerScreen.tsx`
+- [x] `erstatt-ovelse` Erstatt øvelse, `ExercisePickerScreen.tsx`
+- [x] `velger-tom` Ingen treff i søket, `ExercisePickerScreen.tsx`
+- [x] `filter-ark` Filter: muskel / utstyr, `modules/exercises/OptionSheet.tsx`
+- [x] `ny-ovelse` Ny øvelse, `modules/exercises/CreateExerciseForm.tsx`
+- [x] `muskelvalg` Velg muskler, `modules/exercises/MusclePickerPage.tsx`
+- [x] `ovelse-side` Øvelsesside, Oversikt, `modules/exercises/ExerciseDetailScreen.tsx`
+- [x] `ovelse-historikk` Øvelsesside, Historikk, `modules/stats/ExerciseHistoryList.tsx`
+- [x] `ovelse-howto` Øvelsesside, Slik gjør du, `ExerciseDetailScreen.tsx`
+- [x] `forkast-ovelse` Dialog: forkaste øvelsen?, `CreateExerciseForm.tsx`
 
 ## Fullføre og historikk (history.js)
-- [ ] `uferdige-sett` Ark: uferdige sett, `modules/workout/IncompleteSetsSheet.tsx`
-- [ ] `ingen-sett` Dialog: ingen fullførte sett, `modules/workout/confirmFinish.ts`
-- [ ] `oppsummering` Ark: oppsummering og lagre, `modules/workout/FinishSummarySheet.tsx`, `VisibilityPicker.tsx`
-- [ ] `okt-detalj` Se en lagret økt, `modules/workout/WorkoutDetailScreen.tsx`
-- [ ] `rediger-okt` Rediger økt, `modules/workout/WorkoutEditScreen.tsx`
-- [ ] `slett-okt` Dialog: slette økten?, `WorkoutDetailScreen.tsx`, `WorkoutHistoryCard.tsx`
-- [ ] `forkast-endringer` Dialog: forkaste endringene i økten?, `WorkoutEditScreen.tsx`
-- [ ] `rett-verdier` Dialog: rett opp verdiene, `WorkoutEditScreen.tsx`
+- [x] `uferdige-sett` Ark: uferdige sett, `modules/workout/IncompleteSetsSheet.tsx`
+- [x] `ingen-sett` Dialog: ingen fullførte sett, `modules/workout/confirmFinish.ts`
+- [x] `oppsummering` Ark: oppsummering og lagre, `modules/workout/FinishSummarySheet.tsx`, `VisibilityPicker.tsx`
+- [x] `okt-detalj` Se en lagret økt, `modules/workout/WorkoutDetailScreen.tsx`
+- [x] `rediger-okt` Rediger økt, `modules/workout/WorkoutEditScreen.tsx`
+- [x] `slett-okt` Dialog: slette økten?, `WorkoutDetailScreen.tsx`, `WorkoutHistoryCard.tsx`
+- [x] `forkast-endringer` Dialog: forkaste endringene i økten?, `WorkoutEditScreen.tsx`
+- [x] `rett-verdier` Dialog: rett opp verdiene, `WorkoutEditScreen.tsx`
 
 ## Statistikk, kalender, kroppsvekt (stats.js)
-- [ ] `statistikk` Statistikk, `modules/stats/StatsScreen.tsx`
-- [ ] `statistikk-tom` Statistikk uten øvelser, `StatsScreen.tsx`
-- [ ] `ovelse-statistikk` Statistikk for en øvelse, `modules/stats/ExerciseStatsScreen.tsx`
-- [ ] `periodevelger` Velg periode, `modules/stats/PeriodPicker.tsx`
-- [ ] `dagkalender` Velg dato, `modules/stats/DayCalendar.tsx`
-- [ ] `kalender-maned` Kalender, måned, `modules/profile/CalendarScreen.tsx`
-- [ ] `kalender-ar` Kalender, år, `CalendarYearView.tsx`
-- [ ] `kalender-flere` Kalender, flere år, `CalendarMultiYearView.tsx`
-- [ ] `kroppsvekt` Kroppsvekt, `modules/profile/BodyWeightScreen.tsx`
-- [ ] `slett-maling` Dialog: slette måling?, `BodyWeightScreen.tsx`
-- [ ] `slett-kroppsmal` Dialog: slette fettprosent og kroppsmål?, `BodyWeightScreen.tsx`
+- [x] `statistikk` Statistikk, `modules/stats/StatsScreen.tsx`
+- [x] `statistikk-tom` Statistikk uten øvelser, `StatsScreen.tsx`
+- [x] `ovelse-statistikk` Statistikk for en øvelse, `modules/stats/ExerciseStatsScreen.tsx`
+- [x] `periodevelger` Velg periode, `modules/stats/PeriodPicker.tsx`
+- [x] `dagkalender` Velg dato, `modules/stats/DayCalendar.tsx`
+- [x] `kalender-maned` Kalender, måned, `modules/profile/CalendarScreen.tsx`
+- [x] `kalender-ar` Kalender, år, `CalendarYearView.tsx`
+- [x] `kalender-flere` Kalender, flere år, `CalendarMultiYearView.tsx`
+- [x] `kroppsvekt` Kroppsvekt, `modules/profile/BodyWeightScreen.tsx`
+- [x] `slett-maling` Dialog: slette måling?, `BodyWeightScreen.tsx`
+- [x] `slett-kroppsmal` Dialog: slette fettprosent og kroppsmål?, `BodyWeightScreen.tsx`
 
 ## Innstillinger og import (settings.js)
 - [ ] `innstillinger` Innstillinger, `modules/profile/SettingsScreen.tsx`, `LanguagePicker.tsx`, `UsernameSetting.tsx`
@@ -89,26 +89,26 @@ Avkrysset = «Nå» og fem varianter finnes i `index.html`. Kildene ligger under
 - [ ] `avbryt-import` Dialog: avbryte importen?, `HevyImportScreen.tsx`
 
 ## Venner (social.js)
-- [ ] `finn-folk` Finn folk, `modules/social/UserSearchScreen.tsx`
-- [ ] `foresporsler` Følgeforespørsler, `modules/social/FollowRequestsScreen.tsx`
-- [ ] `bruker-okter` Profilen til en annen, økter, `modules/social/UserProfileScreen.tsx`
-- [ ] `bruker-statistikk` Profilen til en annen, statistikk, `modules/social/ProfileStats.tsx`
-- [ ] `bruker-privat` Privat profil, `UserProfileScreen.tsx`, `FollowButton.tsx`
-- [ ] `feed-okt` Økt åpnet fra feeden, `modules/social/FeedWorkoutScreen.tsx`
-- [ ] `sosial-feil` Får ikke kontakt / økten finnes ikke, `modules/social/LoadFailed.tsx`
+- [x] `finn-folk` Finn folk, `modules/social/UserSearchScreen.tsx`
+- [x] `foresporsler` Følgeforespørsler, `modules/social/FollowRequestsScreen.tsx`
+- [x] `bruker-okter` Profilen til en annen, økter, `modules/social/UserProfileScreen.tsx`
+- [x] `bruker-statistikk` Profilen til en annen, statistikk, `modules/social/ProfileStats.tsx`
+- [x] `bruker-privat` Privat profil, `UserProfileScreen.tsx`, `FollowButton.tsx`
+- [x] `feed-okt` Økt åpnet fra feeden, `modules/social/FeedWorkoutScreen.tsx`
+- [x] `sosial-feil` Får ikke kontakt / økten finnes ikke, `modules/social/LoadFailed.tsx`
 
 ## Innlogging (auth.js)
-- [ ] `logg-inn` Logg inn, `modules/auth/SignInScreen.tsx`
-- [ ] `opprett-konto` Opprett konto, `SignInScreen.tsx`
-- [ ] `bekreft-epost` Bekreft e-post med kode, `SignInScreen.tsx`
-- [ ] `glemt-passord` Glemt passord, `SignInScreen.tsx`
-- [ ] `nytt-passord` Nytt passord, `SignInScreen.tsx`
+- [x] `logg-inn` Logg inn, `modules/auth/SignInScreen.tsx`
+- [x] `opprett-konto` Opprett konto, `SignInScreen.tsx`
+- [x] `bekreft-epost` Bekreft e-post med kode, `SignInScreen.tsx`
+- [x] `glemt-passord` Glemt passord, `SignInScreen.tsx`
+- [x] `nytt-passord` Nytt passord, `SignInScreen.tsx`
 
 ## Felles deler (shared.js)
-- [ ] `bunnark` Felles bunnark, `lib/ui/Sheet.tsx`, `DragSheet.tsx`
-- [ ] `dialog` Felles dialog, `lib/ui/ConfirmDialog.tsx`
-- [ ] `melding` Kort melding (toast), `lib/ui/Toast.tsx`
-- [ ] `tom-tilstand` Tom tilstand, `lib/ui/EmptyState.tsx`
-- [ ] `feilside` Noe gikk galt, `lib/ErrorView.tsx`, `app/_layout.tsx`
-- [ ] `ukjent-lenke` Fant ikke siden, `app/+not-found.tsx`
-- [ ] `lasting` Lasting ved oppstart, `app/_layout.tsx`
+- [x] `bunnark` Felles bunnark, `lib/ui/Sheet.tsx`, `DragSheet.tsx`
+- [x] `dialog` Felles dialog, `lib/ui/ConfirmDialog.tsx`
+- [x] `melding` Kort melding (toast), `lib/ui/Toast.tsx`
+- [x] `tom-tilstand` Tom tilstand, `lib/ui/EmptyState.tsx`
+- [x] `feilside` Noe gikk galt, `lib/ErrorView.tsx`, `app/_layout.tsx`
+- [x] `ukjent-lenke` Fant ikke siden, `app/+not-found.tsx`
+- [x] `lasting` Lasting ved oppstart, `app/_layout.tsx`
