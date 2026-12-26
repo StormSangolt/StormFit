@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -97,7 +97,6 @@ function WorkoutTabContent() {
   };
   // Off while «Angre» removes routines: near the bottom, Android also moves the page up itself, and it would move twice.
   const [keepPosition, setKeepPosition] = useState(true);
-  useEffect(() => setKeepPosition(true), [routines]);
   const undoAddProgram = () => {
     if (!userId || !addedIds) return;
     setKeepPosition(false);
@@ -120,6 +119,8 @@ function WorkoutTabContent() {
         contentContainerStyle={styles.container}
         // What you look at stays put when routines are added higher up (#375).
         maintainVisibleContentPosition={keepPosition ? KEEP_POSITION : undefined}
+        // On again once the undone routines are gone from the page.
+        onContentSizeChange={() => setKeepPosition(true)}
       >
         <View style={styles.header}>
           <Text style={styles.kicker}>{t('trainingHomeKicker')}</Text>
