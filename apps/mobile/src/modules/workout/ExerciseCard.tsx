@@ -1,4 +1,5 @@
 /** One exercise in the active workout: name, rest time, note and set rows. Memoized so typing in one row skips the rest. */
+import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, type TextInput, View } from 'react-native';
@@ -431,9 +432,10 @@ export const ExerciseCard = memo(
                 accessibilityRole="button"
                 accessibilityLabel={`${t('rest.pickerTitle')}: ${restSec !== undefined ? formatRest(restSec) : t('rest.off')}`}
                 onPress={() => onOpenRest(item.exerciseId, item.name)}
-                style={({ pressed }) => [styles.quietButton, pressed && styles.pressedSoft]}
+                style={({ pressed }) => [styles.quietButton, styles.restButton, pressed && styles.pressedSoft]}
               >
-                <Text style={styles.restText}>⏱ {restSec !== undefined ? formatRest(restSec) : t('rest.off')}</Text>
+                <SymbolView name={{ ios: 'timer', android: 'timer', web: 'timer' }} tintColor={colors.textMuted} size={16} />
+                <Text style={styles.restText}>{restSec !== undefined ? formatRest(restSec) : t('rest.off')}</Text>
               </Pressable>
             </Animated.View>
           </Animated.View>
@@ -462,6 +464,7 @@ const createStyles = (colors: ThemeColors) =>
     menuText: { fontSize: 20, fontWeight: '700', color: colors.neutralText },
     bottomRow: { flexDirection: 'row', justifyContent: 'space-between' },
     quietButton: { minHeight: 44, minWidth: 48, paddingHorizontal: 6, justifyContent: 'center', alignSelf: 'flex-start' },
+    restButton: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     restText: { fontSize: 14, fontWeight: '600', color: colors.textMuted, fontVariant: ['tabular-nums'] },
     exerciseName: { fontSize: 16, fontWeight: '700', color: colors.text },
     suggestionText: { fontSize: 12, color: colors.textMuted },
