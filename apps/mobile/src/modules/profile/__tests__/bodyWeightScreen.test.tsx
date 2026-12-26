@@ -13,12 +13,15 @@ import { ConfirmDialogHost } from '@/lib/ui';
 import {
   BodyWeightScreen,
   deleteBodyWeight,
+  deleteOtherMeasurements,
   listBodyWeights,
   logBodyWeight,
   PROFILE_ERRORS,
 } from '@/modules/profile';
+import { pullOwnData, pushOutbox, writeAndQueue } from '@/modules/sync';
 import type { RepositoryDeps } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
+import { createFakeCloud } from '@/test/fakeCloud';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 // Local noon on 12 Dec 2026, so the local day is the same in every time zone the tests run in.
@@ -228,6 +231,31 @@ describe('Body weight log (#35)', () => {
       expect(queued.find((row) => row.entityId === WITH_WEIGHT)).toMatchObject({ op: 'upsert' });
       const other = db.select().from(bodyMeasurements).where(eq(bodyMeasurements.id, NOT_MINE)).get();
       expect(other?.waistCm).toBe(90);
+    });
+
+    test('Given I deleted measurements offline, when both phones sync, then only the weight is left on the server and on the other phone', async () => {
+      const cloud = createFakeCloud({ tombstones: true, serverUpdatedAt: true, serverTime: DEC_10, advancePerRowMs: 1000 });
+      const phone2 = await createTestDb();
+      addImported();
+      const rows = db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, USER)).all();
+      db.transaction((tx) => {
+        for (const row of rows) writeAndQueue(tx, deps, 'workouts.body_measurements', row);
+      });
+      await pushOutbox(db, cloud.remoteFor(USER), deps.now, USER);
+      await pullOwnData(phone2, cloud.remoteFor(USER), USER, { now: () => NOW.getTime() });
+      expect(phone2.select().from(bodyMeasurements).all()).toHaveLength(2);
+
+      expect(deleteOtherMeasurements(deps, USER).ok).toBe(true);
+      cloud.tick(60_000);
+      await pushOutbox(db, cloud.remoteFor(USER), deps.now, USER);
+      await pullOwnData(phone2, cloud.remoteFor(USER), USER, { now: () => NOW.getTime() });
+
+      const onServer = cloud.table('workouts.body_measurements');
+      expect([...onServer.keys()]).toEqual([WITH_WEIGHT]);
+      expect(onServer.get(WITH_WEIGHT)).toMatchObject({ weight_kg: 78, fat_percent: null });
+      const left = phone2.select().from(bodyMeasurements).all();
+      expect(left).toHaveLength(1);
+      expect(left[0]).toMatchObject({ id: WITH_WEIGHT, weightKg: 78, fatPercent: null });
     });
 
     test('Given imported measurements, when I cancel, then nothing is deleted or queued', async () => {

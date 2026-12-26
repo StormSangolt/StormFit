@@ -11,6 +11,7 @@ export {
   BODY_WEIGHT_MAX_KG,
   BODY_WEIGHT_MIN_KG,
   deleteBodyWeight,
+  deleteOtherMeasurements,
   latestBodyWeight,
   listBodyWeights,
   logBodyWeight,
