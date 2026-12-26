@@ -40,7 +40,7 @@
   },
   "delete": {
     "title": "Deleting data",
-    "body": "You can delete workouts, routines and body weight in the app. If you are signed in, they are also removed from the training data in your account the next time the app syncs. A technical copy of finished workouts may remain on the server.\n\nImported measurements and fat percentage cannot be deleted in the app yet.\n\nChoose “$t(profile:settings.deleteAccount.button)” in Settings to delete the account for good, with workouts, routines, your own exercises, body data, profile, profile picture and Hevy key.\n\nUninstalling the app removes the data from the phone, but not from your account."
+    "body": "You can delete workouts, routines, body weight, measurements and fat percentage in the app. If you are signed in, they are also removed from the training data in your account the next time the app syncs. A technical copy of finished workouts may remain on the server.\n\nChoose “$t(profile:settings.deleteAccount.button)” in Settings to delete the account for good, with workouts, routines, your own exercises, body data, profile, profile picture and Hevy key.\n\nUninstalling the app removes the data from the phone, but not from your account."
   },
   "keep": {
     "title": "How long we keep it",

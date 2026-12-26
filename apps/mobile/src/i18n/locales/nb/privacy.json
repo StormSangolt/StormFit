@@ -40,7 +40,7 @@
   },
   "delete": {
     "title": "Slette data",
-    "body": "Du kan slette økter, rutiner og kroppsvekt i appen. Er du logget inn, forsvinner de også fra treningsdataene på kontoen neste gang appen synkroniserer. En teknisk kopi av fullførte økter kan bli liggende på serveren.\n\nImporterte kroppsmål og fettprosent kan ikke slettes i appen ennå.\n\nVelg «$t(profile:settings.deleteAccount.button)» i innstillingene for å slette kontoen med økter, rutiner, egne øvelser, kroppsdata, profil, profilbilde og Hevy-nøkkel for godt.\n\nAvinstallerer du appen, forsvinner dataene fra telefonen, men ikke fra kontoen."
+    "body": "Du kan slette økter, rutiner, kroppsvekt, kroppsmål og fettprosent i appen. Er du logget inn, forsvinner de også fra treningsdataene på kontoen neste gang appen synkroniserer. En teknisk kopi av fullførte økter kan bli liggende på serveren.\n\nVelg «$t(profile:settings.deleteAccount.button)» i innstillingene for å slette kontoen med økter, rutiner, egne øvelser, kroppsdata, profil, profilbilde og Hevy-nøkkel for godt.\n\nAvinstallerer du appen, forsvinner dataene fra telefonen, men ikke fra kontoen."
   },
   "keep": {
     "title": "Hvor lenge vi lagrer det",

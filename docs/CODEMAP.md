@@ -95,7 +95,7 @@ Types: HevyProblem, HevyStatus, HevyProblems, HevyKeyApi
 
 ## modules/profile
 
-Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen, UsernamePrompt  
+Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, deleteOtherMeasurements, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen, UsernamePrompt  
 Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint, BodyWeightRecord, MonthCalendarSummary, WeekStreakSummary, YearCalendarSummary, ProfileHistory, CurrentWeekSummary, ProfileOverview, WeekDayStatus
 
 - `BodyWeightScreen.tsx` Body weight screen (#35): log a weight for a day, see the trend graph and the entries newest first.

@@ -163,6 +163,14 @@
     "deleteMessage": "Målingen fra {{date}} slettes.",
     "cancel": "Avbryt",
     "value": "{{value}} {{unit}}",
-    "noValue": "–"
+    "noValue": "–",
+    "other": {
+      "note_one": "Du har importert fettprosent eller kroppsmål for {{count}} dag.",
+      "note_other": "Du har importert fettprosent eller kroppsmål for {{count}} dager.",
+      "delete": "Slett fettprosent og kroppsmål",
+      "deleteTitle": "Slette fettprosent og kroppsmål?",
+      "deleteMessage": "Alt slettes fra telefonen og kontoen. Kroppsvekten blir stående. Importerer du samme fil igjen, kommer tallene tilbake.",
+      "deleted": "Fettprosent og kroppsmål er slettet"
+    }
   }
 }

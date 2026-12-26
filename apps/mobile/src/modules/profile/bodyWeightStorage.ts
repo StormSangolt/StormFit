@@ -135,6 +135,34 @@ export function logBodyWeight(
 
 const META_FIELDS = new Set<keyof BodyMeasurementRow>(['id', 'userId', 'measuredAt', 'updatedAt', 'weightKg']);
 
+const hasOtherMeasurements = (row: BodyMeasurementRow): boolean =>
+  (Object.keys(row) as (keyof BodyMeasurementRow)[]).some((k) => !META_FIELDS.has(k) && row[k] !== null);
+
+/** Removes the local row and queues the server delete (which writes a tombstone). */
+function deleteRow(tx: Parameters<typeof queueDelete>[0], deps: RepositoryDeps, userId: string, id: string): void {
+  tx.delete(outbox).where(eq(outbox.entityId, id)).run();
+  tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, id)).run();
+  queueDelete(tx, deps, userId, 'workouts.body_measurements', id);
+}
+
+function listOtherMeasurements(db: Pick<AppDb, 'select'>, userId: string): BodyMeasurementRow[] {
+  return db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, userId)).all().filter(hasOtherMeasurements);
+}
+
+/** How many entries have fat percentage or body measurements, which only an import adds (#376). */
+export const countOtherMeasurements = (db: AppDb, userId: string): number => listOtherMeasurements(db, userId).length;
+
+/** Deletes fat percentage and body measurements from every entry (#376). Weights stay. */
+export function deleteOtherMeasurements(deps: RepositoryDeps, userId: string): Result {
+  return deps.db.transaction((tx): Result => {
+    for (const row of listOtherMeasurements(tx, userId)) {
+      if (row.weightKg === null) deleteRow(tx, deps, userId, row.id);
+      else writeAndQueue(tx, deps, 'workouts.body_measurements', { ...emptyMeasurement(row.id, userId, row.measuredAt, deps.now()), weightKg: row.weightKg });
+    }
+    return ok();
+  });
+}
+
 /**
  * Deletes a body weight entry. A row with other measurements (imported from Hevy, #60) only loses its
  * weight; otherwise the local row is removed and the server delete queued (which writes a tombstone).
@@ -147,14 +175,11 @@ export function deleteBodyWeight(deps: RepositoryDeps, userId: string, id: strin
       .where(and(eq(bodyMeasurements.id, id), eq(bodyMeasurements.userId, userId)))
       .get();
     if (!own) return fail(PROFILE_ERRORS.bodyWeightNotFound);
-    const hasOther = (Object.keys(own) as (keyof BodyMeasurementRow)[]).some((k) => !META_FIELDS.has(k) && own[k] !== null);
-    if (hasOther) {
+    if (hasOtherMeasurements(own)) {
       writeAndQueue(tx, deps, 'workouts.body_measurements', { ...own, weightKg: null, updatedAt: deps.now() });
       return ok();
     }
-    tx.delete(outbox).where(eq(outbox.entityId, id)).run();
-    tx.delete(bodyMeasurements).where(eq(bodyMeasurements.id, id)).run();
-    queueDelete(tx, deps, userId, 'workouts.body_measurements', id);
+    deleteRow(tx, deps, userId, id);
     return ok();
   });
 }

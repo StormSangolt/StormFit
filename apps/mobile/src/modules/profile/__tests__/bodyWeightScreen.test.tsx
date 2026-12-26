@@ -13,12 +13,15 @@ import { ConfirmDialogHost } from '@/lib/ui';
 import {
   BodyWeightScreen,
   deleteBodyWeight,
+  deleteOtherMeasurements,
   listBodyWeights,
   logBodyWeight,
   PROFILE_ERRORS,
 } from '@/modules/profile';
+import { pullOwnData, pushOutbox, writeAndQueue } from '@/modules/sync';
 import type { RepositoryDeps } from '@/modules/workout';
 import { createTestDb } from '@/test/createTestDb';
+import { createFakeCloud } from '@/test/fakeCloud';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 // Local noon on 12 Dec 2026, so the local day is the same in every time zone the tests run in.
@@ -192,6 +195,86 @@ describe('Body weight log (#35)', () => {
     const queued = outboxRows(db);
     expect(queued).toHaveLength(1);
     expect(queued[0]).toMatchObject({ entityId: logged.value.id, op: 'delete' });
+  });
+
+  describe('imported fat percentage and measurements (#376)', () => {
+    const OTHER_USER = '00000000-0000-4000-8000-000000000099';
+    const ONLY_WAIST = '00000000-0000-4000-8000-0000000000a1';
+    const WITH_WEIGHT = '00000000-0000-4000-8000-0000000000a2';
+    const NOT_MINE = '00000000-0000-4000-8000-0000000000a3';
+
+    function addImported() {
+      db.insert(bodyMeasurements)
+        .values([
+          { id: ONLY_WAIST, userId: USER, measuredAt: DEC_1, waistCm: 82, updatedAt: DEC_1 },
+          { id: WITH_WEIGHT, userId: USER, measuredAt: DEC_10, weightKg: 78, fatPercent: 15, updatedAt: DEC_10 },
+          { id: NOT_MINE, userId: OTHER_USER, measuredAt: DEC_10, waistCm: 90, updatedAt: DEC_10 },
+        ])
+        .run();
+    }
+
+    test('Given imported measurements on two days, when I delete them and confirm, then the weight stays and both changes are queued for sync', async () => {
+      addImported();
+      await renderScreen(deps);
+      expect(screen.getByText('Du har importert fettprosent eller kroppsmål for 2 dager.')).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId('body-weight-other-delete'));
+      await press('confirm-dialog-confirm');
+
+      expect(screen.queryByTestId('body-weight-other')).toBeNull();
+      const mine = db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, USER)).all();
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({ id: WITH_WEIGHT, measuredAt: DEC_10, weightKg: 78, fatPercent: null, updatedAt: NOW });
+      const queued = outboxRows(db);
+      expect(queued).toHaveLength(2);
+      expect(queued.find((row) => row.entityId === ONLY_WAIST)).toMatchObject({ op: 'delete' });
+      expect(queued.find((row) => row.entityId === WITH_WEIGHT)).toMatchObject({ op: 'upsert' });
+      const other = db.select().from(bodyMeasurements).where(eq(bodyMeasurements.id, NOT_MINE)).get();
+      expect(other?.waistCm).toBe(90);
+    });
+
+    test('Given I deleted measurements offline, when both phones sync, then only the weight is left on the server and on the other phone', async () => {
+      const cloud = createFakeCloud({ tombstones: true, serverUpdatedAt: true, serverTime: DEC_10, advancePerRowMs: 1000 });
+      const phone2 = await createTestDb();
+      addImported();
+      const rows = db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, USER)).all();
+      db.transaction((tx) => {
+        for (const row of rows) writeAndQueue(tx, deps, 'workouts.body_measurements', row);
+      });
+      await pushOutbox(db, cloud.remoteFor(USER), deps.now, USER);
+      await pullOwnData(phone2, cloud.remoteFor(USER), USER, { now: () => NOW.getTime() });
+      expect(phone2.select().from(bodyMeasurements).all()).toHaveLength(2);
+
+      expect(deleteOtherMeasurements(deps, USER).ok).toBe(true);
+      cloud.tick(60_000);
+      await pushOutbox(db, cloud.remoteFor(USER), deps.now, USER);
+      await pullOwnData(phone2, cloud.remoteFor(USER), USER, { now: () => NOW.getTime() });
+
+      const onServer = cloud.table('workouts.body_measurements');
+      expect([...onServer.keys()]).toEqual([WITH_WEIGHT]);
+      expect(onServer.get(WITH_WEIGHT)).toMatchObject({ weight_kg: 78, fat_percent: null });
+      const left = phone2.select().from(bodyMeasurements).all();
+      expect(left).toHaveLength(1);
+      expect(left[0]).toMatchObject({ id: WITH_WEIGHT, weightKg: 78, fatPercent: null });
+    });
+
+    test('Given imported measurements, when I cancel, then nothing is deleted or queued', async () => {
+      addImported();
+      await renderScreen(deps);
+
+      await fireEvent.press(screen.getByTestId('body-weight-other-delete'));
+      await press('confirm-dialog-cancel');
+
+      expect(db.select().from(bodyMeasurements).all()).toHaveLength(3);
+      expect(outboxRows(db)).toEqual([]);
+    });
+
+    test('Given only body weight, when I open body weight, then nothing about measurements is shown', async () => {
+      logBodyWeight(deps, USER, { date: DEC_10, weightKg: 78 });
+      await renderScreen(deps);
+
+      expect(screen.queryByTestId('body-weight-other')).toBeNull();
+    });
   });
 
   test('Given an entry of another user, when I try to delete it, then it fails with not found', () => {
