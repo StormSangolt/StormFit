@@ -12,6 +12,7 @@
     "setsLabel": "Sett",
     "liveStats_one": "{{volume}} · {{count}} sett",
     "liveStats_other": "{{volume}} · {{count}} sett",
+    "collapseExercise": "Skjul sett for {{name}}",
     "openExercise": "Åpne øvelsessiden for {{name}}",
     "expandExercise": "Vis sett for {{name}}",
     "removeTitle": "Slette øvelsen?",
@@ -131,9 +132,6 @@
     "label": "Erstatt øvelsen"
   },
   "menu": {
-    "addNote": "Legg til notat",
-    "hideSets": "Skjul sett",
-    "showSets": "Vis sett",
     "delete": "Slett øvelse",
     "open": "Flere valg for {{name}}",
     "busy": "Opptatt",

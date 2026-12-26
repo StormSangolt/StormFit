@@ -129,14 +129,6 @@ const BoundSetRow = memo(
     );
   });
 
-/** What the «⋯» menu can do with the card itself. */
-export interface CardMenu {
-  collapsed: boolean;
-  toggleSets: () => void;
-  /** Left out when the note is already on the card, or notes cannot be saved. */
-  addNote?: () => void;
-}
-
 interface ExerciseCardProps {
   item: WorkoutExerciseView;
   index: number;
@@ -151,7 +143,8 @@ interface ExerciseCardProps {
   onOpenRest: (exerciseId: string, name: string) => void;
   /** Opens the exercise page (#33); without it, the name is plain text. */
   onOpenExercise?: (exerciseId: string) => void;
-  onOpenMenu: (workoutExerciseId: string, name: string, card: CardMenu) => void;
+  /** Opens the «⋯» menu; left out when it would be empty. */
+  onOpenMenu?: (workoutExerciseId: string, name: string) => void;
   /** Moves the exercise without dragging, for screen readers. */
   onMove: (workoutExerciseId: string, toIndex: number) => void;
   isLast: boolean;
@@ -227,7 +220,6 @@ export const ExerciseCard = memo(
       }
       setCollapsed((c) => !c);
     };
-    const [noteOpen, setNoteOpen] = useState(false);
     const [noteDraft, setNoteDraft] = useState(storedNote);
     const lastCommittedNoteRef = useRef(storedNote.trim());
     useEffect(() => {
@@ -257,17 +249,9 @@ export const ExerciseCard = memo(
       return () => registerCardFlusher(key, null);
     }, [registerCardFlusher, item.id]);
 
-    const showNote = onChangeExerciseNotes !== undefined && (noteOpen || storedNote !== '' || noteDraft !== '');
-    const addNote = () => {
-      setCollapsed(false);
-      setNoteOpen(true);
-    };
-    const openMenu = () =>
-      onOpenMenu(item.id, item.name, {
-        collapsed,
-        toggleSets: toggleCollapsed,
-        addNote: onChangeExerciseNotes && !(showNote && !collapsed) ? addNote : undefined,
-      });
+    const collapseLabel = collapsed
+      ? t('active.expandExercise', { name: item.name })
+      : t('active.collapseExercise', { name: item.name });
 
     // Dragging is out of reach for screen readers, so the name also offers the move as actions.
     const moveActions = {
@@ -324,27 +308,35 @@ export const ExerciseCard = memo(
             )}
           </DragHandle>
           <Pressable
-            testID={`exercise-menu-${item.id}`}
-            onPress={openMenu}
-            hitSlop={4}
-            accessibilityRole="button"
-            accessibilityLabel={t('menu.open', { name: item.name })}
-            style={({ pressed }) => [styles.menuButton, pressed && styles.pressedSoft]}
-          >
-            <Text style={styles.menuText}>⋯</Text>
-          </Pressable>
-        </View>
-        {collapsed ? (
-          <Pressable
-            testID={`exercise-expand-${item.id}`}
+            testID={`exercise-toggle-${item.id}`}
             onPress={toggleCollapsed}
             accessibilityRole="button"
-            accessibilityLabel={t('active.expandExercise', { name: item.name })}
-            style={({ pressed }) => [styles.quietButton, pressed && styles.pressedSoft]}
+            accessibilityState={{ expanded: !collapsed }}
+            accessibilityLabel={collapseLabel}
+            style={({ pressed }) => [styles.topButton, pressed && styles.pressedSoft]}
           >
-            <Text style={styles.addSetText}>{t('menu.showSets')}</Text>
+            <SymbolView
+              name={
+                collapsed
+                  ? { ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }
+                  : { ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' }
+              }
+              tintColor={colors.neutralText}
+              size={18}
+            />
           </Pressable>
-        ) : null}
+          {onOpenMenu ? (
+            <Pressable
+              testID={`exercise-menu-${item.id}`}
+              onPress={() => onOpenMenu(item.id, item.name)}
+              accessibilityRole="button"
+              accessibilityLabel={t('menu.open', { name: item.name })}
+              style={({ pressed }) => [styles.topButton, pressed && styles.pressedSoft]}
+            >
+              <Text style={styles.menuText}>⋯</Text>
+            </Pressable>
+          ) : null}
+        </View>
         {!collapsed ? (
           <Animated.View
             testID={`exercise-body-${item.id}`}
@@ -352,25 +344,27 @@ export const ExerciseCard = memo(
             exiting={LIST_EXITING}
             layout={LIST_LAYOUT}
           >
-            {showNote ? (
-              <ClearableTextInput
-                clearWhileEditingOnly
-                autoFocus={noteOpen}
-                style={styles.noteInput}
-                placeholder={t('notes.exercisePlaceholder')}
-                placeholderTextColor={colors.placeholder}
-                value={noteDraft}
-                onChangeText={(text) => {
-                  onFocusExercise(index);
-                  setNoteDraft(text);
-                }}
-                onFocus={() => onFocusExercise(index)}
-                onEndEditing={() => {
-                  commitNote();
-                  setNoteOpen(false);
-                }}
-                returnKeyType="done"
-              />
+            {onChangeExerciseNotes ? (
+              <View style={styles.note}>
+                <ClearableTextInput
+                  clearWhileEditingOnly
+                  style={styles.noteInput}
+                  placeholder={t('notes.exercisePlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                  value={noteDraft}
+                  onChangeText={(text) => {
+                    onFocusExercise(index);
+                    setNoteDraft(text);
+                  }}
+                  onFocus={() => onFocusExercise(index)}
+                  onEndEditing={commitNote}
+                  returnKeyType="done"
+                />
+                {/* Lies on the field's left padding and lets touches through, so tapping the pencil starts writing. */}
+                <View pointerEvents="none" style={styles.notePencil}>
+                  <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} tintColor={colors.textMuted} size={14} />
+                </View>
+              </View>
             ) : null}
             {suggestion && item.sets.some((s, i) => s.weightKg === null && suggestion.weightsKg[i] != null) ? (
               <Text style={styles.suggestionText}>{t('set.suggestedFrom', { name: suggestion.fromName })}</Text>
@@ -456,11 +450,10 @@ const createStyles = (colors: ThemeColors) =>
       borderWidth: 1,
       borderColor: colors.border,
     },
-    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
     nameButton: { flex: 1, minHeight: 44, justifyContent: 'center' },
-    // Its dots line up with the edge of the ticks below.
-    menuButton: { width: 44, height: 44, marginRight: -6, alignItems: 'center', justifyContent: 'center' },
+    topButton: { width: 40, height: 44, marginRight: -6, alignItems: 'center', justifyContent: 'center' },
     menuText: { fontSize: 20, fontWeight: '700', color: colors.neutralText },
     bottomRow: { flexDirection: 'row', justifyContent: 'space-between' },
     quietButton: { minHeight: 44, minWidth: 48, paddingHorizontal: 6, justifyContent: 'center', alignSelf: 'flex-start' },
@@ -468,14 +461,11 @@ const createStyles = (colors: ThemeColors) =>
     restText: { fontSize: 14, fontWeight: '600', color: colors.textMuted, fontVariant: ['tabular-nums'] },
     exerciseName: { fontSize: 16, fontWeight: '700', color: colors.text },
     suggestionText: { fontSize: 12, color: colors.textMuted },
-    noteInput: {
-      marginTop: 2,
-      paddingVertical: 3,
-      paddingHorizontal: 0,
-      color: colors.textMuted,
-      fontSize: 13,
-    },
-    headRow: { flexDirection: 'row', gap: 5, paddingHorizontal: 2, marginTop: 6, marginBottom: 4 },
+    // Under the name: past the artwork (44) and its gap (12).
+    note: { marginLeft: 56, justifyContent: 'center' },
+    noteInput: { minHeight: 40, paddingVertical: 8, paddingLeft: 21, color: colors.text, fontSize: 14 },
+    notePencil: { position: 'absolute', left: 0, top: 0, bottom: 0, justifyContent: 'center' },
+    headRow: { flexDirection: 'row', gap: 5, paddingHorizontal: 2, marginTop: 4, marginBottom: 4 },
     head: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textAlign: 'center', textTransform: 'uppercase' },
     headIndex: { width: 38 },
     headPrevious: { width: 56, fontSize: 10, textAlign: 'center' },

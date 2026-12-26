@@ -14,7 +14,7 @@ import { ActiveWorkoutHeader } from './ActiveWorkoutHeader';
 import { applySetChange } from './applySetChange';
 import { confirmDiscardWorkout } from './confirmDiscard';
 import { DragOverlay, useExerciseDrag, useFullListStyle } from './ExerciseDrag';
-import { type CardMenu, ExerciseCard, type TextInputHandle } from './ExerciseCard';
+import { ExerciseCard, type TextInputHandle } from './ExerciseCard';
 import { ExerciseMenu } from './ExerciseMenu';
 import { FinishSheets, useFinishFlow } from './FinishFlow';
 import { KeypadPanel } from './KeypadPanel';
@@ -123,7 +123,7 @@ export function ActiveWorkoutScreen({
   const { t } = useTranslation('workout');
   const { colors: themeColors } = useTheme();
   const styles = useMemo(() => createStyles(themeColors), [themeColors]);
-  const [menuFor, setMenuFor] = useState<{ workoutExerciseId: string; name: string; card: CardMenu } | null>(null);
+  const [menuFor, setMenuFor] = useState<{ workoutExerciseId: string; name: string } | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const moveRef = useRef(onMoveExercise);
   useEffect(() => {
@@ -333,9 +333,9 @@ export function ActiveWorkoutScreen({
     [t],
   );
 
-  const openMenu = useCallback((workoutExerciseId: string, name: string, card: CardMenu) => {
+  const openMenu = useCallback((workoutExerciseId: string, name: string) => {
     Keyboard.dismiss();
-    setMenuFor({ workoutExerciseId, name, card });
+    setMenuFor({ workoutExerciseId, name });
   }, []);
   const menuIndex = menuFor ? workout.exercises.findIndex((e) => e.id === menuFor.workoutExerciseId) : -1;
   const hasNext = menuIndex >= 0 && menuIndex < workout.exercises.length - 1;
@@ -425,7 +425,7 @@ export function ActiveWorkoutScreen({
                   drag={drag}
                   onOpenRest={openRest}
                   onOpenExercise={hasOpenExercise ? openExercise : undefined}
-                  onOpenMenu={openMenu}
+                  onOpenMenu={hasRemoveExercise || onReplaceExercise || index < workout.exercises.length - 1 ? openMenu : undefined}
                   onMove={moveExercise}
                   isLast={index === workout.exercises.length - 1}
                   onRemoveExercise={hasRemoveExercise ? confirmRemoveExercise : undefined}
@@ -497,9 +497,6 @@ export function ActiveWorkoutScreen({
         {menuFor && menuIndex >= 0 && (
           <ExerciseMenu
             exerciseName={menuFor.name}
-            collapsed={menuFor.card.collapsed}
-            onToggleSets={menuFor.card.toggleSets}
-            onAddNote={menuFor.card.addNote}
             onReplace={onReplaceExercise ? () => replaceExercise(menuFor.workoutExerciseId) : undefined}
             onBusy={hasNext ? () => swapWithNext(menuFor.workoutExerciseId, menuFor.name, menuIndex) : undefined}
             onDelete={hasRemoveExercise ? () => confirmRemoveExercise(menuFor.workoutExerciseId, menuFor.name) : undefined}
