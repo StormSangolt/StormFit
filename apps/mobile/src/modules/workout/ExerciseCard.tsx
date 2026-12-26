@@ -1,4 +1,5 @@
 /** One exercise in the active workout: name, rest time, note and set rows. Memoized so typing in one row skips the rest. */
+import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, type TextInput, View } from 'react-native';
@@ -8,7 +9,7 @@ import type { SetKind } from '@/db/schema';
 import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { radius, type ThemeColors, useTheme } from '@/lib/theme';
 import { ClearableTextInput, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PressableScale, PRESSED } from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -140,10 +141,13 @@ interface ExerciseCardProps {
   prSetIds: ReadonlySet<string>;
   drag: ExerciseDrag;
   onOpenRest: (exerciseId: string, name: string) => void;
-  /** Opens the exercise page (#33); without it, the name toggles the sets like the chevron. */
+  /** Opens the exercise page (#33); without it, the name is plain text. */
   onOpenExercise?: (exerciseId: string) => void;
   /** Opens the «⋯» menu; left out when it would be empty. */
   onOpenMenu?: (workoutExerciseId: string, name: string) => void;
+  /** Moves the exercise without dragging, for screen readers. */
+  onMove: (workoutExerciseId: string, toIndex: number) => void;
+  isLast: boolean;
   onRemoveExercise?: (workoutExerciseId: string, name: string) => void;
   onChangeSet: (setId: string, values: Partial<SetValues>, completed?: boolean) => Result;
   onOpenSetKind?: (setId: string, kind: SetKind) => void;
@@ -170,6 +174,8 @@ export const ExerciseCard = memo(
     onOpenRest,
     onOpenExercise,
     onOpenMenu,
+    onMove,
+    isLast,
     onRemoveExercise,
     onChangeSet,
     onOpenSetKind,
@@ -247,6 +253,19 @@ export const ExerciseCard = memo(
       ? t('active.expandExercise', { name: item.name })
       : t('active.collapseExercise', { name: item.name });
 
+    // Dragging is out of reach for screen readers, so the name also offers the move as actions.
+    const moveActions = {
+      accessibilityHint: t('reorder.handle'),
+      accessibilityActions: [
+        ...(index > 0 ? [{ name: 'moveUp', label: t('reorder.up') }] : []),
+        ...(isLast ? [] : [{ name: 'moveDown', label: t('reorder.down') }]),
+      ],
+      onAccessibilityAction: (event: { nativeEvent: { actionName: string } }) => {
+        if (event.nativeEvent.actionName === 'moveUp') onMove(item.id, index - 1);
+        if (event.nativeEvent.actionName === 'moveDown') onMove(item.id, index + 1);
+      },
+    };
+
     return (
       <Animated.View
         testID={`exercise-card-${item.id}`}
@@ -254,78 +273,69 @@ export const ExerciseCard = memo(
         layout={LIST_LAYOUT}
         style={styles.card}
       >
-        {/* The name has the whole line and wraps when it must, so it is never cut (#155). */}
-        {onOpenExercise ? (
-          // Name and artwork open the exercise page (#33); the chevron collapses, the handle drags.
+        <View style={styles.cardTop}>
+          {/* Hold the artwork or the name to drag; tap to open the exercise page (#33). */}
+          <DragHandle drag={drag} index={index} style={styles.identity}>
+            {onOpenExercise ? (
+              // Same target as the name, so screen readers only get the name.
+              <Pressable
+                testID={`exercise-artwork-${item.id}`}
+                onPress={() => onOpenExercise(item.exerciseId)}
+                accessible={false}
+                style={({ pressed }) => pressed && styles.pressedSoft}
+              >
+                <ExerciseArtwork {...item.artwork} size={44} />
+              </Pressable>
+            ) : (
+              <ExerciseArtwork {...item.artwork} size={44} />
+            )}
+            {/* The name wraps when it must, so it is never cut (#155). */}
+            {onOpenExercise ? (
+              <Pressable
+                testID={`exercise-name-${item.id}`}
+                onPress={() => onOpenExercise(item.exerciseId)}
+                accessibilityRole="link"
+                accessibilityLabel={t('active.openExercise', { name: item.name })}
+                {...moveActions}
+                style={({ pressed }) => [styles.nameButton, pressed && styles.pressedSoft]}
+              >
+                <Text style={styles.exerciseName}>{item.name}</Text>
+              </Pressable>
+            ) : (
+              <View accessible accessibilityLabel={item.name} {...moveActions} style={styles.nameButton}>
+                <Text style={styles.exerciseName}>{item.name}</Text>
+              </View>
+            )}
+          </DragHandle>
           <Pressable
-            testID={`exercise-name-${item.id}`}
-            onPress={() => onOpenExercise(item.exerciseId)}
-            accessibilityRole="link"
-            accessibilityLabel={t('active.openExercise', { name: item.name })}
-            style={({ pressed }) => pressed && styles.pressedSoft}
+            testID={`exercise-toggle-${item.id}`}
+            onPress={toggleCollapsed}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: !collapsed }}
+            accessibilityLabel={collapseLabel}
+            style={({ pressed }) => [styles.topButton, pressed && styles.pressedSoft]}
           >
-            <Text style={styles.exerciseName}>{item.name}</Text>
-          </Pressable>
-        ) : (
-          <Text style={styles.exerciseName}>{item.name}</Text>
-        )}
-        <View style={styles.cardActions}>
-          {onOpenExercise ? (
-            // Same target as the name, so screen readers only get the name.
-            <Pressable
-              testID={`exercise-artwork-${item.id}`}
-              onPress={() => onOpenExercise(item.exerciseId)}
-              accessible={false}
-              style={({ pressed }) => pressed && styles.pressedSoft}
-            >
-              <ExerciseArtwork {...item.artwork} size={40} />
-            </Pressable>
-          ) : (
-            <ExerciseArtwork {...item.artwork} size={40} />
-          )}
-          <Pressable
-            accessibilityLabel={t('rest.pickerTitle')}
-            onPress={() => onOpenRest(item.exerciseId, item.name)}
-            hitSlop={8}
-            style={({ pressed }) => [
-              styles.restPill,
-              restSec !== undefined && styles.restPillOn,
-              pressed && styles.pressedSoft,
-            ]}
-          >
-            <Text style={[styles.restText, restSec !== undefined && styles.restTextOn]}>
-              ⏱ {restSec !== undefined ? formatRest(restSec) : t('rest.off')}
-            </Text>
+            <SymbolView
+              name={
+                collapsed
+                  ? { ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }
+                  : { ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' }
+              }
+              tintColor={colors.neutralText}
+              size={18}
+            />
           </Pressable>
           {onOpenMenu ? (
             <Pressable
               testID={`exercise-menu-${item.id}`}
               onPress={() => onOpenMenu(item.id, item.name)}
-              hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={t('menu.open', { name: item.name })}
-              style={({ pressed }) => [styles.restPill, pressed && styles.pressedSoft]}
+              style={({ pressed }) => [styles.topButton, pressed && styles.pressedSoft]}
             >
-              <Text style={styles.restText}>⋯</Text>
+              <Text style={styles.menuText}>⋯</Text>
             </Pressable>
           ) : null}
-          <View style={styles.flex} />
-          <Pressable
-            testID={`exercise-toggle-${item.id}`}
-            onPress={toggleCollapsed}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: !collapsed }}
-            accessibilityLabel={collapseLabel}
-            style={({ pressed }) => [styles.collapseButton, pressed && styles.pressedSoft]}
-          >
-            <Text style={styles.collapseChevron}>{collapsed ? '▸' : '▾'}</Text>
-          </Pressable>
-          <DragHandle drag={drag} index={index}>
-            <View accessibilityLabel={t('reorder.handle')} style={styles.move}>
-              <Text style={styles.moveText}>≡</Text>
-            </View>
-          </DragHandle>
         </View>
         {!collapsed ? (
           <Animated.View
@@ -335,20 +345,26 @@ export const ExerciseCard = memo(
             layout={LIST_LAYOUT}
           >
             {onChangeExerciseNotes ? (
-              <ClearableTextInput
-                clearWhileEditingOnly
-                style={styles.noteInput}
-                placeholder={t('notes.exercisePlaceholder')}
-                placeholderTextColor={colors.placeholder}
-                value={noteDraft}
-                onChangeText={(text) => {
-                  onFocusExercise(index);
-                  setNoteDraft(text);
-                }}
-                onFocus={() => onFocusExercise(index)}
-                onEndEditing={commitNote}
-                returnKeyType="done"
-              />
+              <View style={styles.note}>
+                <ClearableTextInput
+                  clearWhileEditingOnly
+                  style={styles.noteInput}
+                  placeholder={t('notes.exercisePlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                  value={noteDraft}
+                  onChangeText={(text) => {
+                    onFocusExercise(index);
+                    setNoteDraft(text);
+                  }}
+                  onFocus={() => onFocusExercise(index)}
+                  onEndEditing={commitNote}
+                  returnKeyType="done"
+                />
+                {/* Lies on the field's left padding and lets touches through, so tapping the pencil starts writing. */}
+                <View pointerEvents="none" style={styles.notePencil}>
+                  <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} tintColor={colors.textMuted} size={14} />
+                </View>
+              </View>
             ) : null}
             {suggestion && item.sets.some((s, i) => s.weightKg === null && suggestion.weightsKg[i] != null) ? (
               <Text style={styles.suggestionText}>{t('set.suggestedFrom', { name: suggestion.fromName })}</Text>
@@ -399,13 +415,22 @@ export const ExerciseCard = memo(
                 />
               </Animated.View>
             ))}
-            <Animated.View layout={LIST_LAYOUT}>
+            <Animated.View layout={LIST_LAYOUT} style={styles.bottomRow}>
               <PressableScale
-                style={({ pressed }) => [styles.addSet, pressed && styles.pressedSoft]}
+                style={({ pressed }) => [styles.quietButton, pressed && styles.pressedSoft]}
                 onPress={() => onAddSet(item.id)}
               >
                 <Text style={styles.addSetText}>{t('set.add')}</Text>
               </PressableScale>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t('rest.pickerTitle')}: ${restSec !== undefined ? formatRest(restSec) : t('rest.off')}`}
+                onPress={() => onOpenRest(item.exerciseId, item.name)}
+                style={({ pressed }) => [styles.quietButton, styles.restButton, pressed && styles.pressedSoft]}
+              >
+                <SymbolView name={{ ios: 'timer', android: 'timer', web: 'timer' }} tintColor={colors.textMuted} size={16} />
+                <Text style={styles.restText}>{restSec !== undefined ? formatRest(restSec) : t('rest.off')}</Text>
+              </Pressable>
             </Animated.View>
           </Animated.View>
         ) : null}
@@ -416,47 +441,35 @@ export const ExerciseCard = memo(
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     flex: { flex: 1 },
-    card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-    cardActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-    // 28×32 plus hitSlop 10 on every side: a 48×52 dp touch target.
-    collapseButton: { minWidth: 28, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-    collapseChevron: { fontSize: 13, color: colors.textMuted, paddingHorizontal: 2 },
-    restPill: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.md, backgroundColor: colors.neutral },
-    restPillOn: { backgroundColor: colors.primarySoft },
-    restText: { fontSize: 12, fontWeight: '600', color: colors.neutralText, fontVariant: ['tabular-nums'] },
-    restTextOn: { color: colors.primary },
-    move: {
-      width: 32,
-      height: 32,
-      borderRadius: radius.sm,
-      backgroundColor: colors.neutral,
-      alignItems: 'center',
-      justifyContent: 'center',
+    card: {
+      paddingTop: 14,
+      paddingHorizontal: 14,
+      paddingBottom: 6,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
-    moveText: { fontSize: 18, color: colors.neutralText },
-    exerciseName: { fontSize: 17, fontWeight: '700', color: colors.text },
+    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    nameButton: { flex: 1, minHeight: 44, justifyContent: 'center' },
+    topButton: { width: 40, height: 44, marginRight: -6, alignItems: 'center', justifyContent: 'center' },
+    menuText: { fontSize: 20, fontWeight: '700', color: colors.neutralText },
+    bottomRow: { flexDirection: 'row', justifyContent: 'space-between' },
+    quietButton: { minHeight: 44, minWidth: 48, paddingHorizontal: 6, justifyContent: 'center', alignSelf: 'flex-start' },
+    restButton: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    restText: { fontSize: 14, fontWeight: '600', color: colors.textMuted, fontVariant: ['tabular-nums'] },
+    exerciseName: { fontSize: 16, fontWeight: '700', color: colors.text },
     suggestionText: { fontSize: 12, color: colors.textMuted },
-    noteInput: {
-      marginTop: 2,
-      paddingVertical: 3,
-      paddingHorizontal: 0,
-      color: colors.textMuted,
-      fontSize: 13,
-    },
-    headRow: { flexDirection: 'row', gap: 5, paddingHorizontal: 2, marginTop: 10, marginBottom: 4 },
+    // Under the name: past the artwork (44) and its gap (12).
+    note: { marginLeft: 56, justifyContent: 'center' },
+    noteInput: { minHeight: 40, paddingVertical: 8, paddingLeft: 21, color: colors.text, fontSize: 14 },
+    notePencil: { position: 'absolute', left: 0, top: 0, bottom: 0, justifyContent: 'center' },
+    headRow: { flexDirection: 'row', gap: 5, paddingHorizontal: 2, marginTop: 4, marginBottom: 4 },
     head: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textAlign: 'center', textTransform: 'uppercase' },
     headIndex: { width: 38 },
     headPrevious: { width: 56, fontSize: 10, textAlign: 'center' },
     headCheck: { width: 36 },
-    addSet: {
-      marginTop: 8,
-      minHeight: 42,
-      paddingVertical: 10,
-      borderRadius: radius.md,
-      backgroundColor: colors.primarySoft,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     addSetText: { color: colors.primary, fontWeight: '700' },
     pressedSoft: PRESSED,
   });

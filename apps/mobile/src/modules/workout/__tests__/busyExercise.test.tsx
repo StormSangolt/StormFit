@@ -167,6 +167,29 @@ describe('«Opptatt» in the active workout (#171)', () => {
   });
 });
 
+describe('moving an exercise with a screen reader (#378)', () => {
+  const move = (name: string, actionName: string) =>
+    act(async () => {
+      fireEvent(screen.getByLabelText(name), 'accessibilityAction', { nativeEvent: { actionName } });
+    });
+
+  test('Given four exercises, when I use the move actions on a name, then the exercise moves one place', async () => {
+    await renderScreen();
+    await move('Bench', 'moveDown');
+    expect(order()).toEqual(['a', 'c', 'b', 'd']);
+    await move('Bench', 'moveUp');
+    expect(order()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  test('Given the first and last exercise, then neither offers a move out of the list', async () => {
+    await renderScreen();
+    const actions = (name: string) =>
+      screen.getByLabelText(name).props.accessibilityActions.map((action: { name: string }) => action.name);
+    expect(actions('Squat')).toEqual(['moveDown']);
+    expect(actions('Curl')).toEqual(['moveUp']);
+  });
+});
+
 describe('what follows an exercise moved by «Opptatt» (#171)', () => {
   test('Given a routine workout offline, when it swaps, then sets, note and rest follow and the routine is unchanged', async () => {
     const db = await createTestDb();

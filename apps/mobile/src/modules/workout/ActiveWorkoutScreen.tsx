@@ -7,7 +7,7 @@ import Animated from 'react-native-reanimated';
 import type { SetKind, Visibility } from '@/db/schema';
 import { PUSH_COOLDOWN_MS } from '@/lib/navigation';
 import type { Result } from '@/lib/result';
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { radius, type ThemeColors, useTheme } from '@/lib/theme';
 import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS, PRESSED, ScreenSafeArea } from '@/lib/ui';
 
 import { ActiveWorkoutHeader } from './ActiveWorkoutHeader';
@@ -125,13 +125,19 @@ export function ActiveWorkoutScreen({
   const styles = useMemo(() => createStyles(themeColors), [themeColors]);
   const [menuFor, setMenuFor] = useState<{ workoutExerciseId: string; name: string } | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
+  const moveRef = useRef(onMoveExercise);
+  useEffect(() => {
+    moveRef.current = onMoveExercise;
+  });
+  // Stable for memo on ExerciseCard.
+  const moveExercise = useCallback((workoutExerciseId: string, toIndex: number) => {
+    // A new order by hand makes the old place from «Opptatt» meaningless.
+    setUndo((current) => (current?.kind === 'move' ? null : current));
+    moveRef.current(workoutExerciseId, toIndex);
+  }, []);
   const drag = useExerciseDrag(
     workout.exercises.map((e) => ({ id: e.id, name: e.name })),
-    (workoutExerciseId, toIndex) => {
-      // A new order by hand makes the old place from «Opptatt» meaningless.
-      setUndo((current) => (current?.kind === 'move' ? null : current));
-      onMoveExercise(workoutExerciseId, toIndex);
-    },
+    moveExercise,
   );
   const fullListStyle = useFullListStyle(drag);
   const exerciseOrderKey = workout.exercises.map((e) => e.id).join(',');
@@ -212,10 +218,15 @@ export function ActiveWorkoutScreen({
   const scrollToFocused = useCallback((target: { exerciseIndex: number; setIndex?: number; setCount?: number }) => {
     const { exerciseIndex, setIndex, setCount } = target;
     if (exerciseIndex < 0 || exerciseIndex >= workoutRef.current.exercises.length) return;
+    // The note: the card goes to the top, so its name and sets stay in sight above the keyboard (#378).
+    if (setIndex === undefined) {
+      flatListRef.current?.scrollToIndex({ index: exerciseIndex, viewPosition: 0, viewOffset: 12, animated: true });
+      return;
+    }
     // Android scrolls a focused field into view by itself. On iOS, earlier sets go near the top and later ones
     // near the bottom of what is visible above the keypad.
     const viewPosition =
-      Platform.OS === 'ios' && setIndex !== undefined && setCount && setCount > 1
+      Platform.OS === 'ios' && setCount && setCount > 1
         ? Math.min(0.85, 0.15 + (setIndex / (setCount - 1)) * 0.7)
         : 0.25;
     flatListRef.current?.scrollToIndex({ index: exerciseIndex, viewPosition, animated: true });
@@ -229,6 +240,21 @@ export function ActiveWorkoutScreen({
     },
     [scrollToFocused],
   );
+
+  // The list only becomes short enough to scroll the note's card to the top once the keyboard is up.
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      const target = focusedTargetRef.current;
+      if (target && target.setIndex === undefined) scrollToFocused(target);
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      if (focusedTargetRef.current?.setIndex === undefined) focusedTargetRef.current = null;
+    });
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, [scrollToFocused]);
 
   const onKeypadHeightChange = useCallback(() => {
     if (keypadScrollTimerRef.current !== null) clearTimeout(keypadScrollTimerRef.current);
@@ -420,6 +446,8 @@ export function ActiveWorkoutScreen({
                   onOpenRest={openRest}
                   onOpenExercise={hasOpenExercise ? openExercise : undefined}
                   onOpenMenu={hasRemoveExercise || onReplaceExercise || index < workout.exercises.length - 1 ? openMenu : undefined}
+                  onMove={moveExercise}
+                  isLast={index === workout.exercises.length - 1}
                   onRemoveExercise={hasRemoveExercise ? confirmRemoveExercise : undefined}
                   onChangeSet={handleChangeSet}
                   onOpenSetKind={onChangeSetKind ? openSetKind : undefined}
@@ -517,12 +545,11 @@ const createStyles = (colors: ThemeColors) =>
       minHeight: 48,
       padding: 14,
       borderRadius: radius.md,
-      backgroundColor: colors.dangerSoft,
       alignItems: 'center',
       justifyContent: 'center',
     },
     discardText: { color: colors.danger, fontSize: 15, fontWeight: '700' },
-    list: { padding: spacing.screen, gap: 12 },
+    list: { padding: 12, gap: 12 },
     empty: { textAlign: 'center', color: colors.textMuted, marginVertical: 24 },
     addButton: {
       marginTop: 8,

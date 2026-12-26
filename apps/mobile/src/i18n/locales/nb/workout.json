@@ -10,6 +10,8 @@
     "addExercises": "+ Legg til øvelser",
     "volumeLabel": "Volum",
     "setsLabel": "Sett",
+    "liveStats_one": "{{volume}} · {{count}} sett",
+    "liveStats_other": "{{volume}} · {{count}} sett",
     "collapseExercise": "Skjul sett for {{name}}",
     "openExercise": "Åpne øvelsessiden for {{name}}",
     "expandExercise": "Vis sett for {{name}}",
@@ -137,6 +139,8 @@
     "moved": "{{name}} flyttet ned"
   },
   "reorder": {
+    "up": "Flytt opp",
+    "down": "Flytt ned",
     "handle": "Hold inne og dra for å flytte"
   },
   "rest": {

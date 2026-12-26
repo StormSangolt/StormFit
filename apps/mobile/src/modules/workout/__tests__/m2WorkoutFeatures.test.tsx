@@ -163,9 +163,7 @@ describe('M2 workout features (#150, #152, #33, #24)', () => {
     await render(<LiveWorkout />);
 
     // Live stats show 500 kg and 1 set (#152).
-    const stats = within(screen.getByTestId('active-live-stats'));
-    expect(stats.getByText('500 kg')).toBeTruthy();
-    expect(stats.getByText('1')).toBeTruthy();
+    expect(screen.getByTestId('active-live-stats')).toHaveTextContent('500 kg · 1 sett');
 
     // Write an exercise note in the discreet inline input (#33).
     const noteInput = screen.getByPlaceholderText('Legg til notat for øvelsen…');

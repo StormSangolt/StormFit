@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { useState } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { FlatList, Keyboard } from 'react-native';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
@@ -131,7 +132,7 @@ function renderHarness(
 }
 
 describe('set list smooth height layout animations (#337)', () => {
-  test('Given an active workout, when rendered, then the list, card, and set rows configure 200 ms Reanimated layout transitions and keep the drag handle', async () => {
+  test('Given an active workout, when rendered, then the list, card, and set rows configure 200 ms Reanimated layout transitions and can be dragged by the name', async () => {
     await renderHarness([makeSet('s1', 0), makeSet('s2', 1)]);
 
     const list = screen.getByTestId('active-workout-list');
@@ -145,7 +146,7 @@ describe('set list smooth height layout animations (#337)', () => {
     expect(row.props.entering).toEqual(expect.objectContaining({ name: 'FadeIn', durationMs: 200 }));
     expect(row.props.exiting).toEqual(expect.objectContaining({ name: 'FadeOut', durationMs: 200 }));
 
-    expect(screen.getByLabelText('Hold inne og dra for å flytte')).toBeTruthy();
+    expect(screen.getByAccessibilityHint('Hold inne og dra for å flytte')).toBeTruthy();
   });
 
   test('Given an active workout, when adding and deleting a set, then the set rows update and logging works immediately', async () => {
@@ -255,5 +256,48 @@ describe('set list smooth height layout animations (#337)', () => {
     expect(screen.getByDisplayValue('95')).toBeTruthy();
     expect(onChangeSet).toHaveBeenCalledWith('s2', expect.objectContaining({ weightKg: 95 }), undefined);
     expect(onChangeSet).not.toHaveBeenCalledWith('s1', expect.anything(), undefined);
+  });
+});
+
+describe('calm active workout card (#378)', () => {
+  test('Given an exercise without a note, then the note field is on the card without opening a menu, and goes away with the sets', async () => {
+    await renderHarness([makeSet('s1', 0)], undefined, { onChangeExerciseNotes: () => ({ ok: true, value: undefined }) });
+    expect(screen.getByPlaceholderText('Legg til notat for øvelsen…')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: /^Skjul sett for/ }));
+    });
+    expect(screen.queryByPlaceholderText('Legg til notat for øvelsen…')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Vis sett for/ })).toBeTruthy();
+  });
+
+  test('Given the note field, when I tap it and the keyboard comes up, then the card scrolls to the top so its name and sets stay visible', async () => {
+    const listeners = new Map<string, () => void>();
+    const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+      listeners.set(event, listener as () => void);
+      return { remove: jest.fn() } as unknown as ReturnType<typeof Keyboard.addListener>;
+    });
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+    try {
+      await renderHarness([makeSet('s1', 0)], undefined, { onChangeExerciseNotes: () => ({ ok: true, value: undefined }) });
+      await act(async () => {
+        fireEvent(screen.getByPlaceholderText('Legg til notat for øvelsen…'), 'focus');
+      });
+      scroll.mockClear();
+      await act(async () => {
+        listeners.get('keyboardDidShow')?.();
+      });
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ index: 0, viewPosition: 0 }));
+    } finally {
+      scroll.mockRestore();
+      listen.mockRestore();
+    }
+  });
+
+  test('Given an exercise without a rest time, then the rest button stands under the sets and says it is off', async () => {
+    await renderHarness([makeSet('s1', 0)]);
+    const body = within(screen.getByTestId('exercise-body-we1'));
+    expect(body.getByRole('button', { name: 'Hviletimer: Av' })).toBeTruthy();
+    expect(body.getByText('+ Legg til sett')).toBeTruthy();
   });
 });

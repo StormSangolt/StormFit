@@ -1,4 +1,4 @@
-/** Top of the active workout: minimize, elapsed time, «Fullfør» and the live volume and set count. */
+/** Top of the active workout: minimize, elapsed time, «Fullfør», with the live volume and set count under the clock. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -26,40 +26,30 @@ export function ActiveWorkoutHeader({ workout, onMinimize, onFinish }: Props) {
   const liveStats = summarizeWorkout(workout, new Date());
 
   return (
-    <>
-    <View style={[styles.header, { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border }]}>
-      <Pressable onPress={onMinimize} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
-        <Text style={[styles.link, { color: themeColors.primary }]}>{t('minimize')}</Text>
-      </Pressable>
-      <ElapsedClock from={workout.startedAt} style={[styles.clock, { color: themeColors.text }]} />
-      <PressableScale
-        style={({ pressed }) => [
-          styles.finish,
-          { backgroundColor: pressed ? themeColors.primaryPressed : themeColors.primary },
-        ]}
-        onPress={onFinish}
-      >
-        <Text style={[styles.finishText, { color: themeColors.onPrimary }]}>{t('finish.button')}</Text>
-      </PressableScale>
-    </View>
-
-    <View
-      style={[styles.liveStats, { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border }]}
-      testID="active-live-stats"
-    >
-      <View style={styles.liveStatItem}>
-        <Text style={[styles.liveStatLabel, { color: themeColors.textMuted }]}>{t('active.volumeLabel')}</Text>
-        <Text style={[styles.liveStatValue, { color: themeColors.text }]}>
-          {formatVolume(liveStats.volumeKg, weightUnit, i18n.language)}
+    <View style={styles.header}>
+      <View style={styles.side}>
+        <Pressable onPress={onMinimize} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
+          <Text style={styles.link}>{t('minimize')}</Text>
+        </Pressable>
+      </View>
+      <View style={styles.center}>
+        <ElapsedClock from={workout.startedAt} style={styles.clock} />
+        <Text testID="active-live-stats" style={styles.liveStats} numberOfLines={1}>
+          {t('active.liveStats', {
+            volume: formatVolume(liveStats.volumeKg, weightUnit, i18n.language),
+            count: liveStats.workingSets,
+          })}
         </Text>
       </View>
-      <View style={[styles.liveStatDivider, { backgroundColor: themeColors.border }]} />
-      <View style={styles.liveStatItem}>
-        <Text style={[styles.liveStatLabel, { color: themeColors.textMuted }]}>{t('active.setsLabel')}</Text>
-        <Text style={[styles.liveStatValue, { color: themeColors.text }]}>{liveStats.workingSets}</Text>
+      <View style={[styles.side, styles.sideEnd]}>
+        <PressableScale
+          style={({ pressed }) => [styles.finish, pressed && { backgroundColor: themeColors.primaryPressed }]}
+          onPress={onFinish}
+        >
+          <Text style={styles.finishText}>{t('finish.button')}</Text>
+        </PressableScale>
       </View>
     </View>
-    </>
   );
 }
 
@@ -68,26 +58,18 @@ const createStyles = (colors: ThemeColors) =>
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      gap: 8,
       paddingHorizontal: spacing.screen,
-      paddingVertical: 12,
+      paddingVertical: 10,
       backgroundColor: colors.surface,
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    liveStats: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.screen,
-      paddingVertical: 8,
-      backgroundColor: colors.surface,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    liveStatItem: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6 },
-    liveStatLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase' },
-    liveStatValue: { fontSize: 14, fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] },
-    liveStatDivider: { width: 1, height: 16, backgroundColor: colors.border },
+    // Equal sides keep the clock in the middle whatever the buttons say.
+    side: { flex: 1, alignItems: 'flex-start' },
+    sideEnd: { alignItems: 'flex-end' },
+    center: { alignItems: 'center' },
+    liveStats: { fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] },
     link: { color: colors.primary, fontSize: 15, fontWeight: '600' },
     clock: { fontSize: 17, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
     finish: {
