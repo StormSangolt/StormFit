@@ -27,6 +27,7 @@ import { getActiveWorkoutId, UndoBar } from '@/modules/workout';
 import { PressableScale, ScreenSafeArea } from '@/lib/ui';
 
 const LIBRARY_TABLES = ['exercises'] as const;
+const KEEP_POSITION = { minIndexForVisible: 0 } as const;
 
 export default function WorkoutTab() {
   return (
@@ -94,19 +95,33 @@ function WorkoutTabContent() {
     if (result.value.length > 0) setAddedIds(result.value);
     return true;
   };
+  // Off while «Angre» removes routines: near the bottom, Android also moves the page up itself, and it would move twice.
+  const [keepPosition, setKeepPosition] = useState(true);
   const undoAddProgram = () => {
     if (!userId || !addedIds) return;
+    setKeepPosition(false);
     const result = attempt(() => deleteRoutines(repositoryDeps, userId, addedIds), ROUTINE_ERRORS.saveFailed, {
       flow: 'routine',
       operation: 'undoAddProgram',
     });
-    if (!result.ok) notify(tc('error.withCode', { code: result.code }));
+    if (!result.ok) {
+      setKeepPosition(true);
+      notify(tc('error.withCode', { code: result.code }));
+    }
     setAddedIds(null);
   };
 
   return (
     <ScreenSafeArea style={styles.screen} edges={['top']}>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
+      <ScrollView
+        testID="workout-home-scroll"
+        style={styles.flex}
+        contentContainerStyle={styles.container}
+        // What you look at stays put when routines are added higher up (#375).
+        maintainVisibleContentPosition={keepPosition ? KEEP_POSITION : undefined}
+        // On again once the undone routines are gone from the page.
+        onContentSizeChange={() => setKeepPosition(true)}
+      >
         <View style={styles.header}>
           <Text style={styles.kicker}>{t('trainingHomeKicker')}</Text>
           <Text style={styles.title}>{t('trainingHomeTitle')}</Text>

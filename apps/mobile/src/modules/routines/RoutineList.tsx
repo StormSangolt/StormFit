@@ -77,8 +77,11 @@ export function RoutineList({
     missing.forEach(({ day }) => copyingRef.current.add(day.id));
     if (onAddProgram(missing) === false) missing.forEach(({ day }) => copyingRef.current.delete(day.id));
   };
+  // Two siblings, not one wrapper: the screen's scroll view then keeps the programs in place when routines are added
+  // above them (`maintainVisibleContentPosition` looks at its direct children, #375).
   return (
-    <View style={styles.container}>
+    <>
+    <View style={styles.container} testID="routine-list">
       <View style={styles.header}>
         <Text style={styles.title}>{t('title')}</Text>
       </View>
@@ -144,6 +147,7 @@ export function RoutineList({
           </Pressable>
         </>
       )}
+    </View>
       {onCopyTemplate && templates.length > 0 ? (
         <View style={styles.templates} testID="routine-templates">
           <Text style={styles.title}>{t('templates.title')}</Text>
@@ -245,7 +249,7 @@ export function RoutineList({
           onCancel={() => setDeleting(null)}
         />
       ) : null}
-    </View>
+    </>
   );
 }
 
@@ -296,7 +300,7 @@ const createStyles = (colors: ThemeColors) =>
   nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
   name: { maxWidth: '100%', fontSize: 16, fontWeight: '700', color: colors.text },
   exercises: { fontSize: 13, lineHeight: 18, color: colors.textMuted },
-  templates: { gap: spacing.compact, marginTop: spacing.section },
+  templates: { gap: spacing.compact, marginTop: spacing.compact },
   programCard: {
     padding: 14,
     borderRadius: radius.lg,
