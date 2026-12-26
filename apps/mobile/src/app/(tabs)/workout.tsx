@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -95,13 +95,20 @@ function WorkoutTabContent() {
     if (result.value.length > 0) setAddedIds(result.value);
     return true;
   };
+  // Off while «Angre» removes routines: near the bottom, Android also moves the page up itself, and it would move twice.
+  const [keepPosition, setKeepPosition] = useState(true);
+  useEffect(() => setKeepPosition(true), [routines]);
   const undoAddProgram = () => {
     if (!userId || !addedIds) return;
+    setKeepPosition(false);
     const result = attempt(() => deleteRoutines(repositoryDeps, userId, addedIds), ROUTINE_ERRORS.saveFailed, {
       flow: 'routine',
       operation: 'undoAddProgram',
     });
-    if (!result.ok) notify(tc('error.withCode', { code: result.code }));
+    if (!result.ok) {
+      setKeepPosition(true);
+      notify(tc('error.withCode', { code: result.code }));
+    }
     setAddedIds(null);
   };
 
@@ -112,7 +119,7 @@ function WorkoutTabContent() {
         style={styles.flex}
         contentContainerStyle={styles.container}
         // What you look at stays put when routines are added higher up (#375).
-        maintainVisibleContentPosition={KEEP_POSITION}
+        maintainVisibleContentPosition={keepPosition ? KEEP_POSITION : undefined}
       >
         <View style={styles.header}>
           <Text style={styles.kicker}>{t('trainingHomeKicker')}</Text>
