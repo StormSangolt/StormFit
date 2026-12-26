@@ -79,6 +79,7 @@
     "milestone": "Økt nummer {{number}}",
     "record": "Rekord i {{name}}: {{value}}",
     "set": "{{weight}} {{unit}} × {{reps}}",
+    "mostRepsAtWeight": "flest reps på {{weight}} {{unit}} ({{reps}})",
     "oneRepMax": "beregnet 1RM {{weight}} {{unit}}",
     "volume": "{{value}} i volum",
     "reps_one": "{{count}} rep",

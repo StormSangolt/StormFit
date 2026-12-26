@@ -201,6 +201,20 @@ describe('#85 Hevy import screen', () => {
     expect(screen.getByText(/Rekord i Bench Press \(Barbell\): 85 kg × 5/)).toBeTruthy();
   });
 
+  it('#373 Given a light set with more reps than before, when the import is done, then the record says it is the most reps at that weight', async () => {
+    await show(
+      [
+        'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps',
+        'Push,"2 Nov 2026, 10:00","2 Nov 2026, 11:00",Bench Press (Barbell),0,warmup,40,8',
+        'Push,"2 Nov 2026, 10:00","2 Nov 2026, 11:00",Bench Press (Barbell),1,normal,85,5',
+        'Push,"9 Nov 2026, 10:00","9 Nov 2026, 11:00",Bench Press (Barbell),0,warmup,40,10',
+      ].join('\n'),
+    );
+    await importAll('Importer 2 økter');
+
+    expect(await screen.findByText(/Rekord i Bench Press \(Barbell\): flest reps på 40 kg \(10\)/)).toBeTruthy();
+  });
+
   it('#177 Given a workout done twice, when I press it, then a routine is made from the newest one', async () => {
     await show(twice);
     await importAll();
