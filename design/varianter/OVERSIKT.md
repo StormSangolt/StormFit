@@ -21,7 +21,7 @@ Avkrysset = «Nå» og fem varianter finnes i `index.html`. Kildene ligger under
 - [x] `okt-pagar` Dialog: en økt pågår allerede, `modules/workout/askStartOverActive.ts`
 
 ## Hjem, Trening, Profil (tabs.js)
-- [ ] `hjem` Hjem med feed, `app/(tabs)/index.tsx`, `modules/social/FeedList.tsx`
+- [x] `hjem` Hjem med feed, `app/(tabs)/index.tsx`, `modules/social/FeedList.tsx`
 - [x] `hjem-tom` Hjem uten økter, `app/(tabs)/index.tsx`
 - [x] `velg-brukernavn` Kort: velg brukernavn, `modules/profile/UsernamePrompt.tsx`
 - [x] `trening` Trening-fanen, `app/(tabs)/workout.tsx`, `modules/routines/RoutineList.tsx`
@@ -76,17 +76,17 @@ Avkrysset = «Nå» og fem varianter finnes i `index.html`. Kildene ligger under
 - [x] `slett-kroppsmal` Dialog: slette fettprosent og kroppsmål?, `BodyWeightScreen.tsx`
 
 ## Innstillinger og import (settings.js)
-- [ ] `innstillinger` Innstillinger, `modules/profile/SettingsScreen.tsx`, `LanguagePicker.tsx`, `UsernameSetting.tsx`
-- [ ] `eksport-valg` Valg: lagre eller del filen (Android), `SettingsScreen.tsx`
-- [ ] `slett-konto` Dialog: slette kontoen?, `SettingsScreen.tsx`
-- [ ] `slett-konto-feil` Dialog: kunne ikke slette (uten nett), `SettingsScreen.tsx`
-- [ ] `personvern` Personvern, `modules/profile/PrivacyScreen.tsx`
-- [ ] `hevy-nokkel` Hevy-nøkkel, `modules/hevySync/HevyKeyScreen.tsx`
-- [ ] `fjern-nokkel` Dialog: fjerne nøkkelen?, `HevyKeyScreen.tsx`
-- [ ] `import-start` Importer fra Hevy, velg fil, `modules/hevyImport/HevyImportScreen.tsx`
-- [ ] `import-sjekk` Import: forhåndsvisning og kobling, `ExerciseLinkList.tsx`, `MeasurementsPreview.tsx`
-- [ ] `import-ferdig` Import: ferdig med høydepunkter, `ImportHighlightsView.tsx`
-- [ ] `avbryt-import` Dialog: avbryte importen?, `HevyImportScreen.tsx`
+- [x] `innstillinger` Innstillinger, `modules/profile/SettingsScreen.tsx`, `LanguagePicker.tsx`, `UsernameSetting.tsx`
+- [x] `eksport-valg` Valg: lagre eller del filen (Android), `SettingsScreen.tsx`
+- [x] `slett-konto` Dialog: slette kontoen?, `SettingsScreen.tsx`
+- [x] `slett-konto-feil` Dialog: kunne ikke slette (uten nett), `SettingsScreen.tsx`
+- [x] `personvern` Personvern, `modules/profile/PrivacyScreen.tsx`
+- [x] `hevy-nokkel` Hevy-nøkkel, `modules/hevySync/HevyKeyScreen.tsx`
+- [x] `fjern-nokkel` Dialog: fjerne nøkkelen?, `HevyKeyScreen.tsx`
+- [x] `import-start` Importer fra Hevy, velg fil, `modules/hevyImport/HevyImportScreen.tsx`
+- [x] `import-sjekk` Import: forhåndsvisning og kobling, `ExerciseLinkList.tsx`, `MeasurementsPreview.tsx`
+- [x] `import-ferdig` Import: ferdig med høydepunkter, `ImportHighlightsView.tsx`
+- [x] `avbryt-import` Dialog: avbryte importen?, `HevyImportScreen.tsx`
 
 ## Venner (social.js)
 - [x] `finn-folk` Finn folk, `modules/social/UserSearchScreen.tsx`
