@@ -3,22 +3,22 @@
 Avkrysset = «Nå» og fem varianter finnes i `index.html`. Kildene ligger under `apps/mobile/src/`.
 
 ## Aktiv økt (workout.js)
-- [ ] `aktiv-okt` Aktiv økt, `modules/workout/ActiveWorkoutScreen.tsx` (grenen `feat/calm-active-workout`)
-- [ ] `aktiv-okt-tom` Aktiv økt uten øvelser, `modules/workout/ActiveWorkoutScreen.tsx`
-- [ ] `tastatur` Talltastatur, `modules/workout/NumberKeypad.tsx`, `KeypadPanel.tsx`
-- [ ] `hvilelinje` Hvilelinje, `modules/workout/RestTimerBar.tsx`
-- [ ] `hvilevelger` Velg hviletid, `modules/workout/RestPicker.tsx`
-- [ ] `ovelsesmeny` Meny for en øvelse, `modules/workout/ExerciseMenu.tsx`
-- [ ] `settype` Velg settype, `modules/workout/SetKindPicker.tsx`
-- [ ] `flytt-ovelse` Flytte en øvelse (dra), `modules/workout/ExerciseDrag.tsx`
-- [ ] `angre-linje` «Sett slettet · Angre», `modules/workout/UndoBar.tsx`
-- [ ] `rekord` Ny personlig rekord, `modules/workout/PrNotice.tsx`
-- [ ] `okt-boble` Boble for pågående økt, `modules/workout/ResumeBubble.tsx`
-- [ ] `slett-ovelse` Dialog: slette øvelsen?, `ActiveWorkoutScreen.tsx`
-- [ ] `forkast-okt` Dialog: forkaste økten?, `modules/workout/confirmDiscard.ts`
-- [ ] `erstatt-dialog` Dialog: erstatte øvelsen?, `modules/workout/ReplaceLosesSetsDialog.tsx`
-- [ ] `tung-vekt` Varsel: uvanlig tung vekt (gul boks under settet), `modules/workout/SetRow.tsx`
-- [ ] `okt-pagar` Dialog: en økt pågår allerede, `modules/workout/askStartOverActive.ts`
+- [x] `aktiv-okt` Aktiv økt, `modules/workout/ActiveWorkoutScreen.tsx` (grenen `feat/calm-active-workout`)
+- [x] `aktiv-okt-tom` Aktiv økt uten øvelser, `modules/workout/ActiveWorkoutScreen.tsx`
+- [x] `tastatur` Talltastatur, `modules/workout/NumberKeypad.tsx`, `KeypadPanel.tsx`
+- [x] `hvilelinje` Hvilelinje, `modules/workout/RestTimerBar.tsx`
+- [x] `hvilevelger` Velg hviletid, `modules/workout/RestPicker.tsx`
+- [x] `ovelsesmeny` Meny for en øvelse, `modules/workout/ExerciseMenu.tsx`
+- [x] `settype` Velg settype, `modules/workout/SetKindPicker.tsx`
+- [x] `flytt-ovelse` Flytte en øvelse (dra), `modules/workout/ExerciseDrag.tsx`
+- [x] `angre-linje` «Sett slettet · Angre», `modules/workout/UndoBar.tsx`
+- [x] `rekord` Ny personlig rekord, `modules/workout/PrNotice.tsx`
+- [x] `okt-boble` Boble for pågående økt, `modules/workout/ResumeBubble.tsx`
+- [x] `slett-ovelse` Dialog: slette øvelsen?, `ActiveWorkoutScreen.tsx`
+- [x] `forkast-okt` Dialog: forkaste økten?, `modules/workout/confirmDiscard.ts`
+- [x] `erstatt-dialog` Dialog: erstatte øvelsen?, `modules/workout/ReplaceLosesSetsDialog.tsx`
+- [x] `tung-vekt` Varsel: uvanlig tung vekt (gul boks under settet), `modules/workout/SetRow.tsx`
+- [x] `okt-pagar` Dialog: en økt pågår allerede, `modules/workout/askStartOverActive.ts`
 
 ## Hjem, Trening, Profil (tabs.js)
 - [ ] `hjem` Hjem med feed, `app/(tabs)/index.tsx`, `modules/social/FeedList.tsx`
