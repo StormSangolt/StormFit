@@ -218,10 +218,15 @@ export function ActiveWorkoutScreen({
   const scrollToFocused = useCallback((target: { exerciseIndex: number; setIndex?: number; setCount?: number }) => {
     const { exerciseIndex, setIndex, setCount } = target;
     if (exerciseIndex < 0 || exerciseIndex >= workoutRef.current.exercises.length) return;
+    // The note: the card goes to the top, so its name and sets stay in sight above the keyboard (#378).
+    if (setIndex === undefined) {
+      flatListRef.current?.scrollToIndex({ index: exerciseIndex, viewPosition: 0, viewOffset: 12, animated: true });
+      return;
+    }
     // Android scrolls a focused field into view by itself. On iOS, earlier sets go near the top and later ones
     // near the bottom of what is visible above the keypad.
     const viewPosition =
-      Platform.OS === 'ios' && setIndex !== undefined && setCount && setCount > 1
+      Platform.OS === 'ios' && setCount && setCount > 1
         ? Math.min(0.85, 0.15 + (setIndex / (setCount - 1)) * 0.7)
         : 0.25;
     flatListRef.current?.scrollToIndex({ index: exerciseIndex, viewPosition, animated: true });
@@ -235,6 +240,21 @@ export function ActiveWorkoutScreen({
     },
     [scrollToFocused],
   );
+
+  // The list only becomes short enough to scroll the note's card to the top once the keyboard is up.
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      const target = focusedTargetRef.current;
+      if (target && target.setIndex === undefined) scrollToFocused(target);
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      if (focusedTargetRef.current?.setIndex === undefined) focusedTargetRef.current = null;
+    });
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, [scrollToFocused]);
 
   const onKeypadHeightChange = useCallback(() => {
     if (keypadScrollTimerRef.current !== null) clearTimeout(keypadScrollTimerRef.current);

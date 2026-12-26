@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { createInstance } from 'i18next';
 import { useState } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { FlatList, Keyboard } from 'react-native';
 
 import { defaultNS, resources } from '@/i18n/resources';
 import { createPreferencesStore, type KeyValueStore, PreferencesProvider } from '@/lib/preferences';
@@ -268,6 +269,29 @@ describe('calm active workout card (#378)', () => {
     });
     expect(screen.queryByPlaceholderText('Legg til notat for øvelsen…')).toBeNull();
     expect(screen.getByRole('button', { name: /^Vis sett for/ })).toBeTruthy();
+  });
+
+  test('Given the note field, when I tap it and the keyboard comes up, then the card scrolls to the top so its name and sets stay visible', async () => {
+    const listeners = new Map<string, () => void>();
+    const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+      listeners.set(event, listener as () => void);
+      return { remove: jest.fn() } as unknown as ReturnType<typeof Keyboard.addListener>;
+    });
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+    try {
+      await renderHarness([makeSet('s1', 0)], undefined, { onChangeExerciseNotes: () => ({ ok: true, value: undefined }) });
+      await act(async () => {
+        fireEvent(screen.getByPlaceholderText('Legg til notat for øvelsen…'), 'focus');
+      });
+      scroll.mockClear();
+      await act(async () => {
+        listeners.get('keyboardDidShow')?.();
+      });
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ index: 0, viewPosition: 0 }));
+    } finally {
+      scroll.mockRestore();
+      listen.mockRestore();
+    }
   });
 
   test('Given an exercise without a rest time, then the rest button stands under the sets and says it is off', async () => {
