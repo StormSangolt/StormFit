@@ -375,6 +375,7 @@ Types: Db, AppDb
 - `(tabs)/index.tsx` —
 - `(tabs)/profile.tsx` —
 - `(tabs)/workout.tsx` —
+- `+not-found.tsx` Shown for a link the app does not know, instead of expo-router's own black page in English (#374).
 - `_layout.tsx` —
 - `body-weight.tsx` —
 - `calendar.tsx` —
