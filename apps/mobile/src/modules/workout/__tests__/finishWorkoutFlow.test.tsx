@@ -431,6 +431,8 @@ describe('«Fullfør» on the workout screen', () => {
       </I18nextProvider>,
     );
 
+    await fireEvent.press(screen.getByRole('button', { name: /^Flere valg for/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Legg til notat' }));
     await fireEvent.changeText(screen.getByPlaceholderText('Legg til notat for øvelsen…'), 'Deep pause');
     await fireEvent.press(screen.getByText('Fullfør'));
     await fireEvent.press(summary().getByText('Fullfør'));

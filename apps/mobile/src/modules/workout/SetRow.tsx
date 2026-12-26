@@ -415,18 +415,14 @@ export const SetRow = memo(function SetRow({
       {previousLabel ? (
         <Pressable
           testID="set-previous-button"
-          style={({ pressed }) => [
-            styles.previousButton,
-            { backgroundColor: colors.neutral },
-            pressed && styles.previousPressed,
-          ]}
+          style={({ pressed }) => [styles.previousButton, pressed && styles.previousPressed]}
           onPress={copyPrevious}
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={t('set.copyPreviousLabel', { value: previousLabel })}
         >
           <Text
-            style={[styles.previousText, { color: colors.neutralText }]}
+            style={[styles.previousText, { color: colors.textMuted }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
@@ -455,7 +451,9 @@ export const SetRow = memo(function SetRow({
               showSoftInputOnFocus={!usesKeypad}
               style={[
                 styles.input,
-                { backgroundColor: colors.background, borderColor: colors.border, color: colors.text },
+                { backgroundColor: colors.neutral, color: colors.text },
+                // A ticked set is just its numbers on the green row (#378).
+                done && styles.inputDone,
                 copiedFlash && { backgroundColor: colors.primarySoft, borderColor: colors.primary },
                 invalid.includes(field) && { borderWidth: 2, borderColor: colors.danger },
                 showHeavyBadge && {
@@ -466,7 +464,7 @@ export const SetRow = memo(function SetRow({
               ]}
               value={drafts[i]}
               placeholder={hints[i] || (field === 'weight' && suggestion) || fieldPlaceholder}
-              placeholderTextColor={colors.placeholder}
+              placeholderTextColor={colors.textMuted}
               keyboardType={field === 'duration' ? 'numbers-and-punctuation' : field === 'reps' || field === 'floors' || field === 'steps' ? 'number-pad' : 'decimal-pad'}
               // iOS puts its own button bar on number fields with a return key, on top of the app's keypad (#301).
               returnKeyType={usesKeypad && Platform.OS === 'ios' ? undefined : hasNext ? 'next' : 'done'}
@@ -617,7 +615,8 @@ const styles = StyleSheet.create({
   },
   previousText: { width: '100%', fontSize: 11, fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] },
   previousPressed: PRESSED,
-  input: { flex: 1, minHeight: 40, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, fontSize: 15, textAlign: 'center', textAlignVertical: 'center' },
+  input: { flex: 1, minHeight: 40, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, borderColor: 'transparent', fontSize: 15, textAlign: 'center', textAlignVertical: 'center' },
+  inputDone: { backgroundColor: 'transparent', fontWeight: '600' },
   check: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   checkDisabled: { opacity: 0.35 },
   checkPressed: PRESSED,

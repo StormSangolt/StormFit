@@ -113,7 +113,10 @@ describe('deleting an exercise from its menu (#205)', () => {
     const onRemove = jest.fn();
     await renderScreen(onRemove);
     await act(async () => {
-      fireEvent.press(screen.getByTestId('exercise-toggle-we1'));
+      fireEvent.press(screen.getByTestId('exercise-menu-we1'));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Skjul sett' }));
     });
 
     await pressRemove();

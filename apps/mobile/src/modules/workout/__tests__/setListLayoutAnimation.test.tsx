@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createInstance } from 'i18next';
 import { useState } from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
@@ -130,8 +130,18 @@ function renderHarness(
   return render(<Harness />);
 }
 
+/** «⋯» on the card, then one of its choices. */
+async function chooseInMenu(label: string) {
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('exercise-menu-we1'));
+  });
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: label }));
+  });
+}
+
 describe('set list smooth height layout animations (#337)', () => {
-  test('Given an active workout, when rendered, then the list, card, and set rows configure 200 ms Reanimated layout transitions and keep the drag handle', async () => {
+  test('Given an active workout, when rendered, then the list, card, and set rows configure 200 ms Reanimated layout transitions and can be dragged by the name', async () => {
     await renderHarness([makeSet('s1', 0), makeSet('s2', 1)]);
 
     const list = screen.getByTestId('active-workout-list');
@@ -145,7 +155,7 @@ describe('set list smooth height layout animations (#337)', () => {
     expect(row.props.entering).toEqual(expect.objectContaining({ name: 'FadeIn', durationMs: 200 }));
     expect(row.props.exiting).toEqual(expect.objectContaining({ name: 'FadeOut', durationMs: 200 }));
 
-    expect(screen.getByLabelText('Hold inne og dra for å flytte')).toBeTruthy();
+    expect(screen.getByAccessibilityHint('Hold inne og dra for å flytte')).toBeTruthy();
   });
 
   test('Given an active workout, when adding and deleting a set, then the set rows update and logging works immediately', async () => {
@@ -174,20 +184,14 @@ describe('set list smooth height layout animations (#337)', () => {
   test('Given an exercise card, when collapsing and expanding it, then the animated body unmounts and mounts cleanly', async () => {
     await renderHarness([makeSet('s1', 0)]);
 
-    const toggle = screen.getByTestId('exercise-toggle-we1');
-    expect(toggle.props.accessibilityState).toEqual({ expanded: true });
     expect(screen.getByTestId('exercise-body-we1')).toBeTruthy();
 
-    await act(async () => {
-      fireEvent.press(toggle);
-    });
-    expect(screen.getByTestId('exercise-toggle-we1').props.accessibilityState).toEqual({ expanded: false });
+    await chooseInMenu('Skjul sett');
     expect(screen.queryByTestId('exercise-body-we1')).toBeNull();
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('exercise-toggle-we1'));
+      fireEvent.press(screen.getByRole('button', { name: /^Vis sett for/ }));
     });
-    expect(screen.getByTestId('exercise-toggle-we1').props.accessibilityState).toEqual({ expanded: true });
     const body = screen.getByTestId('exercise-body-we1');
     expect(body.props.layout).toEqual(expect.objectContaining({ name: 'LinearTransition', durationMs: 200 }));
   });
@@ -197,9 +201,7 @@ describe('set list smooth height layout animations (#337)', () => {
     await renderHarness([makeSet('s1', 0)], onChangeSet);
 
     await fireEvent.changeText(screen.getByDisplayValue('80'), '85');
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('exercise-toggle-we1'));
-    });
+    await chooseInMenu('Skjul sett');
 
     expect(onChangeSet).toHaveBeenCalledWith('s1', expect.objectContaining({ weightKg: 85 }), undefined);
     expect(screen.queryByTestId('exercise-body-we1')).toBeNull();
@@ -213,9 +215,7 @@ describe('set list smooth height layout animations (#337)', () => {
 
     await fireEvent.changeText(screen.getByDisplayValue('1'), '2,5');
     await fireEvent.changeText(screen.getByDisplayValue('5:00'), '6:30');
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('exercise-toggle-we1'));
-    });
+    await chooseInMenu('Skjul sett');
 
     expect(onChangeSet).toHaveBeenCalledWith(
       's1',
@@ -229,10 +229,9 @@ describe('set list smooth height layout animations (#337)', () => {
     const onChangeExerciseNotes = jest.fn(() => ({ ok: true as const, value: undefined }));
     await renderHarness([makeSet('s1', 0)], undefined, { onChangeExerciseNotes });
 
+    await chooseInMenu('Legg til notat');
     await fireEvent.changeText(screen.getByPlaceholderText('Legg til notat for øvelsen…'), 'Smal grep');
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('exercise-toggle-we1'));
-    });
+    await chooseInMenu('Skjul sett');
 
     expect(onChangeExerciseNotes).toHaveBeenCalledWith('we1', 'Smal grep');
     expect(screen.queryByTestId('exercise-body-we1')).toBeNull();
@@ -245,15 +244,43 @@ describe('set list smooth height layout animations (#337)', () => {
     // Above the stored column's max, so the row's plan rejects it.
     await fireEvent.changeText(screen.getByDisplayValue('80'), '99999');
     await fireEvent.changeText(screen.getByDisplayValue('90'), '95');
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('exercise-toggle-we1'));
-    });
+    await chooseInMenu('Skjul sett');
 
-    expect(screen.getByTestId('exercise-toggle-we1').props.accessibilityState).toEqual({ expanded: true });
     expect(screen.getByTestId('exercise-body-we1')).toBeTruthy();
     expect(screen.getByDisplayValue('99999')).toBeTruthy();
     expect(screen.getByDisplayValue('95')).toBeTruthy();
     expect(onChangeSet).toHaveBeenCalledWith('s2', expect.objectContaining({ weightKg: 95 }), undefined);
     expect(onChangeSet).not.toHaveBeenCalledWith('s1', expect.anything(), undefined);
+  });
+});
+
+describe('calm active workout card (#378)', () => {
+  test('Given an exercise without a note, when I choose «Legg til notat», then the note field opens and closes again if left empty', async () => {
+    await renderHarness([makeSet('s1', 0)], undefined, { onChangeExerciseNotes: () => ({ ok: true, value: undefined }) });
+    expect(screen.queryByPlaceholderText('Legg til notat for øvelsen…')).toBeNull();
+
+    await chooseInMenu('Legg til notat');
+    const note = screen.getByPlaceholderText('Legg til notat for øvelsen…');
+    await act(async () => {
+      fireEvent(note, 'endEditing');
+    });
+    expect(screen.queryByPlaceholderText('Legg til notat for øvelsen…')).toBeNull();
+  });
+
+  test('Given hidden sets, when I choose «Legg til notat», then the sets and the note field are shown', async () => {
+    await renderHarness([makeSet('s1', 0)], undefined, { onChangeExerciseNotes: () => ({ ok: true, value: undefined }) });
+    await chooseInMenu('Skjul sett');
+    expect(screen.queryByTestId('exercise-body-we1')).toBeNull();
+
+    await chooseInMenu('Legg til notat');
+    expect(screen.getByTestId('exercise-body-we1')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Legg til notat for øvelsen…')).toBeTruthy();
+  });
+
+  test('Given an exercise without a rest time, then the rest button stands under the sets and says it is off', async () => {
+    await renderHarness([makeSet('s1', 0)]);
+    const body = within(screen.getByTestId('exercise-body-we1'));
+    expect(body.getByRole('button', { name: 'Hviletimer: Av' })).toBeTruthy();
+    expect(body.getByText('+ Legg til sett')).toBeTruthy();
   });
 });

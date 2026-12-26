@@ -10,7 +10,8 @@
     "addExercises": "+ Legg til øvelser",
     "volumeLabel": "Volum",
     "setsLabel": "Sett",
-    "collapseExercise": "Skjul sett for {{name}}",
+    "liveStats_one": "{{volume}} · {{count}} sett",
+    "liveStats_other": "{{volume}} · {{count}} sett",
     "openExercise": "Åpne øvelsessiden for {{name}}",
     "expandExercise": "Vis sett for {{name}}",
     "removeTitle": "Slette øvelsen?",
@@ -130,6 +131,9 @@
     "label": "Erstatt øvelsen"
   },
   "menu": {
+    "addNote": "Legg til notat",
+    "hideSets": "Skjul sett",
+    "showSets": "Vis sett",
     "delete": "Slett øvelse",
     "open": "Flere valg for {{name}}",
     "busy": "Opptatt",
@@ -137,6 +141,8 @@
     "moved": "{{name}} flyttet ned"
   },
   "reorder": {
+    "up": "Flytt opp",
+    "down": "Flytt ned",
     "handle": "Hold inne og dra for å flytte"
   },
   "rest": {

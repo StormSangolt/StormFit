@@ -103,6 +103,16 @@ function renderActive(handlers: { onOpenExercise: jest.Mock; onChangeSet?: jest.
   );
 }
 
+/** «⋯» on the card, then one of its choices. */
+async function chooseInMenu(label: string) {
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('exercise-menu-we1'));
+  });
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: label }));
+  });
+}
+
 describe('exercise page entry points (#33)', () => {
   test('Given an active workout with bench press, when I tap the name, then the exercise page opens for bench press and the workout stays as it was', async () => {
     const onOpenExercise = jest.fn();
@@ -125,7 +135,7 @@ describe('exercise page entry points (#33)', () => {
     const name = screen.getByText('Bench Press (Barbell)');
     expect(name.props.numberOfLines).toBeUndefined();
     expect(name.props.adjustsFontSizeToFit).toBeUndefined();
-    // Nothing shares the name's line: the artwork is in the row below.
+    // The artwork is its own control beside the name.
     expect(within(screen.getByTestId('exercise-name-we1')).queryByTestId('exercise-artwork-we1')).toBeNull();
   });
 
@@ -214,24 +224,20 @@ describe('exercise page entry points (#33)', () => {
     );
 
     expect(screen.queryByTestId('exercise-name-we1')).toBeNull();
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Skjul sett for Bench Press (Barbell)' }));
-    });
+    await chooseInMenu('Skjul sett');
     expect(screen.queryByTestId('exercise-body-we1')).toBeNull();
   });
 
-  test('Given an exercise card that opens the exercise page by name, when I tap the chevron, then the sets collapse and the page does not open', async () => {
+  test('Given an exercise card that opens the exercise page by name, when I choose «Skjul sett» in the menu, then the sets collapse and the page does not open', async () => {
     const onOpenExercise = jest.fn();
     await renderActive({ onOpenExercise });
 
-    await act(async () => {
-      fireEvent.press(screen.getByTestId('exercise-toggle-we1'));
-    });
+    await chooseInMenu('Skjul sett');
 
     expect(screen.queryByTestId('exercise-body-we1')).toBeNull();
     expect(onOpenExercise).not.toHaveBeenCalled();
-    // The drag handle is still its own control next to the name.
-    expect(screen.getByLabelText('Hold inne og dra for å flytte')).toBeTruthy();
+    // The name is still what you hold to drag.
+    expect(screen.getByAccessibilityHint('Hold inne og dra for å flytte')).toBeTruthy();
   });
 
   test('Given a finished workout with bench press, when I tap the exercise name, then the exercise page opens for bench press', async () => {

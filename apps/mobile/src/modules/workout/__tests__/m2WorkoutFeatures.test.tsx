@@ -163,11 +163,12 @@ describe('M2 workout features (#150, #152, #33, #24)', () => {
     await render(<LiveWorkout />);
 
     // Live stats show 500 kg and 1 set (#152).
-    const stats = within(screen.getByTestId('active-live-stats'));
-    expect(stats.getByText('500 kg')).toBeTruthy();
-    expect(stats.getByText('1')).toBeTruthy();
+    expect(screen.getByTestId('active-live-stats')).toHaveTextContent('500 kg · 1 sett');
 
-    // Write an exercise note in the discreet inline input (#33).
+    // The empty note is opened from «⋯» (#378), then written inline (#33).
+    expect(screen.queryByPlaceholderText('Legg til notat for øvelsen…')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /^Flere valg for/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Legg til notat' }));
     const noteInput = screen.getByPlaceholderText('Legg til notat for øvelsen…');
     await fireEvent.changeText(noteInput, 'Dyp og kontrollert');
     await fireEvent(noteInput, 'endEditing');
