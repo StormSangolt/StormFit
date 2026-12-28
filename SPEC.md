@@ -24,7 +24,7 @@ Innhold (les bare relevant seksjon): Mål og prinsipper · Teknologi · Tjeneste
 | Tjeneste: hevy-sync | Supabase Edge Function (eller egen liten Node-tjeneste) som konsumerer en kø | Første microservice; feil i Hevy påvirker ikke appen |
 | Øvelser | Hevys øvelsesmaler (navn, template-ID, type, muskler, utstyr), hentet én gang med eierens Hevy API-nøkkel og lagret i repoet | Samme navn og ID som i Hevy, så det er kjent å bruke og Hevy-sync trenger ingen mapping for standardøvelser |
 | Muskelvisning | Egen `MuscleMap` (react-native-svg) med SVG-stier tilpasset fra react-native-body-highlighter (MIT, attribusjon i `muscleAnatomy.ts`) | Samme komponent til «muskler øvelsen treffer» og heatmap; farger følger valgt aksentfarge og lys/mørk modus |
-| Øvelsesbilder | 28 KI-genererte WebP-bilder (`apps/mobile/assets/exercises/`), utstyrsikoner som SVG | Virker offline; øvelser uten bilde viser muskelkart og utstyrsikon |
+| Øvelsesbilder | KI-genererte WebP-bilder (`apps/mobile/assets/exercises/`), utstyrsikoner som SVG | Virker offline; øvelser uten bilde viser muskelkart og utstyrsikon |
 | Lokal utvikling | Supabase CLI (Docker) | Hele backenden kjører lokalt |
 | Språk | i18next + react-i18next + expo-localization | Norsk og engelsk fra start, lett å legge til flere |
 | Hendelser | pgmq (kø i Postgres) | Tjenestene kommuniserer via hendelser, ikke delte tabeller |
@@ -67,13 +67,13 @@ apps/mobile/
     workout/      aktiv økt, sett-logging, hviletimer, notater, fullfør
     sync/         outbox-kø, push/pull mot Supabase
     social/       følg, følgeforespørsler, feed
-    profile/      profilbilde, egen historikk
+    profile/      profil, kalender, kroppsvekt, innstillinger, eksport
     stats/        heatmap, grafer, historikk per øvelse
+    hevyImport/   import av Hevy-CSV og eksport av egne data
+    hevySync/     Hevy API-nøkkel og status for sending til Hevy
   src/i18n/       oppsett + locales/{nb,en}/
 services/
-  workout/        migrations (skjema `workouts`) + Edge Functions
-  social/         migrations (skjema `social`) + hendelseskonsument for feed
-  hevy-sync/      migrations (skjema `hevy`) + worker som publiserer til Hevy
+  hevy-sync/      Edge Function som sender økter til Hevy (skjema `hevy`: se supabase/migrations/*_hevy_*)
   contracts/      delte TypeScript-typer for hendelser og API-er (eneste delte kode)
 ```
 
