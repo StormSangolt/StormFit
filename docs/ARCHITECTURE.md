@@ -8,6 +8,29 @@ Behaviour lives in [SPEC.md](../SPEC.md), workflow in [PLAN.md](PLAN.md), runboo
 order or conflict rules, which tables or entities sync, module boundaries, or server schemas and
 events.
 
+## Kort fortalt (på norsk)
+
+Resten av fila er en detaljert referanse på engelsk, skrevet for den som endrer synk, innlogging eller databasen. Her er hovedtrekkene i enkelt språk.
+
+**Tre deler:**
+1. **Appen** (`apps/mobile`) viser skjermene og har en lokal SQLite-database på telefonen.
+2. **Serveren** (Supabase, Postgres) lagrer alt på nett, passer på at hver bruker bare ser sine egne data, og har innlogging.
+3. **Hendelser** (`services/` og køer i Postgres) bruker serveren til å gi beskjed til andre deler, for eksempel feeden og sendingen til Hevy.
+
+**Slik går en trening:**
+1. Du logger et sett. Appen skriver det til SQLite med en gang, og legger samtidig en melding i en kø kalt *outbox*. Dette virker uten nett.
+2. Når telefonen er på nett, sender appen outbox-køen til serveren. Hver rad har en id laget på telefonen, så å sende den to ganger gir ingen duplikater.
+3. Appen henter også endringer fra serveren (for eksempel fra en annen telefon). Er en rad endret på telefonen og ikke sendt ennå, beholdes telefonens versjon. Ellers vinner serveren. Slettinger huskes som «slettemerker» så de også når de andre telefonene dine.
+4. Når en økt er ferdig, legger serveren en hendelse i køene. Én kø bygger feeden til vennene dine, en annen sender økten til Hevy hvis du har lagt inn nøkkelen din.
+
+**Viktige regler:**
+- Å logge en økt skal aldri kreve nett.
+- Hver modul i appen (`src/modules/<navn>`) har én åpen inngang, `index.ts`. Andre moduler bruker bare den, aldri filene inni.
+- Hver tabell på serveren har tilgangsregler (RLS). Appen har aldri en hemmelig servernøkkel.
+- Sosiale ting (følge, feed) og Hevy-nøkkelen krever nett og lagres ikke i SQLite.
+
+**Hvor ser jeg etter hva:** tabellen «Where to look» nederst peker til riktig fil. `docs/CODEMAP.md` har alle appfilene på én linje hver.
+
 ## System map
 
 ```
