@@ -6,7 +6,11 @@
 
 # StormFit
 
-Offline-først treningslogg for styrketrening (Hevy-lignende) bygget med Expo, React Native (TypeScript), SQLite/Drizzle og Supabase/Postgres. Prosjektet viser modulær apparkitektur, idempotent synkronisering via outbox, strenge skjemagrenser med RLS og pgmq-hendelser, og automatisert CI.
+StormFit er en app for å logge styrketrening og følge med på framgang. Du skriver inn øvelser, vekt og repetisjoner, og appen viser rekorder, statistikk og kalender. Du kan også følge venner og se øktene deres.
+
+Appen virker uten nett. Det du logger, lagres på telefonen først og sendes til serveren når du er på nett igjen. Du mister ikke økter selv om du trener i en kjeller uten dekning.
+
+Dette er et privat prosjekt jeg bruker selv og bygger videre på. Det er laget for Android.
 
 | Aktiv økt | Statistikk | Framgang per øvelse | Kalender |
 | --- | --- | --- | --- |
@@ -14,48 +18,56 @@ Offline-først treningslogg for styrketrening (Hevy-lignende) bygget med Expo, R
 
 Bildene viser demodata.
 
-## Nøkkelfunksjoner
+## Hva appen kan
 
-- **Offline-først logging:** økter, sett og rutiner lagres lokalt i SQLite + `outbox` og synkroniseres idempotent når nett er tilgjengelig.
-- **Valgfri offline-modus:** kan kjøres uten konto og Supabase (`EXPO_PUBLIC_OFFLINE_MODE=1`).
-- **Sikker backend:** radnivå-tilgangskontroll (RLS) på alle tabeller, tjenestegrenser per Postgres-skjema og pgTAP-tester.
-- **Tospråklig og feiltolerant:** norsk og engelsk (`i18next`), typede feilkoder (`SP-*`) og valgfri Sentry-rapportering.
+- Logge økter med sett, vekt, reps, hviletimer og notater, og se forrige gang du tok øvelsen.
+- Lage egne rutiner og egne øvelser. Over hundre øvelser har bilde og muskelkart.
+- Se personlige rekorder, statistikk, muskelbalanse og en treningskalender.
+- Følge venner og se øktene deres i en feed. Du velger selv om profilen din er åpen eller privat.
+- Importere økter fra Hevy (CSV) og eksportere dataene dine.
+- Norsk og engelsk.
 
-## Dokumentasjon
+## Hvordan det er bygget
 
-- **Arkitektur og flyt:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- **Self-hosting og påkrevde CI-sjekker:** [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md)
-- **Sikkerhetsmodell og modulgrenser:** [docs/SECURITY.md](docs/SECURITY.md)
-- **Personvern og GDPR (utkast):** [docs/PRIVACY.md](docs/PRIVACY.md)
-- **Drift, sky og APK-bygg:** [docs/OPERATIONS.md](docs/OPERATIONS.md) · **Installasjon (Android):** [docs/INSTALL.md](docs/INSTALL.md)
-- **Spesifikasjon:** [SPEC.md](SPEC.md) · **Utviklingsregler:** [AGENTS.md](AGENTS.md)
-- **Lisens:** [LICENSE](LICENSE) (MIT for kode; tredjeparts øvelsesdata fra Hevy er unntatt, se [NOTICE](NOTICE))
+- **Appen** er skrevet i TypeScript med Expo og React Native. Data ligger i en lokal SQLite-database.
+- **Serveren** er Supabase (Postgres med innlogging og tilgangsregler per rad).
+- **Synk:** hver endring legges i en kø (outbox) og sendes trygt flere ganger uten å lage duplikater.
+- **Tjenester** snakker sammen med hendelser i stedet for å dele tabeller. Én av dem sender økter til Hevy.
+- **Tester:** enhetstester for appen, databasetester for tilgangsreglene og en automatisk sjekk på GitHub for hver endring.
 
-## Kom i gang lokalt
+Mer detaljer står i [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Krever Node 22.13+ (`.nvmrc`), Docker Desktop og **Expo Go** på samme wifi.
+## Prøv det selv
+
+**Installere på Android:** følg [docs/INSTALL.md](docs/INSTALL.md).
+
+**Kjøre koden lokalt.** Du trenger Node 22.13 eller nyere, Docker og Expo Go på telefonen (samme wifi som maskinen).
 
 ```bash
 npm install
-npm run db:start                                      # lokal Supabase (Docker) + migreringer
-npx supabase status                                   # hent lokal API URL og anon key
-cp apps/mobile/.env.example apps/mobile/.env.local    # bruk Macens LAN-IP (ipconfig getifaddr en0)
+npm run db:start                                      # starter lokal Supabase i Docker
+cp apps/mobile/.env.example apps/mobile/.env.local    # fyll inn adressen og nøkkelen fra `npx supabase status`
 cd apps/mobile && npx expo start                      # skann QR-koden med Expo Go
 ```
 
-Appen starter med en liten nøytral startliste (`apps/mobile/assets/data/starter-exercises.json`). Full Hevy-øvelsesliste kan valgfritt hentes lokalt med `HEVY_API_KEY=... npm run hevy:exercises` (se [docs/OPERATIONS.md](docs/OPERATIONS.md)).
+Vil du slippe Docker, kjører appen også helt uten server:
+`cd apps/mobile && EXPO_PUBLIC_OFFLINE_MODE=1 npx expo start`
 
-Uten Supabase/Docker (kun lokal SQLite): `cd apps/mobile && EXPO_PUBLIC_OFFLINE_MODE=1 npx expo start`.
-
-## CI og sjekker
-
-Påkrevd GitHub Actions-sjekk: **`CI OK`** (detaljer i [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md)). Lokalt:
+**Kjøre testene:**
 
 ```bash
-npm run check          # typecheck, lint, i18n-nøkler, docs:check og Jest-tester
-npx supabase test db   # RLS- og hendelsestester mot lokal database
+npm run check          # typesjekk, lint, oversettelser, dokumentasjon og tester
+npx supabase test db   # databasetester mot den lokale databasen
 ```
 
-## Struktur
+## Mappene
 
-`apps/mobile/` (Expo-app, `src/modules/` med offentlig `index.ts`, `src/db/`, `src/i18n/`) · `services/contracts/` (delte hendelsestyper) · `supabase/` (migreringer per tjeneste + pgTAP) · `docs/` (arkitektur, self-hosting, sikkerhet, personvern og drift).
+- `apps/mobile/`: selve appen (skjermer i `src/app`, funksjoner delt i moduler i `src/modules`)
+- `supabase/`: databasemigreringer og databasetester
+- `services/`: delte hendelsestyper og tjenesten som sender økter til Hevy
+- `docs/`: arkitektur, drift, sikkerhet og personvern
+- `SPEC.md`: hva appen skal gjøre. `AGENTS.md`: reglene for den som endrer koden.
+
+## Lisens
+
+Koden er MIT-lisensiert ([LICENSE](LICENSE)). Øvelsesdata fra Hevy er ikke en del av lisensen, se [NOTICE](NOTICE).
