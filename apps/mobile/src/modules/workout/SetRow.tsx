@@ -3,14 +3,14 @@ import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import type { Result } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
 import { usePreferences } from '@/lib/preferences';
 import { useTheme } from '@/lib/theme';
-import { PressableScale, PRESSED, ShakeView } from '@/lib/ui';
+import { PressableScale, PRESSED, ShakeView, Text, TextInput } from '@/lib/ui';
 import { kgToDisplayWeight } from '@/lib/weight';
 
 import type { NumberKeypadProps } from './NumberKeypad';

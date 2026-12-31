@@ -3,7 +3,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import type { RepositoryDeps } from '@/lib/deps';
@@ -12,7 +12,18 @@ import { safeBack } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, MetricRow, PRESSED, ScreenSafeArea, ShakeView, Sheet, useSheetInsets } from '@/lib/ui';
+import {
+  confirm,
+  DismissKeyboard,
+  MetricRow,
+  PRESSED,
+  ScreenSafeArea,
+  ShakeView,
+  Sheet,
+  useSheetInsets,
+  Text,
+  TextInput,
+} from '@/lib/ui';
 import { displayWeightToKg, kgToDisplayWeight, type WeightUnit } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
 import { DayCalendar, TrendChart } from '@/modules/stats';

@@ -1,10 +1,10 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ErrorView } from '@/lib/ErrorView';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ScreenSafeArea, SegmentedControl } from '@/lib/ui';
+import { ScreenSafeArea, SegmentedControl, Text } from '@/lib/ui';
 
 import { EquipmentIcon, normalizeEquipment } from './EquipmentIcon';
 import { EXERCISES_ERRORS } from './errors';
@@ -218,8 +218,6 @@ const createStyles = (colors: ThemeColors) =>
       padding: spacing.card,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     name: { fontSize: 22, fontWeight: '700', color: colors.text, textAlign: 'center' },
     equipmentRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -228,8 +226,6 @@ const createStyles = (colors: ThemeColors) =>
       padding: spacing.card,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       gap: 14,
     },
     sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text },

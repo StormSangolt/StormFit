@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
+import { fontFor } from '@/lib/fonts';
 import { ACCENT_NAMES, createPreferencesStore, PreferencesProvider } from '@/lib/preferences';
 import { radius, resolveTheme, TOUCH_TARGET, typography } from '@/lib/theme';
 import { Button, Chip, ListRow, ScreenHeader } from '@/lib/ui';
@@ -10,6 +11,10 @@ const flat = (style: unknown) => StyleSheet.flatten(style as never) as Record<st
 const styleOf = (testID: string) => flat(screen.getByTestId(testID).props.style);
 const textStyle = (text: string) => flat(screen.getByText(text).props.style);
 const parentStyle = (testID: string) => flat(screen.getByTestId(testID).parent?.props.style);
+
+/** How a text size is drawn: the font file carries the weight. */
+const drawn = (type: { fontSize: number; fontWeight: string; fontFamily?: string }) =>
+  type.fontFamily ? type : { ...type, fontFamily: fontFor(type.fontWeight, type.fontSize), fontWeight: 'normal' };
 
 const themes = (['light', 'dark'] as const).flatMap((mode) => ACCENT_NAMES.map((accent) => [mode, accent] as const));
 
@@ -31,16 +36,16 @@ describe('UI building blocks (#224)', () => {
         </PreferencesProvider>,
       );
 
-      expect(textStyle('Velg øvelser')).toMatchObject({ ...typography.heading, color: colors.text });
+      expect(textStyle('Velg øvelser')).toMatchObject({ ...drawn(typography.heading), color: colors.text });
       expect(textStyle('Avbryt')).toMatchObject({ fontSize: typography.label.fontSize, color: colors.primary });
       expect(styleOf('button')).toMatchObject({ backgroundColor: colors.primary, borderRadius: radius.md });
       expect(textStyle('Legg til')).toMatchObject({ fontSize: typography.body.fontSize, color: colors.onPrimary });
       expect(parentStyle('on')).toMatchObject({ backgroundColor: colors.primarySoft, borderColor: colors.primary, borderRadius: radius.pill });
-      expect(textStyle('Bryst')).toMatchObject({ ...typography.label, color: colors.onPrimarySoft });
+      expect(textStyle('Bryst')).toMatchObject({ ...drawn(typography.label), color: colors.onPrimarySoft });
       expect(parentStyle('off')).toMatchObject({ backgroundColor: colors.surface, borderColor: colors.border });
       expect(parentStyle('row')).toMatchObject({ backgroundColor: colors.primarySoft });
       expect(textStyle('Benkpress')).toMatchObject({ fontSize: typography.body.fontSize, color: colors.text });
-      expect(textStyle('Bryst · Stang')).toMatchObject({ ...typography.caption, color: colors.textMuted });
+      expect(textStyle('Bryst · Stang')).toMatchObject({ ...drawn(typography.caption), color: colors.textMuted });
     },
   );
 

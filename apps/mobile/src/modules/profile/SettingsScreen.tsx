@@ -4,7 +4,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { storedLanguageChoice } from '@/i18n';
 import { navPressProps, safeBack } from '@/lib/navigation';
@@ -17,7 +17,7 @@ import {
 } from '@/lib/preferences';
 import { log } from '@/lib/log';
 import { ACCENT_SWATCHES, radius, spacing, useTheme } from '@/lib/theme';
-import { choose, confirm, DismissKeyboard, PRESSED, ScreenSafeArea, SegmentedControl, showToast } from '@/lib/ui';
+import { choose, confirm, DismissKeyboard, PRESSED, ScreenSafeArea, SegmentedControl, showToast, Text } from '@/lib/ui';
 import { WEIGHT_UNITS, type WeightUnit } from '@/lib/weight';
 import { AUTH_ERRORS, signOut, useAuth } from '@/modules/auth';
 import { workoutsToCsv } from '@/modules/hevyImport';

@@ -326,7 +326,9 @@ Types: Db, AppDb
 - `authRefreshGuard.ts` Wraps fetch so a token renewal that did not reach Supabase Auth counts as «no network» (#245).
 - `crashReporting.ts` —
 - `deps.ts` —
+- `fonts.ts` Archivo (SIL OFL 1.1, see assets/fonts): one file per weight, so both platforms draw the real weights.
 - `importedIds.ts` —
+- `isobars.ts` The pressure map behind the screens: where the lines run, as SVG paths.
 - `log.ts` The one logger.
 - `monthGrid.ts` Local calendar days: a month as Monday-first cells, and a stable key per day.
 - `navigation.ts` —
@@ -354,7 +356,10 @@ Types: Db, AppDb
 - `ui/SegmentedControl.tsx` —
 - `ui/ShakeView.tsx` A view that shakes sideways each time `shakeKey` changes: invalid input or a failed save (#39).
 - `ui/Sheet.tsx` The one bottom sheet: the backdrop fades and the panel slides up, and back down when it is closed (#214).
+- `ui/TabMenu.tsx` The menu at the bottom: a filled marker glides to the open tab.
+- `ui/Text.tsx` React Native's `Text` and `TextInput` in the app's font.
 - `ui/Toast.tsx` Non-blocking toast banner shown on both iOS and Android, including over modals (#301).
+- `ui/WeatherMap.tsx` The pressure map behind a screen.
 - `ui/index.ts` —
 - `ui/motion.ts` The app's animation values (#214): fast, normal and one spring.
 - `ui/safeArea.tsx` Safe-area helpers that work inside React Native Modals on iOS and in tests without a root provider.

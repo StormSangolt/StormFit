@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import { ExerciseArtwork } from '@/modules/exercises';
-import { PressableScale, PRESSED, ScreenSafeArea } from '@/lib/ui';
+import { PressableScale, PRESSED, ScreenSafeArea, Text } from '@/lib/ui';
 
 import type { RoutineView } from './routineStorage';
 import { TemplateBadge } from './TemplateBadge';
@@ -101,8 +101,6 @@ const createStyles = (colors: ThemeColors) =>
       padding: spacing.card,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       gap: 8,
     },
     name: { fontSize: 15, fontWeight: '700', color: colors.text },

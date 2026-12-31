@@ -2,12 +2,12 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
 import { type ThemeColors, useTheme } from '@/lib/theme';
-import { PressableScale, useDragRelease } from '@/lib/ui';
+import { PressableScale, useDragRelease, Text } from '@/lib/ui';
 
 import { confirmDiscardWorkout } from './confirmDiscard';
 import { ElapsedClock } from './ElapsedClock';

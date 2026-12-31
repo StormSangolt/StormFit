@@ -2,12 +2,12 @@
 import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, PressableScale, PRESSED, ScreenSafeArea } from '@/lib/ui';
+import { confirm, PressableScale, PRESSED, ScreenSafeArea, Text } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -238,8 +238,6 @@ function createStyles(colors: ThemeColors) {
       padding: spacing.card,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       gap: 8,
     },
     title: { fontSize: 22, fontWeight: '700', color: colors.text },

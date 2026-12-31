@@ -1,11 +1,11 @@
 /** Picker for the stats period: preset periods or a custom date range. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
+import { PressableScale, Sheet, useSheetInsets, Text } from '@/lib/ui';
 
 import { DayCalendar } from './DayCalendar';
 import { SmoothHeight } from './SmoothHeight';
@@ -292,8 +292,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
       borderRadius: radius.pill,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     buttonPressed: { backgroundColor: colors.surfaceMuted },
     buttonText: { fontSize: 14, fontWeight: '600', color: colors.text },

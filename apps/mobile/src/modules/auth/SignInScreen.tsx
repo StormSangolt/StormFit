@@ -1,12 +1,12 @@
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, type TextInputProps, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { safePush } from '@/lib/navigation';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { Button, DismissKeyboard, ShakeView } from '@/lib/ui';
+import { Button, DismissKeyboard, ShakeView, Text, TextInput } from '@/lib/ui';
 import { type AuthResult, resendSignUpCode, signIn, signUp, verifySignUpCode } from './actions';
 import { AUTH_ERRORS } from './errors';
 import {
@@ -335,8 +335,6 @@ const createStyles = (colors: ThemeColors) =>
     padding: spacing.card,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 12,
   },
   input: {

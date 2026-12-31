@@ -1,8 +1,8 @@
 /** The calendar's title row with arrows to the previous and next month or year. */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
-import { PRESSED } from '@/lib/ui';
+import { PRESSED, Text } from '@/lib/ui';
 
 interface ArrowProps {
   testID: string;

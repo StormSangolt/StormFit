@@ -1,11 +1,11 @@
 /** Card for one finished workout in the history list, with its sync status. */
 import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { confirm, PressableScale, PRESSED } from '@/lib/ui';
+import { confirm, PressableScale, PRESSED, Text } from '@/lib/ui';
 import { kgToDisplayVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 

@@ -2,11 +2,22 @@
 import { SymbolView } from 'expo-symbols';
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { radius, spacing, type ThemeColors, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { AppModal, Button, Chip, ClearableTextInput, DismissKeyboard, ListRow, ModalSafeArea, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
+import {
+  AppModal,
+  Button,
+  Chip,
+  ClearableTextInput,
+  DismissKeyboard,
+  ListRow,
+  ModalSafeArea,
+  ScreenHeader,
+  ScreenSafeArea,
+  Text,
+} from '@/lib/ui';
 
 import { CreateExerciseForm } from './CreateExerciseForm';
 import type { CreateExerciseDeps } from './customExerciseStorage';

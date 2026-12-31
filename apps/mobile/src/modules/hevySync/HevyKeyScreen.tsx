@@ -4,11 +4,11 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { radius, spacing, typography, useTheme } from '@/lib/theme';
-import { Button, confirm, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
+import { Button, confirm, ScreenHeader, ScreenSafeArea, Text, TextInput } from '@/lib/ui';
 
 import { HEVY_SYNC_ERRORS } from './errors';
 import type { HevyStatus } from './hevyStatus';

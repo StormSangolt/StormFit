@@ -1,10 +1,10 @@
 /** The «⋯» menu of one exercise in the active workout: replace it, swap it with the next when it is busy (#171), or delete it (#205). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { type CloseSheet, PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
+import { type CloseSheet, PRESSED, Sheet, useSheetInsets, Text } from '@/lib/ui';
 
 interface Props {
   exerciseName: string;

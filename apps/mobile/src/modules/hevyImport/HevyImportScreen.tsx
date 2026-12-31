@@ -1,12 +1,12 @@
 /** Import screen for Hevy workout and body-measurement CSV exports. */
 import { type RefObject, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { attempt, ok, type Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 import type { RepositoryDeps } from '@/modules/workout';
-import { ConfirmDialog, PressableScale, ScreenSafeArea, ShakeView } from '@/lib/ui';
+import { ConfirmDialog, PressableScale, ScreenSafeArea, ShakeView, Text } from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 
 import { HEVY_IMPORT_ERRORS } from './errors';
@@ -347,8 +347,6 @@ const createStyles = (colors: ThemeColors) =>
     padding: spacing.card,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 12,
   },
   body: { color: colors.text, lineHeight: 21 },

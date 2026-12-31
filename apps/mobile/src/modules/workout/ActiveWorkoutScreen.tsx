@@ -1,14 +1,14 @@
 /** The active workout screen: exercises, set rows, rest timer, notes, reorder and finish. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { SetKind, Visibility } from '@/db/schema';
 import { PUSH_COOLDOWN_MS } from '@/lib/navigation';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS, PRESSED, ScreenSafeArea } from '@/lib/ui';
+import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS, PRESSED, ScreenSafeArea, Text } from '@/lib/ui';
 
 import { ActiveWorkoutHeader } from './ActiveWorkoutHeader';
 import { applySetChange } from './applySetChange';

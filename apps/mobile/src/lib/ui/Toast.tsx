@@ -1,6 +1,6 @@
 /** Non-blocking toast banner shown on both iOS and Android, including over modals (#301). */
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { FullWindowOverlay } from 'react-native-screens';
 
@@ -8,6 +8,7 @@ import { radius, spacing, useTheme } from '@/lib/theme';
 
 import { LIST_ENTERING, LIST_EXITING } from './motion';
 import { useSafeInsets } from './safeArea';
+import { Text } from './Text';
 
 /** How long a toast stays on screen before disappearing on its own. */
 export const TOAST_DURATION_MS = 3500;

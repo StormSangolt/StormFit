@@ -2,9 +2,10 @@
 import { SymbolView } from 'expo-symbols';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 
 import { applyKey, type KeypadKey } from './keypad';
 
@@ -196,8 +197,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 6,
       borderRadius: radius.sm,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     dismissText: {
       fontSize: 14,
@@ -213,8 +212,6 @@ const createStyles = (colors: ThemeColors) =>
       minHeight: MIN_KEY_HEIGHT,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       alignItems: 'center',
       justifyContent: 'center',
     },

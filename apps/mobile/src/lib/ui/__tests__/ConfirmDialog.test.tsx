@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { resolveTheme } from '@/lib/theme';
 import { choose, confirm, ConfirmDialog, ConfirmDialogHost } from '@/lib/ui';
 
 describe('ConfirmDialog (#322)', () => {
@@ -138,7 +139,7 @@ describe('ConfirmDialog (#322)', () => {
       expect(style.minHeight).toBeGreaterThanOrEqual(48);
       expect(style.flex).toBe(1);
     }
-    expect(danger.backgroundColor).toBe('#B42318');
+    expect(danger.backgroundColor).toBe(resolveTheme('light', null, 'blue').colors.danger);
     expect(cancel.backgroundColor).not.toBe(danger.backgroundColor);
   });
 });

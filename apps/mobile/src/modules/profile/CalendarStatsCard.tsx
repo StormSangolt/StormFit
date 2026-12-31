@@ -1,7 +1,8 @@
 /** The four stat tiles under the calendar. */
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { radius, spacing, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 
 export interface CalendarStat {
   value: string;

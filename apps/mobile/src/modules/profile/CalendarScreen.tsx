@@ -2,7 +2,7 @@
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { attempt } from '@/lib/result';
@@ -10,7 +10,7 @@ import { notify } from '@/lib/ErrorView';
 import { safeBack, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { PRESSED, ScreenSafeArea, SegmentedControl, useMonthPager } from '@/lib/ui';
+import { PRESSED, ScreenSafeArea, SegmentedControl, useMonthPager, Text } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { formatVolume } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';

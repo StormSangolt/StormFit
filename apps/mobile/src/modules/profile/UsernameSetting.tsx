@@ -1,12 +1,12 @@
 /** Settings → Account (#255): the user's username, or a field to choose one for accounts made before sign-up asked. */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
-import { Button } from '@/lib/ui';
+import { Button, Text } from '@/lib/ui';
 import { loadUsername } from '@/modules/auth';
 
 import { UsernameForm, useUsernameMessage } from './UsernameForm';

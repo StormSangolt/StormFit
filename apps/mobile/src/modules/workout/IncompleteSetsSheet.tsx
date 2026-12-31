@@ -3,13 +3,24 @@ import { BlurView } from 'expo-blur';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
 import { isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { type CloseSheet, DismissKeyboard, LIST_EXITING, LIST_LAYOUT, PressableScale, PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
+import {
+  type CloseSheet,
+  DismissKeyboard,
+  LIST_EXITING,
+  LIST_LAYOUT,
+  PressableScale,
+  PRESSED,
+  Sheet,
+  useSheetInsets,
+  Text,
+  type TextInput,
+} from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import { KeypadPanel } from './KeypadPanel';

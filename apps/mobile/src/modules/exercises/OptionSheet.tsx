@@ -1,9 +1,9 @@
 /** Bottom sheet with a list to choose one from: the filters, and the rarer things an exercise can log (#225). */
 import { SymbolView } from 'expo-symbols';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button, ListRow, Sheet, useSheetInsets } from '@/lib/ui';
+import { Button, ListRow, Sheet, useSheetInsets, Text } from '@/lib/ui';
 
 interface Props<K extends string> {
   title: string;

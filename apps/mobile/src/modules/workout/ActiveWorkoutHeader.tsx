@@ -1,11 +1,11 @@
 /** Top of the active workout: minimize, elapsed time, «Fullfør» and the live volume and set count. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { PressableScale, PRESSED } from '@/lib/ui';
+import { PressableScale, PRESSED, Text } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 
 import { ElapsedClock } from './ElapsedClock';

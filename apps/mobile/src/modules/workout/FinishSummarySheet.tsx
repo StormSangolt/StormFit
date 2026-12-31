@@ -1,13 +1,22 @@
 /** Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button. */
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Visibility } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, DismissKeyboard, PressableScale, PRESSED, ShakeView, Sheet, useSheetInsets } from '@/lib/ui';
+import {
+  ClearableTextInput,
+  DismissKeyboard,
+  PressableScale,
+  PRESSED,
+  ShakeView,
+  Sheet,
+  useSheetInsets,
+  Text,
+} from '@/lib/ui';
 import { formatVolume, type WeightUnit } from '@/lib/weight';
 
 import { formatElapsed } from './format';

@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { safePush } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase';
-import { spacing, type ThemeColors, TOUCH_TARGET, useTheme } from '@/lib/theme';
-import { Button, ScreenSafeArea } from '@/lib/ui';
+import { radius, spacing, type ThemeColors, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
+import { Button, ScreenSafeArea, Text } from '@/lib/ui';
 import { useAuth } from '@/modules/auth';
 import { UsernamePrompt } from '@/modules/profile';
 import { FeedList, loadFeed } from '@/modules/social';
@@ -58,16 +58,14 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
   container: { flex: 1, padding: spacing.screen, paddingBottom: 0, gap: spacing.section, backgroundColor: colors.background },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: TOUCH_TARGET },
-  title: { color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+  title: { color: colors.text, flexShrink: 1, ...typography.hero },
   emptyCard: {
     alignItems: 'center',
     gap: 14,
     paddingHorizontal: 22,
     paddingVertical: 28,
-    borderRadius: 18,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   mark: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
   markText: { color: colors.primary, fontSize: 24 },

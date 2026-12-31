@@ -1,11 +1,11 @@
 /** «Følg» / «Slutt å følge» on a profile (#7), or withdraw a request to a private one (#8). Shows the server's answer, never a guess; a failure leaves the button as it was. */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button } from '@/lib/ui';
+import { Button, Text } from '@/lib/ui';
 
 import { errorText } from './errorText';
 import type { FollowState } from './follows';

@@ -1,11 +1,12 @@
 /** The app's button: filled for the main action, text only for the rest, in two sizes (#224). */
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
 import { radius, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
 
 import { PRESSED } from './motion';
 import { PressableScale } from './PressableScale';
+import { Text } from './Text';
 
 export interface ButtonProps {
   label: string;

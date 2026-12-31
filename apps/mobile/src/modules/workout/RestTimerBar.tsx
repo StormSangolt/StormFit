@@ -1,10 +1,10 @@
 /** Bar with the running rest countdown and buttons to adjust or skip it. */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { type ThemeColors, useTheme } from '@/lib/theme';
-import { PRESSED } from '@/lib/ui';
+import { PRESSED, Text } from '@/lib/ui';
 
 import { formatElapsed } from './format';
 import type { RestTimer } from './restTimer';

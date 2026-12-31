@@ -1,11 +1,12 @@
 /** App-styled confirmation dialog, and the imperative `confirm()` / `choose()` that open it. */
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
 import { AppModal } from './AppModal';
 import { PRESSED } from './motion';
+import { Text } from './Text';
 
 export interface ConfirmOptions {
   title: string;
@@ -195,8 +196,6 @@ const createStyles = (colors: ThemeColors) =>
       gap: 10,
       borderRadius: radius.xl,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     title: {
       fontSize: 18,

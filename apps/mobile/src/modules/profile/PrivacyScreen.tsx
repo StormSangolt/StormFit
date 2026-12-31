@@ -1,10 +1,10 @@
 /** The privacy statement (#36), opened from Settings and from the sign-in screen, so it must work without a session. */
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { safeBack } from '@/lib/navigation';
 import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
+import { Button, ScreenHeader, ScreenSafeArea, Text } from '@/lib/ui';
 
 const SECTIONS = ['who', 'stored', 'why', 'where', 'access', 'hevy', 'crash', 'updates', 'export', 'delete', 'keep', 'rights'] as const;
 

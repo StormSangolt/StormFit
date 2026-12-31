@@ -2,13 +2,13 @@
 import type { CompletedExercise, CompletedSet } from '@stormfit/contracts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { isAssisted, setNumbers } from '@/lib/setRules';
 import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button, EmptyState, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
+import { Button, EmptyState, ScreenHeader, ScreenSafeArea, Text } from '@/lib/ui';
 import { formatPreviousSet, setFieldsFor } from '@/modules/workout';
 
 import { SOCIAL_ERRORS } from './errors';

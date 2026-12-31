@@ -1,13 +1,24 @@
 /** Editor for creating or changing a workout routine, with unsaved-change confirmation on both platforms. */
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, FlatList, Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { AppDb } from '@/db';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { AppModal, ClearableTextInput, ConfirmDialog, DismissKeyboard, ModalSafeArea, PressableScale, PRESSED, ScreenSafeArea, ShakeView } from '@/lib/ui';
+import {
+  AppModal,
+  ClearableTextInput,
+  ConfirmDialog,
+  DismissKeyboard,
+  ModalSafeArea,
+  PressableScale,
+  PRESSED,
+  ScreenSafeArea,
+  ShakeView,
+  Text,
+} from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { ExerciseArtwork, ExerciseDetailScreen, ExercisePickerList, ExercisePickerScreen, getExerciseListItem } from '@/modules/exercises';
 import {
@@ -492,7 +503,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     error: { marginHorizontal: spacing.screen, marginTop: 8, color: colors.danger },
     list: { padding: spacing.screen, paddingTop: 12, gap: 8 },
-    row: { gap: 6, padding: 10, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    row: { gap: 6, padding: 10, borderRadius: radius.md, backgroundColor: colors.surface },
     rowLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     goal: { paddingLeft: 40 },
     move: { width: 34, height: 34, borderRadius: radius.sm, backgroundColor: colors.neutral, alignItems: 'center', justifyContent: 'center' },

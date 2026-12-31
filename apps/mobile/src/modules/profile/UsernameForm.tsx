@@ -1,11 +1,11 @@
 /** The field for choosing a username, in Settings (#255) and on Home for someone who has none (#358). */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 import { radius, useTheme } from '@/lib/theme';
-import { Button } from '@/lib/ui';
+import { Button, Text, TextInput } from '@/lib/ui';
 import { AUTH_ERRORS, chooseUsername, USERNAME_MAX_LENGTH } from '@/modules/auth';
 
 export function useUsernameMessage() {

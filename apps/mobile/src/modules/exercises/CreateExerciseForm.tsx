@@ -3,14 +3,24 @@ import { randomUUID } from 'expo-crypto';
 import { SymbolView } from 'expo-symbols';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import type { ExerciseType } from '@/db/schema';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, typography, useTheme } from '@/lib/theme';
-import { Button, ConfirmDialog, DismissKeyboard, ListRow, MODAL_CLOSE_MS, PRESSED, ScreenHeader } from '@/lib/ui';
+import {
+  Button,
+  ConfirmDialog,
+  DismissKeyboard,
+  ListRow,
+  MODAL_CLOSE_MS,
+  PRESSED,
+  ScreenHeader,
+  Text,
+  TextInput,
+} from '@/lib/ui';
 
 import {
   CUSTOM_EXERCISE_NAME_MAX,

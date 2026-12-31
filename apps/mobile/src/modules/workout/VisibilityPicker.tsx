@@ -1,10 +1,10 @@
 /** Who can see a workout (#12): the user's followers or only the user. */
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Visibility } from '@/db/schema';
 import { useTheme } from '@/lib/theme';
-import { SegmentedControl } from '@/lib/ui';
+import { SegmentedControl, Text } from '@/lib/ui';
 
 interface Props {
   value: Visibility;

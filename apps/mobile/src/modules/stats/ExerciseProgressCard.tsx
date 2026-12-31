@@ -160,8 +160,6 @@ const createStyles = (colors: ThemeColors) =>
       padding: spacing.card,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       gap: 14,
     },
     segment: {

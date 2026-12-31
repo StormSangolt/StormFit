@@ -2,12 +2,12 @@
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { type ThemeColors, useTheme } from '@/lib/theme';
-import { FAST_MS, NORMAL_MS } from '@/lib/ui';
+import { FAST_MS, NORMAL_MS, Text } from '@/lib/ui';
 
 import { dragScrollBounds, dragScrollSpeed, dropIndex, moveItem, planDrop, rowOffset } from './reorder';
 
@@ -334,8 +334,6 @@ const createStyles = (colors: ThemeColors) =>
     height: ROW_HEIGHT,
     borderRadius: ROW_HEIGHT / 2,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,

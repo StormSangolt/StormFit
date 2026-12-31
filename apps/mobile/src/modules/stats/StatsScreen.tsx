@@ -1,13 +1,13 @@
 /** Stats overview screen: one row per logged exercise with its best value (heaviest set, reps, time or least help) and best estimated 1RM; search, sort and muscle filter; tapping opens that exercise. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, EmptyState, NORMAL_MS, ScreenSafeArea, SegmentedControl } from '@/lib/ui';
+import { ClearableTextInput, EmptyState, NORMAL_MS, ScreenSafeArea, SegmentedControl, Text } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
@@ -630,8 +630,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 14,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     rowPressed: { backgroundColor: colors.surfaceMuted },
     name: { fontSize: 15, fontWeight: '700', color: colors.text },
@@ -643,8 +641,6 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 4,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     sections: { gap: 12, marginBottom: 8 },
     heatmapSection: { gap: 10 },
@@ -657,8 +653,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 11,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       color: colors.text,
       fontSize: 16,
     },
@@ -668,8 +662,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
       borderRadius: radius.pill,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       justifyContent: 'center',
       alignItems: 'center',
     },

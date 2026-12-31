@@ -1,9 +1,10 @@
 /** Card with the muscle map colored by how many sets each muscle got. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 import { MuscleMap, type MuscleGroup } from '@/modules/exercises';
 
 export type MuscleHeatmapLevels = Readonly<Record<string, 0 | 1 | 2 | 3 | 4>>;
@@ -59,8 +60,6 @@ const createStyles = (colors: ThemeColors) =>
       padding: 14,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       gap: 10,
     },
     empty: {

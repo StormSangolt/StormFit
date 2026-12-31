@@ -1,9 +1,10 @@
 /** Line chart of one exercise's progress over a chart period, with the pure axis and period helpers it uses. */
 import { useMemo, useState } from 'react';
-import { type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Polyline, Stop } from 'react-native-svg';
 
 import { type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 
 const HEIGHT = 180;
 /** Room inside the plot so the dots at the edges are not cut off. */

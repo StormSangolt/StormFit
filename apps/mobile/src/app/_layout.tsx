@@ -4,15 +4,16 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { db, useLocalDbMigrations } from '@/db';
 import { initCrashReporting, wrapApp } from '@/lib/crashReporting';
+import { useAppFonts } from '@/lib/fonts';
 import { ErrorView } from '@/lib/ErrorView';
-import { ConfirmDialogHost, ToastHost } from '@/lib/ui';
+import { ConfirmDialogHost, ToastHost, Text } from '@/lib/ui';
 import { log } from '@/lib/log';
 import { PreferencesProvider } from '@/lib/preferences';
 import { APP_ERRORS } from '@/lib/result';
@@ -79,6 +80,7 @@ function RootShell() {
   const { colors, scheme } = useTheme();
   const migrations = useLocalDbMigrations();
   const library = useExerciseLibrarySeed(db, migrations.success);
+  const fontsReady = useAppFonts();
   const error = migrations.error ?? library.error;
   useEffect(() => {
     if (!error) return;
@@ -96,7 +98,7 @@ function RootShell() {
         <Text style={[styles.errorText, { color: colors.text }]}>{t('error.localDb', { message: error.message })}</Text>
       </Centered>
     );
-  } else if (!library.ready) {
+  } else if (!library.ready || !fontsReady) {
     content = <Centered><ActivityIndicator color={colors.primary} /></Centered>;
   } else {
     content = (

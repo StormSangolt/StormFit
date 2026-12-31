@@ -1,8 +1,9 @@
-import { Tabs } from 'expo-router';
-import { BottomTabBar } from 'expo-router/tabs';
+import { Tabs, useIsFocused, usePathname } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { db } from '@/db';
 import { useDbQuery } from '@/db/useDbQuery';
@@ -10,13 +11,17 @@ import { attempt } from '@/lib/result';
 import { ErrorView, notify } from '@/lib/ErrorView';
 import { safePush } from '@/lib/navigation';
 import { OFFLINE_MODE, OFFLINE_USER_ID } from '@/lib/offlineMode';
+import { windFor } from '@/lib/isobars';
 import { repositoryDeps } from '@/lib/repositoryDeps';
 import { appRestTimer } from '@/wiring/appRestTimer';
 import { useClearRejectedValues } from '@/wiring/clearRejectedValues';
 import { tryMoveStarterExercises, useMoveStarterExercises } from '@/wiring/moveStarterExercises';
 import { supabase, supabaseRetryAfter } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import { SharedWeatherContext, TabMenu, WeatherMap } from '@/lib/ui';
+import { useToday } from '@/lib/useToday';
 import { useAuth } from '@/modules/auth';
+import { loadWeekSummary, localDateKey } from '@/modules/profile';
 import { refreshExerciseLibrary } from '@/modules/exercises';
 import { supabaseRemote, useAdoptLocalUser, useOutboxSync } from '@/modules/sync';
 import {
@@ -39,10 +44,18 @@ const fetchLibraryBeforePull = async (force: boolean) => {
 };
 // The resume bubble only depends on whether an active workout exists, not on set edits inside it.
 const ACTIVE_WORKOUT_TABLES = ['workouts'] as const;
+const TAB_PATHS = ['/', '/workout', '/profile'];
 
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const focused = useIsFocused();
+  const pathname = usePathname();
+  const [openTab, setOpenTab] = useState(0);
+  // Another screen on top of the tabs leaves the map where it was.
+  const tab = TAB_PATHS.indexOf(pathname);
+  if (tab >= 0 && tab !== openTab) setOpenTab(tab);
   const userId = useAuth().session?.user.id;
   useMoveStarterExercises(db, userId, OFFLINE_USER_ID);
   useClearRejectedValues(repositoryDeps, userId, OFFLINE_USER_ID);
@@ -54,6 +67,14 @@ export default function TabsLayout() {
   const activeSince = useDbQuery(
     () => (adoption.ready && userId ? getActiveWorkoutStart(db, userId) : null),
     [adoption.ready, userId],
+    ACTIVE_WORKOUT_TABLES,
+  );
+
+  // The more trainings this week, the tighter the map behind the tabs.
+  const today = useToday();
+  const workouts = useDbQuery(
+    () => (userId ? loadWeekSummary(db, userId, today).workoutCount : 0),
+    [userId, localDateKey(today)],
     ACTIVE_WORKOUT_TABLES,
   );
 
@@ -71,17 +92,17 @@ export default function TabsLayout() {
   };
 
   return (
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
+    <WeatherMap wind={windFor(workouts)} place={openTab - 1} drifting={focused} opacity={1} />
+    <SharedWeatherContext.Provider value>
     <Tabs
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: [styles.tabBar, { backgroundColor: colors.surface, borderTopColor: colors.border }],
-        tabBarLabelStyle: styles.tabLabel,
+        sceneStyle: styles.seeThrough,
+        animation: reducedMotion ? 'none' : 'shift',
       }}
       tabBar={(props) => (
-        <View style={{ backgroundColor: colors.background }}>
+        <View>
           {activeSince && (
             <ResumeBubble
               startedAt={activeSince}
@@ -90,7 +111,7 @@ export default function TabsLayout() {
               onDiscard={discardActive}
             />
           )}
-          <BottomTabBar {...props} />
+          <TabMenu {...props} />
         </View>
       )}
     >
@@ -134,10 +155,12 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    </SharedWeatherContext.Provider>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabBar: { borderTopWidth: 1 },
-  tabLabel: { fontWeight: '600' },
+  flex: { flex: 1, overflow: 'hidden' },
+  seeThrough: { backgroundColor: 'transparent' },
 });

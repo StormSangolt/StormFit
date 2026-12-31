@@ -1,11 +1,11 @@
 /** «Følgeforespørsler» (#8): who asks to follow the user, with accept and decline. An answered row stays, so nothing moves under the finger. */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { Button, EmptyState, PRESSED, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
+import { Button, EmptyState, PRESSED, ScreenHeader, ScreenSafeArea, Text } from '@/lib/ui';
 
 import { errorText } from './errorText';
 import type { FollowState } from './follows';

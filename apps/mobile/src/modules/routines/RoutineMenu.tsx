@@ -1,10 +1,10 @@
 /** The «⋯» menu of one routine card: edit or delete it (#76). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { type CloseSheet, PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
+import { type CloseSheet, PRESSED, Sheet, useSheetInsets, Text } from '@/lib/ui';
 
 interface Props {
   routineName: string;

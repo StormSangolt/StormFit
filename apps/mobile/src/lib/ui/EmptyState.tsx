@@ -1,10 +1,11 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
 
 import { PressableScale } from './PressableScale';
+import { Text } from './Text';
 
 export interface EmptyStateProps {
   icon: SymbolViewProps['name'];
@@ -57,8 +58,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: spacing.card,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       alignItems: 'center',
       gap: spacing.compact,
     },

@@ -1,14 +1,14 @@
 /** The highlights under the result of a workout import, with shortcuts to make routines (#177). */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { attempt, ok } from '@/lib/result';
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { PRESSED } from '@/lib/ui';
+import { PRESSED, Text } from '@/lib/ui';
 import { formatVolume, kgToDisplayWeight } from '@/lib/weight';
 import { isRoutineNameTaken, listRoutines } from '@/modules/routines';
 import type { LatestRecord } from '@/modules/stats';

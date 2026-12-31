@@ -1,10 +1,11 @@
 /** Records card on the exercise page: best set, estimated 1RM, best set volume and best session volume. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 
 import type { ExerciseRecordsSummary } from './exerciseRecords';
@@ -86,8 +87,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: spacing.card,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     label: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
     value: { fontSize: 17, fontWeight: '700', color: colors.text },

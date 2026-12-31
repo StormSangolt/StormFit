@@ -69,6 +69,10 @@ function sequentialIds(): () => string {
   return () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 }
 
+/** The month pager's gesture. The month/year/more control above it slides too, and starts after 6 px. */
+const pagerConfig = (pan: jest.Mock) =>
+  pan.mock.calls.map(([config]) => config).filter((config) => config.activeOffsetX?.[1] !== 6).at(-1);
+
 describe('Workout calendar (#119)', () => {
   let db: AppDb;
   let clock: Date;
@@ -295,7 +299,7 @@ describe('Workout calendar (#119)', () => {
     type UpdateCallback = Extract<PanCfg['onUpdate'], (...args: never[]) => unknown>;
     type UpdateEvent = Parameters<UpdateCallback>[0];
     type DeactivateEvent = Parameters<NonNullable<PanCfg['onDeactivate']>>[0];
-    const getPanConfig = (): PanCfg => panMock.mock.calls[panMock.mock.calls.length - 1]![0] as PanCfg;
+    const getPanConfig = (): PanCfg => pagerConfig(panMock) as PanCfg;
     const fireUpdate = (translationX: number) => {
       const onUpdate = getPanConfig().onUpdate;
       if (typeof onUpdate === 'function') onUpdate({ translationX } as UpdateEvent);
@@ -372,7 +376,7 @@ describe('Workout calendar (#119)', () => {
         nativeEvent: { layout: { width: 320, height: 260 } },
       });
     });
-    const config = () => panMock.mock.calls[panMock.mock.calls.length - 1]![0];
+    const config = () => pagerConfig(panMock);
     return {
       release: (translationX: number, velocityX = 0, canceled = false) =>
         config().onDeactivate({ translationX, velocityX, canceled }),

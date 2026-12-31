@@ -1,8 +1,9 @@
 /** The app's top bar: one action on each side and the screen's name in the middle (#224). */
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { spacing, typography, useTheme } from '@/lib/theme';
+import { Text } from './Text';
 
 export interface ScreenHeaderProps {
   title: string;
@@ -16,7 +17,7 @@ export function ScreenHeader({ title, left, right }: ScreenHeaderProps) {
   const { colors } = useTheme();
 
   return (
-    <View style={[styles.header, { backgroundColor: colors.surface }]}>
+    <View style={styles.header}>
       <View style={styles.left}>{left}</View>
       <Text accessibilityRole="header" numberOfLines={1} style={[typography.heading, styles.title, { color: colors.text }]}>
         {title}

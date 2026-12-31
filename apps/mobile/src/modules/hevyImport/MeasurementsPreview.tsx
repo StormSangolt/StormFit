@@ -1,9 +1,10 @@
 /** What a Hevy measurements file will add (or did add), with what is left out. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 
 import type { MeasurementsPlan } from './importMeasurements';
 

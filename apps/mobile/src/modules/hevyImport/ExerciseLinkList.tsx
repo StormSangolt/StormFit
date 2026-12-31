@@ -1,10 +1,11 @@
 /** The exercises of a Hevy file that the library does not have, each with a search to choose what it is. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { radius, spacing, useTheme } from '@/lib/theme';
+import { Text, TextInput } from '@/lib/ui';
 import { searchExercises } from '@/modules/exercises';
 
 import { linkableExercises } from './plan';

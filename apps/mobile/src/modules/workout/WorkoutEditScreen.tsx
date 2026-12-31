@@ -2,14 +2,24 @@
 import { SymbolView } from 'expo-symbols';
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { ok, type Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, confirm, DismissKeyboard, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PRESSED, ScreenSafeArea } from '@/lib/ui';
+import {
+  ClearableTextInput,
+  confirm,
+  DismissKeyboard,
+  LIST_ENTERING,
+  LIST_EXITING,
+  LIST_LAYOUT,
+  PRESSED,
+  ScreenSafeArea,
+  Text,
+} from '@/lib/ui';
 import type { GuardedCancel } from '@/lib/useLeaveGuard';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -351,7 +361,7 @@ function createStyles(colors: ThemeColors) {
     saveDisabled: { color: colors.textMuted, opacity: 0.6 },
     headerTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', color: colors.text },
     list: { padding: spacing.screen, gap: 12 },
-    card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface },
     cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     exerciseName: { fontSize: 17, fontWeight: '700', color: colors.text },
     remove: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

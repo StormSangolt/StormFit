@@ -1,11 +1,11 @@
 /** Settings → Account (#8): the switch for a private profile. Shows what the server stored, never a guess. */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { useTheme } from '@/lib/theme';
-import { Button } from '@/lib/ui';
+import { Button, Text } from '@/lib/ui';
 
 import { SOCIAL_ERRORS } from './errors';
 

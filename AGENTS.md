@@ -45,7 +45,7 @@ Offline-first workout tracker (Hevy-like), npm workspaces:
 - Given/When/Then, one test per acceptance criterion, named after it. Bug fixes get a regression test when practical.
 
 ## UI choices (do not change without an explicit OK)
-Blue theme (not indigo); compact, calm UI. History only on Profile. Notes follow the exercise; rest time is per user and exercise. iOS and Android are equal: every change must work on both, from one codebase. Google and email/password sign-in, no Apple.
+Weather look: the accent paints the whole screen in one tone (blue is the standard, not indigo), Archivo font, pressure map behind the screens, no outlines on cards; compact, calm UI. History only on Profile. Notes follow the exercise; rest time is per user and exercise. iOS and Android are equal: every change must work on both, from one codebase. Google and email/password sign-in, no Apple.
 
 ## PRs and merging
 - No AI attribution (Co-Authored-By, «Generated with», session links) in commits, PRs or issues. Commits and PRs are authored by the user.

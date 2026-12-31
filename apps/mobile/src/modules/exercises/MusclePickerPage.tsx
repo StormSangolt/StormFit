@@ -1,11 +1,11 @@
 /** Full page for choosing the main or secondary muscles of an exercise: a body map, and the names of one body part at a time (#225). */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { radius, spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { AppModal, Button, ModalSafeArea, ScreenHeader } from '@/lib/ui';
+import { AppModal, Button, ModalSafeArea, ScreenHeader, Text } from '@/lib/ui';
 
 import { SECONDARY_MUSCLES_MAX } from './customExercise';
 import { MuscleMap } from './MuscleMap';

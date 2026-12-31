@@ -1,8 +1,9 @@
 /** Round picture of a user (#2): their profile picture, or the first letter of the name without one. */
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 
 import { avatarUri } from './avatar';
 import { profileName, type UserProfile } from './users';

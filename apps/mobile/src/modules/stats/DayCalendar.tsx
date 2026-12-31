@@ -1,14 +1,14 @@
 /** Calendar for choosing one day: dots on days with a workout, and a month overview behind the title (#109). */
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
 import { buildMonthGrid, localDateKey, monthWeeks } from '@/lib/monthGrid';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { useMonthPager } from '@/lib/ui';
+import { useMonthPager, Text } from '@/lib/ui';
 
 import { useCrossFade } from './useCrossFade';
 

@@ -1,9 +1,10 @@
 /** Small «Ferdiglaget» mark on a routine copied from a ready-made program (#75). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 
 export function TemplateBadge() {
   const { t } = useTranslation('routines');

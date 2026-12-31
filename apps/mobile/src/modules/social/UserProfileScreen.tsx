@@ -2,11 +2,11 @@
 import { SymbolView } from 'expo-symbols';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button, EmptyState, ScreenHeader, ScreenSafeArea, SegmentedControl } from '@/lib/ui';
+import { Button, EmptyState, ScreenHeader, ScreenSafeArea, SegmentedControl, Text } from '@/lib/ui';
 
 import { SOCIAL_ERRORS } from './errors';
 import { errorText } from './errorText';
