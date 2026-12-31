@@ -125,7 +125,7 @@ describe('exercise page entry points (#33)', () => {
     const name = screen.getByText('Bench Press (Barbell)');
     expect(name.props.numberOfLines).toBeUndefined();
     expect(name.props.adjustsFontSizeToFit).toBeUndefined();
-    // Nothing shares the name's line: the artwork is in the row below.
+    // The artwork is its own control beside the name.
     expect(within(screen.getByTestId('exercise-name-we1')).queryByTestId('exercise-artwork-we1')).toBeNull();
   });
 
@@ -230,8 +230,8 @@ describe('exercise page entry points (#33)', () => {
 
     expect(screen.queryByTestId('exercise-body-we1')).toBeNull();
     expect(onOpenExercise).not.toHaveBeenCalled();
-    // The drag handle is still its own control next to the name.
-    expect(screen.getByLabelText('Hold inne og dra for å flytte')).toBeTruthy();
+    // The name is still what you hold to drag.
+    expect(screen.getByAccessibilityHint('Hold inne og dra for å flytte')).toBeTruthy();
   });
 
   test('Given a finished workout with bench press, when I tap the exercise name, then the exercise page opens for bench press', async () => {

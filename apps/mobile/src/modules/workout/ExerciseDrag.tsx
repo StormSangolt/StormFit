@@ -2,7 +2,7 @@
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -227,8 +227,15 @@ export function useExerciseDrag(items: DragItem[], onMove: (id: string, toIndex:
 
 export type ExerciseDrag = ReturnType<typeof useExerciseDrag>;
 
-/** The grab handle on an exercise card. Hold it, then drag. */
-export function DragHandle({ drag, index, children }: { drag: ExerciseDrag; index: number; children: ReactNode }) {
+interface DragHandleProps {
+  drag: ExerciseDrag;
+  index: number;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** What you hold to drag an exercise: a grab handle, or the name and artwork in the active workout. */
+export function DragHandle({ drag, index, children, style }: DragHandleProps) {
   const handleRef = useRef<ComponentRef<typeof View>>(null);
   const handleHeight = useRef(0);
   // Pan translation includes movement before the long press activates; drag from the activation point.
@@ -245,7 +252,7 @@ export function DragHandle({ drag, index, children }: { drag: ExerciseDrag; inde
   });
   return (
     <GestureDetector gesture={pan}>
-      <View ref={handleRef} onLayout={(e) => (handleHeight.current = e.nativeEvent.layout.height)}>
+      <View ref={handleRef} style={style} onLayout={(e) => (handleHeight.current = e.nativeEvent.layout.height)}>
         {children}
       </View>
     </GestureDetector>

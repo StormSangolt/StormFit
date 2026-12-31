@@ -10,6 +10,8 @@
     "addExercises": "+ Add exercises",
     "volumeLabel": "Volume",
     "setsLabel": "Sets",
+    "liveStats_one": "{{volume}} · {{count}} set",
+    "liveStats_other": "{{volume}} · {{count}} sets",
     "collapseExercise": "Collapse sets for {{name}}",
     "openExercise": "Open the exercise page for {{name}}",
     "expandExercise": "Expand sets for {{name}}",
@@ -137,6 +139,8 @@
     "moved": "{{name}} moved down"
   },
   "reorder": {
+    "up": "Move up",
+    "down": "Move down",
     "handle": "Hold and drag to move"
   },
   "rest": {
