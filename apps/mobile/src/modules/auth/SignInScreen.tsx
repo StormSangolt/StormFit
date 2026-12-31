@@ -1,12 +1,11 @@
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, StyleSheet, type TextInputProps, View } from 'react-native';
 
 import { safePush } from '@/lib/navigation';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { Button, DismissKeyboard, ShakeView } from '@/lib/ui';
+import { Button, DismissKeyboard, ScreenSafeArea, ShakeView, Text, TextInput } from '@/lib/ui';
 import { type AuthResult, resendSignUpCode, signIn, signUp, verifySignUpCode } from './actions';
 import { AUTH_ERRORS } from './errors';
 import {
@@ -132,8 +131,19 @@ export function SignInScreen({ emailAccountsOpen = EMAIL_ACCOUNTS_OPEN }: { emai
 
   return (
     <DismissKeyboard>
-      <SafeAreaView style={styles.container}>
-        <Text style={styles.title}>{title}</Text>
+      <ScreenSafeArea style={styles.container} edges={['top', 'bottom']} wind={0.6} drifting>
+        {mode === 'start' ? (
+          <View style={styles.brand}>
+            <Text style={styles.wordmark} numberOfLines={1} adjustsFontSizeToFit>
+              StormFit
+            </Text>
+            <Text style={styles.tagline}>{t('tagline')}</Text>
+          </View>
+        ) : (
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
+        )}
         <ShakeView shakeKey={shakeKey} style={styles.card}>
           {asksCode ? (
             <>
@@ -322,7 +332,7 @@ export function SignInScreen({ emailAccountsOpen = EMAIL_ACCOUNTS_OPEN }: { emai
           onPress={() => safePush('/privacy')}
           style={styles.privacy}
         />
-      </SafeAreaView>
+      </ScreenSafeArea>
     </DismissKeyboard>
   );
 }
@@ -330,18 +340,17 @@ export function SignInScreen({ emailAccountsOpen = EMAIL_ACCOUNTS_OPEN }: { emai
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
   container: { flex: 1, padding: spacing.screen, gap: 16, justifyContent: 'center', backgroundColor: colors.background },
-  title: { fontSize: 30, fontWeight: '700', letterSpacing: -0.5, color: colors.text },
+  brand: { gap: 4, marginBottom: 8 },
+  wordmark: { fontSize: 54, fontWeight: '700', color: colors.text },
+  tagline: { fontSize: 17, lineHeight: 23, color: colors.textMuted },
+  title: { fontSize: 30, fontWeight: '700', color: colors.text },
   card: {
     padding: spacing.card,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 12,
   },
   input: {
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.md,
     backgroundColor: colors.background,
     color: colors.text,

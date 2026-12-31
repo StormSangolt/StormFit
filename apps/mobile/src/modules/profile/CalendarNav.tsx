@@ -1,8 +1,8 @@
 /** The calendar's title row with arrows to the previous and next month or year. */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
-import { PRESSED } from '@/lib/ui';
+import { PRESSED, Text } from '@/lib/ui';
 
 interface ArrowProps {
   testID: string;
@@ -58,15 +58,15 @@ export function CalendarNav({ title, titleTestID, subtitle, previous, next }: Ca
 const styles = StyleSheet.create({
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   navButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   navArrow: { fontSize: 20, fontWeight: '700', lineHeight: 22 },
   navCenter: { flex: 1, alignItems: 'center', gap: 2 },
-  navTitle: { fontSize: 15, fontWeight: '700' },
-  navSubtitle: { fontSize: 11, fontWeight: '500' },
+  navTitle: { fontSize: 20, fontWeight: '700' },
+  navSubtitle: { fontSize: 13, fontWeight: '500' },
   pressed: PRESSED,
 });

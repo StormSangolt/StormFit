@@ -6,7 +6,7 @@
   "resume": "Resume workout",
   "minimize": "Close",
   "active": {
-    "empty": "No exercises yet.",
+    "empty": "Add your first exercise and the wind picks up.",
     "addExercises": "+ Add exercises",
     "volumeLabel": "Volume",
     "setsLabel": "Sets",
@@ -15,7 +15,8 @@
     "expandExercise": "Expand sets for {{name}}",
     "removeTitle": "Delete exercise?",
     "removeMessage": "“{{name}}” and its sets are removed from the workout.",
-    "removeConfirm": "Delete"
+    "removeConfirm": "Delete",
+    "emptyTitle": "Still air"
   },
   "notes": {
     "exercisePlaceholder": "Add exercise note…"
@@ -197,5 +198,19 @@
     "label": "Who can see this workout",
     "followers": "Followers",
     "private": "Only me"
+  },
+  "share": {
+    "open": "Share a picture of the workout",
+    "title": "Share workout",
+    "look": "Light or dark",
+    "light": "Light",
+    "dark": "Dark",
+    "accent": "Color",
+    "button": "Share picture",
+    "preview": "Picture of the workout: {{summary}}",
+    "more_one": "+ {{count}} more exercise",
+    "more_other": "+ {{count}} more exercises",
+    "unavailable": "This device cannot share files.",
+    "failed": "Could not share the picture. ({{code}})"
   }
 }

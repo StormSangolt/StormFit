@@ -1,10 +1,10 @@
 /** Who did a workout and when, and its note and numbers: the same in the feed (#11) and on the opened workout (#270). */
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { PRESSED } from '@/lib/ui';
+import { PRESSED, Text } from '@/lib/ui';
 import { kgToDisplayVolume } from '@/lib/weight';
 
 import type { FeedItem } from './feed';

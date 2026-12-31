@@ -1,11 +1,11 @@
 /** List of past sessions for one exercise; tapping a row opens that workout. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { PRESSED } from '@/lib/ui';
+import { PRESSED, Text } from '@/lib/ui';
 import { kgToDisplayWeight } from '@/lib/weight';
 import { formatPreviousSet, setFieldsFor } from '@/modules/workout';
 
@@ -113,8 +113,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 14,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       gap: 4,
     },
     rowPressed: PRESSED,

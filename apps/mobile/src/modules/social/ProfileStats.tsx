@@ -1,11 +1,11 @@
 /** The numbers on the profile of someone the user follows (#271): totals, workouts per week, and each exercise with its records. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { spacing, typography, useTheme } from '@/lib/theme';
-import { MetricRow } from '@/lib/ui';
+import { MetricRow, Text } from '@/lib/ui';
 import { kgToDisplayVolume } from '@/lib/weight';
 import { TrendChart } from '@/modules/stats';
 import { formatPreviousSet } from '@/modules/workout';

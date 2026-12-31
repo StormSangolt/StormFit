@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, type PanGestureConfig, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -9,7 +9,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { PRESSED, SPRING } from '@/lib/ui';
+import { PRESSED, SPRING, Text } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import type { RepositoryDeps } from '@/modules/workout';
 
@@ -378,7 +378,7 @@ export function ProfileWeekCard({
         onPress={handleCardPress}
         style={({ pressed }) => [
           styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          { backgroundColor: colors.surface },
           pressed && styles.cardPressed,
         ]}
       >
@@ -490,7 +490,6 @@ const styles = StyleSheet.create({
   card: {
     padding: spacing.card,
     borderRadius: radius.lg,
-    borderWidth: 1,
     gap: 12,
   },
   cardPressed: PRESSED,

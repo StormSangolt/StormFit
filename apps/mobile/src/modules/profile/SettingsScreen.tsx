@@ -2,9 +2,8 @@ import { type ReactNode, useState } from 'react';
 import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { storedLanguageChoice } from '@/i18n';
 import { navPressProps, safeBack } from '@/lib/navigation';
@@ -17,7 +16,7 @@ import {
 } from '@/lib/preferences';
 import { log } from '@/lib/log';
 import { ACCENT_SWATCHES, radius, spacing, useTheme } from '@/lib/theme';
-import { choose, confirm, DismissKeyboard, PRESSED, ScreenSafeArea, SegmentedControl, showToast } from '@/lib/ui';
+import { choose, confirm, DismissKeyboard, PRESSED, ScreenHeader, ScreenSafeArea, SegmentedControl, showToast, Text } from '@/lib/ui';
 import { WEIGHT_UNITS, type WeightUnit } from '@/lib/weight';
 import { AUTH_ERRORS, signOut, useAuth } from '@/modules/auth';
 import { workoutsToCsv } from '@/modules/hevyImport';
@@ -179,32 +178,13 @@ export function SettingsScreen({
   return (
     <DismissKeyboard>
       <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-        <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.back')}
-            onPress={() => safeBack()}
-            hitSlop={10}
-            style={({ pressed }) => [
-              styles.backButton,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-              pressed && styles.pressed,
-            ]}
-          >
-            <SymbolView
-              name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-              tintColor={colors.text}
-              size={18}
-            />
-          </Pressable>
-          <Text style={[styles.title, { color: colors.text }]}>{t('settings.title')}</Text>
-        </View>
+        <ScreenHeader title={t('settings.title')} onBack={() => safeBack()} />
 
         <ScrollView contentContainerStyle={styles.content} keyboardDismissMode="on-drag">
           {/* Section 1: Appearance */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{t('settings.sections.appearance')}</Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
               <View style={styles.fieldGroup}>
                 <Text style={[styles.rowTitle, { color: colors.text }]}>{t('settings.theme.title')}</Text>
                 <SegmentedControl
@@ -261,7 +241,7 @@ export function SettingsScreen({
           {/* Section 2: Training & Language */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{t('settings.sections.training')}</Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
               <View style={styles.rowBetween}>
                 <View style={styles.rowText}>
                   <Text style={[styles.rowTitle, { color: colors.text }]}>{t('settings.unit.title')}</Text>
@@ -303,7 +283,7 @@ export function SettingsScreen({
           {/* Section 3: Data & Integrations */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{t('settings.sections.data')}</Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
               {offline ? (
                 <>
                   <Text style={[styles.rowSubtitle, { color: colors.textMuted }]}>{t('offlineMode')}</Text>
@@ -428,7 +408,7 @@ export function SettingsScreen({
           {/* Section 4: Account */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{t('settings.sections.account')}</Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
               {offline ? (
                 <Text style={[styles.rowSubtitle, { color: colors.textMuted }]}>{t('offlineMode')}</Text>
               ) : (
@@ -481,24 +461,7 @@ export function SettingsScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: spacing.screen,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
-  content: { padding: spacing.screen, gap: 18, paddingBottom: 36 },
+  content: { padding: spacing.screen, paddingTop: 8, gap: 18, paddingBottom: 36 },
   section: { gap: 8 },
   sectionTitle: {
     fontSize: 12,
@@ -510,7 +473,6 @@ const styles = StyleSheet.create({
   card: {
     padding: spacing.card,
     borderRadius: radius.lg,
-    borderWidth: 1,
     gap: 14,
   },
   fieldGroup: { gap: 8 },

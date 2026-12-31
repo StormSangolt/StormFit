@@ -10,6 +10,10 @@ import {
   SafeAreaView,
 } from 'react-native-safe-area-context';
 
+import { useTheme } from '@/lib/theme';
+
+import { SharedWeatherContext, WeatherMap } from './WeatherMap';
+
 const ZERO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /** True inside `ModalSafeArea`, where the root provider's insets are not those of the window. */
@@ -51,23 +55,37 @@ export function ModalSafeArea({ children }: { children: ReactNode }) {
 export function ScreenSafeArea({
   edges,
   style,
+  wind,
+  drifting,
   children,
 }: {
   edges: readonly ('top' | 'bottom')[];
   style?: StyleProp<ViewStyle>;
+  /** How tight the map behind the screen is, 0 to 1; not used in the tabs, which share one map. */
+  wind?: number;
+  /** Lets that map drift slowly, for a calm screen without a list. */
+  drifting?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeInsets();
   const inModal = useContext(InModalContext);
+  const shared = useContext(SharedWeatherContext);
+  const { colors } = useTheme();
+  // The tabs share one map behind them, so there the screen itself is see-through.
+  const look = shared ? [style, styles.seeThrough] : [style, styles.clipped];
+  // A list fills its screen with rows in the surface color; the map would only show in the gaps between them.
+  const isList = StyleSheet.flatten(style)?.backgroundColor === colors.surface;
+  const map = shared || isList ? null : <WeatherMap wind={wind} drifting={drifting} />;
   if (Platform.OS !== 'android' || inModal) {
     return (
-      <SafeAreaView style={style} edges={edges}>
+      <SafeAreaView style={look} edges={edges}>
+        {map}
         {children}
       </SafeAreaView>
     );
   }
   // Like SafeAreaView, the insets come on top of the padding the screen has itself.
-  const own = StyleSheet.flatten(style) ?? {};
+  const own: ViewStyle = StyleSheet.flatten(look) ?? {};
   const room = (side: 'top' | 'bottom', padding: ViewStyle['padding']) =>
     (typeof padding === 'number' ? padding : 0) + (edges.includes(side) ? insets[side] : 0);
   return (
@@ -80,7 +98,13 @@ export function ScreenSafeArea({
         },
       ]}
     >
+      {map}
       {children}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  seeThrough: { backgroundColor: 'transparent' },
+  clipped: { overflow: 'hidden' },
+});

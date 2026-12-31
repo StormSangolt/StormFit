@@ -1,11 +1,11 @@
 /** Card for one finished workout in the history list, with its sync status. */
 import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { confirm, PressableScale, PRESSED } from '@/lib/ui';
+import { confirm, PressableScale, PRESSED, Text } from '@/lib/ui';
 import { kgToDisplayVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
@@ -55,7 +55,7 @@ export function WorkoutHistoryCard({ workout: w, onDelete, onPress, syncStatus, 
       testID={`workout-card-${w.id}`}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { backgroundColor: colors.surface },
         onPress && pressed && styles.cardPressed,
       ]}
       onPress={onPress ? () => onPress(w.id) : undefined}
@@ -109,7 +109,7 @@ export function WorkoutHistoryCard({ workout: w, onDelete, onPress, syncStatus, 
 }
 
 const styles = StyleSheet.create({
-  card: { padding: spacing.card, borderRadius: radius.lg, borderWidth: 1, gap: 6 },
+  card: { padding: spacing.card, borderRadius: radius.lg, gap: 6 },
   cardPressed: PRESSED,
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   heading: { flex: 1, gap: 2 },

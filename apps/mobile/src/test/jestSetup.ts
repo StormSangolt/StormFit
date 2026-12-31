@@ -57,6 +57,7 @@ jest.mock('react-native-reanimated', () => {
       done?.(true);
       return v;
     }),
+    withRepeat: jest.fn(<T,>(v: T) => v),
     withDelay: jest.fn(<T,>(_delayMs: number, v: T) => v),
     withSequence: jest.fn(<T,>(...values: T[]) => values[values.length - 1] as T),
   };

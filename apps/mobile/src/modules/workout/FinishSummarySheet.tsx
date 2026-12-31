@@ -1,19 +1,30 @@
 /** Sheet shown before finishing: workout summary, comparison with earlier sessions and the save button. */
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Visibility } from '@/db/schema';
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, DismissKeyboard, PressableScale, PRESSED, ShakeView, Sheet, useSheetInsets } from '@/lib/ui';
+import {
+  ClearableTextInput,
+  DismissKeyboard,
+  MetricRow,
+  PressableScale,
+  PRESSED,
+  ShakeView,
+  Sheet,
+  useSheetInsets,
+  Text,
+} from '@/lib/ui';
 import { formatVolume, type WeightUnit } from '@/lib/weight';
 
 import { formatElapsed } from './format';
 import type { ExerciseComparison, FinishDetails, WorkoutComparison, WorkoutView } from './storage';
 import { summarizeWorkout } from './summary';
 import { VisibilityPicker } from './VisibilityPicker';
+import { WorkoutWind } from './WorkoutWind';
 
 interface Props {
   workout: WorkoutView;
@@ -141,24 +152,18 @@ export function FinishSummarySheet({
     >
       {(close) => (
           <DismissKeyboard style={[styles.sheetContent, { paddingBottom: typing ? 12 : Math.max(28, insets.bottom + 12) }]}>
-            <Text style={styles.title}>{t('finish.summaryTitle')}</Text>
+            <View style={styles.titleRow}>
+              <Text style={styles.title}>{t('finish.summaryTitle')}</Text>
+              {typing ? null : <WorkoutWind workingSets={summary.workingSets} />}
+            </View>
             {typing ? null : (
-              <View style={styles.statsRow}>
-                <View style={styles.statBox}>
-                  <Text style={styles.statValue}>{formatElapsed(new Date(0), new Date(summary.durationS * 1000))}</Text>
-                  <Text style={styles.statLabel}>{t('field.duration')}</Text>
-                </View>
-                <View style={styles.statBox}>
-                  <Text style={styles.statValue}>
-                    {formatVolume(summary.volumeKg, weightUnit, i18n.language)}
-                  </Text>
-                  <Text style={styles.statLabel}>{t('active.volumeLabel')}</Text>
-                </View>
-                <View style={styles.statBox}>
-                  <Text style={styles.statValue}>{summary.workingSets}</Text>
-                  <Text style={styles.statLabel}>{t('active.setsLabel')}</Text>
-                </View>
-              </View>
+              <MetricRow
+                items={[
+                  { label: t('field.duration'), value: formatElapsed(new Date(0), new Date(summary.durationS * 1000)) },
+                  { label: t('active.volumeLabel'), value: formatVolume(summary.volumeKg, weightUnit, i18n.language) },
+                  { label: t('active.setsLabel'), value: String(summary.workingSets) },
+                ]}
+              />
             )}
 
             <ScrollView
@@ -361,21 +366,8 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
   sheet: { maxHeight: '85%', paddingHorizontal: 0 },
   sheetContent: { padding: spacing.screen, paddingBottom: 28, gap: 12, flexShrink: 1 },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text },
-  statsRow: { flexDirection: 'row', gap: 8 },
-  statBox: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    gap: 2,
-  },
-  statValue: { fontSize: 15, fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] },
-  statLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  title: { fontSize: 24, fontWeight: '700', color: colors.text },
   body: { flexGrow: 0 },
   bodyContent: { gap: 12 },
   field: { gap: 5 },
@@ -385,8 +377,6 @@ const createStyles = (colors: ThemeColors) =>
     paddingVertical: 10,
     borderRadius: radius.md,
     backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
     color: colors.text,
     fontSize: 15,
   },
@@ -399,8 +389,6 @@ const createStyles = (colors: ThemeColors) =>
     minHeight: 46,
     borderRadius: radius.md,
     backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
@@ -411,8 +399,6 @@ const createStyles = (colors: ThemeColors) =>
     minHeight: 46,
     borderRadius: radius.md,
     backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
@@ -422,8 +408,6 @@ const createStyles = (colors: ThemeColors) =>
     padding: 12,
     borderRadius: radius.md,
     backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 8,
   },
   routineFormActions: { flexDirection: 'row', gap: 8 },

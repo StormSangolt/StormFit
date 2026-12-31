@@ -12,6 +12,7 @@ import { DragSheet } from './DragSheet';
 import { FAST_MS, NORMAL_MS } from './motion';
 import { useSheetInsets } from './safeArea';
 import { ModalToastHost } from './Toast';
+import { WeatherMap } from './WeatherMap';
 
 /** Slides the sheet away, then runs `then` or else `onClose`; whichever runs must unmount the sheet. */
 export type CloseSheet = (then?: () => void) => void;
@@ -105,6 +106,7 @@ export function Sheet({
           {/* A box of its own, so a `maxHeight` in percent is of the room above the keyboard. */}
           <View style={styles.area} pointerEvents="box-none">
             <DragSheet onDismiss={() => dismiss('drag')} away={away} style={[styles.panel, style]} testID={testID}>
+              <WeatherMap opacity={0.4} />
               {children(close)}
             </DragSheet>
           </View>
@@ -124,8 +126,7 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surface,
       borderTopLeftRadius: radius.xl,
       borderTopRightRadius: radius.xl,
-      borderTopWidth: 1,
-      borderColor: colors.border,
+      overflow: 'hidden',
       paddingHorizontal: spacing.screen, // the drag handle gives the space at the top
     },
   });

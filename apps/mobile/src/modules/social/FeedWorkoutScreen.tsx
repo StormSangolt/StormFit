@@ -2,13 +2,13 @@
 import type { CompletedExercise, CompletedSet } from '@stormfit/contracts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import type { Result } from '@/lib/result';
 import { isAssisted, setNumbers } from '@/lib/setRules';
-import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button, EmptyState, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
+import { radius, spacing, typography, useTheme } from '@/lib/theme';
+import { EmptyState, ScreenHeader, ScreenSafeArea, Text } from '@/lib/ui';
 import { formatPreviousSet, setFieldsFor } from '@/modules/workout';
 
 import { SOCIAL_ERRORS } from './errors';
@@ -59,8 +59,8 @@ export function FeedWorkoutScreen({ load, onOpenUser, onBack }: FeedWorkoutScree
   } else content = <LoadFailed code={result.code} onRetry={retry} />;
 
   return (
-    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
-      <ScreenHeader title={t('workout.title')} left={<Button label={t('back')} variant="text" size="small" onPress={onBack} />} />
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+      <ScreenHeader title={t('workout.title')} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content}>{content}</ScrollView>
     </ScreenSafeArea>
   );
@@ -71,7 +71,7 @@ function WorkoutDetails({ workout, onOpenUser }: { workout: FeedWorkout; onOpenU
   const { colors } = useTheme();
   return (
     <>
-      <View style={styles.summary}>
+      <View style={[styles.card, { backgroundColor: colors.surface }]}>
         <FeedAuthor item={workout} onOpenUser={onOpenUser} />
         <FeedSummary item={workout} />
       </View>
@@ -79,7 +79,7 @@ function WorkoutDetails({ workout, onOpenUser }: { workout: FeedWorkout; onOpenU
         // The same exercise can be in a workout twice.
         workout.details.map((exercise, index) => <ExerciseSets key={index} exercise={exercise} />)
       ) : (
-        <View style={styles.summary}>
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
           <FeedExercises item={workout} />
           <Text style={[typography.caption, { color: colors.textMuted }]}>{t('workout.noSets')}</Text>
         </View>
@@ -107,7 +107,7 @@ function ExerciseSets({ exercise }: { exercise: CompletedExercise }) {
   };
   const numbers = setNumbers(exercise.sets.map((set) => ({ setKind: set.kind })));
   return (
-    <View style={[styles.exercise, { borderTopColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface }]}>
       <Text accessibilityRole="header" style={[typography.body, styles.exerciseName, { color: colors.text }]}>{exercise.name}</Text>
       {exercise.sets.map((set, index) => (
         <View key={index} testID="feed-workout-set" accessible style={styles.set}>
@@ -127,11 +127,10 @@ function ExerciseSets({ exercise }: { exercise: CompletedExercise }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: spacing.screen, gap: spacing.card },
+  content: { padding: spacing.screen, paddingTop: 8, gap: 12 },
   spinner: { paddingVertical: spacing.section },
-  summary: { gap: spacing.compact },
-  exercise: { gap: 6, paddingTop: spacing.card, borderTopWidth: StyleSheet.hairlineWidth },
-  exerciseName: { fontWeight: '500' },
+  card: { gap: spacing.compact, padding: spacing.card, borderRadius: radius.lg },
+  exerciseName: { fontWeight: '700' },
   set: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
   number: { width: 24, fontVariant: ['tabular-nums'] },
   value: { flex: 1, fontVariant: ['tabular-nums'] },

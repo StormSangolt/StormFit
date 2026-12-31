@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { LANGUAGE_CHOICES, type LanguageChoice, setLanguage, storedLanguageChoice } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
-import { SegmentedControl } from '@/lib/ui';
+import { SegmentedControl, Text } from '@/lib/ui';
 
 async function chooseLanguage(choice: LanguageChoice, userId: string | undefined) {
   const language = await setLanguage(choice);

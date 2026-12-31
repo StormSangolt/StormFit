@@ -1,11 +1,11 @@
 /** Picker for a set's kind (normal, warmup, drop set, failure). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { setKinds, type SetKind } from '@/db/schema';
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
+import { PRESSED, Sheet, useSheetInsets, Text } from '@/lib/ui';
 
 interface Props {
   value: SetKind;
@@ -80,7 +80,7 @@ function createStyles(colors: ThemeColors) {
       borderRadius: radius.md,
       backgroundColor: colors.background,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: 'transparent',
     },
     optionActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
     optionPressed: PRESSED,

@@ -1,11 +1,11 @@
 /** Picker for the stats period: preset periods or a custom date range. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
+import { PressableScale, Sheet, useSheetInsets, Text } from '@/lib/ui';
 
 import { DayCalendar } from './DayCalendar';
 import { SmoothHeight } from './SmoothHeight';
@@ -39,6 +39,11 @@ function formatIsoDate(date: Date): string {
 
 function formatDay(date: Date, language: string): string {
   return new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(date);
+}
+
+/** Short, so a whole range fits beside the name of the screen. */
+function formatDayShort(date: Date, language: string): string {
+  return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'numeric', year: '2-digit' }).format(date);
 }
 
 /** Parses a strict YYYY-MM-DD string as a local calendar date, rejecting impossible days. */
@@ -89,7 +94,10 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
   // «Custom» says nothing about which days the numbers cover, so the button shows the dates.
   const customDates =
     value === 'custom' && customFrom && customTo
-      ? `${formatDay(customFrom, i18n.language)} – ${formatDay(customTo, i18n.language)}`
+      ? {
+          spoken: `${formatDay(customFrom, i18n.language)} – ${formatDay(customTo, i18n.language)}`,
+          shown: `${formatDayShort(customFrom, i18n.language)}–${formatDayShort(customTo, i18n.language)}`,
+        }
       : null;
   const selected = showCustom ? 'custom' : value;
 
@@ -149,9 +157,9 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         onPress={openSheet}
         accessibilityRole="button"
-        accessibilityLabel={customDates ? `${optionLabel}: ${customDates}` : optionLabel}
+        accessibilityLabel={customDates ? `${optionLabel}: ${customDates.spoken}` : optionLabel}
       >
-        <Text style={styles.buttonText}>{`${customDates ?? optionLabel} ▾`}</Text>
+        <Text style={styles.buttonText}>{`${customDates?.shown ?? optionLabel} ▾`}</Text>
       </Pressable>
       {open ? (
         <Sheet
@@ -287,13 +295,11 @@ function Choice({
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     button: {
-      alignSelf: 'flex-start',
+      alignSelf: 'center',
       paddingVertical: 6,
       paddingHorizontal: 12,
       borderRadius: radius.pill,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     buttonPressed: { backgroundColor: colors.surfaceMuted },
     buttonText: { fontSize: 14, fontWeight: '600', color: colors.text },
@@ -312,7 +318,7 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: radius.sm,
       backgroundColor: colors.background,
       borderWidth: 1.5,
-      borderColor: colors.border,
+      borderColor: 'transparent',
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',
@@ -334,7 +340,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 10,
       borderRadius: radius.sm,
       borderWidth: 1.5,
-      borderColor: colors.border,
+      borderColor: 'transparent',
       backgroundColor: colors.background,
     },
     primary: {

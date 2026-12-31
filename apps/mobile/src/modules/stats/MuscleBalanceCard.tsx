@@ -1,10 +1,12 @@
 /** Radar card for muscle balance by region, this period against the previous, plus push/pull ratios. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Line, Polygon, Text as SvgText } from 'react-native-svg';
 
+import { fonts } from '@/lib/fonts';
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 
 import { BALANCE_REGIONS, type BalanceRegion } from './muscleBalance';
 
@@ -202,6 +204,7 @@ export function MuscleBalanceCard({ current, previous, ratios }: Props) {
                 const label = labelLayout(index);
                 return (
                   <SvgText
+                    fontFamily={fonts.medium}
                     key={region}
                     testID={`muscle-balance-label-${region}`}
                     x={label.x}
@@ -266,8 +269,6 @@ const createStyles = (colors: ThemeColors) =>
       padding: 14,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       gap: 10,
     },
     title: {

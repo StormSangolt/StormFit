@@ -1,10 +1,10 @@
 /** The «⋯» menu of one routine card: edit or delete it (#76). */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
-import { type CloseSheet, PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
+import { type CloseSheet, PRESSED, Sheet, useSheetInsets, Text } from '@/lib/ui';
 
 interface Props {
   routineName: string;
@@ -59,8 +59,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
       borderRadius: radius.md,
       backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     optionPressed: PRESSED,
     label: { fontSize: 15, fontWeight: '600', color: colors.text },

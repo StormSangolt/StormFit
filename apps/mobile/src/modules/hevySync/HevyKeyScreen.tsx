@@ -4,11 +4,11 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { radius, spacing, typography, useTheme } from '@/lib/theme';
-import { Button, confirm, ScreenHeader, ScreenSafeArea } from '@/lib/ui';
+import { Button, confirm, ScreenHeader, ScreenSafeArea, Text, TextInput } from '@/lib/ui';
 
 import { HEVY_SYNC_ERRORS } from './errors';
 import type { HevyStatus } from './hevyStatus';
@@ -147,7 +147,7 @@ export function HevyKeyScreen({ api, onClose }: Props) {
 
   return (
     <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
-      <ScreenHeader title={t('title')} left={<Button variant="text" size="small" label={t('back')} onPress={onClose} />} />
+      <ScreenHeader title={t('title')} onBack={onClose} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={[typography.body, { color: colors.textMuted }]}>{t('intro')}</Text>
         <Text testID="hevy-key-status" style={[typography.body, styles.status, { color: colors.text }]}>

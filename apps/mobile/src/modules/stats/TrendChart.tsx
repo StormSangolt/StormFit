@@ -1,10 +1,11 @@
 /** Line or bar chart for a trend series (volume, sets, duration or workouts per time bucket). */
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Polyline, Rect, Stop } from 'react-native-svg';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 
 import { computeYAxisTicks, findNearestPointIndex, layoutPoints } from './ProgressChart';
 

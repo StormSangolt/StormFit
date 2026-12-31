@@ -1,12 +1,12 @@
 /** Picker for one exercise's rest time: preset choices, step buttons or off. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
 
 import type { Result } from '@/lib/result';
-import { PressableScale, Sheet, useSheetInsets } from '@/lib/ui';
+import { PressableScale, Sheet, useSheetInsets, Text } from '@/lib/ui';
 
 import { formatElapsed } from './format';
 import { applyRestChoice, describeRestSelection, REST_STEP_SEC, restChoices, stepRest } from './restSettings';
@@ -136,7 +136,7 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: radius.sm,
       backgroundColor: colors.background,
       borderWidth: 1.5,
-      borderColor: colors.border,
+      borderColor: 'transparent',
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',

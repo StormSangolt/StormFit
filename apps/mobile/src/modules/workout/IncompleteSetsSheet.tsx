@@ -3,13 +3,24 @@ import { BlurView } from 'expo-blur';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, type TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { Result } from '@/lib/result';
 import { isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { type CloseSheet, DismissKeyboard, LIST_EXITING, LIST_LAYOUT, PressableScale, PRESSED, Sheet, useSheetInsets } from '@/lib/ui';
+import {
+  type CloseSheet,
+  DismissKeyboard,
+  LIST_EXITING,
+  LIST_LAYOUT,
+  PressableScale,
+  PRESSED,
+  Sheet,
+  useSheetInsets,
+  Text,
+  type TextInput,
+} from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import { KeypadPanel } from './KeypadPanel';
@@ -291,7 +302,7 @@ const createStyles = (colors: ThemeColors) =>
     elevation: 12,
   },
   sheetContent: { padding: spacing.screen, paddingBottom: 24, gap: 8, flexShrink: 1 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  title: { fontSize: 22, fontWeight: '700', color: colors.text },
   subtitle: { color: colors.textMuted, fontSize: 13 },
   list: { flexGrow: 0 },
   listContent: { gap: 8, paddingVertical: 6 },
@@ -299,8 +310,6 @@ const createStyles = (colors: ThemeColors) =>
     padding: spacing.compact,
     borderRadius: radius.lg,
     backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 2,
   },
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },

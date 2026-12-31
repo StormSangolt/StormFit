@@ -2,15 +2,15 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { attempt } from '@/lib/result';
 import { notify } from '@/lib/ErrorView';
 import { navPressProps, prefetchRoute, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
-import { radius, spacing, useTheme } from '@/lib/theme';
-import { EmptyState, MetricRow, PRESSED, ScreenSafeArea } from '@/lib/ui';
+import { radius, spacing, typography, useTheme } from '@/lib/theme';
+import { EmptyState, MetricRow, PRESSED, ScreenSafeArea, Text } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { kgToDisplayWeight } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
@@ -97,7 +97,7 @@ export function ProfileScreen({ deps, today: todayProp, hevyProblems, avatar }: 
           hitSlop={8}
           style={({ pressed }) => [
             styles.settingsButton,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            { backgroundColor: colors.surface },
             pressed && styles.pressed,
           ]}
         >
@@ -110,7 +110,7 @@ export function ProfileScreen({ deps, today: todayProp, hevyProblems, avatar }: 
       </View>
 
       {/* Profile Identity + KPI Row */}
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface }]}>
         <View style={styles.identityRow}>
           {avatar?.(initials) ?? (
             <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
@@ -130,8 +130,6 @@ export function ProfileScreen({ deps, today: todayProp, hevyProblems, avatar }: 
             ) : null}
           </View>
         </View>
-
-        <View style={[styles.kpiDivider, { backgroundColor: colors.border }]} />
 
         <MetricRow
           testID="profile-kpi-row"
@@ -269,7 +267,7 @@ export function ProfileScreen({ deps, today: todayProp, hevyProblems, avatar }: 
         onEndReached={loadMore}
         // Load the next page while two screens of list are still left, so scrolling does not stop at the bottom.
         onEndReachedThreshold={2}
-        contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
+        contentContainerStyle={styles.container}
       />
     </ScreenSafeArea>
   );
@@ -286,19 +284,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  title: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+  title: { flexShrink: 1, ...typography.hero },
   settingsButton: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   card: {
     padding: spacing.card,
     borderRadius: radius.lg,
-    borderWidth: 1,
     gap: 12,
   },
   identityRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

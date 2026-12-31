@@ -1,9 +1,10 @@
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, TextInput, type TextInputProps, type TextStyle, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type TextInputProps, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
+import { TextInput } from './Text';
 
 interface Props extends Omit<TextInputProps, 'value' | 'onChangeText' | 'clearButtonMode'> {
   value: string;

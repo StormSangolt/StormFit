@@ -1,10 +1,11 @@
 /** Compact strip of the latest personal records at the top of the Øvelser list (#123); tapping one opens its exercise. */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 
 import type { LatestRecord } from './latestRecords';
@@ -85,8 +86,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 10,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       gap: 1,
     },
     itemPressed: { backgroundColor: colors.surfaceMuted },

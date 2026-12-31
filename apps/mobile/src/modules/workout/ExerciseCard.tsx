@@ -1,7 +1,7 @@
 /** One exercise in the active workout: name, rest time, note and set rows. Memoized so typing in one row skips the rest. */
 import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, type TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { SetKind } from '@/db/schema';
@@ -9,7 +9,16 @@ import type { Result } from '@/lib/result';
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, LIST_ENTERING, LIST_EXITING, LIST_LAYOUT, PressableScale, PRESSED } from '@/lib/ui';
+import {
+  ClearableTextInput,
+  LIST_ENTERING,
+  LIST_EXITING,
+  LIST_LAYOUT,
+  PressableScale,
+  PRESSED,
+  Text,
+  type TextInput,
+} from '@/lib/ui';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import { DragHandle, type ExerciseDrag } from './ExerciseDrag';
@@ -416,7 +425,7 @@ export const ExerciseCard = memo(
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     flex: { flex: 1 },
-    card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    card: { padding: spacing.card, borderRadius: radius.lg, backgroundColor: colors.surface },
     cardActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
     // 28×32 plus hitSlop 10 on every side: a 48×52 dp touch target.
     collapseButton: { minWidth: 28, minHeight: 32, alignItems: 'center', justifyContent: 'center' },

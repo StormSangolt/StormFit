@@ -57,7 +57,17 @@ jest.mock('@/modules/auth', () => ({
 }));
 // expo-router's own test mocks would replace the Reanimated stand-in from jestSetup.ts.
 // Home's question about a username has its own test (#358).
-jest.mock('@/modules/profile', () => ({ UsernamePrompt: () => null }));
+jest.mock('expo-sqlite', () => ({
+  ...jest.requireActual('expo-sqlite'),
+  addDatabaseChangeListener: () => ({ remove: () => undefined }),
+}));
+jest.mock('@/db', () => ({ db: {} }));
+jest.mock('@/modules/profile', () => ({
+  UsernamePrompt: () => null,
+  WeekWeather: jest.requireActual('@/modules/profile/WeekWeather').WeekWeather,
+  loadWeekSummary: () => ({ workoutCount: 2 }),
+  localDateKey: () => '2026-12-24',
+}));
 jest.mock('expo-router/build/testing-library/mocks', () => ({}));
 
 const client = () => jest.requireMock('@/lib/supabase').supabase as SupabaseClient;
@@ -87,6 +97,7 @@ async function openHome() {
       ),
       index: HomeRoute,
       'users/[id]': () => <Text testID="profile-route">profile</Text>,
+      calendar: () => <Text testID="calendar-route">calendar</Text>,
     },
     { initialUrl: '/' },
   );
@@ -162,6 +173,14 @@ describe('#11 the feed on Hjem', () => {
     expect(screen.queryByText(/Plank/)).toBeNull();
     expect(screen.queryByText('Økter fra folk du følger dukker opp her.')).toBeNull();
     expect(screen.getByTestId('feed').props.refreshControl.props.refreshing).toBe(false);
+  });
+
+  test('Given two workouts this week, when Hjem opens, then it shows the weather and a press opens the calendar', async () => {
+    await openHome();
+    expect(screen.getByText('Bris')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('week-weather'));
+    await settle();
+    expect(screen.getByTestId('calendar-route')).toBeTruthy();
   });
 
   test('Given a workout without weights or a note, then no volume is shown', async () => {

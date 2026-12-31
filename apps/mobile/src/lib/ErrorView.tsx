@@ -2,11 +2,11 @@
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { reportScreenError } from './screenError';
 import { radius, spacing, type ThemeColors, useTheme } from './theme';
-import { PressableScale, showToast } from './ui';
+import { PressableScale, showToast, Text } from './ui';
 
 /** Friendly error page: what happened, the code, and «Prøv igjen». */
 export function ErrorView({ code, onRetry }: { code: string; onRetry: () => void }) {
@@ -52,8 +52,6 @@ const createStyles = (colors: ThemeColors) =>
     padding: 24,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   title: { fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center' },
   code: { color: colors.textMuted, fontSize: 13 },

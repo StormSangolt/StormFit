@@ -1,10 +1,11 @@
 /** Graph of one exercise's estimated 1RM or heaviest weight over a selectable period. */
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { usePreferences } from "@/lib/preferences";
 import { radius, spacing, type ThemeColors, useTheme } from "@/lib/theme";
+import { SegmentedControl, Text } from "@/lib/ui";
 import { kgToDisplayWeight } from "@/lib/weight";
 
 import type { ExerciseProgressPoint } from "./exerciseRecords";
@@ -17,6 +18,7 @@ import {
 
 type Metric = "e1rm" | "heaviest";
 
+const METRICS: readonly Metric[] = ["e1rm", "heaviest"];
 const PERIODS: readonly ChartPeriod[] = ["3m", "1y", "all"];
 
 interface Props {
@@ -65,53 +67,18 @@ export function ExerciseProgressCard({ progress, now: nowProp }: Props) {
 
   return (
     <View style={styles.card}>
-      <View style={styles.segment} accessibilityRole="tablist">
-        {(["e1rm", "heaviest"] as const).map((m) => (
-          <Pressable
-            key={m}
-            style={[
-              styles.segmentItem,
-              metric === m && styles.segmentItemOn,
-            ]}
-            onPress={() => setMetric(m)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: metric === m }}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                metric === m && styles.segmentTextOn,
-              ]}
-            >
-              {t(`metric.${m}`)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={styles.periodRow} accessibilityRole="tablist">
-        {PERIODS.map((p) => (
-          <Pressable
-            key={p}
-            testID={`stats-period-${p}`}
-            style={[
-              styles.periodChip,
-              period === p && styles.periodChipOn,
-            ]}
-            onPress={() => setPeriod(p)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: period === p }}
-          >
-            <Text
-              style={[
-                styles.periodText,
-                period === p && styles.periodTextOn,
-              ]}
-            >
-              {t(`period.${p}`)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <SegmentedControl
+        testID="stats-exercise-metric"
+        options={METRICS.map((value) => ({ value, label: t(`metric.${value}`) }))}
+        value={metric}
+        onChange={setMetric}
+      />
+      <SegmentedControl
+        testID="stats-period"
+        options={PERIODS.map((value) => ({ value, label: t(`period.${value}`) }))}
+        value={period}
+        onChange={setPeriod}
+      />
       {filtered.length >= 2 ? (
         <ProgressChart
           points={filtered.map((p, i) => ({
@@ -160,35 +127,8 @@ const createStyles = (colors: ThemeColors) =>
       padding: spacing.card,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       gap: 14,
     },
-    segment: {
-      flexDirection: "row",
-      padding: 3,
-      borderRadius: radius.md,
-      backgroundColor: colors.neutral,
-    },
-    segmentItem: {
-      flex: 1,
-      paddingVertical: 7,
-      borderRadius: radius.sm,
-      alignItems: "center",
-    },
-    segmentItemOn: { backgroundColor: colors.surface },
-    segmentText: { fontSize: 13, fontWeight: "600", color: colors.neutralText },
-    segmentTextOn: { color: colors.primary },
-    periodRow: { flexDirection: "row", gap: 6 },
-    periodChip: {
-      paddingVertical: 5,
-      paddingHorizontal: 11,
-      borderRadius: radius.pill,
-      backgroundColor: colors.neutral,
-    },
-    periodChipOn: { backgroundColor: colors.primarySoft },
-    periodText: { fontSize: 12, fontWeight: "600", color: colors.textMuted },
-    periodTextOn: { color: colors.primary },
     note: {
       color: colors.textMuted,
       textAlign: "center",

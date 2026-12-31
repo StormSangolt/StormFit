@@ -176,7 +176,7 @@ describe('felles periodevelger (#54–#56)', () => {
         />,
       ),
     );
-    expect(screen.getByText('5. jan. 2026 – 10. feb. 2026 ▾')).toBeTruthy();
+    expect(screen.getByText('5.1.26–10.2.26 ▾')).toBeTruthy();
     expect(screen.getByTestId('period-picker-button').props.accessibilityLabel).toBe('Egendefinert: 5. jan. 2026 – 10. feb. 2026');
     await fireEvent.press(screen.getByTestId('period-picker-button'));
     expect([field('from'), field('to')]).toEqual(['Fra: 5. jan. 2026', 'Til: 10. feb. 2026']);

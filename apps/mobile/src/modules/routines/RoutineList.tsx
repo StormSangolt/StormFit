@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ConfirmDialog, EmptyState, PressableScale, PRESSED } from '@/lib/ui';
+import { ConfirmDialog, EmptyState, PressableScale, PRESSED, Text } from '@/lib/ui';
 import type { LibraryEntry } from '@/modules/exercises';
 
 import { RoutineMenu } from './RoutineMenu';
@@ -263,9 +263,7 @@ const createStyles = (colors: ThemeColors) =>
     minHeight: 48,
     paddingHorizontal: 16,
     borderRadius: radius.md,
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -276,8 +274,6 @@ const createStyles = (colors: ThemeColors) =>
     alignItems: 'center',
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     overflow: 'hidden',
   },
   cardPressed: PRESSED,
@@ -305,8 +301,6 @@ const createStyles = (colors: ThemeColors) =>
     padding: 14,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 10,
   },
   programName: { fontSize: 16, fontWeight: '700', color: colors.text },
@@ -314,8 +308,6 @@ const createStyles = (colors: ThemeColors) =>
     padding: 12,
     borderRadius: radius.md,
     backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 6,
   },
   dayName: { fontSize: 15, fontWeight: '700', color: colors.text },
@@ -328,11 +320,9 @@ const createStyles = (colors: ThemeColors) =>
     paddingHorizontal: 12,
     borderRadius: radius.sm,
     backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primary,
   },
   copyButtonPressed: PRESSED,
-  copyButtonAdded: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  copyButtonAdded: { backgroundColor: colors.surface },
   copyText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
   copyTextAdded: { color: colors.textMuted },
 });

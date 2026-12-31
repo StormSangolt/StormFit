@@ -1,9 +1,10 @@
 /** Snackbar with «Angre» shown for a short time after something that can be undone. */
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 
 /** How long «Angre» stays after deleting a set. */
 export const UNDO_MS = 5000;
@@ -50,8 +51,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 14,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     text: { flex: 1, color: colors.text, fontSize: 15 },
     button: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.primarySoft },

@@ -1,16 +1,15 @@
 /** Stats for one exercise: heaviest set, best estimated 1RM, number of workouts and a progress chart by period. */
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { usePreferences } from "@/lib/preferences";
 import { radius, spacing, type ThemeColors, useTheme } from "@/lib/theme";
-import { ScreenSafeArea } from "@/lib/ui";
+import { MetricRow, ScreenHeader, ScreenSafeArea, Text } from "@/lib/ui";
 import { kgToDisplayWeight } from "@/lib/weight";
 
 import { ExerciseProgressCard } from "./ExerciseProgressCard";
 import type { ExerciseProgressPoint, ExerciseRecord } from "./exerciseRecords";
-import { createStatsHeaderStyles } from "./StatsScreen";
 
 interface Props {
   /** Null when the exercise has no sets with a load (or does not exist). */
@@ -41,46 +40,33 @@ export function ExerciseStatsScreen({
 
   return (
     <ScreenSafeArea style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button">
-          <Text style={styles.link}>{t("back")}</Text>
-        </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {record?.name ?? t("title")}
-        </Text>
-        <View style={styles.headerSide} />
-      </View>
+      <ScreenHeader title={record?.name ?? t("title")} onBack={onBack} />
       {record ? (
         <ScrollView contentContainerStyle={styles.container}>
-          <View style={styles.tiles}>
-            <Tile
-              label={t("records.heaviest")}
-              value={
-                record.heaviestKg === null || record.heaviestReps === null
-                  ? t("exerciseRecords.none")
-                  : t("heaviestSet", {
-                      weight: number.format(
-                        kgToDisplayWeight(record.heaviestKg, unit),
-                      ),
-                      unit,
-                      reps: record.heaviestReps,
-                    })
-              }
-              styles={styles}
-            />
-            <Tile
-              label={t("records.e1rm")}
-              value={
-                record.bestE1rmKg === null
-                  ? t("exerciseRecords.none")
-                  : weight(kgToDisplayWeight(record.bestE1rmKg, unit))
-              }
-              styles={styles}
-            />
-            <Tile
-              label={t("records.workouts")}
-              value={String(record.workouts)}
-              styles={styles}
+          <View style={styles.card}>
+            <MetricRow
+              items={[
+                {
+                  label: t("records.heaviest"),
+                  value:
+                    record.heaviestKg === null || record.heaviestReps === null
+                      ? t("exerciseRecords.none")
+                      : t("heaviestSet", {
+                          weight: number.format(kgToDisplayWeight(record.heaviestKg, unit)),
+                          unit,
+                          reps: record.heaviestReps,
+                        }),
+                },
+                {
+                  label: t("records.e1rm"),
+                  value:
+                    record.bestE1rmKg === null
+                      ? t("exerciseRecords.none")
+                      : weight(kgToDisplayWeight(record.bestE1rmKg, unit)),
+                },
+                { label: t("records.workouts"), value: String(record.workouts) },
+              ].map((item) => ({ ...item, accessibilityLabel: `${item.label}: ${item.value}` }))}
+              columns={2}
             />
           </View>
           {record.bestE1rmKg !== null && record.e1rmBodyWeightKg !== null ? (
@@ -101,52 +87,19 @@ export function ExerciseStatsScreen({
   );
 }
 
-function Tile({
-  label,
-  value,
-  styles,
-}: {
-  label: string;
-  value: string;
-  styles: ReturnType<typeof createStyles>;
-}) {
-  return (
-    <View
-      style={styles.tile}
-      accessible
-      accessibilityLabel={`${label}: ${value}`}
-    >
-      <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      <Text style={styles.tileLabel} numberOfLines={2}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    ...createStatsHeaderStyles(colors),
     screen: { flex: 1, backgroundColor: colors.background },
     container: {
       paddingHorizontal: spacing.screen,
       paddingBottom: spacing.screen,
       gap: 12,
     },
-    tiles: { flexDirection: "row", gap: spacing.compact },
-    tile: {
-      flex: 1,
-      paddingVertical: 10,
-      paddingHorizontal: 8,
-      borderRadius: radius.md,
-      backgroundColor: colors.primarySoft,
-      alignItems: "center",
-      gap: 2,
+    card: {
+      padding: spacing.card,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface,
     },
-    tileValue: { fontSize: 18, fontWeight: "700", color: colors.primary },
-    tileLabel: { fontSize: 12, color: colors.textMuted, textAlign: "center" },
     bodyWeightNote: { fontSize: 12, lineHeight: 17, color: colors.textMuted },
     note: {
       color: colors.textMuted,

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { PauseWhenHidden } from '@/db/PauseWhenHidden';
 import { useDbQuery } from '@/db/useDbQuery';
@@ -9,7 +9,7 @@ import { navPressProps, safePush } from '@/lib/navigation';
 import { repositoryDeps } from '@/lib/repositoryDeps';
 import { attempt } from '@/lib/result';
 import { startEmptyAndOpen, startRoutineAndOpen } from '@/wiring/startRoutine';
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { radius, spacing, type ThemeColors, typography, useTheme } from '@/lib/theme';
 import { useAuth } from '@/modules/auth';
 import { listLibraryEntries } from '@/modules/exercises';
 import {
@@ -24,7 +24,7 @@ import {
   templateToRoutineDraft,
 } from '@/modules/routines';
 import { getActiveWorkoutId, UndoBar } from '@/modules/workout';
-import { PressableScale, ScreenSafeArea } from '@/lib/ui';
+import { PressableScale, ScreenSafeArea, Text } from '@/lib/ui';
 
 const LIBRARY_TABLES = ['exercises'] as const;
 const KEEP_POSITION = { minIndexForVisible: 0 } as const;
@@ -187,28 +187,20 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  container: { padding: spacing.screen, gap: spacing.section, backgroundColor: colors.background, flexGrow: 1 },
+  container: { padding: spacing.screen, gap: spacing.section, flexGrow: 1 },
   header: { gap: 4, marginBottom: 2 },
   kicker: { color: colors.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
-  title: { color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+  title: { color: colors.text, ...typography.hero },
   startPanel: {
     padding: spacing.card,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: 12,
   },
-  activePanel: {
-    padding: spacing.card,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  activePanel: {},
   startPrompt: { color: colors.text, fontSize: 16, fontWeight: '700' },
   button: {
-    minHeight: 52,
+    minHeight: 60,
     paddingHorizontal: 18,
     borderRadius: radius.md,
     backgroundColor: colors.primary,
@@ -223,10 +215,10 @@ const createStyles = (colors: ThemeColors) =>
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.compact },
   grow: { flexGrow: 1 },
   secondary: {
-    minHeight: 52,
+    minHeight: 60,
     paddingHorizontal: 14,
     borderRadius: radius.md,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,9 +1,10 @@
 /** The app's list row: picture, title, second line and value, without a box around it (#224). */
 import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { spacing, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
+import { Text } from './Text';
 
 export interface ListRowProps {
   title: string;

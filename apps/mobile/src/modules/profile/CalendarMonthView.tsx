@@ -1,11 +1,12 @@
 /** Month view of the calendar: title row, weekday names and the swipeable month pages. */
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
 import { useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 import type { MonthPager } from '@/lib/ui';
 
 import { buildMonthGrid, type CalendarWorkout, type MonthCalendarSummary, summarizeCalendarMonth } from './calendar';

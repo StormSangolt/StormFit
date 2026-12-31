@@ -1,10 +1,11 @@
 /** The exercises of a Hevy file that the library does not have, each with a search to choose what it is. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { AppDb } from '@/db';
 import { radius, spacing, useTheme } from '@/lib/theme';
+import { Text, TextInput } from '@/lib/ui';
 import { searchExercises } from '@/modules/exercises';
 
 import { linkableExercises } from './plan';
@@ -51,7 +52,7 @@ export function ExerciseLinkList({ db, userId, file, titles, links, onLink }: Pr
         const chosen = links.get(title);
         const isOpen = open?.title === title;
         return (
-          <View key={title} style={[styles.item, { borderColor: colors.border }]}>
+          <View key={title} style={[styles.item, { backgroundColor: colors.surfaceMuted }]}>
             <Text style={[styles.name, { color: colors.text }]}>{title}</Text>
             {chosen ? <Text style={{ color: colors.textMuted }}>{t('link.linked', { name: linkable(title).get(chosen) })}</Text> : null}
             <Pressable
@@ -66,7 +67,7 @@ export function ExerciseLinkList({ db, userId, file, titles, links, onLink }: Pr
             {isOpen ? (
               <>
                 <TextInput
-                  style={[styles.input, { borderColor: colors.border, color: colors.text }]}
+                  style={[styles.input, { backgroundColor: colors.background, color: colors.text }]}
                   value={open.query}
                   onChangeText={(query) => setOpen({ title, query })}
                   placeholder={t('link.search')}
@@ -100,9 +101,9 @@ export function ExerciseLinkList({ db, userId, file, titles, links, onLink }: Pr
 const styles = StyleSheet.create({
   list: { gap: 8 },
   intro: { lineHeight: 21 },
-  item: { borderWidth: 1, borderRadius: radius.md, padding: spacing.card, gap: 8 },
+  item: { borderRadius: radius.md, padding: spacing.card, gap: 8 },
   name: { fontWeight: '700' },
   button: { minHeight: 44, borderRadius: radius.md, paddingHorizontal: 12, justifyContent: 'center' },
   buttonText: { fontWeight: '700' },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12 },
+  input: { minHeight: 44, borderRadius: radius.md, paddingHorizontal: 12 },
 });

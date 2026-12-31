@@ -1,13 +1,13 @@
 /** Stats overview screen: one row per logged exercise with its best value (heaviest set, reps, time or least help) and best estimated 1RM; search, sort and muscle filter; tapping opens that exercise. */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { ClearableTextInput, EmptyState, NORMAL_MS, ScreenSafeArea, SegmentedControl } from '@/lib/ui';
+import { ClearableTextInput, EmptyState, NORMAL_MS, ScreenHeader, ScreenSafeArea, SegmentedControl, Text } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { kgToDisplayVolume, kgToDisplayWeight } from '@/lib/weight';
 import { MAP_MUSCLE_GROUPS, type MuscleGroup } from '@/modules/exercises';
@@ -122,13 +122,24 @@ export function StatsScreen({
 
   return (
     <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button">
-          <Text style={styles.link}>{t('back')}</Text>
-        </Pressable>
-        <Text style={styles.headerTitle}>{t('title')}</Text>
-        <View style={styles.headerSide} />
-      </View>
+      <ScreenHeader
+        title={t('title')}
+        onBack={onBack}
+        right={
+          earliestWorkout ? (
+            <PeriodPicker
+              value={period}
+              customRange={customRange}
+              today={now}
+              loadWorkoutDates={loadWorkoutDates}
+              onChange={(next, picked) => {
+                setPeriod(next);
+                if (picked) setCustomRange(picked);
+              }}
+            />
+          ) : null
+        }
+      />
       <FlatList
         testID="stats-exercises"
         data={visible}
@@ -142,16 +153,10 @@ export function StatsScreen({
               {earliestWorkout ? (
                 <StatsSections
                   period={period}
-                  customRange={customRange}
                   now={now}
                   range={range}
                   loadWorkouts={loadWorkouts}
                   loadMuscleStats={loadMuscleStats}
-                  loadWorkoutDates={loadWorkoutDates}
-                  onChangePeriod={(next, picked) => {
-                    setPeriod(next);
-                    if (picked) setCustomRange(picked);
-                  }}
                 />
               ) : null}
               {hasRecords ? (
@@ -205,15 +210,15 @@ export function StatsScreen({
             </Text>
           ) : (
             <View style={styles.emptyWrap}>
-            <EmptyState
-              testID="stats-empty-state"
-              icon={{ ios: 'chart.bar', android: 'bar_chart', web: 'bar_chart' }}
-              title={t('emptyTitle')}
-              description={t('empty')}
-              actionLabel={onStartWorkout ? t('emptyAction') : undefined}
-              onAction={onStartWorkout}
-              actionTestID="stats-empty-action"
-            />
+              <EmptyState
+                testID="stats-empty-state"
+                icon={{ ios: 'chart.bar', android: 'bar_chart', web: 'bar_chart' }}
+                title={t('emptyTitle')}
+                description={t('empty')}
+                actionLabel={onStartWorkout ? t('emptyAction') : undefined}
+                onAction={onStartWorkout}
+                actionTestID="stats-empty-action"
+              />
             </View>
           )
         }
@@ -285,33 +290,22 @@ export function StatsScreen({
   );
 }
 
-/** The period-bound sections above the exercise list: one period picker shared by the graph and the muscle balance. */
+/** The period-bound sections above the exercise list: the period in the top bar is shared by the graph and the muscle balance. */
 function StatsSections({
   period,
-  customRange,
   now,
   range,
   loadWorkouts,
   loadMuscleStats,
-  loadWorkoutDates,
-  onChangePeriod,
 }: {
   period: StatsPeriod;
-  customRange: PeriodRange | undefined;
   now: Date;
   range: ResolvedDateRange;
   loadWorkouts?: (range: PeriodRange) => WorkoutView[];
   loadMuscleStats?: (range: PeriodRange) => RangeMuscleStats;
-  loadWorkoutDates?: () => Date[];
-  onChangePeriod: (next: StatsPeriod, picked?: PeriodRange) => void;
 }) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <>
-      <View style={styles.periodBar}>
-        <PeriodPicker value={period} customRange={customRange} today={now} loadWorkoutDates={loadWorkoutDates} onChange={onChangePeriod} />
-      </View>
       {loadWorkouts ? <MainTrendSection loadWorkouts={loadWorkouts} range={range} /> : null}
       {loadMuscleStats ? (
         <>
@@ -451,6 +445,9 @@ function MainTrendSection({
   return (
     <View style={styles.chartCard} testID="stats-main-chart">
       <Text style={styles.chartTitle}>{t('trend.title')}</Text>
+      <Text testID="stats-main-total" style={styles.chartTotal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+        {formatValue(series[metric].reduce((sum, point) => sum + point.value, 0))}
+      </Text>
       <SegmentedControl testID="stats-metric" options={metricOptions} value={metric} onChange={chooseMetric} />
       <Animated.View style={fadeStyle}>
         <TrendChart
@@ -586,35 +583,8 @@ function MuscleHeatmapSection({
   );
 }
 
-export function createStatsHeaderStyles(colors: ThemeColors) {
-  return {
-    header: {
-      flexDirection: 'row' as const,
-      alignItems: 'center' as const,
-      paddingHorizontal: spacing.screen,
-      paddingVertical: 12,
-      gap: 8,
-    },
-    link: {
-      color: colors.primary,
-      fontSize: 15,
-      fontWeight: '600' as const,
-      minWidth: 64,
-    },
-    headerTitle: {
-      flex: 1,
-      textAlign: 'center' as const,
-      fontSize: 17,
-      fontWeight: '700' as const,
-      color: colors.text,
-    },
-    headerSide: { minWidth: 64 },
-  };
-}
-
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    ...createStatsHeaderStyles(colors),
     screen: { flex: 1, backgroundColor: colors.background },
     container: {
       paddingHorizontal: spacing.screen,
@@ -630,8 +600,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 14,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     rowPressed: { backgroundColor: colors.surfaceMuted },
     name: { fontSize: 15, fontWeight: '700', color: colors.text },
@@ -643,22 +611,17 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 4,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     sections: { gap: 12, marginBottom: 8 },
     heatmapSection: { gap: 10 },
     summary: { gap: 2 },
     contribution: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    periodBar: { flexDirection: 'row', justifyContent: 'flex-end' },
     listControls: { gap: 10, marginTop: 4 },
     search: {
       paddingHorizontal: 14,
       paddingVertical: 11,
       borderRadius: radius.md,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       color: colors.text,
       fontSize: 16,
     },
@@ -668,8 +631,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
       borderRadius: radius.pill,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -677,6 +638,7 @@ const createStyles = (colors: ThemeColors) =>
     chipText: { fontSize: 13, fontWeight: '600', color: colors.text },
     chipTextActive: { color: colors.onPrimary, fontWeight: '700' },
     chartTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+    chartTotal: { fontSize: 34, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'], marginTop: -8 },
     emptyWrap: {
       marginTop: 12,
     },

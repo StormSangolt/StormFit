@@ -1,10 +1,10 @@
 /** Multi-year view of the calendar: one row of week dots per year, where a tap opens the year. */
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
-import { PRESSED } from '@/lib/ui';
+import { PRESSED, Text } from '@/lib/ui';
 
 import { buildYearWeekMatrix, type CalendarWorkout, localDateKey } from './calendar';
 import { shortMonthNames } from './calendarFormat';

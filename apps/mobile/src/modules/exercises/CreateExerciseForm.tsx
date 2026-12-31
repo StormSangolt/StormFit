@@ -3,14 +3,24 @@ import { randomUUID } from 'expo-crypto';
 import { SymbolView } from 'expo-symbols';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppDb } from '@/db';
 import type { ExerciseType } from '@/db/schema';
 import { attempt } from '@/lib/result';
 import { radius, spacing, type ThemeColors, typography, useTheme } from '@/lib/theme';
-import { Button, ConfirmDialog, DismissKeyboard, ListRow, MODAL_CLOSE_MS, PRESSED, ScreenHeader } from '@/lib/ui';
+import {
+  Button,
+  ConfirmDialog,
+  DismissKeyboard,
+  ListRow,
+  MODAL_CLOSE_MS,
+  PRESSED,
+  ScreenHeader,
+  Text,
+  TextInput,
+} from '@/lib/ui';
 
 import {
   CUSTOM_EXERCISE_NAME_MAX,
@@ -364,7 +374,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 3,
       borderRadius: radius.md,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: 'transparent',
       backgroundColor: colors.surface,
     },
     tileWithIcon: { minHeight: 68, flexDirection: 'column', justifyContent: 'center', gap: 4, paddingHorizontal: 6 },
@@ -372,7 +382,7 @@ const createStyles = (colors: ThemeColors) =>
     tileText: { ...typography.label, flex: 1, color: colors.text },
     tileTextWithIcon: { ...typography.caption, flex: 0, fontWeight: '500', textAlign: 'center' },
     tileTextSelected: { color: colors.onPrimarySoft },
-    muscles: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden' },
+    muscles: { borderRadius: radius.md, overflow: 'hidden' },
     divider: { height: 1, marginLeft: spacing.screen, backgroundColor: colors.border },
     pressed: PRESSED,
   });

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 
@@ -263,7 +263,7 @@ describe("Statistikk screens", () => {
 
     // Switch period to 3 months -> oldest 2025 point is filtered out.
     await act(async () =>
-      fireEvent.press(screen.getByTestId("stats-period-3m")),
+      fireEvent.press(within(screen.getByTestId("stats-period")).getByText("3 mnd")),
     );
     expect(
       screen.getByTestId("progress-chart").props.accessibilityLabel,

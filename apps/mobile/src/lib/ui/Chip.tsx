@@ -1,10 +1,11 @@
 /** The app's chip: a choice that is on or off, or a filter button that opens a list and can be cleared (#224). */
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
 
 import { PRESSED } from './motion';
+import { Text } from './Text';
 
 interface BaseProps {
   label: string;
@@ -43,7 +44,7 @@ export function Chip({ label, selected, onPress, accessibilityLabel, opensMenu =
         styles.chip,
         selected
           ? { backgroundColor: colors.primarySoft, borderColor: colors.primary }
-          : { backgroundColor: colors.surface, borderColor: colors.border },
+          : { backgroundColor: colors.surface, borderColor: 'transparent' },
       ]}
     >
       <Pressable

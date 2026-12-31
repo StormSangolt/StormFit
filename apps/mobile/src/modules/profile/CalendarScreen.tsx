@@ -1,8 +1,7 @@
 /** The training calendar screen: picks month, year or multi-year view and shows stats or the open day's workouts. */
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDbQuery } from '@/db/useDbQuery';
 import { attempt } from '@/lib/result';
@@ -10,7 +9,7 @@ import { notify } from '@/lib/ErrorView';
 import { safeBack, safePush } from '@/lib/navigation';
 import { usePreferences } from '@/lib/preferences';
 import { radius, spacing, useTheme } from '@/lib/theme';
-import { PRESSED, ScreenSafeArea, SegmentedControl, useMonthPager } from '@/lib/ui';
+import { ScreenHeader, ScreenSafeArea, SegmentedControl, useMonthPager, Text } from '@/lib/ui';
 import { useToday } from '@/lib/useToday';
 import { formatVolume } from '@/lib/weight';
 import { useAuth } from '@/modules/auth';
@@ -142,7 +141,7 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
   const pager = useMonthPager({
     monthIndex,
     lastMonthIndex: todayMonthIndex,
-    sideSpace: spacing.screen + spacing.card + 1,
+    sideSpace: spacing.screen + spacing.card,
     onPreview: setPreviewDelta,
     onCommit: handleSwipeCommit,
   });
@@ -223,40 +222,19 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
 
   return (
     <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('settings.back')}
-          onPress={() => safeBack()}
-          hitSlop={10}
-          style={({ pressed }) => [
-            styles.backButton,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-            pressed && styles.pressed,
-          ]}
-        >
-          <SymbolView
-            name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-            tintColor={colors.text}
-            size={18}
-          />
-        </Pressable>
-        <Text style={[styles.title, { color: colors.text }]}>{t('calendar.title')}</Text>
-        <View style={styles.zoomWrap}>
-          <SegmentedControl
-            testID="calendar-zoom-control"
-            options={zoomOptions}
-            value={zoom}
-            onChange={(next) => {
-              setZoom(next);
-              setSelectedDay(null);
-            }}
-          />
-        </View>
-      </View>
+      <ScreenHeader title={t('calendar.title')} onBack={() => safeBack()} />
 
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.calendarCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <SegmentedControl
+          testID="calendar-zoom-control"
+          options={zoomOptions}
+          value={zoom}
+          onChange={(next) => {
+            setZoom(next);
+            setSelectedDay(null);
+          }}
+        />
+        <View style={[styles.calendarCard, { backgroundColor: colors.surface }]}>
           {zoom === 'month' ? (
             <CalendarMonthView
               workouts={workouts}
@@ -324,34 +302,14 @@ export function CalendarScreen({ deps, initialDate, today: todayProp }: Calendar
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: spacing.screen,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { fontSize: 20, fontWeight: '700', letterSpacing: -0.3 },
-  zoomWrap: { flex: 1 },
-  content: { padding: spacing.screen, gap: 16, paddingBottom: 32 },
+  content: { padding: spacing.screen, paddingTop: 8, gap: 16, paddingBottom: 32 },
   calendarCard: {
     padding: spacing.card,
-    borderRadius: radius.xl,
-    borderWidth: 1,
+    borderRadius: radius.lg,
     gap: 12,
   },
   dayWorkoutsSection: { gap: 10 },
   dayWorkoutsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   dayWorkoutsTitle: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   clearSelection: { fontSize: 12, fontWeight: '700' },
-  pressed: PRESSED,
 });

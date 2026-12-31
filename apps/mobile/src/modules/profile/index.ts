@@ -49,3 +49,4 @@ export { PrivacyScreen } from './PrivacyScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { SettingsScreen } from './SettingsScreen';
 export { UsernamePrompt } from './UsernamePrompt';
+export { WeekWeather } from './WeekWeather';

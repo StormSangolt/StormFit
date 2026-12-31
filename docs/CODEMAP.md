@@ -95,7 +95,7 @@ Types: HevyProblem, HevyStatus, HevyProblems, HevyKeyApi
 
 ## modules/profile
 
-Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, deleteOtherMeasurements, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen, UsernamePrompt  
+Exports: bodyWeightTrend, summarizeBodyWeight, BodyWeightScreen, BODY_WEIGHT_MAX_KG, BODY_WEIGHT_MIN_KG, deleteBodyWeight, deleteOtherMeasurements, latestBodyWeight, listBodyWeights, logBodyWeight, validateBodyWeightKg, buildMonthGrid, buildYearWeekMatrix, computeWeekStreaks, loadCalendarWorkouts, localDateKey, startOfIsoWeek, summarizeCalendarMonth, summarizeCalendarYear, CalendarScreen, PROFILE_ERRORS, HISTORY_PAGE_SIZE, loadProfileHistory, LanguagePicker, emptyProfileOverview, formatWeekRange, loadProfileOverview, loadWeekSummary, profileInitials, PrivacyScreen, ProfileScreen, SettingsScreen, UsernamePrompt, WeekWeather  
 Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint, BodyWeightRecord, MonthCalendarSummary, WeekStreakSummary, YearCalendarSummary, ProfileHistory, CurrentWeekSummary, ProfileOverview, WeekDayStatus
 
 - `BodyWeightScreen.tsx` Body weight screen (#35): log a weight for a day, see the trend graph and the entries newest first.
@@ -114,6 +114,7 @@ Types: BodyWeightEntry, BodyWeightSummary, BodyWeightTrend, BodyWeightTrendPoint
 - `UsernameForm.tsx` The field for choosing a username, in Settings (#255) and on Home for someone who has none (#358).
 - `UsernamePrompt.tsx` A card on Home that asks someone without a username to choose one, such as a new Google user (#358).
 - `UsernameSetting.tsx` Settings → Account (#255): the user's username, or a field to choose one for accounts made before sign-up asked.
+- `WeekWeather.tsx` «Ukas vær»: this week's trainings as wind, and how many are left to a storm.
 - `bodyWeight.ts` Pure body weight rules: the period summary, the 7-day average trend and the change per week (#212).
 - `bodyWeightStorage.ts` Body weight log (#35): one weight per local day in `body_measurements`, written to SQLite and the outbox together.
 - `calendar.ts` —
@@ -263,11 +264,14 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 - `ResumeBubble.tsx` Floating bubble to resume (or discard) the active workout from other screens.
 - `SetKindPicker.tsx` Picker for a set's kind (normal, warmup, drop set, failure).
 - `SetRow.tsx` One set row in a workout: the fields for the exercise type, previous values, kind and done tick.
+- `ShareCard.tsx` The picture of a workout: a weather map with the wind it blew, its figures and exercises.
+- `ShareWorkoutSheet.tsx` Sheet with the picture of a workout: pick color and light or dark, then share it.
 - `UndoBar.tsx` Snackbar with «Angre» shown for a short time after something that can be undone.
 - `VisibilityPicker.tsx` Who can see a workout (#12): the user's followers or only the user.
 - `WorkoutDetailScreen.tsx` Read-only view of a finished workout with edit, repeat, save as routine and delete.
 - `WorkoutEditScreen.tsx` Editor for a finished workout: change, add and remove exercises and sets, then save.
 - `WorkoutHistoryCard.tsx` Card for one finished workout in the history list, with its sync status.
+- `WorkoutWind.tsx` How hard a workout blew, as a wind barb with its name.
 - `applySetChange.ts` —
 - `askStartOverActive.ts` Asks whether to resume the active workout or discard it and start a new one.
 - `confirmDiscard.ts` Asks before discarding the active workout.
@@ -290,6 +294,8 @@ Types: DeletedSet, ExerciseComparison, ExerciseProgressDirection, FinishDetails,
 - `routineLink.ts` Clearing the link from workouts to a routine that is being deleted.
 - `setFields.ts` Pure set-field rules per exercise type: which fields show, which are required, parsing and formatting.
 - `sets.ts` Sets in the active workout: change, add, delete and undo a delete.
+- `shareContent.ts` What the shared picture of a workout says.
+- `sharePicture.ts` Saves the drawn picture of a workout as a PNG and opens the phone's share menu.
 - `storage.ts` The workout module's storage, split by area (#94).
 - `summary.ts` Pure workout summary for the finish flow: duration, ticked, working and unfinished sets, and volume.
 - `types.ts` Shapes the workout module reads and writes.
@@ -326,7 +332,9 @@ Types: Db, AppDb
 - `authRefreshGuard.ts` Wraps fetch so a token renewal that did not reach Supabase Auth counts as «no network» (#245).
 - `crashReporting.ts` —
 - `deps.ts` —
+- `fonts.ts` Archivo (SIL OFL 1.1, see assets/fonts): one file per weight, so both platforms draw the real weights.
 - `importedIds.ts` —
+- `isobars.ts` The pressure map behind the screens: where the lines run, as SVG paths.
 - `log.ts` The one logger.
 - `monthGrid.ts` Local calendar days: a month as Monday-first cells, and a stable key per day.
 - `navigation.ts` —
@@ -350,11 +358,15 @@ Types: Db, AppDb
 - `ui/ListRow.tsx` The app's list row: picture, title, second line and value, without a box around it (#224).
 - `ui/MetricRow.tsx` —
 - `ui/PressableScale.tsx` —
-- `ui/ScreenHeader.tsx` The app's top bar: one action on each side and the screen's name in the middle (#224).
+- `ui/ScreenHeader.tsx` The app's top bar, straight on the weather map: an arrow back and the name, or one action on each side of it (#224).
 - `ui/SegmentedControl.tsx` —
 - `ui/ShakeView.tsx` A view that shakes sideways each time `shakeKey` changes: invalid input or a failed save (#39).
 - `ui/Sheet.tsx` The one bottom sheet: the backdrop fades and the panel slides up, and back down when it is closed (#214).
+- `ui/TabMenu.tsx` The menu at the bottom: a filled marker glides to the open tab.
+- `ui/Text.tsx` React Native's `Text` and `TextInput` in the app's font.
 - `ui/Toast.tsx` Non-blocking toast banner shown on both iOS and Android, including over modals (#301).
+- `ui/WeatherMap.tsx` The pressure map behind a screen.
+- `ui/WindBarb.tsx` The weather map's sign for wind: more and heavier feathers mean more wind.
 - `ui/index.ts` —
 - `ui/motion.ts` The app's animation values (#214): fast, normal and one spring.
 - `ui/safeArea.tsx` Safe-area helpers that work inside React Native Modals on iOS and in tests without a root provider.

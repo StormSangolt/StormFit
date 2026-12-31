@@ -142,6 +142,6 @@ describe('deleting an exercise from its menu (#205)', () => {
 
   test('Given no exercises left, then the usual empty view is shown', async () => {
     await renderScreen(jest.fn(), { ...benchWorkout(), exercises: [] });
-    expect(screen.getByText('Ingen øvelser ennå.')).toBeTruthy();
+    expect(screen.getByText('Vindstille')).toBeTruthy();
   });
 });

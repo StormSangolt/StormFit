@@ -17,7 +17,9 @@
     "profile": "Profil"
   },
   "home": {
-    "empty": "Økter fra folk du følger dukker opp her."
+    "empty": "Økter fra folk du følger dukker opp her.",
+    "emptyTitle": "Stille på fronten",
+    "findPeople": "Finn folk"
   },
   "language": {
     "title": "Språk",
@@ -26,5 +28,14 @@
     "en": "English"
   },
   "ok": "OK",
-  "clearText": "Tøm feltet"
+  "clearText": "Tøm feltet",
+  "back": "Tilbake",
+  "wind": {
+    "0": "Vindstille",
+    "1": "Svak vind",
+    "2": "Bris",
+    "3": "Kuling",
+    "4": "Sterk kuling",
+    "5": "Storm"
+  }
 }

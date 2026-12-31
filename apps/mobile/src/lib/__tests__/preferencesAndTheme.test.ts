@@ -120,7 +120,7 @@ describe('theme identity (#212)', () => {
   });
 });
 
-describe('neutral base colors (#229)', () => {
+describe('one tone per screen', () => {
   const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const luminance = (hex: string) => {
     const [r, g, b] = channels(hex).map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
@@ -130,75 +130,59 @@ describe('neutral base colors (#229)', () => {
     const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (hi! + 0.05) / (lo! + 0.05);
   };
+  const over = (color: string, base: string) => {
+    if (!color.startsWith('rgba')) return color;
+    const [r, g, b, a] = color.match(/[\d.]+/g)!.map(Number);
+    const under = channels(base);
+    return `#${[r!, g!, b!].map((c, i) => Math.round(c * a! + under[i]! * (1 - a!)).toString(16).padStart(2, '0')).join('')}`;
+  };
+  const themes = (['light', 'dark'] as const).flatMap((mode) => ACCENT_NAMES.map((accent) => [mode, accent] as const));
 
-  test('Given light mode, then background, surfaces and borders are neutral and blue is only in the accent', () => {
-    const { colors } = resolveTheme('light', null, 'blue');
-    for (const hex of [colors.background, colors.surface, colors.surfaceMuted, colors.border, colors.neutral]) {
-      expect(Math.max(...channels(hex)) - Math.min(...channels(hex))).toBeLessThanOrEqual(8);
-    }
-    expect(colors.primary).toBe('#0062E6');
-  });
-
-  test('Given dark mode, then the background is pure black and cards stand out by surface and border', () => {
-    const { colors } = resolveTheme('dark', null, 'blue');
-    expect(colors.background).toBe('#000000');
-    expect(luminance(colors.surface)).toBeGreaterThan(0);
-    expect(luminance(colors.border)).toBeGreaterThan(luminance(colors.surface));
-  });
-
-  test('Given both modes and every accent, then text, muted text and blue button text have at least 4.5:1 contrast', () => {
+  test('Given each accent, then the whole screen gets a tone of its own in both modes', () => {
     for (const mode of ['light', 'dark'] as const) {
-      for (const accent of ACCENT_NAMES) {
-        const { colors } = resolveTheme(mode, null, accent);
-        for (const base of [colors.background, colors.surface, colors.surfaceMuted]) {
-          expect(contrast(colors.text, base)).toBeGreaterThanOrEqual(4.5);
-          expect(contrast(colors.textMuted, base)).toBeGreaterThanOrEqual(4.5);
-        }
-      }
-      const { colors } = resolveTheme(mode, null, 'blue');
-      expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
+      const grounds = ACCENT_NAMES.map((accent) => resolveTheme(mode, null, accent).colors.background);
+      expect(new Set(grounds).size).toBe(ACCENT_NAMES.length);
     }
   });
 
-  test('Given light and dark mode, when petrol or plum is chosen, then text, muted text, button text and selected fields have at least 4.5:1 contrast', () => {
-    // Dark mode's `primarySoft` is translucent, so it is blended with what it lies on.
-    const over = (soft: string, base: string) => {
-      if (!soft.startsWith('rgba')) return soft;
-      const [r, g, b, a] = soft.match(/[\d.]+/g)!.map(Number);
-      const under = channels(base);
-      return `#${[r!, g!, b!].map((c, i) => Math.round(c * a! + under[i]! * (1 - a!)).toString(16).padStart(2, '0')).join('')}`;
+  test('Given the blue accent, then the ground is blue', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const [r, g, b] = channels(resolveTheme(mode, null, 'blue').colors.background);
+      expect(b!).toBeGreaterThan(g!);
+      expect(g!).toBeGreaterThan(r!);
+    }
+  });
+
+  test.each(themes)('Given %s mode and the %s accent, then everything that is read has at least 4.5:1 contrast', (mode, accent) => {
+    const { colors } = resolveTheme(mode, null, accent);
+    const low: string[] = [];
+    const reads = (name: string, text: string, base: string, least = 4.5) => {
+      const value = contrast(text, base);
+      if (value < least) low.push(`${name} ${value.toFixed(2)}`);
     };
-    for (const mode of ['light', 'dark'] as const) {
-      for (const accent of ['petrol', 'plum'] as const) {
-        const { colors } = resolveTheme(mode, null, accent);
-        for (const base of [colors.background, colors.surface, colors.surfaceMuted]) {
-          expect(contrast(colors.text, base)).toBeGreaterThanOrEqual(4.5);
-          expect(contrast(colors.textMuted, base)).toBeGreaterThanOrEqual(4.5);
-          const selected = over(colors.primarySoft, base);
-          for (const label of [colors.primary, colors.onPrimarySoft, colors.text]) {
-            expect(contrast(label, selected)).toBeGreaterThanOrEqual(4.5);
-          }
-        }
-        expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(colors.onPrimary, colors.primaryPressed)).toBeGreaterThanOrEqual(4.5);
-        // Rest timer buttons and the PR badge: one layer of fill, two where the progress bar lies under a button.
-        const oneLayer = over(colors.onPrimaryFill, colors.primary);
-        for (const fill of [oneLayer, over(colors.onPrimaryFill, oneLayer)]) {
-          expect(contrast(colors.onPrimary, fill)).toBeGreaterThanOrEqual(4.5);
-        }
-        // The clock on the resume bubble; light mode's is translucent white.
-        expect(contrast(over(colors.onPrimaryMuted, colors.primary), colors.primary)).toBeGreaterThanOrEqual(4.5);
-      }
+    for (const base of ['background', 'surface', 'surfaceMuted', 'neutral', 'primarySoft'] as const) {
+      for (const text of ['text', 'textMuted', 'primary', 'onPrimarySoft'] as const) reads(`${text} on ${base}`, colors[text], colors[base]);
     }
+    for (const base of ['background', 'surface'] as const) reads(`placeholder on ${base}`, colors.placeholder, colors[base], 3);
+    for (const base of ['surface', 'dangerSoft'] as const) reads(`danger on ${base}`, colors.danger, colors[base]);
+    reads('neutralText', colors.neutralText, colors.neutral);
+    reads('warningText', colors.warningText, colors.warningSoft);
+    reads('onPrimary', colors.onPrimary, colors.primary);
+    reads('onPrimary pressed', colors.onPrimary, colors.primaryPressed);
+    reads('onPrimary on danger', colors.onPrimary, colors.danger);
+    reads('onPrimaryMuted', colors.onPrimaryMuted, colors.primary);
+    // Rest timer buttons and the PR badge: one layer of fill, two where the progress bar lies under a button.
+    const one = over(colors.onPrimaryFill, colors.primary);
+    reads('one layer of fill', colors.onPrimary, one);
+    reads('two layers of fill', colors.onPrimary, over(colors.onPrimaryFill, one));
+    expect(low).toEqual([]);
   });
 
-  test('Given petrol or plum, then only the light background is tinted, and blue and flame keep the neutral one', () => {
-    const background = (mode: 'light' | 'dark', accent: (typeof ACCENT_NAMES)[number]) =>
-      resolveTheme(mode, null, accent).colors.background;
-    expect(background('light', 'flame')).toBe(background('light', 'blue'));
-    expect(background('light', 'petrol')).not.toBe(background('light', 'blue'));
-    expect(background('light', 'plum')).not.toBe(background('light', 'blue'));
-    expect(background('light', 'plum')).not.toBe(background('light', 'petrol'));
-    for (const accent of ACCENT_NAMES) expect(background('dark', accent)).toBe('#000000');
+  test('Given a heatmap, then every step stands out more than the one before', () => {
+    for (const [mode, accent] of themes) {
+      const { colors, heatSteps } = resolveTheme(mode, null, accent);
+      const steps = heatSteps.map((step) => contrast(step, colors.surface));
+      expect([...steps].sort((a, b) => a - b)).toEqual(steps);
+    }
   });
 });

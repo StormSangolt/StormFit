@@ -1,10 +1,10 @@
 /** Year view of the calendar: twelve small months, where a tap opens the month. */
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
-import { PRESSED } from '@/lib/ui';
+import { PRESSED, Text } from '@/lib/ui';
 
 import { localDateKey } from './calendar';
 import { shortMonthNames } from './calendarFormat';

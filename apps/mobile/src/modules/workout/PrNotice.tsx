@@ -2,7 +2,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -19,6 +19,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { usePreferences } from '@/lib/preferences';
 import { radius, type ResolvedScheme, type ThemeColors, useTheme } from '@/lib/theme';
+import { Text } from '@/lib/ui';
 import { kgToDisplayWeight } from '@/lib/weight';
 
 import {

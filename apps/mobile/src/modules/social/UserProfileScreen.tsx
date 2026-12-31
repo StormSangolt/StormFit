@@ -2,11 +2,11 @@
 import { SymbolView } from 'expo-symbols';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Result } from '@/lib/result';
 import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button, EmptyState, ScreenHeader, ScreenSafeArea, SegmentedControl } from '@/lib/ui';
+import { Button, EmptyState, ScreenHeader, ScreenSafeArea, SegmentedControl, Text } from '@/lib/ui';
 
 import { SOCIAL_ERRORS } from './errors';
 import { errorText } from './errorText';
@@ -83,8 +83,8 @@ function ProfileFrame({ onBack, children }: { onBack: () => void; children: Reac
   const { t } = useTranslation('social');
   const { colors } = useTheme();
   return (
-    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top']}>
-      <ScreenHeader title={t('profile.title')} left={<Button label={t('back')} variant="text" size="small" onPress={onBack} />} />
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top']}>
+      <ScreenHeader title={t('profile.title')} onBack={onBack} />
       {children}
     </ScreenSafeArea>
   );
