@@ -11,7 +11,7 @@ import { WORKOUT_ERRORS } from './errors';
 
 const FILE_NAME = 'stormfit-workout.png';
 
-/** The drawing as PNG in base64. iOS counts the size in points and draws at the screen's own density, Android in pixels. */
+/** The drawing as PNG in base64; `svg` must be shown at `width` in screen pixels. iOS counts the size in points and draws at the screen's own density, Android in pixels. */
 function toPng(svg: Svg, width: number, height: number): Promise<string> {
   const density = Platform.OS === 'ios' ? PixelRatio.get() : 1;
   return new Promise((resolve, reject) => {

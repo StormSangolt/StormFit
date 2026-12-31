@@ -39,7 +39,7 @@ export function ScreenHeader({ title, onBack, backTestID, left, right }: ScreenH
             <Path d="M11 2L2.5 10.5L11 19" stroke={colors.text} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           </Svg>
         </Pressable>
-        <Text accessibilityRole="header" numberOfLines={1} style={[styles.pageTitle, { color: colors.text }]}>
+        <Text accessibilityRole="header" numberOfLines={2} style={[styles.pageTitle, { color: colors.text }]}>
           {title}
         </Text>
         {right}
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   },
   // The arrow itself lines up with the left edge of what is below.
   back: { width: TOUCH_TARGET, height: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
-  pageTitle: { flex: 1, fontSize: 22, fontWeight: '700' },
+  pageTitle: { flex: 1, fontSize: 22, lineHeight: 26, fontWeight: '700' },
   pressed: PRESSED,
   header: {
     flexDirection: 'row',

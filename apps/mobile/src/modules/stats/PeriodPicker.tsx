@@ -41,6 +41,11 @@ function formatDay(date: Date, language: string): string {
   return new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(date);
 }
 
+/** Short, so a whole range fits beside the name of the screen. */
+function formatDayShort(date: Date, language: string): string {
+  return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'numeric', year: '2-digit' }).format(date);
+}
+
 /** Parses a strict YYYY-MM-DD string as a local calendar date, rejecting impossible days. */
 function parseIsoDate(text: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
@@ -89,7 +94,10 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
   // «Custom» says nothing about which days the numbers cover, so the button shows the dates.
   const customDates =
     value === 'custom' && customFrom && customTo
-      ? `${formatDay(customFrom, i18n.language)} – ${formatDay(customTo, i18n.language)}`
+      ? {
+          spoken: `${formatDay(customFrom, i18n.language)} – ${formatDay(customTo, i18n.language)}`,
+          shown: `${formatDayShort(customFrom, i18n.language)}–${formatDayShort(customTo, i18n.language)}`,
+        }
       : null;
   const selected = showCustom ? 'custom' : value;
 
@@ -149,9 +157,9 @@ export function PeriodPicker({ value, onChange, customRange, loadWorkoutDates, t
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         onPress={openSheet}
         accessibilityRole="button"
-        accessibilityLabel={customDates ? `${optionLabel}: ${customDates}` : optionLabel}
+        accessibilityLabel={customDates ? `${optionLabel}: ${customDates.spoken}` : optionLabel}
       >
-        <Text style={styles.buttonText}>{`${customDates ?? optionLabel} ▾`}</Text>
+        <Text style={styles.buttonText}>{`${customDates?.shown ?? optionLabel} ▾`}</Text>
       </Pressable>
       {open ? (
         <Sheet

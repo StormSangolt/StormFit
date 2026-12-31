@@ -3,13 +3,14 @@ import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { PixelRatio } from 'react-native';
 import type Svg from 'react-native-svg';
 
 import type { ExerciseType, SetKind } from '@/db/schema';
 import { defaultNS, resources } from '@/i18n/resources';
 import { WorkoutDetailScreen, type WorkoutSet, type WorkoutView } from '@/modules/workout';
 
-import { breakTitle, SHARE_ROWS, shareCardContent } from '../shareContent';
+import { breakTitle, SHARE_ROWS, shareCardContent, titleSize } from '../shareContent';
 
 jest.mock('expo-file-system', () => ({
   Paths: { cache: 'cache' },
@@ -117,6 +118,15 @@ describe('what the shared picture says', () => {
     expect(breakTitle('Skulderpressogbrystpressøkt')).toEqual(['Skulderpressogbr…']);
   });
 
+  test('Given a wide title or a long best set, then the text is made to fit', () => {
+    expect(titleSize(['Push'])).toBe(82);
+    // Drawn at 82 this line is 1013 units wide, with room for 912.
+    expect(titleSize(['BRYST OG TRICEPS'])).toBeLessThan(74);
+    const run = exercise(1, 'A'.repeat(40), [[102.5, 12]]);
+    const row = content(workout([run])).exercises[0]!;
+    expect(row.name.length + row.best.length).toBeLessThan(43);
+  });
+
   test('Given no title, then the usual name is used', () => {
     expect(content(workout([BENCH], null)).title).toEqual(['Oppsummering']);
   });
@@ -153,6 +163,14 @@ describe('sharing a workout', () => {
     await open();
     await fireEvent.press(screen.getByTestId('share-submit'));
     expect(await screen.findByText('Kunne ikke dele bildet. (SP-WORKOUT-012)')).toBeTruthy();
+  });
+
+  test('Given the preview is smaller than the file, then the saved drawing has the size of the file', async () => {
+    sharing(true);
+    await open();
+    await fireEvent.press(screen.getByTestId('share-submit'));
+    const [svg, width, height] = share.mock.calls[0] as [Svg, number, number];
+    expect([svg.props.width, svg.props.height].map((side) => Number(side) * PixelRatio.get())).toEqual([width, height]);
   });
 
   test('Given the sheet, when I pick another color, then it is the chosen one', async () => {

@@ -8,7 +8,7 @@ import { isobarPaths, STORM_WORKOUTS } from '@/lib/isobars';
 import type { ThemeColors } from '@/lib/theme';
 import { WindBarbSign } from '@/lib/ui';
 
-import type { ShareCardContent } from './shareContent';
+import { type ShareCardContent, titleSize } from './shareContent';
 
 /** The picture in its own units, which are also its pixels when it is saved: 4:5, as social feeds show it. */
 export const SHARE_WIDTH = 1080;
@@ -69,7 +69,7 @@ export function ShareCard({ content, date, colors, width, ref }: Props) {
 
       {/* Set from the bottom line, so a title of one line sits right above the figures. */}
       {content.title.map((line, i) => (
-        <SvgText key={i} x={EDGE} y={cardTop - 238 - (content.title.length - 1 - i) * 92} fill={colors.text} fontSize={82} fontFamily={fonts.wide} letterSpacing={-2}>
+        <SvgText key={i} x={EDGE} y={cardTop - 238 - (content.title.length - 1 - i) * 92} fill={colors.text} fontSize={titleSize(content.title)} fontFamily={fonts.wide} letterSpacing={-2}>
           {line}
         </SvgText>
       ))}

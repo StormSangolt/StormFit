@@ -1,7 +1,7 @@
 /** Sheet with the picture of a workout: pick color and light or dark, then share it. */
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type Svg from 'react-native-svg';
 
 import { ACCENT_NAMES, type AccentName, usePreferences } from '@/lib/preferences';
@@ -36,6 +36,7 @@ export function ShareWorkoutSheet({ workout, onClose }: Props) {
     [workout, t, weightUnit, i18n.language],
   );
   const date = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' }).format(workout.startedAt);
+  const card = { content, date, colors: resolveTheme(look, look, accent).colors };
   // The whole picture and the choices below it fit without scrolling, also on a small phone.
   const width = Math.min(screen.width - 2 * spacing.screen, (screen.height * 0.46 * SHARE_WIDTH) / SHARE_HEIGHT);
 
@@ -64,7 +65,11 @@ export function ShareWorkoutSheet({ workout, onClose }: Props) {
               summary: [content.title.join(' '), t(`wind.${content.step}`, { ns: 'common' }), content.duration, content.volume].join(', '),
             })}
           >
-            <ShareCard ref={picture} content={content} date={date} colors={resolveTheme(look, look, accent).colors} width={width} />
+            <ShareCard {...card} width={width} />
+          </View>
+          {/* The one that is saved. iOS draws the picture at the size the view has, so this one has the size of the file. */}
+          <View style={styles.hidden} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <ShareCard {...card} ref={picture} width={SHARE_WIDTH / PixelRatio.get()} />
           </View>
           <View style={styles.accents} accessibilityRole="radiogroup" accessibilityLabel={t('share.accent')}>
             {ACCENT_NAMES.map((name) => (
@@ -80,7 +85,7 @@ export function ShareWorkoutSheet({ workout, onClose }: Props) {
                 <View style={[styles.swatch, { backgroundColor: ACCENT_SWATCHES[name] }]} />
               </Pressable>
             ))}
-            <View style={styles.look}>
+            <View style={styles.look} accessibilityLabel={t('share.look')}>
               <SegmentedControl
                 testID="share-look"
                 options={[
@@ -108,6 +113,7 @@ const styles = StyleSheet.create({
   content: { gap: 14, paddingTop: 4 },
   title: typography.display,
   picture: { alignSelf: 'center', borderRadius: radius.md, overflow: 'hidden' },
+  hidden: { position: 'absolute', left: 0, top: 0, opacity: 0 },
   accents: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   accent: { width: TOUCH_TARGET, height: TOUCH_TARGET, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 34, height: 34, borderRadius: radius.pill },

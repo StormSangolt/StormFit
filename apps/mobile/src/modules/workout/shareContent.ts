@@ -12,7 +12,12 @@ import { summarizeWorkout } from './summary';
 /** Rows there is room for on the picture; with more exercises the last row says how many are left out. */
 export const SHARE_ROWS = 6;
 const TITLE_CHARS = 17;
+/** Room for a line of text on the picture, in its own units. */
+export const SHARE_TEXT_WIDTH = 912;
 const NAME_CHARS = 30;
+/** About one letter of a row, on the wide side, so a name and its best set never meet. */
+const ROW_LETTER = 21;
+const TITLE_SIZE = 82;
 
 export interface ShareCardContent {
   /** One or two lines. */
@@ -38,6 +43,12 @@ export function breakTitle(title: string, max = TITLE_CHARS): string[] {
   const space = text.lastIndexOf(' ', max);
   if (space <= 0) return [cut(text, max)];
   return [text.slice(0, space), cut(text.slice(space + 1), max)];
+}
+
+/** Text size that fits the widest line. SVG text cannot be measured here, so letters count by kind: capitals are wider. */
+export function titleSize(lines: readonly string[]): number {
+  const ems = (line: string) => [...line].reduce((sum, c) => sum + (c !== c.toLowerCase() || c === '…' ? 0.9 : 0.72), 0);
+  return Math.min(TITLE_SIZE, Math.floor(SHARE_TEXT_WIDTH / Math.max(1, ...lines.map(ems))));
 }
 
 /** Heaviest first (least help on assisted exercises), then most reps, longest time and longest distance. */
@@ -67,11 +78,9 @@ export function shareCardContent(workout: WorkoutView, fallbackTitle: string, un
     sets: String(summary.workingSets),
     exercises: trained.slice(0, shown).map(({ exercise, done }) => {
       const best = bestSet(exercise.type, done);
-      return {
-        id: exercise.id,
-        name: cut(exercise.name, NAME_CHARS),
-        best: best ? formatPreviousSet(setFieldsFor(exercise.type), best, separator, true, unit, isAssisted(exercise.type)) : '',
-      };
+      const text = best ? formatPreviousSet(setFieldsFor(exercise.type), best, separator, true, unit, isAssisted(exercise.type)) : '';
+      const room = Math.floor(SHARE_TEXT_WIDTH / ROW_LETTER) - text.length - 1;
+      return { id: exercise.id, name: cut(exercise.name, Math.min(NAME_CHARS, room)), best: text };
     }),
     more: trained.length - shown,
   };
