@@ -7,16 +7,23 @@ export interface MetricItem {
   label: string;
   value: string;
   accent?: boolean;
+  /** Read instead of the label and value, when they are unclear alone. */
+  accessibilityLabel?: string;
 }
 
-/** Shared horizontal row of evenly-spaced metrics small name over big number. */
-export function MetricRow({ items, testID }: { items: readonly MetricItem[]; testID?: string }) {
+/** The app's figures: a small name over a big, wide number, evenly spaced. `columns` breaks them into more rows. */
+export function MetricRow({ items, columns, testID }: { items: readonly MetricItem[]; columns?: number; testID?: string }) {
   const { colors } = useTheme();
 
   return (
-    <View style={styles.row} testID={testID}>
+    <View style={[styles.row, columns !== undefined && styles.wrap]} testID={testID}>
       {items.map((item) => (
-        <View key={item.label} style={styles.cell}>
+        <View
+          key={item.label}
+          style={columns === undefined ? styles.cell : [styles.gridCell, { flexBasis: `${Math.floor(100 / columns) - 5}%` }]}
+          accessible={item.accessibilityLabel !== undefined}
+          accessibilityLabel={item.accessibilityLabel}
+        >
           <Text style={[styles.label, { color: colors.textMuted }]} numberOfLines={1}>
             {item.label}
           </Text>
@@ -39,8 +46,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
   },
+  wrap: { flexWrap: 'wrap', rowGap: 14 },
+  gridCell: { flexGrow: 1, gap: 1 },
+  // Room follows the content: a long volume takes more than a short set count.
   cell: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
     gap: 1,
   },
   value: {

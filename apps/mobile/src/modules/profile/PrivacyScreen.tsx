@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { safeBack } from '@/lib/navigation';
 import { spacing, typography, useTheme } from '@/lib/theme';
-import { Button, ScreenHeader, ScreenSafeArea, Text } from '@/lib/ui';
+import { ScreenHeader, ScreenSafeArea, Text } from '@/lib/ui';
 
 const SECTIONS = ['who', 'stored', 'why', 'where', 'access', 'hevy', 'crash', 'updates', 'export', 'delete', 'keep', 'rights'] as const;
 
@@ -14,10 +14,7 @@ export function PrivacyScreen() {
 
   return (
     <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
-      <ScreenHeader
-        title={t('title')}
-        left={<Button testID="privacy-back" label={t('back')} variant="text" size="small" onPress={() => safeBack()} />}
-      />
+      <ScreenHeader title={t('title')} onBack={() => safeBack()} backTestID="privacy-back" />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[typography.body, styles.body, { color: colors.text }]}>{t('intro')}</Text>
         {SECTIONS.map((section) => (

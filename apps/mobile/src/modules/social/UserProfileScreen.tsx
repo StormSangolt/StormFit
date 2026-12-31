@@ -83,8 +83,8 @@ function ProfileFrame({ onBack, children }: { onBack: () => void; children: Reac
   const { t } = useTranslation('social');
   const { colors } = useTheme();
   return (
-    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top']}>
-      <ScreenHeader title={t('profile.title')} left={<Button label={t('back')} variant="text" size="small" onPress={onBack} />} />
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top']}>
+      <ScreenHeader title={t('profile.title')} onBack={onBack} />
       {children}
     </ScreenSafeArea>
   );

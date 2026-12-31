@@ -63,7 +63,8 @@ export const DotGrid = memo(function DotGrid({ rows, size, gap, trainedColor, re
   return (
     <Svg
       width="100%"
-      viewBox={`0 0 ${paths.width} ${paths.height}`}
+      // A hair of room around, or rounding cuts the outer dots flat.
+      viewBox={`-0.4 -0.4 ${paths.width + 0.8} ${paths.height + 0.8}`}
       style={{ aspectRatio: paths.width / paths.height }}
     >
       <Path d={paths.rest} fill={restColor} fillOpacity={restOpacity} />

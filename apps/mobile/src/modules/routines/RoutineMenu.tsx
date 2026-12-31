@@ -59,8 +59,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
       borderRadius: radius.md,
       backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.border,
     },
     optionPressed: PRESSED,
     label: { fontSize: 15, fontWeight: '600', color: colors.text },

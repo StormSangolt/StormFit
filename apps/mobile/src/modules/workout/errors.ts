@@ -13,4 +13,5 @@ export const WORKOUT_ERRORS = {
   exerciseInWorkout: { code: 'SP-WORKOUT-010', meaning: 'The exercise is already in the workout' },
   clearRejectedFailed: { code: 'SP-WORKOUT-011', meaning: 'Clearing values the server refuses from saved workouts failed unexpectedly' },
   lastSet: { code: 'SP-WORKOUT-009', meaning: "An exercise's only set cannot be deleted" },
+  shareFailed: { code: 'SP-WORKOUT-012', meaning: 'Making or sharing the picture of a workout failed unexpectedly' },
 } as const satisfies Record<string, AppError>;

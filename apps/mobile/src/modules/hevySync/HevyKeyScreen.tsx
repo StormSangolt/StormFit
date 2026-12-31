@@ -147,7 +147,7 @@ export function HevyKeyScreen({ api, onClose }: Props) {
 
   return (
     <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
-      <ScreenHeader title={t('title')} left={<Button variant="text" size="small" label={t('back')} onPress={onClose} />} />
+      <ScreenHeader title={t('title')} onBack={onClose} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={[typography.body, { color: colors.textMuted }]}>{t('intro')}</Text>
         <Text testID="hevy-key-status" style={[typography.body, styles.status, { color: colors.text }]}>

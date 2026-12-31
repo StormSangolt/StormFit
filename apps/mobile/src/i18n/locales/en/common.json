@@ -17,7 +17,9 @@
     "profile": "Profile"
   },
   "home": {
-    "empty": "Workouts from people you follow will show up here."
+    "empty": "Workouts from people you follow will show up here.",
+    "emptyTitle": "All quiet",
+    "findPeople": "Find people"
   },
   "language": {
     "title": "Language",
@@ -26,5 +28,14 @@
     "en": "English"
   },
   "ok": "OK",
-  "clearText": "Clear text"
+  "clearText": "Clear text",
+  "back": "Back",
+  "wind": {
+    "0": "Still air",
+    "1": "Light wind",
+    "2": "Breeze",
+    "3": "Gale",
+    "4": "Strong gale",
+    "5": "Storm"
+  }
 }

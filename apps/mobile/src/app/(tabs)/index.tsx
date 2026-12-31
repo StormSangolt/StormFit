@@ -2,13 +2,18 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { db } from '@/db';
+import { useDbQuery } from '@/db/useDbQuery';
 import { safePush } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase';
-import { radius, spacing, type ThemeColors, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
-import { Button, ScreenSafeArea, Text } from '@/lib/ui';
+import { spacing, type ThemeColors, TOUCH_TARGET, typography, useTheme } from '@/lib/theme';
+import { Button, EmptyState, ScreenSafeArea, Text } from '@/lib/ui';
+import { useToday } from '@/lib/useToday';
 import { useAuth } from '@/modules/auth';
-import { UsernamePrompt } from '@/modules/profile';
+import { loadWeekSummary, localDateKey, UsernamePrompt, WeekWeather } from '@/modules/profile';
 import { FeedList, loadFeed } from '@/modules/social';
+
+const WORKOUT_TABLES = ['workouts'] as const;
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -17,11 +22,21 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const load = useCallback(() => loadFeed(supabase, userId), [userId]);
+  const today = useToday();
+  const workoutsThisWeek = useDbQuery(
+    () => (userId ? loadWeekSummary(db, userId, today).workoutCount : 0),
+    [userId, localDateKey(today)],
+    WORKOUT_TABLES,
+  );
   const empty = (
-    <View style={styles.emptyCard}>
-      <View style={styles.mark}><Text style={styles.markText}>⌂</Text></View>
-      <Text style={styles.empty}>{t('home.empty')}</Text>
-    </View>
+    <EmptyState
+      testID="home-empty"
+      icon={{ ios: 'person.2', android: 'group', web: 'group' }}
+      title={t('home.emptyTitle')}
+      description={t('home.empty')}
+      actionLabel={offline ? undefined : t('home.findPeople')}
+      onAction={offline ? undefined : () => safePush('/users')}
+    />
   );
   return (
     <ScreenSafeArea style={styles.container} edges={['top']}>
@@ -40,6 +55,7 @@ export default function HomeScreen() {
         )}
       </View>
       {offline || !userId ? null : <UsernamePrompt key={`username-${userId}`} userId={userId} />}
+      {userId ? <WeekWeather workouts={workoutsThisWeek} onPress={() => safePush('/calendar')} /> : null}
       {/* The key drops one account's feed when another signs in. */}
       {offline || !userId ? empty : (
         <FeedList
@@ -59,17 +75,6 @@ const createStyles = (colors: ThemeColors) =>
   container: { flex: 1, padding: spacing.screen, paddingBottom: 0, gap: spacing.section, backgroundColor: colors.background },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: TOUCH_TARGET },
   title: { color: colors.text, flexShrink: 1, ...typography.hero },
-  emptyCard: {
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 22,
-    paddingVertical: 28,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-  },
-  mark: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
-  markText: { color: colors.primary, fontSize: 24 },
-  empty: { color: colors.textMuted, textAlign: 'center', lineHeight: 21 },
 });
 
 // Show a friendly error page instead of the red crash screen.

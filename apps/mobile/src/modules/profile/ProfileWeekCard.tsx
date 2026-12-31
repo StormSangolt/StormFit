@@ -378,7 +378,7 @@ export function ProfileWeekCard({
         onPress={handleCardPress}
         style={({ pressed }) => [
           styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          { backgroundColor: colors.surface },
           pressed && styles.cardPressed,
         ]}
       >
@@ -490,7 +490,6 @@ const styles = StyleSheet.create({
   card: {
     padding: spacing.card,
     borderRadius: radius.lg,
-    borderWidth: 1,
     gap: 12,
   },
   cardPressed: PRESSED,

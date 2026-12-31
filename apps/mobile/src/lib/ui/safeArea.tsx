@@ -55,10 +55,16 @@ export function ModalSafeArea({ children }: { children: ReactNode }) {
 export function ScreenSafeArea({
   edges,
   style,
+  wind,
+  drifting,
   children,
 }: {
   edges: readonly ('top' | 'bottom')[];
   style?: StyleProp<ViewStyle>;
+  /** How tight the map behind the screen is, 0 to 1; not used in the tabs, which share one map. */
+  wind?: number;
+  /** Lets that map drift slowly, for a calm screen without a list. */
+  drifting?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeInsets();
@@ -69,7 +75,7 @@ export function ScreenSafeArea({
   const look = shared ? [style, styles.seeThrough] : [style, styles.clipped];
   // A list fills its screen with rows in the surface color; the map would only show in the gaps between them.
   const isList = StyleSheet.flatten(style)?.backgroundColor === colors.surface;
-  const map = shared || isList ? null : <WeatherMap />;
+  const map = shared || isList ? null : <WeatherMap wind={wind} drifting={drifting} />;
   if (Platform.OS !== 'android' || inModal) {
     return (
       <SafeAreaView style={look} edges={edges}>

@@ -136,7 +136,7 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: radius.sm,
       backgroundColor: colors.background,
       borderWidth: 1.5,
-      borderColor: colors.border,
+      borderColor: 'transparent',
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',

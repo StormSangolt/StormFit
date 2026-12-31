@@ -44,7 +44,7 @@ export function Chip({ label, selected, onPress, accessibilityLabel, opensMenu =
         styles.chip,
         selected
           ? { backgroundColor: colors.primarySoft, borderColor: colors.primary }
-          : { backgroundColor: colors.surface, borderColor: colors.border },
+          : { backgroundColor: colors.surface, borderColor: 'transparent' },
       ]}
     >
       <Pressable

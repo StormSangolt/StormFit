@@ -17,6 +17,7 @@ export { type CloseSheet, Sheet, type SheetDismissal } from './Sheet';
 export { ShakeView } from './ShakeView';
 export { TabMenu } from './TabMenu';
 export { Text, TextInput } from './Text';
+export { WindBarb, WindBarbSign } from './WindBarb';
 export { SharedWeatherContext, WeatherMap } from './WeatherMap';
 export { clearToast, ModalToastHost, showToast, TOAST_DURATION_MS, ToastHost } from './Toast';
 export { FLING_VELOCITY, releases, rubberBand, useDragRelease } from './useDragRelease';

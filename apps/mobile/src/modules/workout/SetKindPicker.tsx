@@ -80,7 +80,7 @@ function createStyles(colors: ThemeColors) {
       borderRadius: radius.md,
       backgroundColor: colors.background,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: 'transparent',
     },
     optionActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
     optionPressed: PRESSED,

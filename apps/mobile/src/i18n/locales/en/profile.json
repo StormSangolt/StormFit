@@ -172,5 +172,12 @@
       "deleteMessage": "Everything is deleted from the phone and your account. Your body weight stays. If you import the same file again, the numbers come back.",
       "deleted": "Fat percentage and measurements are deleted"
     }
+  },
+  "weekWeather": {
+    "count_zero": "No workouts this week",
+    "count_one": "{{count}} workout this week",
+    "count_other": "{{count}} workouts this week",
+    "toStorm_one": "{{count}} to storm",
+    "toStorm_other": "{{count}} to storm"
   }
 }

@@ -2,10 +2,11 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
+import { radius, spacing, type ThemeColors, typography, useTheme } from '@/lib/theme';
 
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
+import { WeatherMap } from './WeatherMap';
 
 export interface EmptyStateProps {
   icon: SymbolViewProps['name'];
@@ -17,7 +18,7 @@ export interface EmptyStateProps {
   actionTestID?: string;
 }
 
-/** Centered empty-state card with an icon, title, optional description, and optional primary action button. */
+/** What a screen says when it has nothing to show: still air on the map, a title, and what to do about it. */
 export function EmptyState({
   icon,
   title,
@@ -32,8 +33,9 @@ export function EmptyState({
 
   return (
     <View style={styles.card} testID={testID}>
+      <WeatherMap wind={0} opacity={0.7} />
       <View style={styles.iconWrap} accessible={false}>
-        <SymbolView name={icon} tintColor={colors.primary} size={24} />
+        <SymbolView name={icon} tintColor={colors.onPrimary} size={22} />
       </View>
       <Text style={styles.title}>{title}</Text>
       {description ? <Text style={styles.description}>{description}</Text> : null}
@@ -54,37 +56,34 @@ export function EmptyState({
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     card: {
-      paddingVertical: spacing.section,
-      paddingHorizontal: spacing.card,
+      padding: spacing.section,
       borderRadius: radius.lg,
       backgroundColor: colors.surface,
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: spacing.compact,
+      overflow: 'hidden',
     },
     iconWrap: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: colors.primarySoft,
+      width: 60,
+      height: 36,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primary,
       alignItems: 'center',
       justifyContent: 'center',
-      marginBottom: 4,
+      marginBottom: 6,
     },
     title: {
-      fontSize: 16,
-      fontWeight: '700',
+      ...typography.title,
       color: colors.text,
-      textAlign: 'center',
     },
     description: {
-      fontSize: 14,
-      lineHeight: 20,
+      fontSize: 15,
+      lineHeight: 21,
       color: colors.textMuted,
-      textAlign: 'center',
     },
     button: {
-      marginTop: 6,
-      minHeight: 44,
+      marginTop: 10,
+      minHeight: 48,
       paddingVertical: 10,
       paddingHorizontal: 18,
       borderRadius: radius.md,

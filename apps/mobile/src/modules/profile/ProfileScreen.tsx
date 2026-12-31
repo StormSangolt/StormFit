@@ -97,7 +97,7 @@ export function ProfileScreen({ deps, today: todayProp, hevyProblems, avatar }: 
           hitSlop={8}
           style={({ pressed }) => [
             styles.settingsButton,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            { backgroundColor: colors.surface },
             pressed && styles.pressed,
           ]}
         >
@@ -110,7 +110,7 @@ export function ProfileScreen({ deps, today: todayProp, hevyProblems, avatar }: 
       </View>
 
       {/* Profile Identity + KPI Row */}
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface }]}>
         <View style={styles.identityRow}>
           {avatar?.(initials) ?? (
             <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
@@ -289,14 +289,12 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   card: {
     padding: spacing.card,
     borderRadius: radius.lg,
-    borderWidth: 1,
     gap: 12,
   },
   identityRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -287,7 +287,7 @@ function Choice({
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     button: {
-      alignSelf: 'flex-start',
+      alignSelf: 'center',
       paddingVertical: 6,
       paddingHorizontal: 12,
       borderRadius: radius.pill,
@@ -310,7 +310,7 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: radius.sm,
       backgroundColor: colors.background,
       borderWidth: 1.5,
-      borderColor: colors.border,
+      borderColor: 'transparent',
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',
@@ -332,7 +332,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 10,
       borderRadius: radius.sm,
       borderWidth: 1.5,
-      borderColor: colors.border,
+      borderColor: 'transparent',
       backgroundColor: colors.background,
     },
     primary: {

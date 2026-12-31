@@ -28,7 +28,7 @@ export function UsernamePrompt({ userId }: { userId: string }) {
 
   if (!visible) return null;
   return (
-    <View testID="username-prompt" style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View testID="username-prompt" style={[styles.card, { backgroundColor: colors.surface }]}>
       <UsernameForm userId={userId} onSaved={() => setVisible(false)} />
       <Button label={t('usernameLater')} variant="text" size="small" onPress={() => setVisible(false)} />
     </View>
@@ -36,5 +36,5 @@ export function UsernamePrompt({ userId }: { userId: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 4, padding: spacing.card, borderRadius: radius.lg, borderWidth: 1 },
+  card: { gap: 4, padding: spacing.card, borderRadius: radius.lg },
 });

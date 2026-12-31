@@ -42,7 +42,7 @@ describe('UI building blocks (#224)', () => {
       expect(textStyle('Legg til')).toMatchObject({ fontSize: typography.body.fontSize, color: colors.onPrimary });
       expect(parentStyle('on')).toMatchObject({ backgroundColor: colors.primarySoft, borderColor: colors.primary, borderRadius: radius.pill });
       expect(textStyle('Bryst')).toMatchObject({ ...drawn(typography.label), color: colors.onPrimarySoft });
-      expect(parentStyle('off')).toMatchObject({ backgroundColor: colors.surface, borderColor: colors.border });
+      expect(parentStyle('off')).toMatchObject({ backgroundColor: colors.surface, borderColor: 'transparent' });
       expect(parentStyle('row')).toMatchObject({ backgroundColor: colors.primarySoft });
       expect(textStyle('Benkpress')).toMatchObject({ fontSize: typography.body.fontSize, color: colors.text });
       expect(textStyle('Bryst · Stang')).toMatchObject({ ...drawn(typography.caption), color: colors.textMuted });
@@ -117,5 +117,15 @@ describe('UI building blocks (#224)', () => {
     expect(onPress).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Lagre', disabled: true })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Kabelflies', disabled: true })).toBeTruthy();
+  });
+
+  test('Given a screen to go back from, when I press the arrow, then it goes back and the name is the heading', async () => {
+    const onBack = jest.fn();
+    await render(<ScreenHeader title="Kalender" onBack={onBack} backTestID="back" />);
+
+    await fireEvent.press(screen.getByTestId('back'));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('header', { name: 'Kalender' })).toBeTruthy();
   });
 });

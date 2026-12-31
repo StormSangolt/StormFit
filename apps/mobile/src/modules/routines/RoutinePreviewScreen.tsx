@@ -79,9 +79,6 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'space-between',
       paddingHorizontal: spacing.screen,
       paddingVertical: 14,
-      backgroundColor: colors.surface,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
     },
     link: { color: colors.primary, fontSize: 15, fontWeight: '600' },
     titleRow: {

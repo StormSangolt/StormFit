@@ -1,20 +1,22 @@
 /** Read-only view of a finished workout with edit, repeat, save as routine and delete. */
 import { SymbolView } from 'expo-symbols';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { usePreferences } from '@/lib/preferences';
 import { setNumbers, isAssisted } from '@/lib/setRules';
-import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, PressableScale, PRESSED, ScreenSafeArea, Text } from '@/lib/ui';
+import { radius, spacing, type ThemeColors, TOUCH_TARGET, useTheme } from '@/lib/theme';
+import { confirm, EmptyState, MetricRow, PressableScale, PRESSED, ScreenHeader, ScreenSafeArea, Text } from '@/lib/ui';
 import { formatVolume } from '@/lib/weight';
 import { ExerciseArtwork } from '@/modules/exercises';
 
 import { capitalizeFirst, formatElapsed } from './format';
 import type { WorkoutView } from './storage';
 import { formatPreviousSet, setFieldsFor } from './setFields';
+import { ShareWorkoutSheet } from './ShareWorkoutSheet';
 import { summarizeWorkout } from './summary';
+import { WorkoutWind } from './WorkoutWind';
 
 interface Props {
   workout: WorkoutView | null;
@@ -45,17 +47,17 @@ export function WorkoutDetailScreen({
   const { colors } = useTheme();
   const { styles, badgeBg, badgeText } = useMemo(() => createStyles(colors), [colors]);
   const { weightUnit } = usePreferences().preferences;
+  const [sharing, setSharing] = useState(false);
 
   if (!workout) {
     return (
       <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
-        <View style={styles.header}>
-          <Pressable onPress={onBack} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
-            <Text style={styles.link}>{t('detail.back')}</Text>
-          </Pressable>
-        </View>
-        <View style={styles.centered}>
-          <Text style={styles.empty}>{t('detail.notFound')}</Text>
+        <ScreenHeader title={t('finish.summaryTitle')} onBack={onBack} />
+        <View style={styles.content}>
+          <EmptyState
+            icon={{ ios: 'questionmark', android: 'question_mark', web: 'question_mark' }}
+            title={t('detail.notFound')}
+          />
         </View>
       </ScreenSafeArea>
     );
@@ -84,58 +86,64 @@ export function WorkoutDetailScreen({
 
   return (
     <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={12} style={({ pressed }) => pressed && styles.pressedSoft}>
-          <Text style={styles.link}>{t('detail.back')}</Text>
-        </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {workout.title ?? t('finish.summaryTitle')}
-        </Text>
-        {onEdit ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('edit.open')}
-            onPress={() => onEdit(workout.id)}
-            hitSlop={8}
-            style={({ pressed }) => [styles.deleteButton, pressed && styles.pressedSoft]}
-          >
-            <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} tintColor={colors.primary} size={20} />
-          </Pressable>
-        ) : null}
-        {onDelete ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('history.deleteLabel', { date: date.format(workout.startedAt) })}
-            onPress={confirmDelete}
-            hitSlop={8}
-            style={({ pressed }) => [styles.deleteButton, pressed && styles.pressedSoft]}
-          >
-            <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.danger} size={20} />
-          </Pressable>
-        ) : null}
-      </View>
+      <ScreenHeader
+        title={t('finish.summaryTitle')}
+        onBack={onBack}
+        right={
+          <View style={styles.actions}>
+            {workout.endedAt ? (
+              <Pressable
+                testID="detail-share"
+                accessibilityRole="button"
+                accessibilityLabel={t('share.open')}
+                onPress={() => setSharing(true)}
+                hitSlop={4}
+                style={({ pressed }) => [styles.action, pressed && styles.pressedSoft]}
+              >
+                <SymbolView name={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }} tintColor={colors.primary} size={20} />
+              </Pressable>
+            ) : null}
+            {onEdit ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('edit.open')}
+                onPress={() => onEdit(workout.id)}
+                hitSlop={4}
+                style={({ pressed }) => [styles.action, pressed && styles.pressedSoft]}
+              >
+                <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} tintColor={colors.primary} size={20} />
+              </Pressable>
+            ) : null}
+            {onDelete ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('history.deleteLabel', { date: date.format(workout.startedAt) })}
+                onPress={confirmDelete}
+                hitSlop={4}
+                style={({ pressed }) => [styles.action, pressed && styles.pressedSoft]}
+              >
+                <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} tintColor={colors.danger} size={20} />
+              </Pressable>
+            ) : null}
+          </View>
+        }
+      />
 
       <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
         <View style={styles.card}>
           {workout.title ? <Text style={styles.title}>{workout.title}</Text> : null}
-          <Text style={styles.date}>{capitalizeFirst(date.format(workout.startedAt))}</Text>
-          {workout.notes ? <Text style={styles.workoutNote}>{workout.notes}</Text> : null}
-          <View style={styles.statsRow}>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>{formatElapsed(new Date(0), new Date(summary.durationS * 1000))}</Text>
-              <Text style={styles.statLabel}>{t('field.duration')}</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>
-                {formatVolume(summary.volumeKg, weightUnit, i18n.language)}
-              </Text>
-              <Text style={styles.statLabel}>{t('active.volumeLabel')}</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>{summary.workingSets}</Text>
-              <Text style={styles.statLabel}>{t('active.setsLabel')}</Text>
-            </View>
+          <View style={styles.dateRow}>
+            <Text style={styles.date}>{capitalizeFirst(date.format(workout.startedAt))}</Text>
+            <WorkoutWind workingSets={summary.workingSets} />
           </View>
+          {workout.notes ? <Text style={styles.workoutNote}>{workout.notes}</Text> : null}
+          <MetricRow
+              items={[
+                { label: t('field.duration'), value: formatElapsed(new Date(0), new Date(summary.durationS * 1000)) },
+                { label: t('active.volumeLabel'), value: formatVolume(summary.volumeKg, weightUnit, i18n.language) },
+                { label: t('active.setsLabel'), value: String(summary.workingSets) },
+              ]}
+            />
         </View>
 
         {onRepeat ? (
@@ -195,6 +203,7 @@ export function WorkoutDetailScreen({
           );
         })}
       </ScrollView>
+      {sharing ? <ShareWorkoutSheet workout={workout} onClose={() => setSharing(false)} /> : null}
     </ScreenSafeArea>
   );
 }
@@ -217,23 +226,9 @@ function createStyles(colors: ThemeColors) {
   const styles = StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
-    centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-    empty: { color: colors.textMuted, fontSize: 15 },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-      paddingHorizontal: spacing.screen,
-      paddingVertical: 12,
-      backgroundColor: colors.surface,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    link: { color: colors.primary, fontSize: 15, fontWeight: '600' },
-    headerTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', color: colors.text },
-    deleteButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-    content: { padding: spacing.screen, gap: 12 },
+    actions: { flexDirection: 'row', marginRight: -10 },
+    action: { width: TOUCH_TARGET, height: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
+    content: { padding: spacing.screen, paddingTop: 8, gap: 12 },
     card: {
       padding: spacing.card,
       borderRadius: radius.lg,
@@ -241,22 +236,9 @@ function createStyles(colors: ThemeColors) {
       gap: 8,
     },
     title: { fontSize: 22, fontWeight: '700', color: colors.text },
-    date: { fontSize: 14, color: colors.textMuted },
+    dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    date: { flexShrink: 1, fontSize: 14, color: colors.textMuted },
     workoutNote: { fontSize: 15, color: colors.text, lineHeight: 21 },
-    statsRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
-    statBox: {
-      flex: 1,
-      paddingVertical: 10,
-      paddingHorizontal: 8,
-      borderRadius: radius.md,
-      backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.border,
-      alignItems: 'center',
-      gap: 2,
-    },
-    statValue: { fontSize: 15, fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] },
-    statLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase' },
     repeatButton: {
       minHeight: 52,
       padding: 14,
@@ -272,8 +254,6 @@ function createStyles(colors: ThemeColors) {
       padding: 14,
       borderRadius: radius.md,
       backgroundColor: colors.primarySoft,
-      borderWidth: 1,
-      borderColor: colors.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },

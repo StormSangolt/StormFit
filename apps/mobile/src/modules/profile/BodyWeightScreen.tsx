@@ -17,6 +17,7 @@ import {
   DismissKeyboard,
   MetricRow,
   PRESSED,
+  ScreenHeader,
   ScreenSafeArea,
   ShakeView,
   Sheet,
@@ -256,22 +257,7 @@ export function BodyWeightScreen({ deps }: Props) {
   return (
     <DismissKeyboard>
       <ScreenSafeArea style={styles.screen} edges={['top', 'bottom']}>
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.back')}
-            onPress={() => safeBack()}
-            hitSlop={10}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-          >
-            <SymbolView
-              name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-              tintColor={colors.text}
-              size={18}
-            />
-          </Pressable>
-          <Text style={styles.title}>{t('bodyWeight.title')}</Text>
-        </View>
+        <ScreenHeader title={t('bodyWeight.title')} onBack={() => safeBack()} />
         <FlatList
           testID="body-weight-list"
           data={entries}
@@ -399,44 +385,20 @@ function DateField({
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
-    topBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      paddingHorizontal: spacing.screen,
-      paddingVertical: 10,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
     dateSheet: { gap: 8 },
     // iOS draws the compact picker 8 points in from its own edge.
     iosDate: { alignSelf: 'flex-start', marginLeft: -8 },
-    backButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      borderWidth: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-    },
-    title: { fontSize: 20, fontWeight: '700', color: colors.text },
-    content: { padding: spacing.screen, gap: 8, flexGrow: 1 },
+    content: { padding: spacing.screen, paddingTop: 8, gap: 8, flexGrow: 1 },
     header: { gap: 14, marginBottom: 4 },
     form: {
       padding: spacing.card,
       borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.surface,
       gap: 10,
     },
     field: { gap: 4 },
     label: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
     input: {
-      borderWidth: 1,
-      borderColor: colors.border,
       borderRadius: radius.md,
       paddingHorizontal: 12,
       paddingVertical: 10,
@@ -456,8 +418,6 @@ function createStyles(colors: ThemeColors) {
     card: {
       padding: spacing.card,
       borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.surface,
       gap: 12,
     },
@@ -471,8 +431,6 @@ function createStyles(colors: ThemeColors) {
       paddingVertical: 12,
       paddingHorizontal: spacing.card,
       borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: colors.border,
       backgroundColor: colors.surface,
     },
     other: { gap: 8, marginTop: 12 },

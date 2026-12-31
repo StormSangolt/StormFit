@@ -42,7 +42,7 @@ export function UsernameForm({ userId, onSaved }: { userId: string; onSaved: (us
       <Text style={[styles.title, { color: colors.text }]}>{t('chooseUsername')}</Text>
       <Text style={muted}>{t('usernameHint')}</Text>
       <TextInput
-        style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+        style={[styles.input, { color: colors.text, backgroundColor: colors.background }]}
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}
@@ -71,5 +71,5 @@ const styles = StyleSheet.create({
   group: { gap: 8 },
   title: { fontSize: 15, fontWeight: '600' },
   text: { fontSize: 12, lineHeight: 17 },
-  input: { borderWidth: 1, borderRadius: radius.md, padding: 12, fontSize: 16 },
+  input: { borderRadius: radius.md, padding: 12, fontSize: 16 },
 });

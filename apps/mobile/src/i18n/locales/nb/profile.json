@@ -172,5 +172,12 @@
       "deleteMessage": "Alt slettes fra telefonen og kontoen. Kroppsvekten blir stående. Importerer du samme fil igjen, kommer tallene tilbake.",
       "deleted": "Fettprosent og kroppsmål er slettet"
     }
+  },
+  "weekWeather": {
+    "count_zero": "Ingen økter denne uka",
+    "count_one": "{{count}} økt denne uka",
+    "count_other": "{{count}} økter denne uka",
+    "toStorm_one": "{{count}} til storm",
+    "toStorm_other": "{{count}} til storm"
   }
 }

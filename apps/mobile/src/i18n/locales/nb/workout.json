@@ -6,7 +6,7 @@
   "resume": "Fortsett økt",
   "minimize": "Lukk",
   "active": {
-    "empty": "Ingen øvelser ennå.",
+    "empty": "Legg til den første øvelsen, så begynner det å blåse.",
     "addExercises": "+ Legg til øvelser",
     "volumeLabel": "Volum",
     "setsLabel": "Sett",
@@ -15,7 +15,8 @@
     "expandExercise": "Vis sett for {{name}}",
     "removeTitle": "Slette øvelsen?",
     "removeMessage": "«{{name}}» og settene fjernes fra økta.",
-    "removeConfirm": "Slett"
+    "removeConfirm": "Slett",
+    "emptyTitle": "Vindstille"
   },
   "notes": {
     "exercisePlaceholder": "Legg til notat for øvelsen…"
@@ -197,5 +198,19 @@
     "label": "Hvem kan se økten",
     "followers": "Følgere",
     "private": "Bare meg"
+  },
+  "share": {
+    "open": "Del bilde av økta",
+    "title": "Del økta",
+    "look": "Lys eller mørk",
+    "light": "Lys",
+    "dark": "Mørk",
+    "accent": "Farge",
+    "button": "Del bilde",
+    "preview": "Bilde av økta: {{summary}}",
+    "more_one": "+ {{count}} øvelse til",
+    "more_other": "+ {{count}} øvelser til",
+    "unavailable": "Denne enheten kan ikke dele filer.",
+    "failed": "Kunne ikke dele bildet. ({{code}})"
   }
 }

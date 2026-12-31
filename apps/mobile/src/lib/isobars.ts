@@ -16,11 +16,31 @@ export interface IsobarPaths {
 }
 
 /** Trainings in a week that give a full storm. */
-const STORM_WORKOUTS = 5;
+export const STORM_WORKOUTS = 5;
+
+export type WindStep = 0 | 1 | 2 | 3 | 4 | 5;
 
 /** How hard it blows, 0 (still air) to 1 (storm), for the number of workouts this week. */
 export function windFor(workoutsThisWeek: number): number {
-  return Math.min(Math.max(workoutsThisWeek, 0), STORM_WORKOUTS) / STORM_WORKOUTS;
+  return windStep(workoutsThisWeek) / STORM_WORKOUTS;
+}
+
+/** The same as a whole step, 0 (still air) to 5 (storm): picks the wind barb and the name (`wind.<step>`). */
+export function windStep(workoutsThisWeek: number): WindStep {
+  return Math.min(Math.max(Math.floor(workoutsThisWeek), 0), STORM_WORKOUTS) as WindStep;
+}
+
+/** The wind of one workout: it picks up as sets are done, and a full storm is `total` sets. Whole steps, so few maps are drawn. */
+export function windForSets(done: number, total: number): number {
+  return total <= 0 ? 0 : Math.floor((Math.min(Math.max(done, 0), total) / total) * STORM_WORKOUTS) / STORM_WORKOUTS;
+}
+
+/** Working sets for each step up the wind scale. */
+const SETS_PER_STEP = 5;
+
+/** How hard a finished workout blew: 1–5 working sets are a light wind, more than 20 a storm. */
+export function windStepForSets(workingSets: number): WindStep {
+  return windStep(Math.ceil(workingSets / SETS_PER_STEP));
 }
 
 function pressure(x: number, y: number, wind: number): number {

@@ -67,8 +67,8 @@ export function FollowRequestsScreen({ load, onAccept, onDecline, onOpen, onBack
   }
 
   return (
-    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.surface }]} edges={['top', 'bottom']}>
-      <ScreenHeader title={t('requests.title')} left={<Button label={t('back')} variant="text" size="small" onPress={onBack} />} />
+    <ScreenSafeArea style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+      <ScreenHeader title={t('requests.title')} onBack={onBack} />
       <FlatList
         style={styles.flex}
         contentContainerStyle={styles.content}

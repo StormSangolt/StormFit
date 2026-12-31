@@ -374,7 +374,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 3,
       borderRadius: radius.md,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: 'transparent',
       backgroundColor: colors.surface,
     },
     tileWithIcon: { minHeight: 68, flexDirection: 'column', justifyContent: 'center', gap: 4, paddingHorizontal: 6 },
@@ -382,7 +382,7 @@ const createStyles = (colors: ThemeColors) =>
     tileText: { ...typography.label, flex: 1, color: colors.text },
     tileTextWithIcon: { ...typography.caption, flex: 0, fontWeight: '500', textAlign: 'center' },
     tileTextSelected: { color: colors.onPrimarySoft },
-    muscles: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: 'hidden' },
+    muscles: { borderRadius: radius.md, overflow: 'hidden' },
     divider: { height: 1, marginLeft: spacing.screen, backgroundColor: colors.border },
     pressed: PRESSED,
   });

@@ -1,14 +1,15 @@
 /** The active workout screen: exercises, set rows, rest timer, notes, reorder and finish. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { SetKind, Visibility } from '@/db/schema';
 import { PUSH_COOLDOWN_MS } from '@/lib/navigation';
+import { windForSets } from '@/lib/isobars';
 import type { Result } from '@/lib/result';
 import { radius, spacing, type ThemeColors, useTheme } from '@/lib/theme';
-import { confirm, DismissKeyboard, LIST_LAYOUT, NORMAL_MS, PRESSED, ScreenSafeArea, Text } from '@/lib/ui';
+import { confirm, DismissKeyboard, EmptyState, LIST_LAYOUT, NORMAL_MS, PRESSED, ScreenSafeArea, Text } from '@/lib/ui';
 
 import { ActiveWorkoutHeader } from './ActiveWorkoutHeader';
 import { applySetChange } from './applySetChange';
@@ -27,6 +28,7 @@ import { SetKindPicker } from './SetKindPicker';
 import { nextOpenSet, setFieldsFor } from './setFields';
 import type { WeightSuggestion } from './weightSuggestion';
 import { PrNotice, type PrNoticeData } from './PrNotice';
+import { summarizeWorkout } from './summary';
 import { UndoBar } from './UndoBar';
 import { useKeypad } from './useKeypad';
 
@@ -123,6 +125,9 @@ export function ActiveWorkoutScreen({
   const { t } = useTranslation('workout');
   const { colors: themeColors } = useTheme();
   const styles = useMemo(() => createStyles(themeColors), [themeColors]);
+  // The map behind picks up as sets are ticked. Deferred, so the tick itself never waits for a new map.
+  const progress = summarizeWorkout(workout, workout.startedAt);
+  const wind = useDeferredValue(windForSets(progress.completedSets, progress.completedSets + progress.incompleteSets));
   const [menuFor, setMenuFor] = useState<{ workoutExerciseId: string; name: string } | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const drag = useExerciseDrag(
@@ -384,7 +389,7 @@ export function ActiveWorkoutScreen({
   return (
     // iOS only: on Android the wrapper would take the drag from the list while the keypad is open (#163).
     <DismissKeyboard active={Platform.OS === 'ios' && keypad !== null} onDismiss={dismissKeypad}>
-      <ScreenSafeArea style={[styles.screen, { backgroundColor: themeColors.background }]} edges={['top', 'bottom']}>
+      <ScreenSafeArea style={[styles.screen, { backgroundColor: themeColors.background }]} edges={['top', 'bottom']} wind={wind}>
         <ActiveWorkoutHeader workout={workout} onMinimize={handleMinimize} onFinish={confirmFinish} />
 
         <KeyboardAvoidingView
@@ -401,7 +406,7 @@ export function ActiveWorkoutScreen({
               data={workout.exercises}
               keyExtractor={(e) => e.id}
               itemLayoutAnimation={LIST_LAYOUT}
-              ListEmptyComponent={<Text style={styles.empty}>{t('active.empty')}</Text>}
+              ListEmptyComponent={<View style={styles.empty}><EmptyState icon={{ ios: 'dumbbell', android: 'fitness_center', web: 'fitness_center' }} title={t('active.emptyTitle')} description={t('active.empty')} /></View>}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
               onScrollToIndexFailed={({ averageItemLength, index }) => {
@@ -523,7 +528,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     discardText: { color: colors.danger, fontSize: 15, fontWeight: '700' },
     list: { padding: spacing.screen, gap: 12 },
-    empty: { textAlign: 'center', color: colors.textMuted, marginVertical: 24 },
+    empty: { marginBottom: 12 },
     addButton: {
       marginTop: 8,
       minHeight: 48,

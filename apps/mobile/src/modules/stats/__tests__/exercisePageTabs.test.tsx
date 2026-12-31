@@ -92,14 +92,14 @@ describe('Exercise page tabs (#62)', () => {
 
     expect(screen.getByRole('radio', { name: 'Oversikt' }).props.accessibilityState).toEqual({ selected: true });
     expect(screen.getAllByTestId('muscle-map').length).toBeGreaterThan(0);
-    expect(screen.getByTestId('stats-period-all')).toBeTruthy();
+    expect(screen.getByTestId('stats-period')).toBeTruthy();
     expect(screen.getByTestId('exercise-detail-records')).toBeTruthy();
     expect(screen.queryByTestId('exercise-detail-history')).toBeNull();
 
     await tab('Historikk');
     expect(screen.getAllByTestId(/^exercise-history-(?!pr-)/)).toHaveLength(2);
     expect(screen.queryByTestId('exercise-detail-records')).toBeNull();
-    expect(screen.queryByTestId('stats-period-all')).toBeNull();
+    expect(screen.queryByTestId('stats-period')).toBeNull();
 
     await tab('Slik gjør du');
     expect(screen.getByText('Ingen instruksjoner for denne øvelsen ennå.')).toBeTruthy();
@@ -110,7 +110,7 @@ describe('Exercise page tabs (#62)', () => {
     await seed(0);
     await render(wrap(<ExerciseDetailRoute />));
 
-    expect(screen.queryByTestId('stats-period-all')).toBeNull();
+    expect(screen.queryByTestId('stats-period')).toBeNull();
     expect(screen.getByTestId('exercise-detail-records')).toBeTruthy();
   });
 
@@ -118,7 +118,7 @@ describe('Exercise page tabs (#62)', () => {
     await seed(2, 'bodyweight_assisted');
     await render(wrap(<ExerciseDetailRoute />));
 
-    expect(screen.queryByTestId('stats-period-all')).toBeNull();
+    expect(screen.queryByTestId('stats-period')).toBeNull();
     expect(screen.queryByTestId('exercise-detail-records')).toBeNull();
   });
 
